@@ -15,7 +15,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--device', required=True, help='Comma-separated coordinator devices; one frozen APK for all')
     parser.add_argument('--recipe', required=True)
-    parser.add_argument('--variant', choices=['debug', 'release'], default='debug')
+    parser.add_argument('--variant', choices=['debug', 'release', 'tester'], default='debug')
     args = parser.parse_args()
     devices = list(dict.fromkeys(device.strip() for device in args.device.split(',') if device.strip()))
     if not devices:
@@ -27,12 +27,16 @@ def main():
     properties = dict(line.split('=', 1) for line in (root / 'version.properties').read_text().splitlines() if line)
     code = int(properties['version_code'])
     name = f"{properties['major']}.{properties['minor']}.{code}"
-    output = root / 'launcher/app/build/outputs/apk' / args.variant
+    tester = args.variant == 'tester'
+    output = root / ('launcher/tester/build/outputs/apk/debug' if tester
+                     else f'launcher/app/build/outputs/apk/{args.variant}')
     metadata = json.loads((output / 'output-metadata.json').read_text())
     artifact, = metadata['elements']
     if artifact['versionCode'] != code or artifact['versionName'] != name:
         parser.error('APK metadata does not match version.properties; rebuild before deploying')
-    app = 'homeboard-tv-public' if args.variant == 'release' else 'homeboard-tv'
+    app = ('homeboard-4k-tester' if tester else
+           'homeboard-tv-public' if args.variant == 'release' else 'homeboard-tv')
+    activity = 'com.gathin.tvhome.Native4kViewProbeActivity' if tester else 'com.gathin.tvhome.MainActivity'
     verification = None
     if args.variant == 'release':
         verification = json.loads((root / 'artifacts/release-verification.json').read_text())
@@ -91,7 +95,7 @@ def main():
 
     save_record()
     task('app-register', f'APP={app}', f'APK={apk}',
-         'ACTIVITY=com.gathin.tvhome.MainActivity', 'REPLACE=true')
+         f'ACTIVITY={activity}', 'REPLACE=true')
     # Submit all targets before following any job: a held device must not prevent
     # the other device receiving its requested installation.
     for device in devices:

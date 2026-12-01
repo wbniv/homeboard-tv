@@ -1,0 +1,99 @@
+# 4K tester API information · 1 December 2026
+
+Status: implemented; 1080p Cast1 and tablet layout acceptance passed. Cast2 installation remains queued offline.
+
+Implements the [API-only information plan](../plans/2026-12-01-4k-tester-video-identification.md)
+in the existing shared Java activity. No manual identification or recording fields.
+The main screen shows physical display name, Android build fields, requested and
+active output, surface/presentation sizes and physical-display metrics. The
+scrollable details view includes modes, display ID/state/flags/rotation, HDR
+capabilities and the display's complete API string.
+
+The existing pixel drawing and resolution background code are unchanged.
+Back restores the patterns with focus on the details button. Output changes
+refresh the API text and retain the details view when recreating the surface.
+
+## Build environment
+
+The local build image was absent. The first rebuild and an escalated retry
+stalled on connections to the default Ubuntu package servers. Android SDK
+downloads and the Ubuntu HTTPS mirror at `mirrors.edge.kernel.org` were reachable.
+Added an optional `UBUNTU_MIRROR` build argument and forwarded `task build-image`
+arguments; the default Ubuntu sources remain unchanged without the argument.
+All compilation, tests, lint and APK packaging remain inside the build container.
+
+## Checks and device acceptance
+
+- `task check MODULE=tester`, run by `task deploy VARIANT=tester`: **PASS**.
+  Seven calendar tests, 71 cleanup/fake-device tests, six deployment tests and
+  four tester mode/orientation tests passed. Android lint: zero errors,
+  339 warnings in the final run. Compilation includes the shared activity and its guarded
+  API 31 display-product query.
+- Deployment regression coverage adds a standalone tester case: correct module,
+  catalog entry and launch activity, frozen APK reused across all targets.
+- [Coordinator recipe](../../dev/device/4k-tester-api-check.json) captures the main
+  screen, opens details, scrolls, uses Back and reopens details.
+- Initial coordinator inventory: Cast1, Pixel and tablet ready. Cast2 reported
+  transport unavailable; UHD acceptance needs a reachable 4K-capable source.
+
+Initial deployment **0.1.188** installed the frozen hash
+`200a493bfa8c28874e7af2100c2e7a9ef10bc07fbfdcf092a6e01f7ba9c014ec`
+on Cast1, the Pixel and tablet. Pixel/tablet jobs succeeded. Cast1's install was
+verified but its follow-up tile check failed `launcher-artwork-unsupported` because
+the existing tester icon/banner were vector-only. Its separate API/navigation check
+`J‑40fc339736ca` completed, with evidence in
+`artifacts/4k-tester-api/cast1-188-check`.
+
+Cast2's install `J‑2aab8010ba4b` waited for an unavailable connection, then was
+cancelled as superseded by the corrected build. Its passive recovery attempt
+`J‑94b956612707` failed `transport-unavailable`; evidence is retained.
+
+Will requested a tablet screenshot and identified wasted space below Back.
+Capture `J‑194b566b1e26` at
+`artifacts/4k-tester-api/tablet-current/screenshot.png` shows a 2560 × 1600 surface
+with the old details panel confined to 1920 × 1080. The revised details page uses
+two columns, removes duplicated information/blank lines and fills the available
+surface, while retaining the 1080p baseline. Pattern drawing remains unchanged.
+PNG equivalents of the existing tester artwork were generated in the build
+container using `dev/GenerateTesterArtwork.java` for the coordinator's tile check.
+
+Version **0.1.189** was consumed by the interrupted deployment before the layout
+revision; it is not reused. Corrected build **0.1.190** passed checks and packaging.
+Its frozen APK hash is
+`32bc751313b9bf5e7a7e814d1195f2d2c26dfbdae622e9881ee8e048cb8ee5d0`.
+
+| Device | Install job | Result |
+| --- | --- | --- |
+| Cast1 | J‑56d8cd153376 | APK installed and its hash verified; automatic Google TV tile verification failed `launcher-unverified`. Separate direct app/navigation acceptance passed. |
+| Cast2 | J‑1f37803ca734 | Queued, waiting for the unavailable connection. This latest install remains submitted. |
+| Tablet | J‑f4dbf9d7c175 | Completed; installed hash matches the frozen APK. |
+| Pixel | J‑bb6ed3e6df9d | Completed; installed hash matches the frozen APK. |
+
+**1080p acceptance: PASS.** Cast1 check J‑531216493a2d opened the details,
+selected both columns, exercised navigation, restored the patterns with Back and
+reopened details. Both openings logged
+`details size=1920x1080 leftOverflow=false rightOverflow=false`.
+The complete API output is visible without scrolling. Evidence:
+`artifacts/4k-tester-api/cast1-190-check`.
+
+![Cast1 API details: all text fits at 1920 × 1080](2026-12-01-4k-tester-api-information/cast1-details.png)
+
+**Tablet acceptance: PASS.** Touch check J‑179d33f321ca opened the details and
+captured the full 2560 × 1600 surface. It logged
+`details size=2560x1600 leftOverflow=false rightOverflow=false`.
+Both columns fit and Back is at the bottom of the actual screen. Evidence:
+`artifacts/4k-tester-api/tablet-190-check`.
+
+![Tablet API details using the full surface](2026-12-01-4k-tester-api-information/tablet-details.png)
+
+The TV key-script recipe was correctly refused for the tablet (`Owned timed input
+requires a TV profile with held-key support`); its touch-script check above uses
+the supported tablet input workflow instead. No direct-device fallback was used.
+
+Remaining: live output-change/recreation acceptance, unusually long API values,
+larger mode arrays, and actual UHD-source acceptance when Cast2 is reachable.
+
+Physical TV/camera comparison is performed by Will; API values
+do not establish physical pixel resolution.
+
+Existing unrelated Trello/timepiece working-tree edits were preserved.

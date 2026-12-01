@@ -12,6 +12,16 @@ Then use `task check` for tests/lint, `task build` for the debug APK, and
 interactive container shell; `task run -- COMMAND ARGS` runs an ad-hoc container command.
 No build task installs an APK or changes a device's launcher.
 
+The standalone 4K tester uses `task check MODULE=tester`, `task build MODULE=tester`
+and `task deploy VARIANT=tester`. The deployment increments the shared version,
+freezes the tester APK and installs the same bytes on the normal fleet through
+its separate `homeboard-4k-tester` catalog entry. It does not replace Homeboard.
+
+If the default Ubuntu package servers are unreachable while rebuilding the image,
+select a reachable Ubuntu mirror without changing the default build recipe:
+`task build-image -- --build-arg UBUNTU_MIRROR=https://mirrors.edge.kernel.org/ubuntu`.
+APT continues to verify Ubuntu package signatures.
+
 `version.properties` stores `major`, `minor` and Android `version_code`.
 Gradle generates the APK version name as `major.minor.version_code`, which the
 About dialog reads from the installed package. `task bump` increments the code

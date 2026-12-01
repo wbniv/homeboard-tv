@@ -2,6 +2,10 @@ FROM eclipse-temurin:17-jdk-jammy@sha256:76751c16a2a07ec0960e659a2603491f8c79d95
 ENV ANDROID_HOME=/opt/android-sdk \
     ANDROID_SDK_ROOT=/opt/android-sdk \
     GRADLE_USER_HOME=/cache/gradle
+ARG UBUNTU_MIRROR
+RUN if [ -n "$UBUNTU_MIRROR" ]; then \
+      sed -i -E "s#https?://(archive|security)\\.ubuntu\\.com/ubuntu/?#${UBUNTU_MIRROR%/}#g" /etc/apt/sources.list; \
+    fi
 RUN apt-get update && apt-get install -y --no-install-recommends curl unzip git \
     && rm -rf /var/lib/apt/lists/*
 ARG ANDROID_TOOLS=11076708

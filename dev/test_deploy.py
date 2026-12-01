@@ -25,7 +25,8 @@ class DeploymentTest(unittest.TestCase):
         (root / 'dev/device').mkdir(parents=True)
         (root / 'dev/device/install-only.json').write_text('{"workflow":"install"}')
         (root / 'version.properties').write_text('major=0\nminor=1\nversion_code=100\n')
-        output = root / 'launcher/app/build/outputs/apk' / variant
+        output = (root / 'launcher/tester/build/outputs/apk/debug' if variant == 'tester'
+                  else root / 'launcher/app/build/outputs/apk' / variant)
         output.mkdir(parents=True)
         (output / 'homeboard.apk').write_bytes(b'one immutable APK')
         (output / 'output-metadata.json').write_text(json.dumps({'elements': [
@@ -109,6 +110,19 @@ class DeploymentTest(unittest.TestCase):
         root, calls = self.run_deploy(variant='release', tamper=True)
         self.assertEqual([], calls)
         self.assertFalse((root / 'artifacts/deployments/0.1.100').exists())
+
+    def test_tester_deploys_standalone_package_and_activity_to_every_target(self):
+        root, calls = self.run_deploy(variant='tester')
+        recipe = json.loads((root / 'artifacts/deployments/0.1.100/recipe.json').read_text())
+        self.assertEqual('homeboard-4k-tester', recipe['app'])
+        registration, = [call for call in calls if call[1] == 'chromecast:app-register']
+        self.assertIn('ACTIVITY=com.gathin.tvhome.Native4kViewProbeActivity', registration)
+        for call in calls:
+            if call[1] in ('chromecast:app-register', 'chromecast:submit'):
+                self.assertIn('APP=homeboard-4k-tester', call)
+        record = json.loads((root / 'artifacts/deployments/0.1.100/deployment.json').read_text())
+        self.assertEqual({'cast1', 'cast2'}, set(record['targets']))
+        self.assertTrue(all(target['status'] == 'succeeded' for target in record['targets'].values()))
 
 
 if __name__ == '__main__':

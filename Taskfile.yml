@@ -32,14 +32,16 @@ tasks:
     desc: Advance the Android APK version code and displayed subversion
     cmds: ['dev/container.sh run ./gradlew --no-daemon :app:bumpVersion']
   deploy:
-    desc: Bump, check, build and deploy the same numbered APK to Cast1 and Cast2
+    desc: Bump, check, build and deploy one frozen APK to the test fleet (VARIANT=debug/release/tester)
     preconditions:
-      - sh: 'test "{{.VARIANT | default "debug"}}" = debug || test "{{.VARIANT | default "debug"}}" = release'
-        msg: 'VARIANT must be debug or release'
+      - sh: 'test "{{.VARIANT | default "debug"}}" = debug || test "{{.VARIANT | default "debug"}}" = release || test "{{.VARIANT | default "debug"}}" = tester'
+        msg: 'VARIANT must be debug, release or tester'
     cmds:
       - task: bump
       - task: check
+        vars: {MODULE: '{{if eq (.VARIANT | default "debug") "tester"}}tester{{else}}app{{end}}'}
       - task: '{{if eq (.VARIANT | default "debug") "release"}}release{{else}}build{{end}}'
+        vars: {MODULE: '{{if eq (.VARIANT | default "debug") "tester"}}tester{{else}}app{{end}}'}
       - 'python3 dev/deploy.py --variant "{{.VARIANT | default "debug"}}" --device "{{.DEVICE | default "chromecast-test-01,phone-pixel-8-pro,tablet-lenovo-tab-p11-pro-19a57145"}}" --recipe "{{.RECIPE | default "dev/device/install-only.json"}}"'
   signing:init:
     desc: Create the private release signing key and a separate local backup once
@@ -58,7 +60,7 @@ tasks:
     cmds: ['dev/container.sh run ./gradlew --no-daemon :fixture:assembleDebug']
   build-image:
     desc: Build the shared local and CI toolchain image
-    cmds: ['dev/container.sh image']
+    cmds: ['dev/container.sh image {{.CLI_ARGS}}']
   dev-shell:
     desc: Open a shell in the build container
     cmds: ['dev/container.sh run bash']
@@ -88,7 +90,7 @@ tasks:
       - task: calendar:check
       - task: cleanup:check
       - 'dev/container.sh run python3 /workspace/dev/test_deploy.py'
-      - 'dev/container.sh run ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug'
+      - 'dev/container.sh run ./gradlew --no-daemon :{{.MODULE | default "app"}}:testDebugUnitTest :{{.MODULE | default "app"}}:lintDebug'
   phone:setup:
     desc: Install pinned test-only browser packages inside the browser container
     cmds:
@@ -111,8 +113,8 @@ tasks:
       - 'docker run --rm -v "{{.ROOT_DIR}}:/workspace" -w /workspace mcr.microsoft.com/playwright:v1.59.1-noble node dev/world-clock-model-check.cjs'
       - 'docker run --rm -v "{{.ROOT_DIR}}:/workspace" -w /workspace mcr.microsoft.com/playwright:v1.59.1-noble node dev/world-clock-phone-check.cjs'
   build:
-    desc: Build the Homeboard debug APK without installing
-    cmds: ['dev/container.sh run ./gradlew --no-daemon :app:assembleDebug']
+    desc: Build the debug APK without installing (MODULE=app or tester)
+    cmds: ['dev/container.sh run ./gradlew --no-daemon :{{.MODULE | default "app"}}:assembleDebug']
   bundle:
     desc: Build an unsigned release App Bundle
     cmds: ['dev/container.sh run ./gradlew --no-daemon :app:bundleRelease']

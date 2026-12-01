@@ -8,7 +8,7 @@ else
   export BUILD_UID=${BUILD_UID:-$(id -u)} BUILD_GID=${BUILD_GID:-$(id -g)}
 fi
 case "${1:-}" in
-  image) exec docker compose build build ;;
+  image) shift; exec docker compose build "$@" build ;;
   # Every worktree uses the same named Gradle cache. Separate container PID
   # namespaces cannot negotiate Gradle's lock holder, so serialize cache users.
   run) shift; exec flock /tmp/homeboard-tv-gradle-cache.lock docker compose run --rm --no-deps build "$@" ;;

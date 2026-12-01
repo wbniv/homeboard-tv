@@ -8,8 +8,12 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Matrix;
 import android.hardware.display.DisplayManager;
+import android.hardware.display.DeviceProductInfo;
 import android.hardware.display.VirtualDisplay;
 import android.os.Bundle;
+import android.os.Build;
+import android.util.DisplayMetrics;
+import java.util.Arrays;
 import android.util.Log;
 import android.view.Display;
 import android.view.KeyEvent;
@@ -42,6 +46,7 @@ public final class Native4kViewProbeActivity extends Activity implements Surface
         @Override public void onDisplayChanged(int id) {
             if (physicalDisplay == null || id != physicalDisplay.getDisplayId()) return;
             if (updateOutputSize() && testSurface != null) {
+                restoreDetails = showingModes;
                 release();
                 testSurface.getHolder().setFixedSize(width, height);
             }
@@ -51,8 +56,12 @@ public final class Native4kViewProbeActivity extends Activity implements Surface
     private int width, height, density, logicalWidth, logicalHeight, surfaceWidth, surfaceHeight;
     private boolean showingModes;
     private ScrollView modeScroll;
-    private Display.Mode[] modes = new Display.Mode[0];
     private TextView stats;
+    private TextView details, detailDump, detailsHeader;
+    private ScrollView dumpScroll;
+    private Button detailsBack;
+    private boolean dumpColumn;
+    private boolean restoreDetails;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -115,7 +124,8 @@ public final class Native4kViewProbeActivity extends Activity implements Surface
             if (virtualDisplay == null) throw new IllegalStateException("Virtual display unavailable");
             presentationWidth = surfaceWidth; presentationHeight = surfaceHeight;
             presentation = new Presentation(this, virtualDisplay.getDisplay());
-            showMain();
+            if (restoreDetails) showModes(); else showMain();
+            restoreDetails = false;
             presentation.show();
         } catch (RuntimeException | OutOfMemoryError error) {
             Log.e(TAG, "virtual display or presentation failed", error);
@@ -136,10 +146,13 @@ public final class Native4kViewProbeActivity extends Activity implements Surface
     }
     /** Fill the surface with size references and anchor the actual UI to 1920 × 1080 pixels. */
     private void setContentWithResolutionBackground(View content) {
+        setContentWithResolutionBackground(content, false);
+    }
+    private void setContentWithResolutionBackground(View content, boolean fillSurface) {
         FrameLayout root = new FrameLayout(presentation.getContext());
         root.addView(new ResolutionBackground(presentation.getContext()),
                 new FrameLayout.LayoutParams(-1, -1));
-        root.addView(content, new FrameLayout.LayoutParams(1920, 1080, Gravity.TOP | Gravity.LEFT));
+        root.addView(content, new FrameLayout.LayoutParams(fillSurface ? -1 : 1920, fillSurface ? -1 : 1080, Gravity.TOP | Gravity.LEFT));
         presentation.setContentView(root);
         root.post(() -> Log.i(TAG, "resolution background=" + root.getWidth() + "x" + root.getHeight()
                 + " content=" + content.getWidth() + "x" + content.getHeight()));
@@ -151,67 +164,152 @@ public final class Native4kViewProbeActivity extends Activity implements Surface
     }
     private void showMain() {
         showingModes = false;
-        modeScroll = null;
+        details = null; detailDump = null; detailsHeader = null; detailsBack = null;
+        modeScroll = null; dumpScroll = null;
         LinearLayout layout = panel();
         layout.addView(text("Homeboard 4K Tester", 21));
-        stats = text("Reading display information…", 14);
-        layout.addView(stats);
-        WorldClockWidgetView clock = new WorldClockWidgetView(presentation.getContext(),
-                new WorldClockSettings(), PaletteColors.from(Color.rgb(16, 28, 41)), 65);
-        clock.setFocusable(false);
-        layout.addView(clock, new LinearLayout.LayoutParams(-1, dp(65)));
-        Button button = new Button(presentation.getContext()); button.setText("Show supported TV modes");
-        button.setOnClickListener(v -> { modes = physicalDisplay.getSupportedModes(); showModes(); });
+        stats = text("Reading display information…", 13);
+        stats.setMaxLines(10);
+        stats.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        layout.addView(stats, new LinearLayout.LayoutParams(-1, 0, 1));
+        Button button = new Button(presentation.getContext());
+        button.setText("Display details / supported modes");
+        button.setOnClickListener(v -> showModes());
         layout.addView(button);
         layout.addView(new PixelLines(presentation.getContext()), new LinearLayout.LayoutParams(-1, dp(225)));
         layout.addView(text("Content: 1920 × 1080 pixels · Background: resolution sizes", 12));
         layout.addView(text("Back exits · Buffer pixels may be scaled or filtered by the TV", 12));
         setContentWithResolutionBackground(layout);
-        button.requestFocus(); clock.start(); updateStats();
+        button.requestFocus(); updateStats();
         layout.post(() -> {
             updateStats();
             Log.i(TAG, "presentation view=" + layout.getWidth() + "x" + layout.getHeight()
-                    + " clock=" + clock.getWidth() + "x" + clock.getHeight()
                     + " density=" + layout.getResources().getDisplayMetrics().densityDpi
                     + " hardware=" + layout.isHardwareAccelerated());
         });
     }
-    private String orientedModeSize(Display.Mode mode) {
-        int rotation = physicalDisplay.getRotation();
-        return ResolutionModeChooser.orientedWidth(mode.getPhysicalWidth(), mode.getPhysicalHeight(), rotation)
-                + " × " + ResolutionModeChooser.orientedHeight(mode.getPhysicalWidth(), mode.getPhysicalHeight(), rotation);
+    private String modeInfo(Display.Mode mode) {
+        if (mode == null) return "unavailable";
+        return String.format(Locale.US, "id=%d · %d × %d · %.2f Hz",
+                mode.getModeId(), mode.getPhysicalWidth(), mode.getPhysicalHeight(), mode.getRefreshRate());
+    }
+    private String apiSummary() {
+        // Query the physical display, never the private presentation's display metrics.
+        DisplayMetrics metrics = new DisplayMetrics();
+        physicalDisplay.getRealMetrics(metrics);
+        logicalWidth = metrics.widthPixels; logicalHeight = metrics.heightPixels;
+        return "Display.getName() = " + physicalDisplay.getName()
+                + "\n" + productName()
+                + "\nBuild.MANUFACTURER = " + Build.MANUFACTURER + " · MODEL = " + Build.MODEL
+                + "\nBRAND = " + Build.BRAND + " · DEVICE = " + Build.DEVICE + " · PRODUCT = " + Build.PRODUCT
+                + "\nVERSION.RELEASE = " + Build.VERSION.RELEASE + " · SDK_INT = " + Build.VERSION.SDK_INT
+                + "\ngetMode(): " + modeInfo(physicalDisplay.getMode())
+                + "\nRequested mode: " + modeInfo(requestedMode)
+                + "\nSurface: " + (surfaceWidth > 0 ? surfaceWidth + " × " + surfaceHeight : "waiting")
+                + " px · Presentation: " + presentationWidth + " × " + presentationHeight + " px"
+                + "\nDisplayMetrics: " + metrics.widthPixels + " × " + metrics.heightPixels
+                + " px · densityDpi=" + metrics.densityDpi + " · density=" + metrics.density;
+    }
+    private String productName() {
+        if (Build.VERSION.SDK_INT < 31) return "getDeviceProductInfo() = unavailable (API 31+)";
+        DeviceProductInfo product = physicalDisplay.getDeviceProductInfo();
+        return product == null ? "getDeviceProductInfo() = null"
+                : "getDeviceProductInfo().getName() = " + product.getName();
+    }
+    private String apiFields() {
+        StringBuilder result = new StringBuilder();
+        result.append("Build.MANUFACTURER = ").append(Build.MANUFACTURER).append(" · MODEL = ").append(Build.MODEL)
+                .append("\nBRAND = ").append(Build.BRAND).append(" · DEVICE = ").append(Build.DEVICE)
+                .append(" · PRODUCT = ").append(Build.PRODUCT)
+                .append("\nVERSION.RELEASE = ").append(Build.VERSION.RELEASE).append(" · SDK_INT = ").append(Build.VERSION.SDK_INT)
+                .append("\ngetMode(): ").append(modeInfo(physicalDisplay.getMode()))
+                .append("\nRequested: ").append(modeInfo(requestedMode))
+                .append("\nSurface: ").append(surfaceWidth).append(" × ").append(surfaceHeight)
+                .append(" · Presentation: ").append(presentationWidth).append(" × ").append(presentationHeight)
+                .append("\ngetDisplayId() = ").append(physicalDisplay.getDisplayId())
+                .append(" · getRotation() = ").append(physicalDisplay.getRotation())
+                .append("\ngetState() = ").append(physicalDisplay.getState())
+                .append(" · getFlags() = ").append(physicalDisplay.getFlags())
+                .append("\ngetSupportedModes()\n");
+        Display.Mode[] available = physicalDisplay.getSupportedModes();
+        if (available.length == 0) result.append("[]\n");
+        for (Display.Mode mode : available) result.append(mode.toString()).append('\n');
+        Display.HdrCapabilities hdr = physicalDisplay.getHdrCapabilities();
+        result.append("getHdrCapabilities()\n");
+        if (hdr == null) {
+            result.append("unavailable");
+        } else {
+            result.append("supportedHdrTypes = ").append(Arrays.toString(hdr.getSupportedHdrTypes()))
+                    .append("\ndesiredMaxLuminance = ").append(hdr.getDesiredMaxLuminance())
+                    .append("\ndesiredMaxAverageLuminance = ").append(hdr.getDesiredMaxAverageLuminance())
+                    .append("\ndesiredMinLuminance = ").append(hdr.getDesiredMinLuminance());
+        }
+        return result.toString();
+    }
+    private String apiDump() {
+        StringBuilder result = new StringBuilder("getDeviceProductInfo()\n");
+        if (Build.VERSION.SDK_INT >= 31) result.append(physicalDisplay.getDeviceProductInfo());
+        else result.append("unavailable (API 31+)");
+        DisplayMetrics metrics = new DisplayMetrics();
+        physicalDisplay.getRealMetrics(metrics);
+        result.append("\nDisplayMetrics.toString()\n").append(metrics.toString())
+                .append("\nDisplay.toString()\n").append(physicalDisplay.toString());
+        return result.toString();
     }
     private void updateStats() {
-        if (stats == null || showingModes) return;
-        Display.Mode mode = physicalDisplay.getMode();
-        String surface = surfaceWidth > 0 ? surfaceWidth + " × " + surfaceHeight : "waiting for surface";
-        stats.setText(String.format(Locale.US,
-                "Android UI %d × %d   ·   Requested %s   ·   Output %s @ %.2f Hz   ·   Surface %s",
-                logicalWidth, logicalHeight, requestedMode == null ? "unavailable" : orientedModeSize(requestedMode),
-                orientedModeSize(mode), mode.getRefreshRate(), surface));
+        if (stats != null && !showingModes) stats.setText(apiSummary());
+        if (details != null && showingModes) {
+            detailsHeader.setText("Display.getName() = " + physicalDisplay.getName());
+            details.setText(apiFields());
+            detailDump.setText(apiDump());
+        }
+    }
+    private ScrollView apiColumn(TextView content) {
+        ScrollView scroll = new ScrollView(presentation.getContext());
+        scroll.setFillViewport(true);
+        scroll.setFocusable(true);
+        scroll.setId(View.generateViewId());
+        android.graphics.drawable.GradientDrawable focused = new android.graphics.drawable.GradientDrawable();
+        focused.setColor(Color.TRANSPARENT); focused.setStroke(dp(1), Color.rgb(188, 232, 255));
+        android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_focused}, focused);
+        states.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        scroll.setBackground(states);
+        scroll.addView(content);
+        return scroll;
     }
     private void showModes() {
-        showingModes = true; stats = null;
+        showingModes = true; stats = null; dumpColumn = false;
         LinearLayout layout = panel();
-        layout.addView(text("Supported TV modes", 21));
-        layout.addView(text("Reported by Android for this display. Viewing this list does not change the mode.", 13));
-        modeScroll = new ScrollView(presentation.getContext());
-        modeScroll.setFillViewport(true);
-        LinearLayout entries = new LinearLayout(presentation.getContext());
-        entries.setOrientation(LinearLayout.VERTICAL);
-        if (modes.length == 0) entries.addView(text("No display modes reported.", 15));
-        for (Display.Mode mode : modes) {
-            entries.addView(text(String.format(Locale.US, "%s   ·   %.2f Hz   ·   mode %d",
-                    orientedModeSize(mode), mode.getRefreshRate(), mode.getModeId()), 15));
-        }
-        modeScroll.addView(entries);
-        layout.addView(modeScroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        Button back = new Button(presentation.getContext()); back.setText("Back to tester");
-        back.setOnClickListener(v -> showMain());
-        layout.addView(back);
-        setContentWithResolutionBackground(layout);
-        back.requestFocus();
-        Log.i(TAG, "modes=" + modes.length);
+        layout.setBackgroundColor(Color.rgb(16, 28, 41));
+        layout.addView(text("Display API details / supported modes", 21));
+        detailsHeader = text("Display.getName() = " + physicalDisplay.getName(), 13);
+        layout.addView(detailsHeader);
+        LinearLayout columns = new LinearLayout(presentation.getContext());
+        columns.setOrientation(LinearLayout.HORIZONTAL);
+        details = text(apiFields(), 12);
+        detailDump = text(apiDump(), 12);
+        modeScroll = apiColumn(details);
+        dumpScroll = apiColumn(detailDump);
+        LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, -1, 1);
+        left.setMarginEnd(dp(12));
+        columns.addView(modeScroll, left);
+        columns.addView(dumpScroll, new LinearLayout.LayoutParams(0, -1, 1));
+        layout.addView(columns, new LinearLayout.LayoutParams(-1, 0, 1));
+        detailsBack = new Button(presentation.getContext()); detailsBack.setText("Back to tester");
+        detailsBack.setOnClickListener(v -> showMain());
+        layout.addView(detailsBack);
+        layout.addView(text("← → Column · ↑ ↓ Scroll when needed · Back restores patterns", 11));
+        // Details use all available pixels; the diagnostic pattern screen keeps its fixed size.
+        setContentWithResolutionBackground(layout, true);
+        detailsBack.requestFocus();
+        layout.post(() -> {
+            if (!showingModes || modeScroll == null || dumpScroll == null) return;
+            Log.i(TAG, "details size=" + layout.getWidth() + "x" + layout.getHeight()
+                    + " leftOverflow=" + modeScroll.canScrollVertically(1)
+                    + " rightOverflow=" + dumpScroll.canScrollVertically(1));
+        });
+        Log.i(TAG, "display API details=" + apiFields() + "\n" + apiDump());
     }
 
     /** Rectangles share a top-left origin and use actual rendering-buffer pixels. */
@@ -294,8 +392,23 @@ public final class Native4kViewProbeActivity extends Activity implements Surface
         View focused = presentation.getWindow().getDecorView().findFocus();
         boolean direction = key == KeyEvent.KEYCODE_DPAD_DOWN || key == KeyEvent.KEYCODE_DPAD_UP
                 || key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT;
-        if (showingModes && modeScroll != null && (key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN)) {
-            if (event.getAction() == KeyEvent.ACTION_DOWN) modeScroll.smoothScrollBy(0, key == KeyEvent.KEYCODE_DPAD_DOWN ? dp(80) : -dp(80));
+        if (showingModes && modeScroll != null && direction) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                if (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    dumpColumn = key == KeyEvent.KEYCODE_DPAD_RIGHT;
+                    (dumpColumn ? dumpScroll : modeScroll).requestFocus();
+                } else {
+                    ScrollView column = dumpColumn ? dumpScroll : modeScroll;
+                    int sign = key == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1;
+                    if (detailsBack.hasFocus()) {
+                        if (sign < 0) column.requestFocus();
+                    } else if (column.canScrollVertically(sign)) {
+                        column.smoothScrollBy(0, sign * dp(80));
+                    } else if (sign > 0) {
+                        detailsBack.requestFocus();
+                    }
+                }
+            }
             return true;
         }
         if (direction) {
@@ -320,15 +433,20 @@ public final class Native4kViewProbeActivity extends Activity implements Surface
     @Override public void surfaceChanged(SurfaceHolder holder, int format, int w, int h) {
         surfaceWidth = w; surfaceHeight = h;
         if (virtualDisplay == null || presentationWidth != w || presentationHeight != h) {
+            restoreDetails = restoreDetails || showingModes;
             release();
             createPresentation(holder, w, h);
         }
         updateStats(); Log.i(TAG, "surface=" + w + "x" + h);
     }
-    @Override public void surfaceDestroyed(SurfaceHolder holder) { release(); }
+    @Override public void surfaceDestroyed(SurfaceHolder holder) {
+        restoreDetails = restoreDetails || showingModes;
+        release();
+    }
     @Override protected void onDestroy() { if (displayManager != null) displayManager.unregisterDisplayListener(displayListener); release(); super.onDestroy(); }
     private void release() {
-        stats = null; showingModes = false; modeScroll = null; presentationWidth = 0; presentationHeight = 0;
+        stats = null; details = null; detailDump = null; detailsHeader = null; detailsBack = null;
+        showingModes = false; modeScroll = null; dumpScroll = null; presentationWidth = 0; presentationHeight = 0;
         if (presentation != null) { presentation.dismiss(); presentation = null; }
         if (virtualDisplay != null) { virtualDisplay.release(); virtualDisplay = null; }
     }

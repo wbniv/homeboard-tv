@@ -62,6 +62,8 @@ Repository consolidation is complete. Archived worktree drafts are described in 
 
 ## Watch
 
+- **4K tester follow-up**: 0.1.190 fits all API text at 1080p on Cast1 and uses the full tablet surface. Cast2 install J‑1f37803ca734 remains queued offline; follow it when connection returns, then verify UHD output changes and longer mode arrays. See [testing record](docs/testing/2026-12-01-4k-tester-api-information.md).
+
 - **Breezy Weather location setup by remote**: 6.2.2's Add location takes focus but OK does not activate it (J‑5c70d8486393), and Will declined a mouse, so only the unconfigured placeholder is accepted. Check each new Breezy release; promote to Open when a release can add a location with the remote. See [testing](docs/testing/2026-11-19-android-app-widgets.md#real-provider-setup-follow-up--november-20).
 - **4K panel detail inside the native dashboard**: coordinator captures are 1920 × 1080 and the coordinator’s detail check plays its own clips, so one-pixel delivery of Homeboard’s embedded surface needs Will looking at the LG. Promote when Will has time at Cast2. See [closing round](docs/plans/2026-11-23-native-4k-dashboard.md#closing-round--27-november).
 - **Screen reader on the native 4K dashboard**: the embedded hierarchy and the modal plane’s accessibility hiding are implemented but untested with TalkBack. Promote when the coordinator gains TalkBack enablement (`documented.talkback-enable` is missing). See [closing round](docs/plans/2026-11-23-native-4k-dashboard.md#closing-round--27-november).

@@ -1,0 +1,15 @@
+{
+  "workflow": "check",
+  "app": "homeboard-4k-tester",
+  "duration": 14,
+  "panel": "require-hidden",
+  "touch_script": {
+    "version": 1,
+    "frame": {"width": 2560, "height": 1600, "rotation": 1, "display_id": 0, "content_rect": [0, 0, 2560, 1600]},
+    "events": [
+      {"at": 3, "contact": 0, "action": "down", "x": 960, "y": 476},
+      {"at": 3.1, "contact": 0, "action": "up", "x": 960, "y": 476},
+      {"at": 7, "capture": "tablet-api-details-full-surface"}
+    ]
+  }
+}
