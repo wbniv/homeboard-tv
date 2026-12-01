@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" font-family="Inter, 'Segoe UI', 'DejaVu Sans', sans-serif" role="img" aria-label="The paper bulb packet">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c9d3e6"/></marker></defs>
+<rect width="480" height="270" rx="14" fill="#0f1420"/>
+<path d="M105 87 l116 -30 120 41 -9 97 -117 30 -107 -42Z" fill="#e8c98a" stroke="#b07a4a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M105 87 l109 78 127 -67 M107 183 l82 -41 M332 195 l-81 -52" fill="none" stroke="#b07a4a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(211 135) scale(0.64)">
+<path d="M-4 -41 Q-5 -29 -18 -16 C-35 1 -22 21 0 20 C26 21 34 -1 16 -17 Q5 -26 6 -39 L1 -32Z" fill="#b07a4a" stroke="#e8c98a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-3 -29 Q-23 3 -7 16 M3 -25 Q18 -4 12 13 M-10 20 l-5 9 m11 -8 l-1 11 m9 -11 l5 8" fill="none" stroke="#e8c98a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(292 130) scale(0.36)">
+<path d="M-4 -41 Q-5 -29 -18 -16 C-35 1 -22 21 0 20 C26 21 34 -1 16 -17 Q5 -26 6 -39 L1 -32Z" fill="#b07a4a" stroke="#e8c98a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-3 -29 Q-23 3 -7 16 M3 -25 Q18 -4 12 13 M-10 20 l-5 9 m11 -8 l-1 11 m9 -11 l5 8" fill="none" stroke="#e8c98a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M155.0,99.0 Q155.0,122.0 155.0,145.0" fill="none" stroke="#0f1420" stroke-width="1.3" marker-end="url(#ah)"/>
+<text x="126.0" y="128.0" fill="#0f1420" font-size="16" text-anchor="start" font-weight="700">10</text>
+<path d="M228.0,155.0 Q260.0,155.0 292.0,155.0" fill="none" stroke="#0f1420" stroke-width="1.3" marker-end="url(#ah)"/>
+<text x="250.0" y="176.0" fill="#0f1420" font-size="16" text-anchor="start" font-weight="700">08</text>
+<text x="16" y="24" fill="#e8eef7" font-size="12.5" font-weight="700">66  The paper bulb packet</text>
+<text x="16" y="258" fill="#d9a441" font-size="10.5">10:08 · planting depth 10, spacing 08</text>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" font-family="Inter, 'Segoe UI', 'DejaVu Sans', sans-serif" role="img" aria-label="A bulb grower’s almanac">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c9d3e6"/></marker></defs>
+<rect width="480" height="270" rx="14" fill="#0f1420"/>
+<path d="M49 141 l91 -30 96 32 88 -44 97 25 -81 76 -106 -23 -92 33Z" fill="#f3e5c7" stroke="#b07a4a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M143 209 l-3 -98 M234 178 l2 -35 M340 200 l-16 -101" fill="none" stroke="#b07a4a" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M206 165 l-28 -22 26 -10 -17 -24 29 1 12 -36 17 32 24 -10 -2 25 23 1 -40 41Z" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(232 153) rotate(0) scale(0.96)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#e76678" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#a64956" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M75 182 l8 -13 h48 v26 h-48Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="83.0" cy="182.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="91.0" y="186.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">10</text>
+<path d="M276 164 l8 -13 h80 v26 h-80Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="284.0" cy="164.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="292.0" y="168.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">DAY 08</text>
+<text x="16" y="24" fill="#e8eef7" font-size="12.5" font-weight="700">71  A bulb grower’s almanac</text>
+<text x="16" y="258" fill="#d9a441" font-size="10.5">10:08 · spine 10, day 08</text>
+</svg>

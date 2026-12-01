@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" font-family="Inter, 'Segoe UI', 'DejaVu Sans', sans-serif" role="img" aria-label="Midnight at the tulip painter’s">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c9d3e6"/></marker></defs>
+<rect width="480" height="270" rx="14" fill="#0f1420"/>
+<path d="M32 200 L450 180 V239 H32Z" fill="#42332e" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="57.0" y1="196.4" x2="22.0" y2="239.0" stroke="#675344" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="127.0" y1="193.3" x2="92.0" y2="239.0" stroke="#675344" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="197.0" y1="190.1" x2="162.0" y2="239.0" stroke="#675344" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="267.0" y1="187.0" x2="232.0" y2="239.0" stroke="#675344" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="337.0" y1="183.8" x2="302.0" y2="239.0" stroke="#675344" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="407.0" y1="180.7" x2="372.0" y2="239.0" stroke="#675344" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<path d="M87 46 h292 v133 H87Z" fill="#b07a4a" stroke="#d9a441" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M95 53 h276 v118 H95Z" fill="#24262b" stroke="#dfbb77" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(200 135) rotate(-31) scale(0.84)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#f3e5c7" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#aea48f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<g transform="translate(202 135) rotate(17) scale(0.9)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#a66f88" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#774f61" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M202 126 Q198 92 219 68 M215 71 l4 -7 5 4" fill="none" stroke="#72a786" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(201 161) scale(0.8)">
+<path d="M-25 -45 Q-16 -35 -29 -21 Q-35 -4 -17 5 L17 5 Q35 -4 29 -21 Q16 -35 25 -45Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-27 -23 Q-15 -35 0 -21 T27 -23 M-24 -14 Q-13 -26 0 -12 T24 -14" fill="none" stroke="#689bd1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<circle cx="291.0" cy="89.0" r="6" fill="none" stroke="#d9a441" stroke-width="2" opacity="1"/>
+<circle cx="291.0" cy="120.0" r="26" fill="#d9a441" stroke="none" stroke-width="1" opacity="1"/>
+<circle cx="291.0" cy="120.0" r="24" fill="#f3e5c7" stroke="none" stroke-width="1" opacity="1"/>
+<line x1="291.0" y1="100.8" x2="291.0" y2="97.4" stroke="#0f1420" stroke-width="1.2" stroke-linecap="round" opacity="1"/>
+<line x1="300.6" y1="103.4" x2="302.3" y2="100.5" stroke="#0f1420" stroke-width="1.2" stroke-linecap="round" opacity="1"/>
+<line x1="307.6" y1="110.4" x2="310.5" y2="108.7" stroke="#0f1420" stroke-width="1.2" stroke-linecap="round" opacity="1"/>
+<line x1="310.2" y1="120.0" x2="313.6" y2="120.0" stroke="#0f1420" stroke-width="1.2" stroke-linecap="round" opacity="1"/>
+<line x1="307.6" y1="129.6" x2="310.5" y2="131.3" stroke="#0f1420" stroke-width="1.2" stroke-linecap="round" opacity="1"/>
+<line x1="300.6" y1="136.6" x2="302.3" y2="139.5" stroke="#0f1420" stroke-width="1.2" stroke-linecap="round" opacity="1"/>
+<line x1="291.0" y1="139.2" x2="291.0" y2="142.6" stroke="#0f1420" stroke-width="1.2" stroke-linecap="round" opacity="1"/>
+<line x1="281.4" y1="136.6" x2="279.7" y2="139.5" stroke="#0f1420" stroke-width="1.2" stroke-linecap="round" opacity="1"/>
+<line x1="274.4" y1="129.6" x2="271.5" y2="131.3" stroke="#0f1420" stroke-width="1.2" stroke-linecap="round" opacity="1"/>
+<line x1="271.8" y1="120.0" x2="268.4" y2="120.0" stroke="#0f1420" stroke-width="1.2" stroke-linecap="round" opacity="1"/>
+<line x1="274.4" y1="110.4" x2="271.5" y2="108.7" stroke="#0f1420" stroke-width="1.2" stroke-linecap="round" opacity="1"/>
+<line x1="281.4" y1="103.4" x2="279.7" y2="100.5" stroke="#0f1420" stroke-width="1.2" stroke-linecap="round" opacity="1"/>
+<line x1="291.0" y1="120.0" x2="290.9" y2="107.3" stroke="#0f1420" stroke-width="2.6" stroke-linecap="round" opacity="1"/>
+<line x1="291.0" y1="120.0" x2="289.1" y2="102.1" stroke="#0f1420" stroke-width="1.7" stroke-linecap="round" opacity="1"/>
+<circle cx="291.0" cy="120.0" r="1.8" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<path d="M148 215 q7 -7 19 -3 q-8 7 -19 3Z" fill="#261f23" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M150 213 q4 -10 15 -7 q-3 8 -15 7Z" fill="#a74c62" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M161 222 q7 -7 19 -3 q-8 7 -19 3Z" fill="#261f23" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M163 220 q4 -10 15 -7 q-3 8 -15 7Z" fill="#e76678" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M174 229 q7 -7 19 -3 q-8 7 -19 3Z" fill="#261f23" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M176 227 q4 -10 15 -7 q-3 8 -15 7Z" fill="#e76678" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M187 219 q7 -7 19 -3 q-8 7 -19 3Z" fill="#261f23" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M189 217 q4 -10 15 -7 q-3 8 -15 7Z" fill="#a74c62" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M200 226 q7 -7 19 -3 q-8 7 -19 3Z" fill="#261f23" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M202 224 q4 -10 15 -7 q-3 8 -15 7Z" fill="#e76678" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M213 216 q7 -7 19 -3 q-8 7 -19 3Z" fill="#261f23" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M215 214 q4 -10 15 -7 q-3 8 -15 7Z" fill="#e76678" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M226 223 q7 -7 19 -3 q-8 7 -19 3Z" fill="#261f23" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M228 221 q4 -10 15 -7 q-3 8 -15 7Z" fill="#a74c62" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M239 230 q7 -7 19 -3 q-8 7 -19 3Z" fill="#261f23" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M241 228 q4 -10 15 -7 q-3 8 -15 7Z" fill="#e76678" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M252 220 q7 -7 19 -3 q-8 7 -19 3Z" fill="#261f23" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M254 218 q4 -10 15 -7 q-3 8 -15 7Z" fill="#e76678" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M265 227 q7 -7 19 -3 q-8 7 -19 3Z" fill="#261f23" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M267 225 q4 -10 15 -7 q-3 8 -15 7Z" fill="#a74c62" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M278 217 q7 -7 19 -3 q-8 7 -19 3Z" fill="#261f23" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M280 215 q4 -10 15 -7 q-3 8 -15 7Z" fill="#e76678" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="16" y="24" fill="#e8eef7" font-size="12.5" font-weight="700">78  Midnight at the tulip painter’s</text>
+<text x="16" y="258" fill="#d9a441" font-size="10.5">11:59 · eleven petals on the floor and one minute before they rise</text>
+</svg>

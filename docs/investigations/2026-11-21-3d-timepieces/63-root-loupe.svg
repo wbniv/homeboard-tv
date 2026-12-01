@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" font-family="Inter, 'Segoe UI', 'DejaVu Sans', sans-serif" role="img" aria-label="A root in the loupe">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c9d3e6"/></marker></defs>
+<rect width="480" height="270" rx="14" fill="#0f1420"/>
+<path d="M126 83 Q160 122 133 162 Q100 222 190 220 Q275 219 250 172 Q220 128 255 82" fill="none" stroke="#689bd1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(190 93) scale(1.16)">
+<path d="M-4 -41 Q-5 -29 -18 -16 C-35 1 -22 21 0 20 C26 21 34 -1 16 -17 Q5 -26 6 -39 L1 -32Z" fill="#b07a4a" stroke="#e8c98a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-3 -29 Q-23 3 -7 16 M3 -25 Q18 -4 12 13 M-10 20 l-5 9 m11 -8 l-1 11 m9 -11 l5 8" fill="none" stroke="#e8c98a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M178 116 q-15 18 4 32 t-1 31" fill="none" stroke="#f3e5c7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M188 116 q-15 18 4 32 t-1 31" fill="none" stroke="#f3e5c7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M196 116 q-15 18 4 32 t-1 31" fill="none" stroke="#f3e5c7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M204 116 q-15 18 4 32 t-1 31" fill="none" stroke="#f3e5c7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="193.0" cy="175.0" r="29" fill="none" stroke="#d9a441" stroke-width="4" opacity="1"/>
+<line x1="215.0" y1="193.0" x2="253.0" y2="216.0" stroke="#d9a441" stroke-width="7" stroke-linecap="round" opacity="1"/>
+<text x="300.0" y="128.0" fill="#f3e5c7" font-size="36" text-anchor="start" font-weight="700">52</text>
+<text x="300.0" y="157.0" fill="#d9a441" font-size="15" text-anchor="start" font-weight="400">minutes to 11</text>
+<line x1="226.0" y1="164.0" x2="294.0" y2="139.0" stroke="#9fb3c8" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<text x="16" y="24" fill="#e8eef7" font-size="12.5" font-weight="700">63  A root in the loupe</text>
+<text x="16" y="258" fill="#d9a441" font-size="10.5">10:08 · 52 minutes to eleven</text>
+</svg>

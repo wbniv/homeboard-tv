@@ -1,9 +1,14 @@
 | Date | Change |
 |------|--------|
+| [2026-11-23](https://github.com/wbniv/homeboard-tv/commit/9d5fcea) | Update Bangkok clock tower concept |
 | [2026-11-21](https://github.com/wbniv/homeboard-tv/commit/5fe390f) | Investigation: sketch the other 20 timepieces, so all 50 have one |
 | [2026-11-21](https://github.com/wbniv/homeboard-tv/commit/d88a51d) | Investigation: 30 ideas for 3D timepieces, each with a sketch |
 
 <!--history-meta v1
+9d5fcea	author	Will Norris
+9d5fcea	added	7
+9d5fcea	deleted	7
+9d5fcea	files	1
 5fe390f	author	Will Norris
 5fe390f	added	272
 5fe390f	deleted	37

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" font-family="Inter, 'Segoe UI', 'DejaVu Sans', sans-serif" role="img" aria-label="The tulip speculator">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c9d3e6"/></marker></defs>
+<rect width="480" height="270" rx="14" fill="#0f1420"/>
+<path d="M58 180 l93 -22 77 26 -96 26Z" fill="#853f50" stroke="#e76678" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(146 149) scale(1.2)">
+<path d="M-4 -41 Q-5 -29 -18 -16 C-35 1 -22 21 0 20 C26 21 34 -1 16 -17 Q5 -26 6 -39 L1 -32Z" fill="#b07a4a" stroke="#e8c98a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-3 -29 Q-23 3 -7 16 M3 -25 Q18 -4 12 13 M-10 20 l-5 9 m11 -8 l-1 11 m9 -11 l5 8" fill="none" stroke="#e8c98a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M65 82 l8 -13 h96 v26 h-96Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="73.0" cy="82.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="81.0" y="86.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">DUE 10 h</text>
+<path d="M281 73 l125 5 -7 102 -124 -4Z" fill="#2a3347" stroke="#b07a4a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="296.0" y="111.0" fill="#9fb3c8" font-size="15" text-anchor="start" font-weight="400">BID</text>
+<text x="296.0" y="148.0" fill="#f3e5c7" font-size="28" text-anchor="start" font-weight="400">ƒ108</text>
+<path d="M223 210 l8 -13 h144 v26 h-144Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="231.0" cy="210.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="239.0" y="214.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">CONTRACT  ƒ100</text>
+<text x="16" y="24" fill="#e8eef7" font-size="12.5" font-weight="700">73  The tulip speculator</text>
+<text x="16" y="258" fill="#d9a441" font-size="10.5">10:08 · delivery hour 10, paper gain 8 guilders</text>
+</svg>

@@ -1,28 +1,28 @@
-# 3D timepieces: 50 ideas for a clock worth watching
+# 3D timepieces: 78 ideas for a clock worth watching
 
 **Brainstorm, 2026‑11‑21.** Nothing here is built or prototyped. Will asked for "50 ideas
 for 3d timepieces (sure, some watches/clock mechanisms, but can use other things like
 water, pendulums, dominoes (lol) )", then "is 50 too many? how about 30?" and "include
 diagram/visalization for each idea". The first version was 30 ideas with sketches and a
 one‑line bench of 20 more. Will then said "go ahead and add mockups for the extra 20",
-so this is now all 50, each with a sketch: the 30 I picked first, written up by group,
-and then [the other 20](#the-other-20).
+so the original set covers all 50, each with a sketch: the 30 I picked first, written up by group,
+and then [the other 20](#the-other-20). A further [25 Dutch tulip timepieces](#dutch-tulip-timepieces) follow, then [three more tulip scenes](#three-tulip-scenes).
 
 I have read these as candidates for 3D screensaver scenes beside the Clock scene in the
 [screensaver plan](../plans/2026-11-20-screensavers.md). That is my assumption, and
 nothing below depends on it.
 
 **About the sketches.** They are schematics, not renders: one small isometric drawing
-kit in [`build.py`](2026-11-21-3d-timepieces/build.py) draws all 50, so they can be
-regenerated or extended with `python3 build.py`. Each one shows 10:08:22 unless its
-caption says otherwise, so the readings can be compared.
+kit in [`build.py`](2026-11-21-3d-timepieces/build.py) draws the collection, so they can be
+regenerated or extended with `python3 build.py`. The sketches use 10:08, with 22 seconds where the scene shows them, unless the
+caption gives another reading, so the readings can be compared.
 
 ## What makes one of these work on a TV
 
 1. **The scene must be a function of the clock.** A screensaver starts at an arbitrary
    moment, so every pose has to be computable from the current time alone. A domino's
    angle depends only on how long ago its second passed; a bucket is full if its bit is
-   set. All 50 are meant as choreography that looks like physics, not as a simulation
+   set. The scenes are meant as choreography that looks like physics, not as a simulation
    that would have to be replayed from midnight.
 2. **It has to say how it is read.** Some of these read at a glance from the sofa, some
    are counted and some are decoded. The table below says which. A decoded one probably
@@ -89,6 +89,34 @@ caption says otherwise, so the readings can be compared.
 | 48 | [Cuckoo village](#48-cuckoo-village) | Clockwork figures | Tower dial only | Each quarter |
 | 49 | [Knitting clock](#49-knitting-clock) | A knitting machine | Count | Continuously |
 | 50 | [Window city](#50-window-city) | Lit windows | At a glance | Each minute |
+| 51 | [Aalsmeer at the hammer](#51-aalsmeer-at-the-hammer) | Descending bid | At a glance after the sale | Each minute |
+| 52 | [A bouquet for half elf](#52-a-bouquet-for-half-elf) | Spoken Dutch | In Dutch, to five minutes | Every five minutes |
+| 53 | [The odd bulb in Lisse](#53-the-odd-bulb-in-lisse) | Field inspection | By coordinates | Each minute |
+| 54 | [The corolla gauge](#54-the-corolla-gauge) | Petal opening angle | With practice | Slowly |
+| 55 | [Spiral-tied bouquet](#55-spiral-tied-bouquet) | Florist’s binding | By tracing a stem | Each minute |
+| 56 | [Bulbs by the centimetre](#56-bulbs-by-the-centimetre) | Bulb circumference | At a glance | Each minute |
+| 57 | [The colour juror](#57-the-colour-juror) | Matching petal colours | With a swatch key | Each minute |
+| 58 | [Two halves of a corso float](#58-two-halves-of-a-corso-float) | Parade float passing a gate | At a glance | Each minute |
+| 59 | [The breeder’s family portrait](#59-the-breeders-family-portrait) | Parentage | By tracing two ribbons | Each minute |
+| 60 | [Under the still life](#60-under-the-still-life) | Layers of paint | At a glance in the cutaway | Slowly |
+| 61 | [A winter’s worth of spring](#61-a-winters-worth-of-spring) | Forced flowering | Time of day | Over the day |
+| 62 | [The florist’s sun print](#62-the-florists-sun-print) | Contact printing | At a glance after lifting | Each minute |
+| 63 | [A root in the loupe](#63-a-root-in-the-loupe) | Root tracing | Minutes remaining | Slowly |
+| 64 | [Six strings in a tulip cup](#64-six-strings-in-a-tulip-cup) | Plucked stamens | By note names and fret numbers | Each minute |
+| 65 | [Dewdrop type](#65-dewdrop-type) | A drop acting as a lens | At a glance through the drop | Slowly |
+| 66 | [The paper bulb packet](#66-the-paper-bulb-packet) | Folded planting instructions | At a glance | Each minute |
+| 67 | [The Haarlem bulb balance](#67-the-haarlem-bulb-balance) | Balancing a bulb | Count the weights | Each minute |
+| 68 | [The parrot tulip’s signature](#68-the-parrot-tulips-signature) | Matching petal outlines | By matching silhouettes | Each minute |
+| 69 | [One missing Delft tile](#69-one-missing-delft-tile) | Sliding tile puzzle | With practice | Each minute |
+| 70 | [Pollen post](#70-pollen-post) | A bee transferring pollen | By two addresses | Each minute |
+| 71 | [A bulb grower’s almanac](#71-a-bulb-growers-almanac) | Sliding paper calendars | At a glance | Each minute |
+| 72 | [The striped tulip barber](#72-the-striped-tulip-barber) | Trimming a topiary pattern | At a glance | Each minute |
+| 73 | [The tulip speculator](#73-the-tulip-speculator) | A bulb futures contract | By subtraction | Each minute |
+| 74 | [Two florists and a mirror](#74-two-florists-and-a-mirror) | Spotting differences | Count | Each minute |
+| 75 | [How much water does a tulip hold?](#75-how-much-water-does-a-tulip-hold) | Displacement | At a glance | Each minute |
+| 76 | [The thirteenth tulip](#76-the-thirteenth-tulip) | A sleeping bee and a flowering paving joint | Like a dial | Each minute |
+| 77 | [The clock behind the bulb fields](#77-the-clock-behind-the-bulb-fields) | Wind passing through wet tulips | On the quarter | Rain throughout |
+| 78 | [Midnight at the tulip painter’s](#78-midnight-at-the-tulip-painters) | A painted watch and falling petals | At a glance | Each hour |
 
 ## Where I would start
 
@@ -692,3 +720,357 @@ for the colon.
 
 **Reads:** directly. **Look for:** a window or two changing on the minute. The sky
 could follow the real time of day.
+
+## Dutch tulip timepieces
+
+Ideas 51–75 follow the flower from bulb field to auction bench, vase and painter’s studio. The
+growers’ grades, auction lots and planting measures in these scenes are part of the clocks.
+
+### 51. Aalsmeer at the hammer
+
+![Lot 10 stops at a bid of 08 cents](2026-11-21-3d-timepieces/51-auction.svg)
+
+A cart of cut tulips rolls under the auctioneer’s rostrum. On lot 10 the asking price sweeps
+down from 60. A buyer stops it at 08 cents. The winning price stays on the board while the
+buyer’s bucket swings out over the rail.
+
+**Read the hour on the lot card and the minutes on the winning bid.** At 10:00 the auctioneer
+has to go all the way to zero.
+
+### 52. A bouquet for half elf
+
+![Four word tulips in a Delft vase say vijf voor half elf, or 10:25](2026-11-21-3d-timepieces/52-half-elf.svg)
+
+A florist makes a sentence in a many-spouted Delft vase. Each paper tulip carries one word on
+its folded leaf. At 10:25 the stems across the front say *vijf voor half elf* (“five before
+half eleven”). Five minutes later the florist pulls the first two flowers, leaving *half elf*.
+
+**Read the bouquet aloud.** At 10:35 the florist puts *vijf* back, this time beside *over*. At
+the full hour there’s room for just the hour flower and *uur*.
+
+### 53. The odd bulb in Lisse
+
+![A fringed red flower stands at trial row 10, plot 08](2026-11-21-3d-timepieces/53-odd-bulb.svg)
+
+Seen low over the furrows, a trial field is solid yellow except for one scarlet, fringed
+tulip. The camera climbs until the grower can sight along its row to an hour stake and across
+the path to a minute stake. At 10:08 the rogue is in row 10, plot 08.
+
+**Find the red fringe, then follow the two furrows.** At the change a gloved hand lifts the
+rogue, bulb and all, and its successor unfolds elsewhere in the field.
+
+### 54. The corolla gauge
+
+![The pale petal of specimen 10 touches the eighth degree mark](2026-11-21-3d-timepieces/54-corolla.svg)
+
+A giant cutaway tulip stands on a grower’s bench. One outer petal opens away from the central
+style through a 60-degree arc each hour. A brass protractor hugs the outside of the cup. At
+eight past, a sliver of daylight fits between the petal and the eighth notch.
+
+**Read the hour stamped on the specimen pot and the minutes at the petal tip.** Just before
+the hour the flower lies wide open, showing the dark star at its base. The next pot arrives
+with its bud closed.
+
+### 55. Spiral-tied bouquet
+
+![The ivory stem leads from hour tag 10 to bucket slot 08](2026-11-21-3d-timepieces/55-spiral.svg)
+
+A florist fans the heads of a hand-tied bouquet above a single knot. One ivory tulip has an
+hour ticket tucked behind its bloom. Trace its stem through the crossing green stems, past the
+knot and down to one of sixty numbered slots in the bucket’s rim.
+
+**Read the ticket and the slot reached by that same stem.** On the minute the florist rolls
+the bunch in one hand and slips the ivory stem into its new place. The side view lets you
+follow it through the knot.
+
+### 56. Bulbs by the centimetre
+
+![A tape buckled around a bulb measures 10.08 centimetres](2026-11-21-3d-timepieces/56-bulb-sizer.svg)
+
+A soft measuring tape draws snug around the widest part of a chestnut-brown exhibition bulb.
+The overlap gives a fictional grower’s grade in centimetres and hundredths. A bulb measuring
+10.08 cm is the specimen for 10:08. The rack holds the bulbs in size order, smallest at the
+left. Its papery nose sticks out at a different angle every time.
+
+**Read the two parts of the measurement at the brass buckle.** Between 10:59 and 11:00 the
+tape springs conspicuously wider around the next bulb.
+
+### 57. The colour juror
+
+![Hour swatch 10 matches the ground, minute swatch 08 matches the flame](2026-11-21-3d-timepieces/57-colour-juror.svg)
+
+A flower-show judge holds a fan of paired colour chips against a bicolour tulip. One fan
+matches the broad ground colour and carries hour numbers. A finer fan matches the flame
+running up the centre and carries minute numbers. The judge rocks the petal against each chip
+to catch the same light.
+
+**Read the two matching chips where they touch the petal.** At the hour the ground colour
+changes too, and both fans spread right across the judging table.
+
+### 58. Two halves of a corso float
+
+![A flower swan marked 10 and a fox marked 08 meet at the gate](2026-11-21-3d-timepieces/58-corso.svg)
+
+A flower parade squeezes through a brick gate. Every float is dressed as a giant animal in
+clipped tulip heads. The flank of the animal leaving bears the hour in white flowers. The nose
+of the one waiting bears the minute. Framed together at the gate, a swan marked 10 and a fox
+marked 08 make 10:08.
+
+**Read across the gate.** The line of minute animals advances one place each minute. On the
+hour the old hour animal bows out and the next one backs its flank into place.
+
+### 59. The breeder’s family portrait
+
+![Two parent portraits supply the shape and fringe of the prize bloom](2026-11-21-3d-timepieces/59-pedigree.svg)
+
+A striped prize tulip stands between portraits of its two parents. The breeder has pinned a
+ribbon from the seed parent’s hour-numbered portrait and a second from the pollen parent’s
+minute-numbered portrait. The offspring borrows the cup shape of one and the feathered edge of
+the other.
+
+**Follow the ribbons back to their pins.** At 10:59 the last offspring with its mother’s tall,
+narrow cup gives way to a whole hour of squat goblet shapes.
+
+### 60. Under the still life
+
+![The lens examines paint layer 10, eight sixtieths across the picture](2026-11-21-3d-timepieces/60-still-life.svg)
+
+A conservator guides a tilted magnifier over a Dutch flower painting. In its cutaway, each
+buried version of the bouquet contains one tulip the painter later moved. The hour selects a
+numbered paint layer. A scale along the canvas shows how far, in sixtieths of its width, the
+inspection window has travelled.
+
+**Read the layer number and the window’s leading edge.** On the hour, the lens sinks through
+the varnish into the next version and a missing tulip reappears in an entirely different vase.
+
+### 61. A winter’s worth of spring
+
+![Four cutaway profiles mark midnight, 06:00, noon and 18:00](2026-11-21-3d-timepieces/61-forcing.svg)
+
+A glasshouse bench compresses a season of tulip forcing into one day. A pot comes out of the
+cold room at midnight. By six its shoot has cleared the bulb, at noon colour shows through the
+closed bud, and by six in the evening the cup is open. A strip of four specimen drawings along
+the bench gives the stage times. After dusk the open cup folds back in and the cold-room door
+opens for tomorrow’s pot.
+
+**Match the living profile to its nearest drawing for a rough time of day.** The camera
+sometimes dips below the glass bench, where white roots have been busy long before anything
+shows above the pot.
+
+### 62. The florist’s sun print
+
+![A tulip casts a shadow on glass beside the finished print for 10:08](2026-11-21-3d-timepieces/62-sun-print.svg)
+
+On a canal-house roof a florist lays a tulip, its hour tag and a minute stencil on blue
+photographic paper. The blossom holds the curling tag flat and makes a different white
+silhouette on every print. The finished print hangs from a clip while the next sheet exposes
+beneath glass.
+
+**Read the pale hour and minute beside the tulip on the hanging print.** When the minute
+changes, the lid lifts. For a moment the real flower casts a moving shadow beside its own
+white outline.
+
+### 63. A root in the loupe
+
+![A magnified root tip marks 52 minutes to 11](2026-11-21-3d-timepieces/63-root-loupe.svg)
+
+A tulip bulb sits over water in a waisted forcing glass. One long root curls around the bowl.
+A travelling loupe follows its tip down a scale marked in minutes *to* the next hour, with the
+destination hour engraved at the foot. At 10:08 the loupe shows “52 to 11”.
+
+**Read the countdown through the lens.** The last minute takes the root around the foot of the
+glass, where the curved surface makes the white tip look enormous.
+
+### 64. Six strings in a tulip cup
+
+![A bronze cup holds six strings, with the B♭ plectrum and fret 08 selected](2026-11-21-3d-timepieces/64-strings.svg)
+
+Inside a bronze tulip, six stamens serve as the strings of a tiny instrument. Its twelve named
+notes stand for the hours, starting at C for twelve. A bridge stops the sounding string at one
+of sixty numbered frets for the minute. The anther at the end trembles visibly after each
+pluck.
+
+**Read the note letter and accidental on the lifted plectrum, then the fret under the
+bridge.** At 10:08 the plectrum says B♭ and the bridge sits at 08. The shiver still gives the
+beat with the sound off.
+
+### 65. Dewdrop type
+
+![A dewdrop enlarges 08 above an hour tag marked 10](2026-11-21-3d-timepieces/65-dewdrop.svg)
+
+A waxy leaf cups a bead of dew above a Haarlem grower’s specimen label. The hour is big enough
+to read on the tag. The minutes are microprinted along a curling line beneath it. As the leaf
+inclines, the drop rolls over successive pairs of tiny figures and magnifies one pair until it
+fills the bead.
+
+**Read the hour on the tag and the minute inside the drop.** At the hour the bead runs off the
+leaf tip, briefly turning the whole greenhouse upside down in its surface.
+
+### 66. The paper bulb packet
+
+![A folded bulb packet shows planting depth 10 and spacing 08](2026-11-21-3d-timepieces/66-packet.svg)
+
+A bulb seller folds a single sheet into a packet around a tulip bulb. The little planting
+diagram on the front has two dimensions, depth down to the bulb and spacing across to its
+neighbour. The seller picks a pattern whose dimensions read 10 down and 08 across. These are
+imaginary units on a clockmaker’s packet.
+
+**Read the vertical dimension first and the horizontal one second.** The satisfying moment is
+the last tuck, when two half-arrows on opposite flaps meet to finish the spacing line.
+
+### 67. The Haarlem bulb balance
+
+![A tulip bulb balances against 10 hours and 5 + 2 + 1 minutes](2026-11-21-3d-timepieces/67-balance.svg)
+
+An apothecary’s balance weighs one prize bulb against brass weights. Large weights are worth
+an hour and small ones a minute, with their values stamped on top. For 10:08 the merchant can
+use one ten-hour weight and a five-, two- and one-minute weight. A breath of loose bulb skin
+is enough to set the beam rocking.
+
+**Add the two denominations separately.** On the hour the merchant swaps the whole cluster of
+minute weights for an empty space and the beam dips before the new bulb settles.
+
+### 68. The parrot tulip’s signature
+
+![Two numbered templates match the scalloped and toothed sides of a petal](2026-11-21-3d-timepieces/68-signature.svg)
+
+A grower identifies a parrot tulip by holding its ragged petal against a pair of cut-paper
+templates. The large scallops down the left edge fit an hour template. The smaller teeth down
+the right fit a minute template. When both seat, the three pieces make a rectangle with just a
+hairline of daylight round the petal.
+
+**Read the numbers on the two templates that fit.** Each minute the right template peels away
+and the paper casts a crisp, comb-shaped shadow across the tabletop.
+
+### 69. One missing Delft tile
+
+![A Delft puzzle has hour 10, quarter offset zero and socket 8 empty](2026-11-21-3d-timepieces/69-tile.svg)
+
+A square of fifteen Delft tiles and one empty socket makes a picture of a tulip lifted from
+the soil. The frame names the hour. Four copper corners stand for the four quarters. In each
+quarter the empty socket snakes through fifteen numbered positions, one per minute, while the
+blue bulb, roots and petals slide past one another.
+
+**Add the number at the empty socket (0–14) to the active corner (0, 15, 30 or 45).** At 10:08
+the first corner gleams and socket 8 is empty. The sixteenth socket gives the tiles room to
+shuffle back on the quarter.
+
+### 70. Pollen post
+
+![A bee carries hour 10 in pollen to the flower marked 08](2026-11-21-3d-timepieces/70-pollen-post.svg)
+
+A bee collects ochre pollen from an hour-numbered tulip and lands on a minute-numbered one. A
+close-up shows the sender’s number stamped backwards into the pollen on its belly. The bee
+straightens its legs, and the number prints right way round onto the recipient’s broad stigma.
+
+**Read the hour in the fresh pollen print and the minute on the receiving flower’s plant
+label.** At the next landing a little dust shakes loose and the camera follows it into the
+cup.
+
+### 71. A bulb grower’s almanac
+
+![A tulip pops up from page 10 above the tab for day 08](2026-11-21-3d-timepieces/71-almanac.svg)
+
+A hand-coloured pop-up book opens on a Dutch bulb farm. Its spine tab names the hour. A paper
+tulip rises between two pleated leaves. Pulling its planting tab unfolds a tiny calendar under
+the roots, one numbered day for each minute, from 00 to 59.
+
+**Read the spine tab and the exposed day.** At :59 the paper scene stands at full depth. Turn
+the page and the whole field collapses flat enough to fit under a thumb.
+
+### 72. The striped tulip barber
+
+![Two white flame strips curl out to the shears, trimmed to 10 and 08](2026-11-21-3d-timepieces/72-barber.svg)
+
+An enormous model tulip hangs over a float builder’s bench. Its white flame markings are
+strips of curled paper pinned over red petals. A fresh strip unspools each minute. A pair of
+shears trims its two forked ends to lengths measured on the mat, the broad fork in hours and
+the narrow fork in minutes.
+
+**Read where the two freshly cut ends fall on their rulers.** Minute 59 gets a magnificent
+long curl. At the hour the barber snips it at the root and it coils on the floor like ribbon
+from a parcel.
+
+### 73. The tulip speculator
+
+![A bulb due at 10 has a contract price of 100 and a bid of 108 guilders](2026-11-21-3d-timepieces/73-speculator.svg)
+
+A miniature merchant offers a single striped tulip bulb on a velvet cushion. His sealed
+contract names a delivery hour and a price in guilders. The bid chalked behind him climbs one
+guilder a minute above the contract price. At 10:08 a bulb promised for ten o’clock at 100
+guilders already has an offer of 108.
+
+**Read the delivery hour and subtract the agreed price from the bid.** At :59 the merchant
+grins at his paper profit. On the hour the contract comes due and he has to part with the
+bulb.
+
+### 74. Two florists and a mirror
+
+![Two stalls marked 10 match except for eight pairs of leaves](2026-11-21-3d-timepieces/74-mirror.svg)
+
+Twin flower stalls face each other across an Amsterdam alley. From the far end they look like
+a stall and its reflection. Each has the hour on its striped awning. Step into the alley and
+discrepancies emerge in the matching bouquets. Each mismatched bloom is worth ten minutes and
+each mismatched leaf is worth one.
+
+**Count pairs that differ.** At 10:08 all the flowers match but eight leaves curl the wrong
+way. At the hour even the tiniest leaf agrees across the alley, just as both florists duck
+behind their counters.
+
+### 75. How much water does a tulip hold?
+
+![Porcelain tulip 10 displaces eight measures of water into a jug](2026-11-21-3d-timepieces/75-porcelain.svg)
+
+A potter lowers a solid porcelain tulip into a brimful Delft bowl. Water displaced by the
+flower runs out through a spout into a narrow measuring jug. The hour is the mould number on
+the flower’s foot. For minute eight the potter dips just enough of the six blue petal tips to
+deliver eight measures to the jug.
+
+**Read the mould number and the meniscus.** Towards :59 almost the whole flower is underwater.
+On the hour the potter lifts it out, pours the jug back into the bowl and takes down the next
+mould.
+
+## Three tulip scenes
+
+### 76. The thirteenth tulip
+
+![A bee sleeps in the red tulip at ten. A single yellow flower grows through the eighth joint in the outer paving ring.](2026-11-21-3d-timepieces/76-thirteenth-tulip.svg)
+
+Twelve red tulips grow in a circle in a Dutch courtyard. One has a fat bumblebee asleep
+inside, with its back legs hooked over the lip. Outside the bed is a ring of sixty paving
+stones, with a pale stone every five minutes. A thirteenth tulip, yellow, comes up through
+a joint in the paving. Each minute it slips below the stones and pokes up one joint along.
+
+**The bee gives the hour and the yellow flower gives the minute.** At 5:59 the bee is
+still asleep in flower five. At six, flower five folds around it. There’s a moment of
+offended buzzing, then two hind legs push the petals apart. The bee backs out, bumbles
+one flower clockwise and settles in for another hour.
+
+### 77. The clock behind the bulb fields
+
+![Two views through the same rain-streaked kitchen window. Upright tulips hide the tower face, then a gust bends them aside to reveal 10:15.](2026-11-21-3d-timepieces/77-clock-behind-the-bulb-fields.svg)
+
+Sit at a low kitchen window looking out across a Dutch bulb field in the rain. Fat drops
+hang under the top sash. Two smaller beads meet halfway down the pane and run to the sill,
+leaving a clear track. Beyond the wet glass are rows of red tulips and the tip of a village
+clock tower. Most of the time the minute hand is all you glimpse between the blooms.
+
+**Every quarter hour the field bows and you can read the whole dial.** The gust shows up
+first as a dark stripe by the tower. It comes towards the house, one row at a time, until
+the nearest tulip lays its cheek against the wet pane. For a few seconds you can see
+both hands. The stems lift at different speeds, the tower disappears again, and a drop
+of water hangs where the petal touched. The camera stays at the kitchen table.
+
+### 78. Midnight at the tulip painter’s
+
+![A framed Dutch flower painting contains a working brass watch at 11:59. A trail of red petals lies on the floorboards outside its frame.](2026-11-21-3d-timepieces/78-midnight-at-the-tulip-painters.svg)
+
+A Dutch flower painting hangs low in a dark room. A brass pocket watch rests against
+the vase, its face turned towards the viewer. Both hands work. On the hour, one red petal
+comes loose, slips over the bottom edge of the gilt frame and lands on the real floorboards.
+It casts a small shadow there. The vase and its painted shadow stay exactly where they are.
+
+**Read the pocket watch for the time. The fallen petals count the completed hours since
+twelve.** By eleven there’s a little drift of red below the picture and a conspicuously bare
+stem in the bouquet. At twelve a draught lifts the petals off the boards. One catches on the
+gilt lip before it tips back into the paint. When the last petal finds its place, the painted flower casts its full shadow again.

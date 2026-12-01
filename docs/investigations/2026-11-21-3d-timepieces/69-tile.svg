@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" font-family="Inter, 'Segoe UI', 'DejaVu Sans', sans-serif" role="img" aria-label="One missing Delft tile">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c9d3e6"/></marker></defs>
+<rect width="480" height="270" rx="14" fill="#0f1420"/>
+<path d="M156 58 h39 v39 h-39Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<defs><clipPath id="tile0"><rect x="156" y="58" width="39" height="39"/></clipPath></defs>
+<g clip-path="url(#tile0)">
+<g transform="translate(235 216) rotate(0) scale(1.91)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#689bd1" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#4a6f96" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M197 58 h39 v39 h-39Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<defs><clipPath id="tile1"><rect x="197" y="58" width="39" height="39"/></clipPath></defs>
+<g clip-path="url(#tile1)">
+<g transform="translate(240 216) rotate(0) scale(1.91)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#689bd1" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#4a6f96" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M238 58 h39 v39 h-39Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<defs><clipPath id="tile2"><rect x="238" y="58" width="39" height="39"/></clipPath></defs>
+<g clip-path="url(#tile2)">
+<g transform="translate(235 216) rotate(0) scale(1.91)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#689bd1" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#4a6f96" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M279 58 h39 v39 h-39Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<defs><clipPath id="tile3"><rect x="279" y="58" width="39" height="39"/></clipPath></defs>
+<g clip-path="url(#tile3)">
+<g transform="translate(240 216) rotate(0) scale(1.91)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#689bd1" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#4a6f96" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M156 99 h39 v39 h-39Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<defs><clipPath id="tile7"><rect x="156" y="99" width="39" height="39"/></clipPath></defs>
+<g clip-path="url(#tile7)">
+<g transform="translate(240 216) rotate(0) scale(1.91)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#689bd1" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#4a6f96" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M197 99 h39 v39 h-39Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<defs><clipPath id="tile6"><rect x="197" y="99" width="39" height="39"/></clipPath></defs>
+<g clip-path="url(#tile6)">
+<g transform="translate(235 216) rotate(0) scale(1.91)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#689bd1" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#4a6f96" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M238 99 h39 v39 h-39Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<defs><clipPath id="tile5"><rect x="238" y="99" width="39" height="39"/></clipPath></defs>
+<g clip-path="url(#tile5)">
+<g transform="translate(240 216) rotate(0) scale(1.91)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#689bd1" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#4a6f96" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M279 99 h39 v39 h-39Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<defs><clipPath id="tile4"><rect x="279" y="99" width="39" height="39"/></clipPath></defs>
+<g clip-path="url(#tile4)">
+<g transform="translate(235 216) rotate(0) scale(1.91)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#689bd1" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#4a6f96" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M156 140 h39 v39 h-39Z" fill="#2a3347" stroke="#689bd1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="175.0" y="165.0" fill="#d9a441" font-size="16" text-anchor="middle" font-weight="700">8</text>
+<path d="M197 140 h39 v39 h-39Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<defs><clipPath id="tile9"><rect x="197" y="140" width="39" height="39"/></clipPath></defs>
+<g clip-path="url(#tile9)">
+<g transform="translate(240 216) rotate(0) scale(1.91)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#689bd1" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#4a6f96" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M238 140 h39 v39 h-39Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<defs><clipPath id="tile10"><rect x="238" y="140" width="39" height="39"/></clipPath></defs>
+<g clip-path="url(#tile10)">
+<g transform="translate(235 216) rotate(0) scale(1.91)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#689bd1" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#4a6f96" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M279 140 h39 v39 h-39Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<defs><clipPath id="tile11"><rect x="279" y="140" width="39" height="39"/></clipPath></defs>
+<g clip-path="url(#tile11)">
+<g transform="translate(240 216) rotate(0) scale(1.91)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#689bd1" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#4a6f96" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M156 181 h39 v39 h-39Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<defs><clipPath id="tile15"><rect x="156" y="181" width="39" height="39"/></clipPath></defs>
+<g clip-path="url(#tile15)">
+<g transform="translate(240 216) rotate(0) scale(1.91)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#689bd1" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#4a6f96" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M197 181 h39 v39 h-39Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<defs><clipPath id="tile14"><rect x="197" y="181" width="39" height="39"/></clipPath></defs>
+<g clip-path="url(#tile14)">
+<g transform="translate(235 216) rotate(0) scale(1.91)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#689bd1" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#4a6f96" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M238 181 h39 v39 h-39Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<defs><clipPath id="tile13"><rect x="238" y="181" width="39" height="39"/></clipPath></defs>
+<g clip-path="url(#tile13)">
+<g transform="translate(240 216) rotate(0) scale(1.91)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#689bd1" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#4a6f96" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M279 181 h39 v39 h-39Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<defs><clipPath id="tile12"><rect x="279" y="181" width="39" height="39"/></clipPath></defs>
+<g clip-path="url(#tile12)">
+<g transform="translate(235 216) rotate(0) scale(1.91)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#689bd1" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#4a6f96" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<path d="M54 77 l8 -13 h56 v26 h-56Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="62.0" cy="77.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="70.0" y="81.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">+ 0</text>
+<path d="M328 195 l8 -13 h64 v26 h-64Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="336.0" cy="195.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="344.0" y="199.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">10 h</text>
+<text x="16" y="24" fill="#e8eef7" font-size="12.5" font-weight="700">69  One missing Delft tile</text>
+<text x="16" y="258" fill="#d9a441" font-size="10.5">10:08 · first quarter, socket 8</text>
+</svg>

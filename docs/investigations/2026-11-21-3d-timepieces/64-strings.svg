@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" font-family="Inter, 'Segoe UI', 'DejaVu Sans', sans-serif" role="img" aria-label="Six strings in a tulip cup">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c9d3e6"/></marker></defs>
+<rect width="480" height="270" rx="14" fill="#0f1420"/>
+<path d="M110 83 Q155 107 176 77 Q220 111 248 76 Q289 106 336 78 Q309 195 224 211 Q137 188 110 83Z" fill="#7f3842" stroke="#e76678" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="210.0" y1="192.0" x2="152.0" y2="99.0" stroke="#f3e5c7" stroke-width="2" stroke-linecap="round" opacity="1"/>
+<circle cx="152.0" cy="97.0" r="5" fill="#d9a441" stroke="none" stroke-width="1" opacity="1"/>
+<line x1="215.0" y1="192.0" x2="181.0" y2="99.0" stroke="#f3e5c7" stroke-width="2" stroke-linecap="round" opacity="1"/>
+<circle cx="181.0" cy="97.0" r="5" fill="#d9a441" stroke="none" stroke-width="1" opacity="1"/>
+<line x1="220.0" y1="192.0" x2="210.0" y2="99.0" stroke="#f3e5c7" stroke-width="2" stroke-linecap="round" opacity="1"/>
+<circle cx="210.0" cy="97.0" r="5" fill="#d9a441" stroke="none" stroke-width="1" opacity="1"/>
+<line x1="225.0" y1="192.0" x2="239.0" y2="99.0" stroke="#f3e5c7" stroke-width="2" stroke-linecap="round" opacity="1"/>
+<circle cx="239.0" cy="97.0" r="5" fill="#d9a441" stroke="none" stroke-width="1" opacity="1"/>
+<line x1="230.0" y1="192.0" x2="268.0" y2="99.0" stroke="#f3e5c7" stroke-width="2" stroke-linecap="round" opacity="1"/>
+<circle cx="268.0" cy="97.0" r="5" fill="#d9a441" stroke="none" stroke-width="1" opacity="1"/>
+<line x1="235.0" y1="192.0" x2="297.0" y2="99.0" stroke="#f3e5c7" stroke-width="2" stroke-linecap="round" opacity="1"/>
+<circle cx="297.0" cy="97.0" r="5" fill="#d9a441" stroke="none" stroke-width="1" opacity="1"/>
+<path d="M166 136 l117 -8 2 8 -117 9Z" fill="#b07a4a" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M64 171 l8 -13 h48 v26 h-48Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="72.0" cy="171.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="80.0" y="175.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">B♭</text>
+<path d="M310 140 l8 -13 h48 v26 h-48Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="318.0" cy="140.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="326.0" y="144.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">08</text>
+<text x="16" y="24" fill="#e8eef7" font-size="12.5" font-weight="700">64  Six strings in a tulip cup</text>
+<text x="16" y="258" fill="#d9a441" font-size="10.5">10:08 · B♭ is hour ten, the bridge stops at fret eight</text>
+</svg>

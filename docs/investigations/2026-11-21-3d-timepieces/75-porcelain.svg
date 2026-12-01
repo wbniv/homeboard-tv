@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" font-family="Inter, 'Segoe UI', 'DejaVu Sans', sans-serif" role="img" aria-label="How much water does a tulip hold?">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c9d3e6"/></marker></defs>
+<rect width="480" height="270" rx="14" fill="#0f1420"/>
+<path d="M76 128 Q83 207 172 211 Q253 209 272 128 L290 128 Q309 128 315 144" fill="none" stroke="#689bd1" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M84 138 Q182 148 263 137 L252 164 Q229 202 170 204 Q106 195 84 138Z" fill="#3482a5" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<g transform="translate(174 66) rotate(180)">
+<g transform="translate(0 0) rotate(0) scale(1.07)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#f3e5c7" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#aea48f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+</g>
+<line x1="174.0" y1="54.0" x2="174.0" y2="67.0" stroke="#9fb3c8" stroke-width="2" stroke-linecap="round" opacity="1"/>
+<path d="M191 64 l8 -13 h96 v26 h-96Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="199.0" cy="64.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="207.0" y="68.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">MOULD 10</text>
+<path d="M302 170 l7 46 h59 l8 -54" fill="none" stroke="#9fb3c8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M309 195 h61 l-3 18 h-55Z" fill="#4fc3f7" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="357.0" y1="174.0" x2="368.0" y2="174.0" stroke="#f3e5c7" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="357.0" y1="181.0" x2="368.0" y2="181.0" stroke="#f3e5c7" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="357.0" y1="188.0" x2="368.0" y2="188.0" stroke="#f3e5c7" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="357.0" y1="195.0" x2="368.0" y2="195.0" stroke="#f3e5c7" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<circle cx="316.0" cy="154.0" r="3" fill="#4fc3f7" stroke="none" stroke-width="1" opacity="1"/>
+<text x="387.0" y="200.0" fill="#d9a441" font-size="16" text-anchor="start" font-weight="400">08</text>
+<text x="16" y="24" fill="#e8eef7" font-size="12.5" font-weight="700">75  How much water does a tulip hold?</text>
+<text x="16" y="258" fill="#d9a441" font-size="10.5">10:08 · mould 10, eight measures displaced</text>
+</svg>

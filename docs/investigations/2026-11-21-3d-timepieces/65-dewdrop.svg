@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" font-family="Inter, 'Segoe UI', 'DejaVu Sans', sans-serif" role="img" aria-label="Dewdrop type">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c9d3e6"/></marker></defs>
+<rect width="480" height="270" rx="14" fill="#0f1420"/>
+<path d="M61 193 Q169 61 411 65 Q292 173 61 193Z" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M70 187 Q242 115 393 75" fill="none" stroke="#f3e5c7" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M135 145 l191 -50 8 27 -191 50Z" fill="#e8c98a" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="147.0" y="157.0" fill="#0f1420" font-size="6" text-anchor="start" font-weight="400">04</text>
+<text x="170.0" y="151.0" fill="#0f1420" font-size="6" text-anchor="start" font-weight="400">05</text>
+<text x="193.0" y="145.0" fill="#0f1420" font-size="6" text-anchor="start" font-weight="400">06</text>
+<text x="216.0" y="139.0" fill="#0f1420" font-size="6" text-anchor="start" font-weight="400">07</text>
+<text x="239.0" y="133.0" fill="#0f1420" font-size="6" text-anchor="start" font-weight="400">08</text>
+<text x="262.0" y="127.0" fill="#0f1420" font-size="6" text-anchor="start" font-weight="400">09</text>
+<text x="285.0" y="121.0" fill="#0f1420" font-size="6" text-anchor="start" font-weight="400">10</text>
+<text x="308.0" y="115.0" fill="#0f1420" font-size="6" text-anchor="start" font-weight="400">11</text>
+<circle cx="242.0" cy="127.0" r="33" fill="#9ed5d3" stroke="#f3e5c7" stroke-width="2" opacity="1"/>
+<circle cx="230.0" cy="112.0" r="5" fill="#f3e5c7" stroke="none" stroke-width="1" opacity="1"/>
+<text x="242.0" y="137.0" fill="#0f1420" font-size="26" text-anchor="middle" font-weight="700">08</text>
+<path d="M84 207 l8 -13 h88 v26 h-88Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="92.0" cy="207.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="100.0" y="211.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">HOUR 10</text>
+<text x="16" y="24" fill="#e8eef7" font-size="12.5" font-weight="700">65  Dewdrop type</text>
+<text x="16" y="258" fill="#d9a441" font-size="10.5">10:08 · read the tag and the number in the drop</text>
+</svg>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" font-family="Inter, 'Segoe UI', 'DejaVu Sans', sans-serif" role="img" aria-label="A bouquet for half elf">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c9d3e6"/></marker></defs>
+<rect width="480" height="270" rx="14" fill="#0f1420"/>
+<line x1="235.0" y1="190.0" x2="120.0" y2="145.0" stroke="#72a786" stroke-width="3" stroke-linecap="round" opacity="1"/>
+<g transform="translate(120 147) rotate(-25) scale(0.73)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#e76678" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#a64956" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M90 67 l8 -13 h64 v26 h-64Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="98.0" cy="67.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="106.0" y="71.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">vijf</text>
+<line x1="235.0" y1="190.0" x2="196.0" y2="145.0" stroke="#72a786" stroke-width="3" stroke-linecap="round" opacity="1"/>
+<g transform="translate(196 147) rotate(-9) scale(0.73)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#e76678" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#a64956" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M166 67 l8 -13 h64 v26 h-64Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="174.0" cy="67.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="182.0" y="71.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">voor</text>
+<line x1="235.0" y1="190.0" x2="274.0" y2="145.0" stroke="#72a786" stroke-width="3" stroke-linecap="round" opacity="1"/>
+<g transform="translate(274 147) rotate(10) scale(0.73)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#f3e5c7" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#aea48f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M244 67 l8 -13 h64 v26 h-64Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="252.0" cy="67.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="260.0" y="71.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">half</text>
+<line x1="235.0" y1="190.0" x2="350.0" y2="145.0" stroke="#72a786" stroke-width="3" stroke-linecap="round" opacity="1"/>
+<g transform="translate(350 147) rotate(26) scale(0.73)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#f3e5c7" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#aea48f" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M320 67 l8 -13 h56 v26 h-56Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="328.0" cy="67.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="336.0" y="71.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">elf</text>
+<g transform="translate(236 217) scale(1.45)">
+<path d="M-25 -45 Q-16 -35 -29 -21 Q-35 -4 -17 5 L17 5 Q35 -4 29 -21 Q16 -35 25 -45Z" fill="#f3e5c7" stroke="#689bd1" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-27 -23 Q-15 -35 0 -21 T27 -23 M-24 -14 Q-13 -26 0 -12 T24 -14" fill="none" stroke="#689bd1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<text x="16" y="24" fill="#e8eef7" font-size="12.5" font-weight="700">52  A bouquet for half elf</text>
+<text x="16" y="258" fill="#d9a441" font-size="10.5">10:25 · vijf voor half elf</text>
+</svg>

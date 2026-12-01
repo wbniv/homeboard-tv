@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" font-family="Inter, 'Segoe UI', 'DejaVu Sans', sans-serif" role="img" aria-label="The striped tulip barber">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c9d3e6"/></marker></defs>
+<rect width="480" height="270" rx="14" fill="#0f1420"/>
+<g transform="translate(116 212) rotate(-8) scale(1.63)">
+<path d="M0 0 Q3 -21 0 -45" fill="none" stroke="#72a786" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15" fill="#72a786" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z" fill="#e76678" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66" fill="none" stroke="#a64956" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<path d="M98 91 Q125 116 150 100 T200 100 Q223 118 248 94 M102 98 Q128 153 171 144 T246 145 Q267 155 275 145" fill="none" stroke="#f3e5c7" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="323.0" cy="174.0" r="11" fill="none" stroke="#9fb3c8" stroke-width="3" opacity="1"/>
+<circle cx="340.0" cy="154.0" r="11" fill="none" stroke="#9fb3c8" stroke-width="3" opacity="1"/>
+<path d="M315 169 l-60 -52 75 34 M334 153 l-83 -20 67 34" fill="none" stroke="#9fb3c8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="169.0" y1="104.0" x2="249.0" y2="104.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="170.0" y1="104.0" x2="170.0" y2="108.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="178.0" y1="104.0" x2="178.0" y2="108.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="186.0" y1="104.0" x2="186.0" y2="108.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="194.0" y1="104.0" x2="194.0" y2="108.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="202.0" y1="104.0" x2="202.0" y2="108.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="210.0" y1="104.0" x2="210.0" y2="108.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="218.0" y1="104.0" x2="218.0" y2="108.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="226.0" y1="104.0" x2="226.0" y2="108.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="234.0" y1="104.0" x2="234.0" y2="108.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="242.0" y1="104.0" x2="242.0" y2="108.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="169.0" y1="151.0" x2="276.0" y2="151.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="170.0" y1="151.0" x2="170.0" y2="155.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="178.0" y1="151.0" x2="178.0" y2="155.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="186.0" y1="151.0" x2="186.0" y2="155.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="194.0" y1="151.0" x2="194.0" y2="155.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="202.0" y1="151.0" x2="202.0" y2="155.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="210.0" y1="151.0" x2="210.0" y2="155.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="218.0" y1="151.0" x2="218.0" y2="155.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="226.0" y1="151.0" x2="226.0" y2="155.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="234.0" y1="151.0" x2="234.0" y2="155.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="242.0" y1="151.0" x2="242.0" y2="155.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="250.0" y1="151.0" x2="250.0" y2="155.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="258.0" y1="151.0" x2="258.0" y2="155.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="266.0" y1="151.0" x2="266.0" y2="155.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<line x1="274.0" y1="151.0" x2="274.0" y2="155.0" stroke="#e8c98a" stroke-width="1" stroke-linecap="round" opacity="1"/>
+<path d="M257 82 l8 -13 h48 v26 h-48Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="265.0" cy="82.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="273.0" y="86.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">10</text>
+<path d="M180 194 l8 -13 h48 v26 h-48Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="188.0" cy="194.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="196.0" y="198.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">08</text>
+<text x="16" y="24" fill="#e8eef7" font-size="12.5" font-weight="700">72  The striped tulip barber</text>
+<text x="16" y="258" fill="#d9a441" font-size="10.5">10:08 · follow the two trimmed ends</text>
+</svg>

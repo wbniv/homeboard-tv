@@ -1831,6 +1831,437 @@ def city(s):
     s.note(24, 222, "lower floors stay dark", to=q(-80, -40, 0.3))
 
 
+# --------------------------------------------------------------- Dutch tulips
+
+DELFT, CREAM, PETAL, LEAF = "#689bd1", "#f3e5c7", "#e76678", "#72a786"
+
+
+def contour(s, path, fill="none", stroke="none", width=1):
+    s.raw(f'<path d="{path}" fill="{fill}" stroke="{stroke}" stroke-width="{width}" '
+          'stroke-linejoin="round" stroke-linecap="round"/>')
+
+
+def tulip(s, x, y, scale=1, colour=PETAL, lean=0):
+    """Side elevation. The origin is the stem end."""
+    s.raw(f'<g transform="translate({x} {y}) rotate({lean}) scale({scale})">')
+    contour(s, "M0 0 Q3 -21 0 -45", stroke=LEAF, width=3)
+    contour(s, "M0 -8 Q-21 -17 -19 -35 Q-6 -30 0 -8 M1 -15 Q4 -33 18 -39 Q16 -24 1 -15", LEAF)
+    contour(s, "M0 -44 Q-18 -46 -18 -72 L-9 -66 Q-6 -76 0 -80 Q7 -73 10 -66 L18 -72 Q18 -49 0 -44Z", colour)
+    contour(s, "M-17 -71 Q-5 -65 0 -47 Q1 -60 10 -66", stroke=shade(colour, .72), width=1.7)
+    s.raw("</g>")
+
+
+def bulb_shape(s, x, y, scale=1):
+    s.raw(f'<g transform="translate({x} {y}) scale({scale})">')
+    contour(s, "M-4 -41 Q-5 -29 -18 -16 C-35 1 -22 21 0 20 C26 21 34 -1 16 -17 Q5 -26 6 -39 L1 -32Z", WOOD, SAND, 1.3)
+    contour(s, "M-3 -29 Q-23 3 -7 16 M3 -25 Q18 -4 12 13 M-10 20 l-5 9 m11 -8 l-1 11 m9 -11 l5 8", stroke=SAND, width=1.3)
+    s.raw("</g>")
+
+
+def tag(s, x, y, label, colour=BRASS):
+    """A nursery tag with a punched eyelet, sized to its inscription."""
+    width = 32 + len(label) * 8
+    contour(s, f"M{x} {y} l8 -13 h{width} v26 h-{width}Z", colour)
+    s.c2(x+8, y, 2, BG)
+    s.t(x+16, y+4, label, BG, 13, weight=700)
+
+
+def vase(s, x, y, size=1):
+    s.raw(f'<g transform="translate({x} {y}) scale({size})">')
+    contour(s, "M-25 -45 Q-16 -35 -29 -21 Q-35 -4 -17 5 L17 5 Q35 -4 29 -21 Q16 -35 25 -45Z", CREAM, DELFT, 2)
+    contour(s, "M-27 -23 Q-15 -35 0 -21 T27 -23 M-24 -14 Q-13 -26 0 -12 T24 -14", stroke=DELFT, width=3)
+    s.raw("</g>")
+
+
+def auction(s):
+    s.t(75, 65, "ASKING PRICE  ·  CENTS", STEEL, 11)
+    s.l2(76, 110, 405, 110, STEEL, 2)
+    for i in range(7):
+        x = 76 + 54*i
+        s.l2(x, 105, x, 119, STEEL)
+        s.t(x, 137, str(60-i*10), STEEL, anchor="middle")
+    tag(s, 326, 86, "08")
+    s.arrow(130, 83, 315, 83)
+    for x in range(100, 208, 16):
+        tulip(s, x, 206, .57, PETAL, (x % 11)-5)
+    contour(s, "M84 194 l133 -5 -6 24 -119 4Z", WOOD)
+    for x in [104, 196]:
+        s.c2(x, 218, 5, STEEL)
+    tag(s, 257, 190, "LOT 10")
+
+
+def half_elf(s):
+    for x, word, lean in [(120, "vijf", -25), (196, "voor", -9), (274, "half", 10), (350, "elf", 26)]:
+        s.l2(235, 190, x, 145, LEAF, 3)
+        tulip(s, x, 147, .73, PETAL if x<240 else CREAM, lean)
+        tag(s, x-30, 67, word)
+    vase(s, 236, 217, 1.45)
+
+
+def odd_bulb(s):
+    for row in range(5):
+        for plot in range(9):
+            x, y = 79+plot*32+row*8, 115+row*21
+            tulip(s, x, y, .25, PETAL if (row,plot)==(2,4) else SAND)
+        s.t(50+row*8, 115+row*21, str(8+row), CREAM)
+    s.t(208, 72, "08", BRASS, 14)
+    s.l2(213, 79, 223, 124, BRASS, 1, "2 3")
+    s.t(280, 224, "detail of trial plots", MUTE)
+
+
+def corolla(s):
+    s.raw('<g transform="translate(219 184)">')
+    contour(s,"M0 0 Q-60 -17 -48 -122 Q-14 -92 0 0", PETAL)
+    contour(s,"M0 0 Q12 -64 18 -119 Q34 -35 0 0", CREAM)
+    s.l2(0,0,0,-125,LEAF,3)
+    for deg in range(0, 61, 2):
+        r = 134 if deg%10==0 else 129
+        s.l2(124*sd(deg),-124*cd(deg),r*sd(deg),-r*cd(deg),STEEL)
+    s.raw("</g>")
+    tag(s, 274, 76, "8°")
+    s.l2(219,182,219,209,LEAF,4)
+    tag(s,184,218,"POT 10")
+
+
+def spiral_tie(s):
+    for i in range(9):
+        x = 85+36*i
+        bottom = 240 + (4-i)*20
+        s.l2(bottom,204,x,104,LEAF,3)
+        tulip(s,x,107,.54,PETAL)
+    contour(s,"M307 213 Q249 157 128 97",stroke=CREAM,width=4)
+    tulip(s,128,98,.64,CREAM,-12)
+    contour(s,"M215 144 l33 8 -4 8 -32 -9Z",WOOD)
+    tag(s,64,60,"10")
+    tag(s,307,212,"08")
+
+
+def bulb_sizer(s):
+    bulb_shape(s,214,153,2.25)
+    contour(s,"M157 149 Q209 173 273 151 L272 170 Q207 191 155 168Z", CREAM)
+    for x in range(164,268,7):
+        y=158+9*math.sin((x-154)*math.pi/120)
+        s.l2(x,y,x,y+5,BG)
+    tag(s,242,166,"10.08 cm")
+    s.t(300,205,"circumference",STEEL)
+
+
+def colour_juror(s):
+    contour(s,"M179 86 Q205 59 238 93 Q273 54 299 89 Q291 154 239 207 Q186 162 179 86Z",SAND)
+    contour(s,"M240 198 Q249 153 218 125 Q240 135 234 91 Q270 124 251 141 Q269 137 279 110 Q279 158 240 198Z",PETAL)
+    for i,col in enumerate([WOOD,BRASS,SAND]):
+        contour(s,f"M60 198 L{128+i*20} {88+i*7} l19 15 L69 204Z",col)
+    for i,col in enumerate([VIOLET,RED,PETAL]):
+        contour(s,f"M425 195 L{348-i*19} {83+i*10} l-15 17 L418 204Z",col)
+    tag(s,88,210,"10",SAND)
+    tag(s,326,210,"08",PETAL)
+
+
+def corso(s):
+    contour(s,"M32 190 Q66 163 103 175 Q138 175 145 120 Q153 80 175 105 l18 7 -19 5 Q152 106 155 133 Q159 200 98 201Z",CREAM)
+    contour(s,"M276 178 l25 -18 8 -55 24 23 32 -31 -3 53 46 25 -43 16 -64 5Z",WOOD)
+    for x,y in [(71,184),(89,188),(105,177),(131,165),(315,164),(338,168),(363,157)]:
+        tulip(s,x,y,.15,PETAL)
+    s.t(97,196,"10",BG,22,weight=700)
+    s.t(327,184,"08",BG,22,weight=700)
+    contour(s,"M197 211 V92 Q234 53 270 92 V211 M205 211 V98 Q234 68 262 98 V211",stroke=WOOD,width=5)
+    s.arrow(149,220,247,220)
+
+
+def pedigree(s):
+    for x,col,name in [(96,CREAM,"SEED 10"),(375,VIOLET,"POLLEN 08")]:
+        contour(s,f"M{x-41} 62 h82 v95 h-82Z",DARK,BRASS,3)
+        tulip(s,x,145,.9,col)
+        tag(s,x-42,181,name)
+        s.l2(x,199,237,219,col,2)
+    tulip(s,237,215,1.3,CREAM)
+    contour(s,"M228 123 q12 7 14 28 q2 -23 10 -31",stroke=VIOLET,width=4)
+
+
+def still_life(s):
+    for i,col in enumerate([WOOD,DARK,DELFT,WOOD,LEAF]):
+        x,y=72+7*i,188-i*12
+        contour(s,f"M{x} {y} l176 16 54 -34 -176 -17Z",col,STEEL)
+    tulip(s,204,143,.7,CREAM,20)
+    s.c2(196,130,36,"none",BRASS,5)
+    s.l2(222,155,265,195,BRASS,8)
+    tag(s,280,99,"LAYER 10")
+    tag(s,285,150,"8 / 60")
+    s.t(74,223,"section through the painted bouquet",STEEL)
+
+
+def forcing(s):
+    for i,(stage,hour) in enumerate([("cold","00"),("shoot","06"),("bud","12"),("cup","18")]):
+        x=85+i*102
+        bulb_shape(s,x,164,.52)
+        if i==1: contour(s,f"M{x} 148 q-9 -12 5 -31 q4 20 -5 31Z",LEAF)
+        if i==2:
+            s.l2(x,148,x,102,LEAF,3)
+            contour(s,f"M{x} 107 q-12 -9 1 -31 q12 19 -1 31Z",PETAL)
+        if i==3: tulip(s,x,146,1.12,CREAM)
+        s.l2(x-32,151,x+32,151,STEEL)
+        s.t(x,199,hour,BRASS,15,"middle")
+        s.t(x,217,stage,STEEL,11,"middle")
+
+
+def sun_print(s):
+    contour(s,"M42 176 l139 15 42 -68 -135 -16Z",DELFT,CREAM)
+    tulip(s,135,174,.69,PETAL,-33)
+    s.l2(252,71,428,59,WOOD,2)
+    contour(s,"M276 75 l128 -8 8 115 -128 8Z","#335f99",DELFT)
+    tulip(s,330,166,.86,CREAM,-12)
+    s.t(350,150,"10",CREAM,16)
+    s.t(350,169,"08",CREAM,16)
+    s.l2(339,63,342,83,SAND,7)
+    s.arrow(215,180,273,143,bend=.18)
+
+
+def root_loupe(s):
+    contour(s,"M126 83 Q160 122 133 162 Q100 222 190 220 Q275 219 250 172 Q220 128 255 82",stroke=DELFT,width=3)
+    bulb_shape(s,190,93,1.16)
+    for x in [178,188,196,204]:
+        contour(s,f"M{x} 116 q-15 18 4 32 t-1 31",stroke=CREAM,width=1.5)
+    s.c2(193,175,29,"none",BRASS,4)
+    s.l2(215,193,253,216,BRASS,7)
+    s.t(300,128,"52",CREAM,36,weight=700)
+    s.t(300,157,"minutes to 11",BRASS,15)
+    s.l2(226,164,294,139,STEEL)
+
+
+def strings(s):
+    contour(s,"M110 83 Q155 107 176 77 Q220 111 248 76 Q289 106 336 78 Q309 195 224 211 Q137 188 110 83Z",shade(PETAL,.55),PETAL,2)
+    for i in range(6):
+        x=152+29*i
+        s.l2(210+i*5,192,x,99,CREAM,2)
+        s.c2(x,97,5,BRASS)
+    contour(s,"M166 136 l117 -8 2 8 -117 9Z",WOOD)
+    tag(s,64,171,"B♭")
+    tag(s,310,140,"08")
+
+
+def dewdrop(s):
+    contour(s,"M61 193 Q169 61 411 65 Q292 173 61 193Z",LEAF)
+    contour(s,"M70 187 Q242 115 393 75",stroke=CREAM)
+    contour(s,"M135 145 l191 -50 8 27 -191 50Z",SAND)
+    for i in range(8):
+        s.t(147+23*i,157-6*i,f"{i+4:02}",BG,6)
+    s.c2(242,127,33,"#9ed5d3",CREAM,2)
+    s.c2(230,112,5,CREAM)
+    s.t(242,137,"08",BG,26,"middle",700)
+    tag(s,84,207,"HOUR 10")
+
+
+def packet(s):
+    contour(s,"M105 87 l116 -30 120 41 -9 97 -117 30 -107 -42Z",SAND,WOOD,2)
+    contour(s,"M105 87 l109 78 127 -67 M107 183 l82 -41 M332 195 l-81 -52",stroke=WOOD,width=2)
+    bulb_shape(s,211,135,.64)
+    bulb_shape(s,292,130,.36)
+    s.arrow(155,99,155,145,col=BG)
+    s.t(126,128,"10",BG,16,weight=700)
+    s.arrow(228,155,292,155,col=BG)
+    s.t(250,176,"08",BG,16,weight=700)
+
+
+def balance(s):
+    contour(s,"M219 209 l19 -100 21 100Z",BRASS)
+    s.l2(91,100,387,100,BRASS,5)
+    for x in [120,350]:
+        contour(s,f"M{x} 100 l-46 78 h92Z",stroke=STEEL)
+        contour(s,f"M{x-49} 177 q49 47 98 0Z",WOOD)
+    bulb_shape(s,120,157,.91)
+    for x,y,val,size in [(319,163,"10h",16),(350,165,"5",11),(370,167,"2",9),(387,169,"1",7)]:
+        s.c2(x,y,size,BRASS)
+        s.t(x,y+3,val,BG,9,"middle",700)
+
+
+def signature(s):
+    left="l-7 -17 6 -8 -12 -15 5 -12 -8 -16"
+    right="l-7 12 3 5 -8 7 4 8 -10 9 3 8 -7 10"
+    contour(s,f"M216 182 {left} Q213 75 239 103 {right}Z",PETAL)
+    contour(s,f"M174 182 {left} H85 V182Z",DELFT,CREAM)
+    contour(s,f"M277 103 {right} H365 V103Z",DELFT,CREAM)
+    s.arrow(135,203,186,203)
+    s.arrow(351,203,291,203)
+    tag(s,100,70,"10")
+    tag(s,300,70,"08")
+
+
+def tile(s):
+    for r in range(4):
+        for c in range(4):
+            x,y=156+c*41,58+r*41
+            slot = r*4 + (c if r%2==0 else 3-c)
+            contour(s,f"M{x} {y} h39 v39 h-39Z",DARK if slot==8 else CREAM,DELFT)
+            if slot==8:
+                s.t(x+19,y+25,"8",BRASS,16,"middle",700)
+            else:
+                s.raw(f'<defs><clipPath id="tile{slot}"><rect x="{x}" y="{y}" width="39" height="39"/></clipPath></defs>')
+                s.raw(f'<g clip-path="url(#tile{slot})">')
+                tulip(s, 237 + (3 if slot % 2 else -2), 216, 1.91, DELFT)
+                s.raw("</g>")
+    tag(s,54,77,"+ 0")
+    tag(s,328,195,"10 h")
+
+
+def pollen_post(s):
+    tulip(s,113,209,1.45,CREAM)
+    tulip(s,352,209,1.45,PETAL)
+    s.arrow(145,110,309,100,bend=-.45)
+    s.c2(234,71,9,"none",CREAM)
+    s.c2(249,68,9,"none",CREAM)
+    contour(s,"M220 82 Q233 60 257 73 Q266 89 245 96 Q229 97 220 82Z",BRASS)
+    s.l2(234,73,241,93,BG,4)
+    s.l2(245,73,251,89,BG,4)
+    s.t(351,126,"10",BG,14,"middle",700)
+    tag(s,71,220,"FROM 10")
+    tag(s,322,220,"TO 08")
+
+
+def almanac(s):
+    contour(s,"M49 141 l91 -30 96 32 88 -44 97 25 -81 76 -106 -23 -92 33Z",CREAM,WOOD,3)
+    contour(s,"M143 209 l-3 -98 M234 178 l2 -35 M340 200 l-16 -101",stroke=WOOD)
+    contour(s,"M206 165 l-28 -22 26 -10 -17 -24 29 1 12 -36 17 32 24 -10 -2 25 23 1 -40 41Z",LEAF)
+    tulip(s,232,153,.96,PETAL)
+    tag(s,75,182,"10")
+    tag(s,276,164,"DAY 08")
+
+
+def barber(s):
+    tulip(s,116,212,1.63,PETAL,-8)
+    contour(s,"M98 91 Q125 116 150 100 T200 100 Q223 118 248 94 M102 98 Q128 153 171 144 T246 145 Q267 155 275 145",stroke=CREAM,width=6)
+    s.c2(323,174,11,"none",STEEL,3)
+    s.c2(340,154,11,"none",STEEL,3)
+    contour(s,"M315 169 l-60 -52 75 34 M334 153 l-83 -20 67 34",stroke=STEEL,width=2)
+    for y, end in [(104, 249), (151, 276)]:
+        s.l2(169,y,end,y,SAND)
+        for mark in range(170, end, 8):
+            s.l2(mark,y,mark,y+4,SAND)
+    tag(s,257,82,"10")
+    tag(s,180,194,"08")
+
+
+def speculator(s):
+    contour(s,"M58 180 l93 -22 77 26 -96 26Z","#853f50",PETAL)
+    bulb_shape(s,146,149,1.2)
+    tag(s,65,82,"DUE 10 h")
+    contour(s,"M281 73 l125 5 -7 102 -124 -4Z",DARK,WOOD,4)
+    s.t(296,111,"BID",STEEL,15)
+    s.t(296,148,"ƒ108",CREAM,28)
+    tag(s,223,210,"CONTRACT  ƒ100")
+
+
+def mirror_stalls(s):
+    for start in [52,277]:
+        contour(s,f"M{start} 69 h148 l9 29 h-166Z",SAND,WOOD)
+        s.t(start+73,91,"10",BG,19,"middle",700)
+        for i in range(4):
+            x=start+19+35*i
+            tulip(s,x,187,.72,CREAM if i in (0,3) else PETAL)
+            lean=1
+            for y in [173,180]:
+                contour(s,f"M{x} {y} q{15*lean} -2 {16*lean} -12 q{-13*lean} 2 {-16*lean} 12Z",LEAF)
+        s.l2(start,192,start+150,192,WOOD,4)
+    s.t(240,224,"8 pairs of leaves curl the same way across the alley",STEEL,11,"middle")
+
+
+def porcelain(s):
+    contour(s,"M76 128 Q83 207 172 211 Q253 209 272 128 L290 128 Q309 128 315 144",stroke=DELFT,width=6)
+    contour(s,"M84 138 Q182 148 263 137 L252 164 Q229 202 170 204 Q106 195 84 138Z",shade(WATER,.67))
+    s.raw('<g transform="translate(174 66) rotate(180)">')
+    tulip(s,0,0,1.07,CREAM)
+    s.raw("</g>")
+    s.l2(174,54,174,67,STEEL,2)
+    tag(s,191,64,"MOULD 10")
+    contour(s,"M302 170 l7 46 h59 l8 -54",stroke=STEEL,width=3)
+    contour(s,"M309 195 h61 l-3 18 h-55Z",WATER)
+    for i in range(4):
+        s.l2(357,174+7*i,368,174+7*i,CREAM)
+    s.c2(316,154,3,WATER)
+    s.t(387,200,"08",BRASS,16)
+
+
+def small_clock(s, x, y, radius, hour, minute):
+    s.c2(x, y, radius + 2, BRASS)
+    s.c2(x, y, radius, CREAM)
+    for i in range(12):
+        angle = i * 30
+        s.l2(x + .8 * radius * sd(angle), y - .8 * radius * cd(angle),
+             x + .94 * radius * sd(angle), y - .94 * radius * cd(angle), BG, 1.2)
+    for angle, length, width in [((hour + minute / 60) * 30, .53, 2.6), (minute * 6, .75, 1.7)]:
+        s.l2(x, y, x + radius * length * sd(angle), y - radius * length * cd(angle), BG, width)
+    s.c2(x, y, 1.8, BG)
+
+
+def thirteenth_tulip(s):
+    cx, cy = 233, 151
+    s.raw('<ellipse cx="233" cy="151" rx="165" ry="76" fill="#817774"/>')
+    s.raw('<ellipse cx="233" cy="151" rx="145" ry="65" fill="#36393a"/>')
+    for minute in range(60):
+        angle = minute * 6
+        s.l2(cx + 146 * sd(angle), cy - 65 * cd(angle),
+             cx + 165 * sd(angle), cy - 76 * cd(angle), CREAM if minute % 5 == 0 else DARK, 2)
+    for hour in sorted(range(12), key=lambda h: -cd(h * 30)):
+        x, y = cx + 110 * sd(hour * 30), cy - 48 * cd(hour * 30)
+        tulip(s, x, y, .44, PETAL)
+        if hour == 10:
+            s.c2(x-3, y-33, 6, BRASS)
+            s.l2(x-5, y-37, x-3, y-29, BG, 2)
+            s.c2(x+2, y-32, 3, BG)
+            s.c2(x-6, y-39, 3, CREAM, STEEL, 1)
+    tulip(s, cx + 155 * sd(48), cy - 71 * cd(48), .46, SUN)
+    s.t(233, 150, "10:08", CREAM, 16, "middle")
+    s.t(233, 169, "bee · bloom", STEEL, 10, "middle")
+
+
+def field_window(s, x, bent):
+    s.raw(f'<g transform="translate({x} 60)">')
+    contour(s, "M0 0 h207 v144 H0Z", "#8297a5", WOOD, 5)
+    contour(s, "M3 79 l40 -6 46 3 48 -4 67 4 v65 H3Z", "#465853")
+    contour(s, "M86 92 V47 h25 v46Z", "#70594e")
+    contour(s, "M83 48 l15 -23 16 23Z", "#374958")
+    small_clock(s, 98, 62, 14, 10, 15)
+    for row in range(4):
+        y = 91 + row * 11
+        for column in range(9):
+            stem = 8 + 22 * column + (row % 2) * 5
+            tulip(s, stem, y, .14 + row * .043, "#b76976", 40 if bent else -3)
+    # Two near blooms hide the clock in the still field and fold to its right in the gust.
+    tulip(s, 101, 140, 1.09, PETAL, 57 if bent else -3)
+    tulip(s, 69, 139, .71, "#a64e64", 46 if bent else -6)
+    for px, py, length in [(12, 13, 17), (32, 39, 30), (58, 8, 9), (130, 17, 25),
+                           (143, 68, 12), (173, 3, 19), (189, 90, 20), (25, 103, 10)]:
+        s.l2(px + 2, py, px, py + length, "#c9dde2", 1.2, op=.7)
+        s.c2(px, py + length, 1.8, "#dbe8e6")
+    contour(s, "M-4 142 h215 v8 H-4Z", WOOD)
+    s.raw("</g>")
+
+
+def clock_behind_fields(s):
+    field_window(s, 22, False)
+    field_window(s, 252, True)
+    s.t(125, 230, "Rain on the kitchen window", STEEL, 12, "middle")
+    s.t(356, 230, "The gust reaches the glass", CREAM, 12, "middle")
+
+
+def tulip_painter(s):
+    contour(s, "M32 200 L450 180 V239 H32Z", "#42332e")
+    for x in range(45, 450, 70):
+        s.l2(x+12, 197 - (x-32)*.045, x-23, 239, "#675344")
+    contour(s, "M87 46 h292 v133 H87Z", WOOD, BRASS, 4)
+    contour(s, "M95 53 h276 v118 H95Z", "#24262b", "#dfbb77", 2)
+    tulip(s, 200, 135, .84, CREAM, -31)
+    tulip(s, 202, 135, .9, "#a66f88", 17)
+    contour(s, "M202 126 Q198 92 219 68 M215 71 l4 -7 5 4", stroke=LEAF, width=2.5)
+    vase(s, 201, 161, .8)
+    s.c2(291, 89, 6, "none", BRASS, 2)
+    small_clock(s, 291, 120, 24, 11, 59)
+    for i in range(11):
+        x = 150 + i * 13
+        y = 213 + (i * 7 % 17)
+        contour(s, f"M{x-2} {y+2} q7 -7 19 -3 q-8 7 -19 3Z", "#261f23")
+        contour(s, f"M{x} {y} q4 -10 15 -7 q-3 8 -15 7Z", PETAL if i % 3 else "#a74c62")
+
+
 SCENES = [
     ("exploded-movement", "Exploded skeleton movement", "Reads 10:08:22 on the top dial; every layer below is turning", exploded),
     ("gimbal-tourbillon", "Triple-axis tourbillon", "Reads 10:08 on the sub-dial, 22 s on the green bead", gimbal),
@@ -1882,6 +2313,34 @@ SCENES = [
     ("cuckoo-village", "Cuckoo village", "Reads 10:08 on the tower dial; the parade waits for 11:00", village),
     ("knitting", "Knitting clock", "Reads 10:08: 10 full stripes and the start of an 11th", knitting),
     ("window-city", "Window city", "Reads 10:08 in lit windows", city),
+    ("auction", "Aalsmeer at the hammer", "10:08 · lot 10 sold for 08 cents", auction),
+    ("half-elf", "A bouquet for half elf", "10:25 · vijf voor half elf", half_elf),
+    ("odd-bulb", "The odd bulb in Lisse", "10:08 · row 10, plot 08", odd_bulb),
+    ("corolla", "The corolla gauge", "10:08 · specimen 10, eight degrees open", corolla),
+    ("spiral", "Spiral-tied bouquet", "10:08 · trace the ivory stem through the tie", spiral_tie),
+    ("bulb-sizer", "Bulbs by the centimetre", "10:08 · the buckle reads 10.08 cm", bulb_sizer),
+    ("colour-juror", "The colour juror", "10:08 · match the petal ground, then its central flame", colour_juror),
+    ("corso", "Two halves of a corso float", "10:08 · the two animals share the gate", corso),
+    ("pedigree", "The breeder’s family portrait", "10:08 · seed parent 10 crossed with pollen parent 08", pedigree),
+    ("still-life", "Under the still life", "10:08 · layer 10, eight divisions into the canvas", still_life),
+    ("forcing", "A winter’s worth of spring", "Four stages of one day · the open cup marks about 18:00", forcing),
+    ("sun-print", "The florist’s sun print", "10:08 · lift the flower and read the contact print", sun_print),
+    ("root-loupe", "A root in the loupe", "10:08 · 52 minutes to eleven", root_loupe),
+    ("strings", "Six strings in a tulip cup", "10:08 · B♭ is hour ten, the bridge stops at fret eight", strings),
+    ("dewdrop", "Dewdrop type", "10:08 · read the tag and the number in the drop", dewdrop),
+    ("packet", "The paper bulb packet", "10:08 · planting depth 10, spacing 08", packet),
+    ("balance", "The Haarlem bulb balance", "10:08 · 10 hours and 5 + 2 + 1 minutes", balance),
+    ("signature", "The parrot tulip’s signature", "10:08 · left template 10, right template 08", signature),
+    ("tile", "One missing Delft tile", "10:08 · first quarter, socket 8", tile),
+    ("pollen-post", "Pollen post", "10:08 · the pollen carries the hour to the minute flower", pollen_post),
+    ("almanac", "A bulb grower’s almanac", "10:08 · spine 10, day 08", almanac),
+    ("barber", "The striped tulip barber", "10:08 · follow the two trimmed ends", barber),
+    ("speculator", "The tulip speculator", "10:08 · delivery hour 10, paper gain 8 guilders", speculator),
+    ("mirror", "Two florists and a mirror", "10:08 · eight leaf pairs break the reflection", mirror_stalls),
+    ("porcelain", "How much water does a tulip hold?", "10:08 · mould 10, eight measures displaced", porcelain),
+    ("thirteenth-tulip", "The thirteenth tulip", "10:08 · look for the bee at ten and the yellow bloom at eight minutes", thirteenth_tulip),
+    ("clock-behind-the-bulb-fields", "The clock behind the bulb fields", "10:15 · the same window a few seconds apart as the field bows", clock_behind_fields),
+    ("midnight-at-the-tulip-painters", "Midnight at the tulip painter’s", "11:59 · eleven petals on the floor and one minute before they rise", tulip_painter),
 ]
 
 

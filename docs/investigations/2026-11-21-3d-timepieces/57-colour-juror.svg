@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" font-family="Inter, 'Segoe UI', 'DejaVu Sans', sans-serif" role="img" aria-label="The colour juror">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c9d3e6"/></marker></defs>
+<rect width="480" height="270" rx="14" fill="#0f1420"/>
+<path d="M179 86 Q205 59 238 93 Q273 54 299 89 Q291 154 239 207 Q186 162 179 86Z" fill="#e8c98a" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M240 198 Q249 153 218 125 Q240 135 234 91 Q270 124 251 141 Q269 137 279 110 Q279 158 240 198Z" fill="#e76678" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M60 198 L128 88 l19 15 L69 204Z" fill="#b07a4a" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M60 198 L148 95 l19 15 L69 204Z" fill="#d9a441" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M60 198 L168 102 l19 15 L69 204Z" fill="#e8c98a" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M425 195 L348 83 l-15 17 L418 204Z" fill="#b392f0" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M425 195 L329 93 l-15 17 L418 204Z" fill="#ff6b5e" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M425 195 L310 103 l-15 17 L418 204Z" fill="#e76678" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M88 210 l8 -13 h48 v26 h-48Z" fill="#e8c98a" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="96.0" cy="210.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="104.0" y="214.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">10</text>
+<path d="M326 210 l8 -13 h48 v26 h-48Z" fill="#e76678" stroke="none" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="334.0" cy="210.0" r="2" fill="#0f1420" stroke="none" stroke-width="1" opacity="1"/>
+<text x="342.0" y="214.0" fill="#0f1420" font-size="13" text-anchor="start" font-weight="700">08</text>
+<text x="16" y="24" fill="#e8eef7" font-size="12.5" font-weight="700">57  The colour juror</text>
+<text x="16" y="258" fill="#d9a441" font-size="10.5">10:08 · match the petal ground, then its central flame</text>
+</svg>
