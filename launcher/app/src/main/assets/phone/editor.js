@@ -45,7 +45,7 @@
   window.addEventListener('popstate',event=>{if(state)PhoneGrocery.leave(state,draft);scrolls.set(routeKey(),window.scrollY);route=event.state?.route||{name:'overview'};render();window.scrollTo(0,scrolls.get(routeKey())||0);});
   function back(){const w=currentWidget();if(route.name==='widget'&&w?.type==='grocery'&&PhoneGrocery.back(state,draft,w)){changed();render();return;}if(route.name==='widget'||route.name==='arrange'||route.name==='add'||route.name==='recommended')navigate({name:'overview'});else if(route.name==='apps'||route.name==='favoriteActions')navigate({name:'favorites'});else navigate({name:'overview'});}
   function currentWidget(){return route.key===M.HEADER&&draft?M.headerWidget(draft):draft?.widgets.find(w=>w.key===route.key);}
-  const widgetType=w=>w.type==='android'?(w.presentation?.label||t('androidWidget')):w.type==='unsupported'?t('unsupportedWidget'):['rain','calendar','air','favorites','world_clock','grocery','timer'].includes(w.type)?t(w.type):w.type==='app'?t('appShortcut'):w.type;
+  const widgetType=w=>w.type==='android'?(w.presentation?.label||t('androidWidget')):w.type==='unsupported'?t('unsupportedWidget'):['rain','calendar','air','favorites','world_clock','grocery','timer','trello'].includes(w.type)?t(w.type):w.type==='app'?t('appShortcut'):w.type;
   const appName=key=>state.apps.find(app=>app.key===key)?.name||t('unavailable');
   function locationName(w){const s=w.settings;if(w.type==='grocery')return draft.groceries?.[s.listId]?.title||'';if(w.type==='rain')return s.label|| (s.locationSource==='device'?t('automatic'):s.name||t('unnamed'));
     if(w.type==='grocery')return draft.groceries?.[s.listId]?.title||'';
@@ -58,7 +58,7 @@
     if(w.type==='calendar')return t('holidays',{days:s.holidayLookaheadDays})+' · '+t(s.flowerWeeks);
     if(w.type==='air')return t(s.source==='airbkk'?'airbkk':'model')+' · '+t('trends');
     if(w.type==='favorites')return t('appsCount',{count:draft.favorites.length})+' · '+(w.height===1?t('bottomRow'):t('favorites'));return widgetType(w);}
-  const icon=w=>({android:'▣',unsupported:'▣',rain:'☂',calendar:'▦',air:'∿',favorites:'★',grocery:'▤',timer:'⏱',app:'▣'}[w.type]||'◷');
+  const icon=w=>({android:'▣',unsupported:'▣',rain:'☂',calendar:'▦',air:'∿',favorites:'★',grocery:'▤',timer:'⏱',trello:'▤',app:'▣'}[w.type]||'◷');
   function field(parent,label,value,onEdit,type='text',limits={}){
     const wrap=el('label'),caption=el('span',label),input=el('input');input.type=type;input.setAttribute('aria-label',label);
     if(type==='checkbox'){input.checked=!!value;wrap.className='check';}else input.value=value??'';
@@ -148,6 +148,8 @@
     if(w.type==='android'||w.type==='unsupported'){
       note(box,t(w.type==='android'?'androidSetup':'unsupportedWidget'));
       if(w.type==='android'&&w.presentation?.available===false)note(box,t('unavailable'));
+    } else if(w.type==='trello'){
+      note(box,t('trelloSetupHint'));
     } else if(w.type==='timer'){
       PhoneTimers.render(box,{state,el,button,note,field,t,api,uid,disposers});
     } else if(w.type==='grocery'){

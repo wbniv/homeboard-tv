@@ -1,0 +1,6 @@
+/homeboard/trello-connect/*
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://api.trello.com http:; form-action 'none'; base-uri 'none'; frame-ancestors 'none'

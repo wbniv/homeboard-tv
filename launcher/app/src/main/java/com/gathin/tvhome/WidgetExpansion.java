@@ -27,6 +27,7 @@ final class WidgetExpansion extends DashboardDialog {
         default void active(boolean active) { }
         default boolean configurable() { return true; }
         default boolean back() { return false; }
+        default void detailsClosed() { }
         default void close() { active(false); }
     }
     interface Factory { Content create(WidgetExpansion host, Bundle state); }
@@ -114,11 +115,13 @@ final class WidgetExpansion extends DashboardDialog {
     }
     boolean configuring(){return configuring;}
     void setRunning(boolean value){running=value&&!configuring&&!released;if(content!=null)content.active(running);else if(running&&openingFinished)root.post(mountContent);}
+    boolean hasDetails(){return !stack.isEmpty();}
     private void back(){
         if(!stack.isEmpty()){
             View[] prior=stack.pop();body.removeAllViews();body.addView(prior[0],new FrameLayout.LayoutParams(-1,-1));
             hint.setVisibility(prior[0] instanceof CalendarSourcePanel?View.GONE:View.VISIBLE);
             if(prior[1]!=null)prior[1].requestFocus();else prior[0].requestFocus();
+            if(stack.isEmpty()&&content!=null)content.detailsClosed();
         }else if(content==null||!content.back())dismiss();
     }
     void details(String title,String detail){

@@ -1,0 +1,13 @@
+{
+  "workflow": "check",
+  "app": "homeboard-tv",
+  "duration": 18,
+  "panel": "require-hidden",
+  "input_script": [
+    {"at": 2, "capture": "trello-compact-fixture"},
+    {"at": 4, "key": "DPAD_CENTER", "action": "hold", "ms": 80},
+    {"at": 8, "capture": "trello-expanded-fixture"},
+    {"at": 11, "key": "BACK", "action": "hold", "ms": 80},
+    {"at": 14, "capture": "trello-tile-restored-fixture"}
+  ]
+}

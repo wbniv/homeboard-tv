@@ -21,6 +21,7 @@ final class HomeLayout {
     static final String AIR = "widget:air";
     static final String RAIN = "widget:rain";
     static final String TIMER = "widget:timer";
+    static final String TRELLO = "widget:trello";
     static final String GROCERY = "widget:grocery";
     JSONObject groceries=GroceryData.defaults();
     final Map<String,String> groceryLists=new LinkedHashMap<>();
@@ -278,6 +279,7 @@ final class HomeLayout {
         favorite(key);
         panelSizes.putIfAbsent(key, defaultPanelSize);
         if(TIMER.equals(key))panelSpans.putIfAbsent(key,new PanelSpan(2,1));
+        if(TRELLO.equals(key))panelSpans.putIfAbsent(key,new PanelSpan(3,2));
         if(isGroceryWidget(key)){groceryLists.putIfAbsent(key,GroceryData.DEFAULT);panelSpans.putIfAbsent(key,new PanelSpan(4,2));}
         if (FAVORITES.equals(key)) panelSpans.putIfAbsent(key, new PanelSpan(4, 2));
         if (isRainWidget(key)) {

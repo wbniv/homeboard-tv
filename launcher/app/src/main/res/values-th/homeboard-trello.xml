@@ -1,0 +1,31 @@
+<resources>
+    <string name="hb_trello_title">บอร์ด Trello</string>
+    <string name="hb_trello_refresh">รีเฟรช</string>
+    <string name="hb_trello_empty">บอร์ดนี้ไม่มีรายการที่เปิดอยู่</string>
+    <string name="hb_trello_empty_list">ไม่มีการ์ดที่เปิดอยู่ในรายการนี้</string>
+    <string name="hb_trello_select_list">เลือกรายการเพื่อดูการ์ด</string>
+    <string name="hb_trello_no_description">ไม่มีคำอธิบาย</string>
+    <string name="hb_trello_due">ครบกำหนด: %1$s</string>
+    <string name="hb_trello_setup">เชื่อมต่อจากโทรศัพท์</string>
+    <string name="hb_trello_not_connected">ยังไม่ได้เชื่อมต่อ · เชื่อมต่อจากโทรศัพท์</string>
+    <string name="hb_trello_loading">กำลังโหลดบอร์ด…</string>
+    <string name="hb_trello_updated">อัปเดต %1$s</string>
+    <string name="hb_trello_stale">รีเฟรชไม่ได้ · อัปเดตล่าสุด %1$s</string>
+    <string name="hb_trello_auth">การเชื่อมต่อหรือสิทธิ์บอร์ดใช้ไม่ได้ · เชื่อมต่อใหม่จากโทรศัพท์</string>
+    <string name="hb_trello_unavailable">โหลดบอร์ดไม่ได้ · ลองอีกครั้ง</string>
+    <string name="hb_trello_disconnect">ยกเลิกการเชื่อมต่อและลบบอร์ดที่บันทึก</string>
+    <string name="hb_trello_disconnected">ยกเลิกการเชื่อมต่อ Trello แล้ว</string>
+    <string name="hb_trello_disconnect_failed">ยกเลิกการเชื่อมต่อไม่ได้ · ลองอีกครั้ง</string>
+    <string name="hb_trello_scan_setup">สแกนด้วยโทรศัพท์เพื่อเชื่อมต่อ Trello รหัสหมดอายุในห้านาที</string>
+    <string name="hb_trello_checking">กำลังตรวจสอบบอร์ดที่เลือก…</string>
+    <string name="hb_trello_confirm">แสดงบอร์ดนี้บนทีวีหรือไม่ ทุกคนในห้องจะเห็นการ์ด</string>
+    <string name="hb_trello_connecting">กำลังเชื่อมต่อ… การปิดหน้าจอนี้จะไม่ยกเลิกการเชื่อมต่อ</string>
+    <string name="hb_trello_board_not_found">ไม่พบบอร์ด · ตรวจสอบสิทธิ์หรือเชื่อมต่ออีกครั้งจากโทรศัพท์</string>
+    <string name="hb_trello_failed">เชื่อมต่อบอร์ดไม่ได้ โปรดเริ่มใหม่และตรวจสอบสิทธิ์</string>
+    <string name="hb_trello_connect">เชื่อมต่อบอร์ด</string>
+    <string name="hb_trello_expired">รหัสตั้งค่าหมดอายุ โปรดเริ่มใหม่เพื่อเชื่อมต่อ</string>
+    <string name="hb_trello_disconnect_explain">การดำเนินการนี้จะลบข้อมูลรับรองและบอร์ดที่บันทึกจากทีวี หากต้องการเพิกถอนสิทธิ์ Trello ให้ลบ Homeboard TV ในการตั้งค่าบัญชี Trello</string>
+    <string name="hb_trello_more">อีก %1$d รายการ</string>
+    <string name="hb_trello_added">เพิ่มวิดเจ็ตบอร์ด Trello แล้ว</string>
+    <string name="hb_trello_cached">บอร์ดที่บันทึก · อัปเดต %1$s · กำลังตรวจสอบ</string>
+</resources>

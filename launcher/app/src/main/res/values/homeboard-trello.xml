@@ -1,0 +1,31 @@
+<resources>
+    <string name="hb_trello_title">Trello board</string>
+    <string name="hb_trello_refresh">Refresh</string>
+    <string name="hb_trello_empty">This board has no open lists.</string>
+    <string name="hb_trello_empty_list">No open cards in this list.</string>
+    <string name="hb_trello_select_list">Select a list to browse its cards.</string>
+    <string name="hb_trello_no_description">No description.</string>
+    <string name="hb_trello_due">Due: %1$s</string>
+    <string name="hb_trello_setup">Connect from phone</string>
+    <string name="hb_trello_not_connected">Not connected · connect from phone</string>
+    <string name="hb_trello_loading">Loading board…</string>
+    <string name="hb_trello_updated">Updated %1$s</string>
+    <string name="hb_trello_stale">Couldn’t refresh · last updated %1$s</string>
+    <string name="hb_trello_auth">Connection or board access lost · reconnect from phone</string>
+    <string name="hb_trello_board_not_found">Board not found · check access or reconnect from phone</string>
+    <string name="hb_trello_unavailable">Couldn’t load board · retry</string>
+    <string name="hb_trello_disconnect">Disconnect and remove saved board</string>
+    <string name="hb_trello_disconnected">Trello disconnected</string>
+    <string name="hb_trello_disconnect_failed">Couldn’t disconnect · retry</string>
+    <string name="hb_trello_scan_setup">Scan with your phone to connect Trello. The code expires in five minutes.</string>
+    <string name="hb_trello_checking">Checking the selected board…</string>
+    <string name="hb_trello_confirm">Show this board on the TV? Its cards will be visible to people in the room.</string>
+    <string name="hb_trello_connecting">Connecting… Closing this screen will not cancel the connection.</string>
+    <string name="hb_trello_failed">Couldn’t connect this board. Start again and check access.</string>
+    <string name="hb_trello_connect">Connect board</string>
+    <string name="hb_trello_expired">The setup code expired. Start again to connect.</string>
+    <string name="hb_trello_disconnect_explain">This removes credentials and saved board data from this TV. To revoke Trello access, remove Homeboard TV in Trello account settings.</string>
+    <string name="hb_trello_more">+%1$d more</string>
+    <string name="hb_trello_added">Added Trello board widget</string>
+    <string name="hb_trello_cached">Saved board · updated %1$s · checking now</string>
+</resources>

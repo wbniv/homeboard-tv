@@ -2,6 +2,14 @@ version: '3'
 includes:
   chromecast: Taskfile.chromecast.yml
 tasks:
+  trello:phone-check:
+    desc: Verify Trello phone enrollment and document browser transport limits in the container
+    cmds:
+      - 'docker run --rm -v "{{.ROOT_DIR}}:/workspace" -w /workspace mcr.microsoft.com/playwright:v1.59.1-noble node dev/test-trello-enrollment.cjs'
+      - 'docker run --rm -v "{{.ROOT_DIR}}:/workspace" -w /workspace mcr.microsoft.com/playwright:v1.59.1-noble node dev/test-trello-browser.cjs'
+  trello:package-check:
+    desc: Verify safe staging of the Trello setup page with synthetic application keys
+    cmds: ['dev/container.sh run python3 ../dev/test_trello_package.py']
   widget-fixture:
     desc: Build and lint the separate Android widget census/fixture APK in the container
     cmds: ['dev/container.sh run ./gradlew --no-daemon :widget-fixture:assembleDebug :widget-fixture:lintDebug :widget-provider:assembleDebug :widget-provider:lintDebug']
