@@ -1,0 +1,11 @@
+| Date | Change |
+|------|--------|
+| [2026-12-01](https://github.com/wbniv/homeboard-tv/commit/63759b5) | Show Android display API data in the 4K tester |
+
+<!--history-meta v1
+63759b5	author	Will Norris
+63759b5	added	131
+63759b5	deleted	0
+63759b5	files	1
+63759b5	body	Add API-only device and display details with a two-column 1080p layout that uses larger screens fully. Preserve native diagnostic patterns and add standalone tester deployment with frozen versioned APKs.\n\nContainer checks and APK assembly passed. Cast1 1080p and tablet captures confirm both columns fit without scrolling; record deployment outcomes and the queued Cast2 install.
+-->

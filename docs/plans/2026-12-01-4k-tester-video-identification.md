@@ -1,6 +1,6 @@
 # Show Android API information in the existing 4K tester
 
-1 December 2026 · Implemented in 0.1.190; container checks and Cast1/tablet acceptance passed; Cast2 install queued offline.
+1 December 2026 · Implemented in 0.1.190; container checks and Cast1/tablet/Cast2 UHD acceptance passed; installed on all four devices.
 
 ## Goal and scope
 
@@ -79,8 +79,8 @@ and group them above the patterns; disclose the verbose dump on a second screen.
 Back returns to the same patterns and focus. Missing fields remain visible as
 unavailable rather than inviting input. Live output changes refresh the data.
 
-Disposition: accepted for the tested 1080p Cast1 and tablet layouts; real camera
-readability, longer API objects and UHD acceptance remain to be observed.
+Disposition: accepted for the tested 1080p Cast1, tablet and Cast2 UHD layouts; real camera
+readability and unusually long API objects remain to be observed.
 
 ## Implementation and acceptance
 
@@ -91,7 +91,7 @@ readability, longer API objects and UHD acceptance remain to be observed.
   output changes, surface recreation and consistent standalone/debug behavior.
 - [ ] Verify stripe geometry and readable metadata at HD and UHD resolutions.
 - [x] Run applicable checks and packaging in the documented build container.
-- [ ] Deploy a working build using the required incremented version, frozen APK,
+- [x] Deploy a working build using the required incremented version, frozen APK,
   fleet installation and coordinator workflow. Check devices and queue first;
   use a 4K-capable source for the specific UHD comparison.
 - [ ] Film each new TV and the LG with the API screen and stripe close-ups. Preserve

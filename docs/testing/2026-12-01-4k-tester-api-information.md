@@ -1,6 +1,6 @@
 # 4K tester API information · 1 December 2026
 
-Status: implemented; 1080p Cast1 and tablet layout acceptance passed. Cast2 installation remains queued offline.
+Status: implemented; Cast1 1080p, tablet and Cast2 UHD layout acceptance passed. Version 0.1.190 is installed on all four requested devices.
 
 Implements the [API-only information plan](../plans/2026-12-01-4k-tester-video-identification.md)
 in the existing shared Java activity. No manual identification or recording fields.
@@ -65,7 +65,7 @@ Its frozen APK hash is
 | Device | Install job | Result |
 | --- | --- | --- |
 | Cast1 | J‑56d8cd153376 | APK installed and its hash verified; automatic Google TV tile verification failed `launcher-unverified`. Separate direct app/navigation acceptance passed. |
-| Cast2 | J‑1f37803ca734 | Queued, waiting for the unavailable connection. This latest install remains submitted. |
+| Cast2 | J‑518aa427f5ff | Completed on 2 December, including launcher verification; installed hash matches the frozen APK. Supersedes recovery-stopped J‑1f37803ca734. |
 | Tablet | J‑f4dbf9d7c175 | Completed; installed hash matches the frozen APK. |
 | Pixel | J‑bb6ed3e6df9d | Completed; installed hash matches the frozen APK. |
 
@@ -90,8 +90,20 @@ The TV key-script recipe was correctly refused for the tablet (`Owned timed inpu
 requires a TV profile with held-key support`); its touch-script check above uses
 the supported tablet input workflow instead. No direct-device fallback was used.
 
+**UHD acceptance: PASS · 2 December.** Cast2 returned online without a new pairing
+session. Install J‑518aa427f5ff completed; check J‑c6774b769760 exercised details,
+column navigation, Back and reopening on the LG. Android reported LG TV SSCR2,
+active mode 3840 × 2160 at 60 Hz, and surface/presentation 3840 × 2160.
+Both openings logged `details size=3840x2160 leftOverflow=false rightOverflow=false`;
+all 19 supported modes fit. Coordinator captures are 1920 × 1080, so surface size
+is established by the API/log evidence rather than capture dimensions.
+Evidence: `artifacts/4k-tester-api/cast2-190-check` and
+`artifacts/deployments/0.1.190/chromecast-test-02/evidence`.
+
+![Cast2 API details on the LG at UHD output](2026-12-01-4k-tester-api-information/cast2-details.png)
+
 Remaining: live output-change/recreation acceptance, unusually long API values,
-larger mode arrays, and actual UHD-source acceptance when Cast2 is reachable.
+and mode arrays large enough to overflow a column.
 
 Physical TV/camera comparison is performed by Will; API values
 do not establish physical pixel resolution.

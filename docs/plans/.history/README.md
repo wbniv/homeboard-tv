@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-01](https://github.com/wbniv/homeboard-tv/commit/63759b5) | Show Android display API data in the 4K tester |
 | [2026-11-29](https://github.com/wbniv/homeboard-tv/commit/39f6f33) | docs: index the animated wallpapers from large sources plan |
 | [2026-11-28](https://github.com/wbniv/homeboard-tv/commit/3719d75) | docs: index the 4K wallpapers and video plan |
 | [2026-11-26](https://github.com/wbniv/homeboard-tv/commit/952dcb5) | Refresh stale 4K and screensaver documentation status |
@@ -57,6 +58,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+63759b5	author	Will Norris
+63759b5	added	2
+63759b5	deleted	0
+63759b5	files	1
+63759b5	body	Add API-only device and display details with a two-column 1080p layout that uses larger screens fully. Preserve native diagnostic patterns and add standalone tester deployment with frozen versioned APKs.\n\nContainer checks and APK assembly passed. Cast1 1080p and tablet captures confirm both columns fit without scrolling; record deployment outcomes and the queued Cast2 install.
 39f6f33	author	Will Norris
 39f6f33	added	1
 39f6f33	deleted	0
