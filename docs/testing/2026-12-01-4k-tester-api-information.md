@@ -109,3 +109,21 @@ Physical TV/camera comparison is performed by Will; API values
 do not establish physical pixel resolution.
 
 Existing unrelated Trello/timepiece working-tree edits were preserved.
+
+## Fleet redeployment · 3 December
+
+Will requested deployment to all devices again. `task deploy VARIANT=tester`
+with all four explicit targets bumped to **0.1.191**, passed container checks
+and packaging, and froze SHA-256
+`735175fc58cd07d1a4d3e0664e04468d77288320859a6d4e549562292c127b88`.
+No tester source changes were required.
+
+- Cast1 J‑3435b6d08620: completed, installed hash verified.
+- Pixel J‑0fc1fcd29f99: completed, installed hash verified.
+- Cast2 J‑58871804fb26: background install hash verified; its separate
+  launch-verification continuation is held for personal use.
+- Tablet J‑0df043a198f8: install submitted; coordinator holds it behind interactive
+  test session TS-ca6ca4, scheduled to end at 10:08:58 Bangkok time.
+
+Evidence and current per-device status are under `artifacts/deployments/0.1.191`.
+The coordinator retains both pending jobs; existing holds and app data are preserved.
