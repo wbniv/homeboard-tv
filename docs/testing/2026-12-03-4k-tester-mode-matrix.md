@@ -66,7 +66,7 @@ Every target receives this same signed APK, preserving app data and settings.
 | Device | Job | Observed result, 17:40 Bangkok |
 |---|---|---|
 | Cast1 | J‑71f739e3fd30 | Installation/hash and launch verified. Live screenshot from J‑c17ba55b3f07 confirms right-aligned pills, aligned dimensions, seven visible rows, dimmed unreported high-rate columns and all six stripe boxes at 1080p. |
-| Cast2 | J‑d0708e51c053 | Background installation/hash verified; launch continuation remains held for personal use. Current matrix/UHD visual check J‑29d4ac2257bc is queued behind personal use. |
+| Cast2 | J‑d0708e51c053 (install); J‑29d4ac2257bc (acceptance) | Background installation/hash verified. Duplicate launch-only continuation cancelled during housekeeping; the matrix/UHD check includes launch and remains queued behind personal use. |
 | Pixel | J‑c5d702659e8d | Installation/hash and launch verified; safe foreground restoration recorded. |
 | Tablet | J‑af03b93f8582 | Installed/hash-verified 0.1.199; matrix/details/exact-output/return touch check passed, with all seven rows and stripe boxes visible. The earlier install job J‑65f704b690d9 failed before installation. |
 
@@ -113,6 +113,14 @@ were cancelled after its background install had been verified.
 ![Tablet main screen, 0.1.199: aligned pills and native resolution at 60 Hz](2026-12-03-4k-tester-mode-matrix/tablet-main.png)
 
 These are coordinator-captured display buffers, not physical-panel camera evidence.
+
+## Housekeeping
+
+The standalone Cast2 launch continuation J‑d0708e51c053 was cancelled after
+installation/hash verification to avoid duplicating the queued matrix check
+J‑29d4ac2257bc. Cancellation does not undo its successful installation. The
+remaining check covers launch and visual/navigation acceptance. No personal-use
+marker was changed. Main has no remaining side branches or worktrees.
 
 ## Remaining investigation
 
