@@ -1,0 +1,2035 @@
+{
+  "data": {
+    "root": {
+      "fields": {
+        "productOption": {
+          "dnr": false,
+          "options": [
+            {
+              "image": "//th-test-11.slatic.net/p/5c20b1a93382530e0329a54a09cbf764.png",
+              "path": "120132601:-7"
+            },
+            {
+              "image": "//th-test-11.slatic.net/p/9059a8b315b50175c7b3dab71fe37e08.png",
+              "path": "120132601:-6"
+            },
+            {
+              "image": "//th-test-11.slatic.net/p/8a801bd4ea2294e0fa7cd6d1b64a1721.png",
+              "path": "120132601:-5"
+            }
+          ],
+          "skuBase": {
+            "properties": [
+              {
+                "multiBuyProp": false,
+                "name": "Size",
+                "needLabel": false,
+                "pid": "120132601",
+                "type": "0",
+                "values": [
+                  {
+                    "hoverImage": "//th-test-11.slatic.net/p/5c20b1a93382530e0329a54a09cbf764.png",
+                    "image": "//th-test-11.slatic.net/p/5c20b1a93382530e0329a54a09cbf764.png",
+                    "name": "Smart TV(WIFI)",
+                    "vid": "-7"
+                  },
+                  {
+                    "hoverImage": "//th-test-11.slatic.net/p/9059a8b315b50175c7b3dab71fe37e08.png",
+                    "image": "//th-test-11.slatic.net/p/9059a8b315b50175c7b3dab71fe37e08.png",
+                    "name": "Digital TV(T2)",
+                    "vid": "-6"
+                  },
+                  {
+                    "hoverImage": "//th-test-11.slatic.net/p/8a801bd4ea2294e0fa7cd6d1b64a1721.png",
+                    "image": "//th-test-11.slatic.net/p/8a801bd4ea2294e0fa7cd6d1b64a1721.png",
+                    "name": "บัตรรับประกัน",
+                    "vid": "-5"
+                  }
+                ]
+              },
+              {
+                "multiBuyProp": false,
+                "name": "ขนาดจอแสดงผล",
+                "needLabel": false,
+                "pid": "30504",
+                "type": "0",
+                "values": [
+                  {
+                    "name": "32 in",
+                    "vid": "32 in"
+                  },
+                  {
+                    "name": "43 in",
+                    "vid": "-2"
+                  }
+                ]
+              }
+            ],
+            "skus": [
+              {
+                "cartItemId": "5688001187",
+                "cartSkuId": "24255429178",
+                "innerSkuId": "5688001187_TH-24255429178",
+                "itemId": "5688001187",
+                "pageId": "5688001187",
+                "pagePath": "/products/smarttv32434k-uhdled90hzdigitaltv1android1132-i5688001187-s24255429178.html",
+                "propPath": "120132601:-5;30504:32 in",
+                "requestParams": "itemId=5688001187&sellerId=100195824026&skuId=24255429178",
+                "sellerId": "100195824026",
+                "skuId": "24255429178"
+              },
+              {
+                "cartItemId": "5688001187",
+                "cartSkuId": "25220364619",
+                "innerSkuId": "5688001187_TH-25220364619",
+                "itemId": "5688001187",
+                "pageId": "5688001187",
+                "pagePath": "/products/smarttv32434k-uhdled90hzdigitaltv1android1132-i5688001187-s25220364619.html",
+                "propPath": "120132601:-5;30504:-2",
+                "requestParams": "itemId=5688001187&sellerId=100195824026&skuId=25220364619",
+                "sellerId": "100195824026",
+                "skuId": "25220364619"
+              },
+              {
+                "cartItemId": "5688001187",
+                "cartSkuId": "25220364620",
+                "innerSkuId": "5688001187_TH-25220364620",
+                "itemId": "5688001187",
+                "pageId": "5688001187",
+                "pagePath": "/products/smarttv32434k-uhdled90hzdigitaltv1android1132-i5688001187-s25220364620.html",
+                "propPath": "120132601:-6;30504:32 in",
+                "requestParams": "itemId=5688001187&sellerId=100195824026&skuId=25220364620",
+                "sellerId": "100195824026",
+                "skuId": "25220364620"
+              },
+              {
+                "cartItemId": "5688001187",
+                "cartSkuId": "25220364621",
+                "innerSkuId": "5688001187_TH-25220364621",
+                "itemId": "5688001187",
+                "pageId": "5688001187",
+                "pagePath": "/products/smarttv32434k-uhdled90hzdigitaltv1android1132-i5688001187-s25220364621.html",
+                "propPath": "120132601:-6;30504:-2",
+                "requestParams": "itemId=5688001187&sellerId=100195824026&skuId=25220364621",
+                "sellerId": "100195824026",
+                "skuId": "25220364621"
+              },
+              {
+                "cartItemId": "5688001187",
+                "cartSkuId": "25220364622",
+                "innerSkuId": "5688001187_TH-25220364622",
+                "itemId": "5688001187",
+                "pageId": "5688001187",
+                "pagePath": "/products/smarttv32434k-uhdled90hzdigitaltv1android1132-i5688001187-s25220364622.html",
+                "propPath": "120132601:-7;30504:32 in",
+                "requestParams": "itemId=5688001187&sellerId=100195824026&skuId=25220364622",
+                "sellerId": "100195824026",
+                "skuId": "25220364622"
+              },
+              {
+                "cartItemId": "5688001187",
+                "cartSkuId": "25220364623",
+                "innerSkuId": "5688001187_TH-25220364623",
+                "itemId": "5688001187",
+                "pageId": "5688001187",
+                "pagePath": "/products/smarttv32434k-uhdled90hzdigitaltv1android1132-i5688001187-s25220364623.html",
+                "propPath": "120132601:-7;30504:-2",
+                "requestParams": "itemId=5688001187&sellerId=100195824026&skuId=25220364623",
+                "sellerId": "100195824026",
+                "skuId": "25220364623"
+              }
+            ]
+          }
+        },
+        "skuGalleries": {
+          "0": [
+            {
+              "itemLevel": true,
+              "poster": "//th-test-11.slatic.net/p/8ceeb6fa4281a0573f852ff94277c308.png",
+              "src": "//th-test-11.slatic.net/p/8ceeb6fa4281a0573f852ff94277c308.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/1c9d79213147311693a1d6204e087b78.png",
+              "src": "//laz-img-sg.alicdn.com/p/1c9d79213147311693a1d6204e087b78.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/084c0774bdacdb1c001cdd5e4342044f.png",
+              "src": "//laz-img-sg.alicdn.com/p/084c0774bdacdb1c001cdd5e4342044f.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/7167defa13332ac69e2223f50dfeef8a.png",
+              "src": "//laz-img-sg.alicdn.com/p/7167defa13332ac69e2223f50dfeef8a.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/6aa071e162234772e5a6ce242102603a.png",
+              "src": "//laz-img-sg.alicdn.com/p/6aa071e162234772e5a6ce242102603a.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/a6ede70499d65a976a6d17ba339dfce8.png",
+              "src": "//laz-img-sg.alicdn.com/p/a6ede70499d65a976a6d17ba339dfce8.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/204f421dc1954a3c1245216f2a152103.png",
+              "src": "//laz-img-sg.alicdn.com/p/204f421dc1954a3c1245216f2a152103.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/5f0ea76d1ad247efa77bc4cd24781c98.png",
+              "src": "//laz-img-sg.alicdn.com/p/5f0ea76d1ad247efa77bc4cd24781c98.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": false,
+              "poster": "//th-test-11.slatic.net/p/5c20b1a93382530e0329a54a09cbf764.png",
+              "src": "//th-test-11.slatic.net/p/5c20b1a93382530e0329a54a09cbf764.png",
+              "type": "img"
+            }
+          ],
+          "25220364619": [
+            {
+              "itemLevel": true,
+              "poster": "//th-test-11.slatic.net/p/8ceeb6fa4281a0573f852ff94277c308.png",
+              "src": "//th-test-11.slatic.net/p/8ceeb6fa4281a0573f852ff94277c308.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/1c9d79213147311693a1d6204e087b78.png",
+              "src": "//laz-img-sg.alicdn.com/p/1c9d79213147311693a1d6204e087b78.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/084c0774bdacdb1c001cdd5e4342044f.png",
+              "src": "//laz-img-sg.alicdn.com/p/084c0774bdacdb1c001cdd5e4342044f.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/7167defa13332ac69e2223f50dfeef8a.png",
+              "src": "//laz-img-sg.alicdn.com/p/7167defa13332ac69e2223f50dfeef8a.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/6aa071e162234772e5a6ce242102603a.png",
+              "src": "//laz-img-sg.alicdn.com/p/6aa071e162234772e5a6ce242102603a.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/a6ede70499d65a976a6d17ba339dfce8.png",
+              "src": "//laz-img-sg.alicdn.com/p/a6ede70499d65a976a6d17ba339dfce8.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/204f421dc1954a3c1245216f2a152103.png",
+              "src": "//laz-img-sg.alicdn.com/p/204f421dc1954a3c1245216f2a152103.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/5f0ea76d1ad247efa77bc4cd24781c98.png",
+              "src": "//laz-img-sg.alicdn.com/p/5f0ea76d1ad247efa77bc4cd24781c98.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": false,
+              "poster": "//th-test-11.slatic.net/p/8a801bd4ea2294e0fa7cd6d1b64a1721.png",
+              "src": "//th-test-11.slatic.net/p/8a801bd4ea2294e0fa7cd6d1b64a1721.png",
+              "type": "img"
+            }
+          ],
+          "24255429178": [
+            {
+              "itemLevel": true,
+              "poster": "//th-test-11.slatic.net/p/8ceeb6fa4281a0573f852ff94277c308.png",
+              "src": "//th-test-11.slatic.net/p/8ceeb6fa4281a0573f852ff94277c308.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/1c9d79213147311693a1d6204e087b78.png",
+              "src": "//laz-img-sg.alicdn.com/p/1c9d79213147311693a1d6204e087b78.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/084c0774bdacdb1c001cdd5e4342044f.png",
+              "src": "//laz-img-sg.alicdn.com/p/084c0774bdacdb1c001cdd5e4342044f.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/7167defa13332ac69e2223f50dfeef8a.png",
+              "src": "//laz-img-sg.alicdn.com/p/7167defa13332ac69e2223f50dfeef8a.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/6aa071e162234772e5a6ce242102603a.png",
+              "src": "//laz-img-sg.alicdn.com/p/6aa071e162234772e5a6ce242102603a.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/a6ede70499d65a976a6d17ba339dfce8.png",
+              "src": "//laz-img-sg.alicdn.com/p/a6ede70499d65a976a6d17ba339dfce8.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/204f421dc1954a3c1245216f2a152103.png",
+              "src": "//laz-img-sg.alicdn.com/p/204f421dc1954a3c1245216f2a152103.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/5f0ea76d1ad247efa77bc4cd24781c98.png",
+              "src": "//laz-img-sg.alicdn.com/p/5f0ea76d1ad247efa77bc4cd24781c98.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": false,
+              "poster": "//th-test-11.slatic.net/p/8a801bd4ea2294e0fa7cd6d1b64a1721.png",
+              "src": "//th-test-11.slatic.net/p/8a801bd4ea2294e0fa7cd6d1b64a1721.png",
+              "type": "img"
+            }
+          ],
+          "25220364623": [
+            {
+              "itemLevel": true,
+              "poster": "//th-test-11.slatic.net/p/8ceeb6fa4281a0573f852ff94277c308.png",
+              "src": "//th-test-11.slatic.net/p/8ceeb6fa4281a0573f852ff94277c308.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/1c9d79213147311693a1d6204e087b78.png",
+              "src": "//laz-img-sg.alicdn.com/p/1c9d79213147311693a1d6204e087b78.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/084c0774bdacdb1c001cdd5e4342044f.png",
+              "src": "//laz-img-sg.alicdn.com/p/084c0774bdacdb1c001cdd5e4342044f.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/7167defa13332ac69e2223f50dfeef8a.png",
+              "src": "//laz-img-sg.alicdn.com/p/7167defa13332ac69e2223f50dfeef8a.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/6aa071e162234772e5a6ce242102603a.png",
+              "src": "//laz-img-sg.alicdn.com/p/6aa071e162234772e5a6ce242102603a.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/a6ede70499d65a976a6d17ba339dfce8.png",
+              "src": "//laz-img-sg.alicdn.com/p/a6ede70499d65a976a6d17ba339dfce8.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/204f421dc1954a3c1245216f2a152103.png",
+              "src": "//laz-img-sg.alicdn.com/p/204f421dc1954a3c1245216f2a152103.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/5f0ea76d1ad247efa77bc4cd24781c98.png",
+              "src": "//laz-img-sg.alicdn.com/p/5f0ea76d1ad247efa77bc4cd24781c98.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": false,
+              "poster": "//th-test-11.slatic.net/p/5c20b1a93382530e0329a54a09cbf764.png",
+              "src": "//th-test-11.slatic.net/p/5c20b1a93382530e0329a54a09cbf764.png",
+              "type": "img"
+            }
+          ],
+          "25220364622": [
+            {
+              "itemLevel": true,
+              "poster": "//th-test-11.slatic.net/p/8ceeb6fa4281a0573f852ff94277c308.png",
+              "src": "//th-test-11.slatic.net/p/8ceeb6fa4281a0573f852ff94277c308.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/1c9d79213147311693a1d6204e087b78.png",
+              "src": "//laz-img-sg.alicdn.com/p/1c9d79213147311693a1d6204e087b78.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/084c0774bdacdb1c001cdd5e4342044f.png",
+              "src": "//laz-img-sg.alicdn.com/p/084c0774bdacdb1c001cdd5e4342044f.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/7167defa13332ac69e2223f50dfeef8a.png",
+              "src": "//laz-img-sg.alicdn.com/p/7167defa13332ac69e2223f50dfeef8a.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/6aa071e162234772e5a6ce242102603a.png",
+              "src": "//laz-img-sg.alicdn.com/p/6aa071e162234772e5a6ce242102603a.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/a6ede70499d65a976a6d17ba339dfce8.png",
+              "src": "//laz-img-sg.alicdn.com/p/a6ede70499d65a976a6d17ba339dfce8.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/204f421dc1954a3c1245216f2a152103.png",
+              "src": "//laz-img-sg.alicdn.com/p/204f421dc1954a3c1245216f2a152103.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/5f0ea76d1ad247efa77bc4cd24781c98.png",
+              "src": "//laz-img-sg.alicdn.com/p/5f0ea76d1ad247efa77bc4cd24781c98.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": false,
+              "poster": "//th-test-11.slatic.net/p/5c20b1a93382530e0329a54a09cbf764.png",
+              "src": "//th-test-11.slatic.net/p/5c20b1a93382530e0329a54a09cbf764.png",
+              "type": "img"
+            }
+          ],
+          "25220364621": [
+            {
+              "itemLevel": true,
+              "poster": "//th-test-11.slatic.net/p/8ceeb6fa4281a0573f852ff94277c308.png",
+              "src": "//th-test-11.slatic.net/p/8ceeb6fa4281a0573f852ff94277c308.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/1c9d79213147311693a1d6204e087b78.png",
+              "src": "//laz-img-sg.alicdn.com/p/1c9d79213147311693a1d6204e087b78.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/084c0774bdacdb1c001cdd5e4342044f.png",
+              "src": "//laz-img-sg.alicdn.com/p/084c0774bdacdb1c001cdd5e4342044f.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/7167defa13332ac69e2223f50dfeef8a.png",
+              "src": "//laz-img-sg.alicdn.com/p/7167defa13332ac69e2223f50dfeef8a.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/6aa071e162234772e5a6ce242102603a.png",
+              "src": "//laz-img-sg.alicdn.com/p/6aa071e162234772e5a6ce242102603a.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/a6ede70499d65a976a6d17ba339dfce8.png",
+              "src": "//laz-img-sg.alicdn.com/p/a6ede70499d65a976a6d17ba339dfce8.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/204f421dc1954a3c1245216f2a152103.png",
+              "src": "//laz-img-sg.alicdn.com/p/204f421dc1954a3c1245216f2a152103.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/5f0ea76d1ad247efa77bc4cd24781c98.png",
+              "src": "//laz-img-sg.alicdn.com/p/5f0ea76d1ad247efa77bc4cd24781c98.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": false,
+              "poster": "//th-test-11.slatic.net/p/9059a8b315b50175c7b3dab71fe37e08.png",
+              "src": "//th-test-11.slatic.net/p/9059a8b315b50175c7b3dab71fe37e08.png",
+              "type": "img"
+            }
+          ],
+          "25220364620": [
+            {
+              "itemLevel": true,
+              "poster": "//th-test-11.slatic.net/p/8ceeb6fa4281a0573f852ff94277c308.png",
+              "src": "//th-test-11.slatic.net/p/8ceeb6fa4281a0573f852ff94277c308.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/1c9d79213147311693a1d6204e087b78.png",
+              "src": "//laz-img-sg.alicdn.com/p/1c9d79213147311693a1d6204e087b78.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/084c0774bdacdb1c001cdd5e4342044f.png",
+              "src": "//laz-img-sg.alicdn.com/p/084c0774bdacdb1c001cdd5e4342044f.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/7167defa13332ac69e2223f50dfeef8a.png",
+              "src": "//laz-img-sg.alicdn.com/p/7167defa13332ac69e2223f50dfeef8a.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/6aa071e162234772e5a6ce242102603a.png",
+              "src": "//laz-img-sg.alicdn.com/p/6aa071e162234772e5a6ce242102603a.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/a6ede70499d65a976a6d17ba339dfce8.png",
+              "src": "//laz-img-sg.alicdn.com/p/a6ede70499d65a976a6d17ba339dfce8.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/204f421dc1954a3c1245216f2a152103.png",
+              "src": "//laz-img-sg.alicdn.com/p/204f421dc1954a3c1245216f2a152103.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": true,
+              "poster": "//laz-img-sg.alicdn.com/p/5f0ea76d1ad247efa77bc4cd24781c98.png",
+              "src": "//laz-img-sg.alicdn.com/p/5f0ea76d1ad247efa77bc4cd24781c98.png",
+              "type": "img"
+            },
+            {
+              "itemLevel": false,
+              "poster": "//th-test-11.slatic.net/p/9059a8b315b50175c7b3dab71fe37e08.png",
+              "src": "//th-test-11.slatic.net/p/9059a8b315b50175c7b3dab71fe37e08.png",
+              "type": "img"
+            }
+          ]
+        },
+        "product": {
+          "brand": {
+            "name": "MEIJIASI",
+            "suggestion": "โทรทัศน์ เพิ่มเติมจาก MEIJIASI",
+            "suggestionUrl": "https://www.lazada.co.th/shop-televisions/meijiasi-123974844/",
+            "url": "https://www.lazada.co.th/meijiasi-123974844/"
+          },
+          "desc": "<article><p><span>RJ : 1</span></p><p><span>COAX Out : 1</span></p><p><span> HDMI Input : 2</span></p><p><span> AV : 1</span></p><p><span> EARPHONE Out : 1</span></p><p><span> RF : 2</span></p><p><span> USB : 2</span></p><p><span> MINI YPBPR : 1</span></p><p><span> </span></p><p><span>Demodulation :</span></p><p><span>DVB-T : COFDM 2K/8K QPSK,16QAM,64QAM,</span></p><p><span>DVB-C : 16QAM, 32QAM, 64QAM, 128QAM, 256QAM</span></p><p><span>DVB-T2 : QPSK, 16QAM, 64QAM, 256QAM, DVB-S2</span></p><p><span> </span></p><p><span>Smart TV : สามารถเชื่อมต่อกับ WIFI/สายเคเบิลเครือข่าย/สถานีวิทยุท้องถิ่น</span></p><p><span>Digital TV : สามารถเชื่อมต่อกับสถานีวิทยุท้องถิ่นได้</span></p><p><span> </span></p><p><span></span><img src=\"https://sg-test-11.slatic.net/p/1d58738a35d4e00a75d6ce4735d6c6ac.jpg\" /><span></span></p><p><span> </span></p><p><span></span><img src=\"https://sg-test-11.slatic.net/p/ead98f60bbff2db8fe88c3e24f566bc3.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/55f2901c15658bd1af973b98fb8cb18a.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/2446980b44c5652302afdb5d29d78eaa.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/07c59c19e34e8bc105eb013e8b177d5d.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/39c91ad93a4e50963c37c2ea11efa975.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/99e3798d9a7d0feec9e6cbf573bbad01.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/3a1db5c2e44b37fcbe75fb3ab9cf1c9b.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/003e64601719630739c4f7fb6d22fabd.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/3a02571c923f8b7d4fa0a3ecfeec32d5.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/6823d2cc6f48a301341e8cc5b17d7281.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/33d867a88c0ef7a961f6787488e63c98.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/2f60372d96a0fe7787e92721ef072ee0.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/869070cc2d9d3264b23ce7cd6c06251d.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/ebdfb0af0fb59262924dd259331f929f.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/c49cc0ab7949608ad85caf195ed1e0b4.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/0ccedca2c994c1b80276f34c594d90e2.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/562ffd9752f3b0dd1f5d51204bd09f86.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/6b940f71275a4ec17a67c3028cd1695a.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/8875da5b09389890fa9a1bde3b3b31b3.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/b0a4aff9784bf5cf43ad48103b78558e.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/acb4aecc7d21570a7d2b197444a8fbc4.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/0f237494f421f6861aeab6b67b14a035.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/7846e51103e8dfa94de73a7031ee2c73.jpg\" /><span></span><img src=\"https://sg-test-11.slatic.net/p/e2a0271e18ff844e8b25aab91ed3c54a.jpg\" /><span></span></p><p><span></span><img src=\"https://sg-test-11.slatic.net/p/1e7a60caf7736ec66617e18247db0fd0.jpg\" /><span></span></p></article>",
+          "highlights": "<article style=\"white-space:break-spaces\" class=\"lzd-article\"><ul style=\"list-style-type:disc\"><li><div style=\"line-height:1.7;text-align:left;text-indent:0\"><span>ขนาดหน้าจอ : 32/43\"</span></div></li><li><div style=\"line-height:1.7;text-align:left;text-indent:0\"><span>Resolution : 4K</span></div></li><li><div style=\"line-height:1.7;text-align:left;text-indent:0\"><span>Display Scale : 16:9</span></div></li><li><div style=\"line-height:1.7;text-align:left;text-indent:0\"><span>Backlight : DLED direct Type</span></div></li><li><div style=\"line-height:1.7;text-align:left;text-indent:0\"><span>Contrast Ratio : 3000:1</span></div></li><li><div style=\"line-height:1.7;text-align:left;text-indent:0\"><span>Response Time : 2ms</span></div></li><li><div style=\"line-height:1.7;text-align:left;text-indent:0\"><span>Smart TV: Built-in Android system</span></div></li><li><div style=\"line-height:1.7;text-align:left;text-indent:0\"><span>Digital channels: Built-in digital antenna</span></div></li><li><div style=\"line-height:1.7;text-align:left;text-indent:0\"><span>ROM(Flash) : 8GB</span></div></li><li><div style=\"line-height:1.7;text-align:left;text-indent:0\"><span>RAM(DDR3) : 2GB</span></div></li><li><div style=\"line-height:1.7;text-align:left;text-indent:0\"><span>Audio System Amplifier : YES</span></div></li><li><div style=\"line-height:1.7;text-align:left;text-indent:0\"><span>Audio Output : 8W+8W</span></div></li><li><div style=\"line-height:1.7;text-align:left;text-indent:0\"><span>Operation System : Android</span></div></li><li><div style=\"line-height:1.7;text-align:left;text-indent:0\"><span>Preinstall APK : Netflix / YouTube/Chrome/Aptoide TV</span></div></li></ul></article>",
+          "link": "https://www.lazada.co.th/products/smarttv32434k-uhdled90hzdigitaltv1android1132-i5688001187-s25220364622.html",
+          "rightImgRatio": 1.9,
+          "title": "Smart TV ทีวี 32/43 นิ้ว จอแสดงผล 4K UHD คมชัดเป็นพิเศษ LED โทรทัศน์ อัตราการรีเฟรช 90Hz สมาร์ททีวี Digital TV ทีวีดิจิตอล ระบบแอนดรอย รับประกัน 1 ปี มาพร้อมขายึดฐานและขาแขวน ระบบ Android11 สมาทร์ทีวี32นิ้ว"
+        },
+        "globalConfig": {
+          "country": "TH",
+          "showTBCBreadCrumb": true,
+          "facebookAppKey": "619684981485622",
+          "siteName": "Lazada",
+          "pvChecksum": "53732040",
+          "reGetDetail": true,
+          "isTBC": false,
+          "voucherListApi": "mtop.lazada.detail.getVouchers",
+          "reverseDateMap": {},
+          "viewedSFOUrl": "//pdpdesc-m.lazada.co.th/confirmMsg",
+          "host": "lazada-pdp-ns-s033064224204.rg-sg.os30",
+          "voucherCollectApi": "mtop.lazada.promotion.voucher.spread",
+          "currency": "THB",
+          "robots": "noindex,follow",
+          "lang": "th_TH",
+          "atmosphereInfo": {
+            "25220364619": {},
+            "24255429178": {},
+            "25220364623": {},
+            "25220364622": {},
+            "25220364621": {},
+            "25220364620": {}
+          },
+          "isPcRevamp": true,
+          "toastRule": {
+            "voucherPrice": {
+              "duration": 3,
+              "hit": true,
+              "intervalHours": 24,
+              "stayTime": 3
+            }
+          },
+          "reportUrl": "https://pages.lazada.co.th/wow/gcp/th/report/pdpindex?itemId=5688001187",
+          "env": "new env",
+          "showSKUSelect": false,
+          "site": "TH",
+          "isAPPLE": false,
+          "mdsMap": {
+            "shareTitle": "Share",
+            "likeTitle": "Like"
+          },
+          "recommendParameter": "category_id=4364&item_id=5688001187&regional_key=030506000000&sku=5688001187_TH-25220364622&seller_id=100195824026&is_tbc=0&_=1795668122144&brand_id=123974844",
+          "showHTBTips": false,
+          "voucherListParams": "timeStamp=1795668122144&itemId=5688001187&lzd=F54668E549B414F836400A11A7BF57EB3187240DFE507696163BBE7AAB025DE18FEEE9AE3168B450DAFB4EABC54E8BDC21F50B976C722B71A676ACD5FCF169DDCC90ABE6420354F5BA6D2B348C207A7D62941D92B9F95C2B62941D92B9F95C2B&skuId=25220364622&checkCode=2a474bcddd3b671b7a78a8194e4ece41",
+          "isMsiteRevamp": false,
+          "msiteExperimentConfig": {
+            "hideSmbCard": false,
+            "showMiniSmb": false,
+            "showSmbCloseBt": false,
+            "collapsedReviews": false,
+            "collapsedFaq": false,
+            "collapsedDetail": false,
+            "collapsedHighlights": false,
+            "collapsedJfy": false,
+            "changedJfyToThreeCol": false,
+            "changedJfyToRow": false,
+            "moveJfyUnderFaq": false,
+            "isControlGroup": true,
+            "needCsr": false,
+            "bucketId": 0
+          },
+          "isDaraz": false
+        },
+        "skuInfos": {
+          "0": {
+            "categoryId": "4364",
+            "image": "//th-test-11.slatic.net/p/5c20b1a93382530e0329a54a09cbf764.png",
+            "inWishlist": false,
+            "itemId": "5688001187",
+            "operation": {
+              "disable": false,
+              "operationWeight": 6,
+              "text": "เพิ่มลงในรถเข็น",
+              "type": "default"
+            },
+            "preSaleTag": false,
+            "quantity": {
+              "limit": {
+                "max": 5,
+                "min": 1
+              },
+              "type": "default"
+            },
+            "quantityList": [
+              {
+                "limit": {
+                  "max": 5,
+                  "min": 1
+                },
+                "type": "default"
+              }
+            ],
+            "sellerId": "100195824026",
+            "skuId": "25220364622"
+          },
+          "25220364619": {
+            "categoryId": "4364",
+            "image": "//th-test-11.slatic.net/p/8a801bd4ea2294e0fa7cd6d1b64a1721.png",
+            "inWishlist": false,
+            "itemId": "5688001187",
+            "operation": {
+              "disable": false,
+              "operationWeight": 6,
+              "text": "เพิ่มลงในรถเข็น",
+              "type": "default"
+            },
+            "preSaleTag": false,
+            "quantity": {
+              "limit": {
+                "max": 5,
+                "min": 1
+              },
+              "type": "default"
+            },
+            "quantityList": [
+              {
+                "limit": {
+                  "max": 5,
+                  "min": 1
+                },
+                "type": "default"
+              }
+            ],
+            "sellerId": "100195824026",
+            "skuId": "25220364619"
+          },
+          "24255429178": {
+            "categoryId": "4364",
+            "image": "//th-test-11.slatic.net/p/8a801bd4ea2294e0fa7cd6d1b64a1721.png",
+            "inWishlist": false,
+            "itemId": "5688001187",
+            "operation": {
+              "disable": false,
+              "operationWeight": 6,
+              "text": "เพิ่มลงในรถเข็น",
+              "type": "default"
+            },
+            "preSaleTag": false,
+            "quantity": {
+              "limit": {
+                "max": 5,
+                "min": 1
+              },
+              "type": "default"
+            },
+            "quantityList": [
+              {
+                "limit": {
+                  "max": 5,
+                  "min": 1
+                },
+                "type": "default"
+              }
+            ],
+            "sellerId": "100195824026",
+            "skuId": "24255429178"
+          },
+          "25220364623": {
+            "categoryId": "4364",
+            "image": "//th-test-11.slatic.net/p/5c20b1a93382530e0329a54a09cbf764.png",
+            "inWishlist": false,
+            "itemId": "5688001187",
+            "operation": {
+              "disable": false,
+              "operationWeight": 6,
+              "text": "เพิ่มลงในรถเข็น",
+              "type": "default"
+            },
+            "preSaleTag": false,
+            "quantity": {
+              "limit": {
+                "max": 5,
+                "min": 1
+              },
+              "type": "default"
+            },
+            "quantityList": [
+              {
+                "limit": {
+                  "max": 5,
+                  "min": 1
+                },
+                "type": "default"
+              }
+            ],
+            "sellerId": "100195824026",
+            "skuId": "25220364623"
+          },
+          "25220364622": {
+            "categoryId": "4364",
+            "image": "//th-test-11.slatic.net/p/5c20b1a93382530e0329a54a09cbf764.png",
+            "inWishlist": false,
+            "itemId": "5688001187",
+            "operation": {
+              "disable": false,
+              "operationWeight": 6,
+              "text": "เพิ่มลงในรถเข็น",
+              "type": "default"
+            },
+            "preSaleTag": false,
+            "quantity": {
+              "limit": {
+                "max": 5,
+                "min": 1
+              },
+              "type": "default"
+            },
+            "quantityList": [
+              {
+                "limit": {
+                  "max": 5,
+                  "min": 1
+                },
+                "type": "default"
+              }
+            ],
+            "sellerId": "100195824026",
+            "skuId": "25220364622"
+          },
+          "25220364621": {
+            "categoryId": "4364",
+            "image": "//th-test-11.slatic.net/p/9059a8b315b50175c7b3dab71fe37e08.png",
+            "inWishlist": false,
+            "itemId": "5688001187",
+            "operation": {
+              "disable": false,
+              "operationWeight": 6,
+              "text": "เพิ่มลงในรถเข็น",
+              "type": "default"
+            },
+            "preSaleTag": false,
+            "quantity": {
+              "limit": {
+                "max": 5,
+                "min": 1
+              },
+              "type": "default"
+            },
+            "quantityList": [
+              {
+                "limit": {
+                  "max": 5,
+                  "min": 1
+                },
+                "type": "default"
+              }
+            ],
+            "sellerId": "100195824026",
+            "skuId": "25220364621"
+          },
+          "25220364620": {
+            "categoryId": "4364",
+            "image": "//th-test-11.slatic.net/p/9059a8b315b50175c7b3dab71fe37e08.png",
+            "inWishlist": false,
+            "itemId": "5688001187",
+            "operation": {
+              "disable": false,
+              "operationWeight": 6,
+              "text": "เพิ่มลงในรถเข็น",
+              "type": "default"
+            },
+            "preSaleTag": false,
+            "quantity": {
+              "limit": {
+                "max": 5,
+                "min": 1
+              },
+              "type": "default"
+            },
+            "quantityList": [
+              {
+                "limit": {
+                  "max": 5,
+                  "min": 1
+                },
+                "type": "default"
+              }
+            ],
+            "sellerId": "100195824026",
+            "skuId": "25220364620"
+          }
+        },
+        "tracking": {
+          "pdt_category": [
+            "โทรทัศน์และวิดีโอ",
+            "โทรทัศน์"
+          ],
+          "pagetype": "pdp",
+          "pdt_discount": "",
+          "pdt_photo": "//th-test-11.slatic.net/p/5c20b1a93382530e0329a54a09cbf764.png",
+          "v_voya": 1,
+          "brand_name": "MEIJIASI",
+          "brand_id": "123974844",
+          "pdt_sku": 5688001187,
+          "core": {
+            "country": "TH",
+            "layoutType": "desktop",
+            "language": "th",
+            "currencyCode": "THB"
+          },
+          "seller_name": "",
+          "pdt_simplesku": 25220364622,
+          "pdt_name": "Smart TV ทีวี 32/43 นิ้ว จอแสดงผล 4K UHD คมชัดเป็นพิเศษ LED โทรทัศน์ อัตราการรีเฟรช 90Hz สมาร์ททีวี Digital TV ทีวีดิจิตอล ระบบแอนดรอย รับประกัน 1 ปี มาพร้อมขายึดฐานและขาแขวน ระบบ Android11 สมาทร์ทีวี32นิ้ว",
+          "page": {
+            "regCategoryId": "030506000000",
+            "xParams": "_p_typ=pdp&_p_ispdp=1&_p_item=5688001187_TH-25220364622&_p_prod=5688001187&_p_sku=25220364622&_p_slr="
+          },
+          "supplier_id": "",
+          "pdt_price": "฿5,380.00",
+          "extraInfo": {
+            "traceId": "a3b5519517956681221594463e",
+            "supportH5Revamp": "0"
+          }
+        },
+        "primaryKey": {
+          "defaultSkuId": "25220364622",
+          "fromShare": false,
+          "itemId": "5688001187",
+          "loadedSkuIds": [
+            "24255429178",
+            "25220364621",
+            "25220364620",
+            "25220364623",
+            "25220364622",
+            "25220364619"
+          ],
+          "pageId": "5688001187",
+          "purchaseQuantity": 0,
+          "sellerId": "100195824026",
+          "skuId": "25220364622",
+          "skuNames": [
+            "Smart TV(WIFI)",
+            "32 in"
+          ],
+          "skuPath": {
+            "30504": "32 in",
+            "120132601": "-7"
+          },
+          "skuTabPath": {}
+        },
+        "requestHost": "www.lazada.co.th",
+        "seo": {
+          "ocrContent": "",
+          "highlightText": ""
+        }
+      }
+    },
+    "module_core": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "ssr": false,
+        "storeMapToProps": [
+          "globalConfig"
+        ]
+      },
+      "type": "lzd/core"
+    },
+    "block-Uc14EYmxyXZ": {
+      "fields": {
+        "className": "pdp-block_group_buy_tip"
+      },
+      "type": "Block"
+    },
+    "module_group_buy_tip": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "groupBuyPcTip"
+        ]
+      },
+      "type": "lzd/group-buy-tip"
+    },
+    "block-MtCBfZfdYJ2": {
+      "fields": {
+        "className": "pdp-block__main-information",
+        "style": {
+          "borderRadius": "8px"
+        }
+      },
+      "type": "Block"
+    },
+    "block-ia7XjhPyuYl": {
+      "fields": {
+        "className": "pdp-block__gallery"
+      },
+      "type": "Block"
+    },
+    "module_item_gallery_1": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "product",
+          "skuGalleries",
+          "variationHoverImage",
+          "seo"
+        ]
+      },
+      "type": "lzd/item-gallery"
+    },
+    "block-8GDoyIDZMhU": {
+      "fields": {
+        "className": "pdp-block__main-information-detail"
+      },
+      "type": "Block"
+    },
+    "block-S6DMrg7nKKN": {
+      "type": "Block"
+    },
+    "block-mttW_YiyGfa": {
+      "fields": {
+        "className": "pdp-v2-block__product-detail"
+      },
+      "type": "Block"
+    },
+    "module_redmart_top_promo_banner": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "skuInfos",
+          "globalConfig",
+          "bottom_add_to_cart_grocer"
+        ]
+      },
+      "type": "lzd/redmart-top-promo-banner"
+    },
+    "block-yxAgJVKXEHz": {
+      "fields": {
+        "className": "pdp-v2-block pdp-v2-padding-top-none"
+      },
+      "type": "Block"
+    },
+    "block-2sqGKncGskC": {
+      "fields": {
+        "className": "pdp-v2-block__title-scan"
+      },
+      "type": "Block"
+    },
+    "block-uUfVva4_qul": {
+      "fields": {
+        "className": "pdp-v2-block__title-scan__title"
+      },
+      "type": "Block"
+    },
+    "module_product_title_1": {
+      "fields": {
+        "className": "block-table-row",
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "product",
+          "price_grocer",
+          "globalConfig"
+        ]
+      },
+      "type": "lzd/product-title"
+    },
+    "block-30IFHl-xAtu": {
+      "fields": {
+        "className": "pdp-v2-block__title-scan__scan"
+      },
+      "type": "Block"
+    },
+    "block-8hHrn2IkpTC": {
+      "type": "Block"
+    },
+    "module_guide_app": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "guideApp"
+        ]
+      },
+      "type": "lzd/guideApp"
+    },
+    "module_pre-order-tag": {
+      "fields": {
+        "className": "block-table-row",
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "preOrder",
+          "primaryKey"
+        ]
+      },
+      "type": "lzd/pre-order-tag"
+    },
+    "block-IecYqPJO1dZ": {
+      "fields": {
+        "className": "pdp-v2-block__rating-questions-summary"
+      },
+      "type": "Block"
+    },
+    "block-aDnUQAdWLh3": {
+      "fields": {
+        "className": "pdp-v2-block__rating-questions"
+      },
+      "type": "Block"
+    },
+    "module_product_review_star_1": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "review",
+          "qna",
+          "elevator"
+        ]
+      },
+      "type": "lzd/product-review-summary"
+    },
+    "block-yXfT4bUdbOe": {
+      "fields": {
+        "className": "pdp-v2-block__brand"
+      },
+      "type": "Block"
+    },
+    "module_product_brand_1": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "product",
+          "globalConfig"
+        ]
+      },
+      "type": "lzd/product-brand"
+    },
+    "module_flash_sale": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "skuInfos",
+          "flashSale"
+        ],
+        "dnr": "!$store.flashSale"
+      },
+      "type": "lzd/flash-sale"
+    },
+    "module_crazy_deal": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "skuInfos",
+          "crazyDeal"
+        ],
+        "dnr": "!$store.crazyDeal"
+      },
+      "type": "lzd/crazy-deal"
+    },
+    "block-cp7OggL5QwG": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "skuInfos",
+          "priceMask"
+        ]
+      },
+      "type": "lzd/price-mask"
+    },
+    "module_product_price_v2": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "skuInfos",
+          "globalConfig",
+          "bulkPurchaseSkuList",
+          "productOption"
+        ]
+      },
+      "type": "lzd/product-price-v2"
+    },
+    "module_product_attrs": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "product_attributes_grocer"
+        ]
+      },
+      "type": "lzd/product-attrs"
+    },
+    "module_redmart_product_price": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "price_grocer"
+        ]
+      },
+      "type": "lzd/redmart-product-price"
+    },
+    "module_promotion_tags": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "promotionTags",
+          "globalConfig",
+          "user",
+          "vouchers",
+          "buyMoreGradients",
+          "gifts",
+          "samples"
+        ],
+        "dnr": "!$store.promotionTags"
+      },
+      "type": "lzd/promotion-tags"
+    },
+    "module_seller_delivery": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "deliveryOptions",
+          "deliveryOptionsInfo",
+          "productOption",
+          "user",
+          "globalConfig"
+        ],
+        "dnr": "!$store.deliveryOptionsInfo"
+      },
+      "type": "lzd/delivery"
+    },
+    "module_seller_warranty": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "warranties",
+          "warrantiesInfo"
+        ]
+      },
+      "type": "lzd/warranty"
+    },
+    "module_installment": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "installments"
+        ]
+      },
+      "type": "lzd/installment"
+    },
+    "module_sku-select": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "productOption",
+          "primaryKey",
+          "showSKUSelect",
+          "skuInfos",
+          "needCheckSKU",
+          "globalConfig"
+        ]
+      },
+      "type": "lzd/sku-select"
+    },
+    "module_quantity-input": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "globalConfig",
+          "primaryKey",
+          "skuInfos",
+          "productOption"
+        ]
+      },
+      "type": "lzd/quantity-input"
+    },
+    "module_sms-phone-input": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "globalConfig",
+          "primaryKey",
+          "skuInfos",
+          "user"
+        ],
+        "elevator": "PhoneInput"
+      },
+      "type": "lzd/sms-phone-input"
+    },
+    "block-wtLekFQc-p9": {
+      "fields": {
+        "style": {
+          "marginTop": "24px",
+          "display": "flex",
+          "alignItems": "center"
+        }
+      },
+      "type": "Block"
+    },
+    "block-5Mu5fS6tuSl": {
+      "type": "Block"
+    },
+    "module_add_to_cart": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "skuInfos",
+          "productOption",
+          "gifts",
+          "samples",
+          "globalConfig",
+          "product",
+          "user",
+          "bulkPurchaseSkuList",
+          "seller",
+          "tracking",
+          "tag",
+          "rules"
+        ]
+      },
+      "type": "lzd/add-to-cart"
+    },
+    "block-zwymmcLN_tC": {
+      "fields": {
+        "dnr": "!$store.product"
+      },
+      "type": "Block"
+    },
+    "block-OpX9Jr3ygGb": {
+      "fields": {
+        "style": {
+          "marginLeft": "18px"
+        }
+      },
+      "type": "Block"
+    },
+    "module_product_share_1": {
+      "fields": {
+        "className": "block-inline",
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "ssr": false,
+        "storeMapToProps": [
+          "product",
+          "globalConfig"
+        ]
+      },
+      "type": "lzd/share"
+    },
+    "block-ml5USF23C6m": {
+      "fields": {
+        "dnr": "!$store.skuInfos"
+      },
+      "type": "Block"
+    },
+    "block-01HlbBh1J_u": {
+      "fields": {
+        "style": {
+          "marginLeft": "18px"
+        }
+      },
+      "type": "Block"
+    },
+    "module_product_wishlist_1": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "ssr": false,
+        "storeMapToProps": [
+          "primaryKey",
+          "skuInfos",
+          "productOption",
+          "user",
+          "globalConfig"
+        ]
+      },
+      "type": "lzd/wishlist"
+    },
+    "module_redmart_add_to_cart": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "skuInfos",
+          "globalConfig",
+          "bottom_add_to_cart_grocer",
+          "user"
+        ]
+      },
+      "type": "lzd/redmart-add-to-cart"
+    },
+    "block_milkpowder-notice": {
+      "type": "Block"
+    },
+    "module_milkpowder-notice": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "ssr": false,
+        "storeMapToProps": [
+          "globalConfig",
+          "tag",
+          "rules"
+        ]
+      },
+      "type": "lzd/milkpowder-notice"
+    },
+    "block--HVhMr-7i": {
+      "fields": {
+        "className": "pdp-block_mini-sku"
+      },
+      "type": "Block"
+    },
+    "block-Q1mXerHWuF": {
+      "fields": {
+        "className": "pdp-block_mini-sku-container"
+      },
+      "type": "Block"
+    },
+    "block-m45jvv4AUM": {
+      "fields": {
+        "className": "pdp-block_mini-sku-top"
+      },
+      "type": "Block"
+    },
+    "module_item_gallery_1_mini": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "product",
+          "skuGalleries",
+          "variationHoverImage",
+          "seo"
+        ]
+      },
+      "type": "lzd/item-gallery-mini"
+    },
+    "module_product_price_v2_mini": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "skuInfos",
+          "globalConfig",
+          "bulkPurchaseSkuList",
+          "productOption"
+        ]
+      },
+      "type": "lzd/product-price-v2-mini"
+    },
+    "block-KaLyQeEA6e": {
+      "fields": {
+        "className": "pdp-block_mini-sku-scrollview"
+      },
+      "type": "Block"
+    },
+    "module_product_price_v2_etickets": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "skuInfos",
+          "globalConfig",
+          "bulkPurchaseSkuList",
+          "productOption"
+        ]
+      },
+      "type": "lzd/product-price-v2-etickets"
+    },
+    "module_sku-select_mini": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "productOption",
+          "primaryKey",
+          "showSKUSelect",
+          "skuInfos",
+          "needCheckSKU",
+          "globalConfig"
+        ]
+      },
+      "type": "lzd/sku-select-mini"
+    },
+    "module_quantity-input_mini": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "globalConfig",
+          "primaryKey",
+          "skuInfos",
+          "productOption"
+        ]
+      },
+      "type": "lzd/quantity-input-mini"
+    },
+    "module_sms-phone-input_mini": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "globalConfig",
+          "primaryKey",
+          "skuInfos",
+          "user"
+        ],
+        "elevator": "PhoneInput"
+      },
+      "type": "lzd/sms-phone-input-mini"
+    },
+    "module_add_to_cart_mini": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "skuInfos",
+          "productOption",
+          "gifts",
+          "samples",
+          "globalConfig",
+          "product",
+          "user",
+          "bulkPurchaseSkuList",
+          "seller",
+          "tracking",
+          "tag",
+          "rules"
+        ]
+      },
+      "type": "lzd/add-to-cart-mini"
+    },
+    "block-6C79pt3JqY": {
+      "fields": {
+        "className": "pdp-block_shop"
+      },
+      "type": "Block"
+    },
+    "module_seller_info": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "seller",
+          "primaryKey",
+          "globalConfig"
+        ]
+      },
+      "type": "lzd/seller"
+    },
+    "block-NWr0HPqAd3": {
+      "fields": {
+        "className": "pdp-block__multisource"
+      },
+      "type": "Block"
+    },
+    "block_multiple_source": {
+      "fields": {
+        "className": "fixed-width-full"
+      },
+      "type": "Block"
+    },
+    "module_multiple_source": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "multiSource",
+          "user",
+          "product",
+          "globalConfig",
+          "elevator"
+        ],
+        "dnr": "!$store.multiSource"
+      },
+      "type": "lzd/multiple-source"
+    },
+    "block_add_on_service_list": {
+      "fields": {
+        "className": "fixed-width-full pdp-block__add-on-service"
+      },
+      "type": "Block"
+    },
+    "module_add_on_service_list": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "skuInfos",
+          "product",
+          "addOnServices",
+          "productOption",
+          "globalConfig",
+          "user",
+          "elevator"
+        ]
+      },
+      "type": "lzd/add-on-service-list"
+    },
+    "block_combo_list": {
+      "fields": {
+        "className": "pdp-block__combo"
+      },
+      "type": "Block"
+    },
+    "module_combo_list": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "skuInfos",
+          "product",
+          "combos",
+          "productOption",
+          "globalConfig",
+          "user",
+          "elevator"
+        ]
+      },
+      "type": "lzd/combo-list"
+    },
+    "block_redmart_min_spend_promotion": {
+      "fields": {
+        "className": "pdp-block__redmart-promotion"
+      },
+      "type": "Block"
+    },
+    "module_redmart_min_spend_promotion": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "user",
+          "min_spend_promotion_grocer",
+          "bottom_add_to_cart_grocer"
+        ]
+      },
+      "type": "lzd/redmart-min-spend-promotion"
+    },
+    "block_redmart_promotion": {
+      "fields": {
+        "className": "pdp-block__redmart-promotion"
+      },
+      "type": "Block"
+    },
+    "module_redmart_promotion": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "user",
+          "multibuy_promotion_grocer",
+          "bottom_add_to_cart_grocer"
+        ]
+      },
+      "type": "lzd/redmart-promotion"
+    },
+    "block-DSE0-8oQTg": {
+      "fields": {
+        "className": "pdp-block__additional-information"
+      },
+      "type": "Block"
+    },
+    "block-DW25saXm92": {
+      "fields": {
+        "className": "pdp-block__additional-information-main"
+      },
+      "type": "Block"
+    },
+    "block-JsqF-_tvVC": {
+      "fields": {
+        "className": "pdp-block__product-description"
+      },
+      "type": "Block"
+    },
+    "block-4QwZHES7C0": {
+      "fields": {
+        "className": "pdp-block__promotion-ads"
+      },
+      "type": "Block"
+    },
+    "block_shop_promotion": {
+      "fields": {
+        "className": "pdp-block__shop_promotion fixed-width-full background-2"
+      },
+      "type": "Block"
+    },
+    "module_shop_promotion": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "primaryKey",
+          "shopPromotion"
+        ]
+      },
+      "type": "lzd/shop-promotion"
+    },
+    "block-SDw2sb0LMf": {
+      "fields": {
+        "className": "pdp-block__product-ads fixed-width-full background-2"
+      },
+      "type": "Block"
+    },
+    "module_ads": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "recommendSkus",
+          "globalConfig",
+          "recommendLoadStatus",
+          "user",
+          "primaryKey"
+        ]
+      },
+      "type": "lzd/ads"
+    },
+    "block-7DS-aH6jqA": {
+      "fields": {
+        "className": "fixed-width-full background-2"
+      },
+      "type": "Block"
+    },
+    "module_quick_navigation": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "globalConfig",
+          "elevator",
+          "recommendSkus"
+        ]
+      },
+      "type": "lzd/quick-navigation"
+    },
+    "block-LA52Q8SQo6": {
+      "fields": {
+        "className": "fixed-width-full background-2"
+      },
+      "type": "Block"
+    },
+    "module_product_review": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "review",
+          "primaryKey",
+          "skuInfos",
+          "skuGalleries",
+          "product",
+          "elevator"
+        ],
+        "elevator": "Ratings"
+      },
+      "type": "lzd/review"
+    },
+    "block-YTtCdQhg2J": {
+      "fields": {
+        "className": "fixed-width-full background-2"
+      },
+      "type": "Block"
+    },
+    "module_product_detail": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "disclaimers",
+          "product",
+          "productOption",
+          "specifications",
+          "primaryKey",
+          "elevator",
+          "attributes_grocer",
+          "qualification",
+          "seo",
+          "globalConfig",
+          "user"
+        ],
+        "elevator": "Detail"
+      },
+      "type": "lzd/product-detail"
+    },
+    "block-t_-8GGrSVM": {
+      "fields": {
+        "className": "pdp-block__additional-information-other"
+      },
+      "type": "Block"
+    },
+    "block-61sYjOWsCK": {
+      "fields": {
+        "className": "fixed-width-full  block-margin-top pdp-block__recommendation"
+      },
+      "type": "Block"
+    },
+    "seller_recommend": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "seller",
+          "globalConfig",
+          "user"
+        ]
+      },
+      "type": "lzd/seller-recommend"
+    },
+    "block-zr9zXZgZ-Ox": {
+      "fields": {
+        "className": "fixed-width-full  block-margin-top pdp-block__recommendation"
+      },
+      "type": "Block"
+    },
+    "module_recommendation": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "recommendSkus",
+          "globalConfig",
+          "recommendLoadStatus",
+          "user",
+          "primaryKey"
+        ]
+      },
+      "type": "lzd/recommendation"
+    },
+    "block-rSR4shsgXq9": {
+      "fields": {
+        "className": "fixed-width-full  block-margin-top pdp-block__recommendation"
+      },
+      "type": "Block"
+    },
+    "module_recommendation_2": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "recommendSkus",
+          "globalConfig",
+          "recommendLoadStatus",
+          "user",
+          "primaryKey"
+        ]
+      },
+      "type": "lzd/recommendation2"
+    },
+    "block-SJ6f1_D1D26": {
+      "fields": {
+        "className": "fixed-width-full block-margin-top background-2"
+      },
+      "type": "Block"
+    },
+    "module_inner_link": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "storeMapToProps": [
+          "globalConfig",
+          "primaryKey",
+          "product"
+        ]
+      },
+      "type": "lzd/inner-link"
+    },
+    "block_age-restriction": {
+      "type": "Block"
+    },
+    "module_age-restriction": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "ssr": false,
+        "storeMapToProps": [
+          "globalConfig",
+          "tag",
+          "rules"
+        ]
+      },
+      "type": "lzd/age-restriction"
+    },
+    "block_popups": {
+      "type": "Block"
+    },
+    "module_popups": {
+      "fields": {
+        "path": "//g.lazcdn.com/g/lzdfe/pdp-modules/2.0.28/pc-v2-mod.js",
+        "ssr": false,
+        "storeMapToProps": [
+          "popups",
+          "user"
+        ]
+      },
+      "type": "lzd/popups"
+    }
+  },
+  "hierarchy": {
+    "root": "root_1",
+    "structure": {
+      "root_1": [
+        "module_core",
+        "block-Uc14EYmxyXZ",
+        "block-MtCBfZfdYJ2",
+        "block_milkpowder-notice",
+        "block--HVhMr-7i",
+        "block-6C79pt3JqY",
+        "block-NWr0HPqAd3",
+        "block_add_on_service_list",
+        "block_combo_list",
+        "block_redmart_min_spend_promotion",
+        "block_redmart_promotion",
+        "block-DSE0-8oQTg",
+        "block_age-restriction",
+        "block_popups"
+      ],
+      "block-Uc14EYmxyXZ": [
+        "module_group_buy_tip"
+      ],
+      "block-MtCBfZfdYJ2": [
+        "block-ia7XjhPyuYl",
+        "block-8GDoyIDZMhU"
+      ],
+      "block-ia7XjhPyuYl": [
+        "module_item_gallery_1"
+      ],
+      "block-8GDoyIDZMhU": [
+        "block-S6DMrg7nKKN"
+      ],
+      "block-S6DMrg7nKKN": [
+        "block-mttW_YiyGfa"
+      ],
+      "block-mttW_YiyGfa": [
+        "module_redmart_top_promo_banner",
+        "block-yxAgJVKXEHz",
+        "module_flash_sale",
+        "module_crazy_deal",
+        "block-cp7OggL5QwG",
+        "module_product_price_v2",
+        "module_product_attrs",
+        "module_redmart_product_price",
+        "module_promotion_tags",
+        "module_seller_delivery",
+        "module_seller_warranty",
+        "module_installment",
+        "module_sku-select",
+        "module_quantity-input",
+        "module_sms-phone-input",
+        "block-wtLekFQc-p9",
+        "module_redmart_add_to_cart"
+      ],
+      "block-yxAgJVKXEHz": [
+        "block-2sqGKncGskC",
+        "module_pre-order-tag",
+        "block-IecYqPJO1dZ",
+        "block-yXfT4bUdbOe"
+      ],
+      "block-2sqGKncGskC": [
+        "block-uUfVva4_qul",
+        "block-30IFHl-xAtu"
+      ],
+      "block-uUfVva4_qul": [
+        "module_product_title_1"
+      ],
+      "block-30IFHl-xAtu": [
+        "block-8hHrn2IkpTC"
+      ],
+      "block-8hHrn2IkpTC": [
+        "module_guide_app"
+      ],
+      "block-IecYqPJO1dZ": [
+        "block-aDnUQAdWLh3"
+      ],
+      "block-aDnUQAdWLh3": [
+        "module_product_review_star_1"
+      ],
+      "block-yXfT4bUdbOe": [
+        "module_product_brand_1"
+      ],
+      "block-wtLekFQc-p9": [
+        "block-5Mu5fS6tuSl",
+        "block-zwymmcLN_tC",
+        "block-ml5USF23C6m"
+      ],
+      "block-5Mu5fS6tuSl": [
+        "module_add_to_cart"
+      ],
+      "block-zwymmcLN_tC": [
+        "block-OpX9Jr3ygGb"
+      ],
+      "block-OpX9Jr3ygGb": [
+        "module_product_share_1"
+      ],
+      "block-ml5USF23C6m": [
+        "block-01HlbBh1J_u"
+      ],
+      "block-01HlbBh1J_u": [
+        "module_product_wishlist_1"
+      ],
+      "block_milkpowder-notice": [
+        "module_milkpowder-notice"
+      ],
+      "block--HVhMr-7i": [
+        "block-Q1mXerHWuF"
+      ],
+      "block-Q1mXerHWuF": [
+        "block-m45jvv4AUM",
+        "block-KaLyQeEA6e",
+        "module_add_to_cart_mini"
+      ],
+      "block-m45jvv4AUM": [
+        "module_item_gallery_1_mini",
+        "module_product_price_v2_mini"
+      ],
+      "block-KaLyQeEA6e": [
+        "module_product_price_v2_etickets",
+        "module_sku-select_mini",
+        "module_quantity-input_mini",
+        "module_sms-phone-input_mini"
+      ],
+      "block-6C79pt3JqY": [
+        "module_seller_info"
+      ],
+      "block-NWr0HPqAd3": [
+        "block_multiple_source"
+      ],
+      "block_multiple_source": [
+        "module_multiple_source"
+      ],
+      "block_add_on_service_list": [
+        "module_add_on_service_list"
+      ],
+      "block_combo_list": [
+        "module_combo_list"
+      ],
+      "block_redmart_min_spend_promotion": [
+        "module_redmart_min_spend_promotion"
+      ],
+      "block_redmart_promotion": [
+        "module_redmart_promotion"
+      ],
+      "block-DSE0-8oQTg": [
+        "block-DW25saXm92",
+        "block-t_-8GGrSVM"
+      ],
+      "block-DW25saXm92": [
+        "block-JsqF-_tvVC"
+      ],
+      "block-JsqF-_tvVC": [
+        "block-4QwZHES7C0",
+        "block-7DS-aH6jqA",
+        "block-LA52Q8SQo6",
+        "block-YTtCdQhg2J"
+      ],
+      "block-4QwZHES7C0": [
+        "block_shop_promotion",
+        "block-SDw2sb0LMf"
+      ],
+      "block_shop_promotion": [
+        "module_shop_promotion"
+      ],
+      "block-SDw2sb0LMf": [
+        "module_ads"
+      ],
+      "block-7DS-aH6jqA": [
+        "module_quick_navigation"
+      ],
+      "block-LA52Q8SQo6": [
+        "module_product_review"
+      ],
+      "block-YTtCdQhg2J": [
+        "module_product_detail"
+      ],
+      "block-t_-8GGrSVM": [
+        "block-61sYjOWsCK",
+        "block-zr9zXZgZ-Ox",
+        "block-rSR4shsgXq9",
+        "block-SJ6f1_D1D26"
+      ],
+      "block-61sYjOWsCK": [
+        "seller_recommend"
+      ],
+      "block-zr9zXZgZ-Ox": [
+        "module_recommendation"
+      ],
+      "block-rSR4shsgXq9": [
+        "module_recommendation_2"
+      ],
+      "block-SJ6f1_D1D26": [
+        "module_inner_link"
+      ],
+      "block_age-restriction": [
+        "module_age-restriction"
+      ],
+      "block_popups": [
+        "module_popups"
+      ]
+    }
+  }
+}

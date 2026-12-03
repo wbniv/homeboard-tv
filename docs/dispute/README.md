@@ -11,6 +11,40 @@ The [English/Thai placard](lazada-placard.pdf) directs the reviewer to the selle
 chat for evidence and additional photos/videos. [Editable HTML](lazada-placard.html)
 and [PNG](lazada-placard.png) are retained alongside it.
 
+## Credit-card dispute preparation
+
+The [combined evidence packet](credit-card/output/dispute-evidence-packet.pdf)
+leads with the explicit **Native 4K 90 Hz** advertisement and its translation,
+then includes the earlier listing research, all 35 archived advertising images,
+the chat completeness review and the full English buyer/seller transcript.
+The [future response letter](credit-card/output/card-response-draft.pdf) cites
+the advertisement against the seller's later 1366×768 native-resolution statement.
+It remains a preparation draft; nothing has been submitted to the card company.
+
+The [paired transcript](credit-card/output/seller-chat-transcript.pdf) covers
+200 buyer/seller messages and attachments. It repeats English messages,
+translates Thai and marks date transitions, including inferred dates and the
+undated opening. Platform notices, menus and rating prompts are omitted.
+[Transcript only](credit-card/output/seller-chat-transcript-text.pdf) ·
+[File index](credit-card/output/index.html) ·
+[Originals and preparation record](credit-card/output/README.txt).
+
+The beginning and two joins remain unverified: 26 November's midday exchange
+to 17:03, and 27 November's ending to 1 December at 08:40. The
+[capture guide](credit-card/output/capture-gaps.pdf) shows the boundaries to
+check. Original screenshots, the listing archive, source hashes, message maps
+and reproduction scripts are preserved under `credit-card/`.
+
+The current documents were rendered and checked in containers. To regenerate
+the transcript and combined packet on this workstation, mount `credit-card/`
+at `/case` in the existing `suwan-condo-pdf:local` document container, install
+its pinned `requirements.txt` into the ignored `/case/python-tools` directory,
+set `PYTHONPATH=/case/python-tools`, mount the DejaVu fonts at `/fonts`, and run
+`python3 /case/build-transcript.py`. The archived listing PDF is retained as an
+input; its original HTML, Markdown, image URLs and images are preserved too.
+Downloaded libraries, Erawan job state, OCR scratch files and temporary
+authentication configuration are excluded from Git.
+
 ## Ongoing use
 
 Will intends to take the standalone 4K tester to shops while searching for an

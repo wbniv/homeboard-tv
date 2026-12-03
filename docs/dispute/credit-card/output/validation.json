@@ -1,0 +1,126 @@
+{
+  "original-screenshots.pdf": {
+    "pages": 23,
+    "bytes": 15041200
+  },
+  "seller-chat-translated.pdf": {
+    "pages": 26,
+    "bytes": 7421199
+  },
+  "capture-gaps.pdf": {
+    "pages": 3,
+    "bytes": 969158
+  },
+  "seller-chat-columns.pdf": {
+    "pages": 13,
+    "bytes": 7386556
+  },
+  "card-response-draft.pdf": {
+    "pages": 1,
+    "bytes": 24839
+  },
+  "chat-evidence-packet.pdf": {
+    "pages": 28,
+    "bytes": 7465612
+  },
+  "completeness-review.pdf": {
+    "pages": 2,
+    "bytes": 48012
+  },
+  "source_files": 23,
+  "canonical_sources": 18,
+  "crop_sections": 52,
+  "long_image_pixels": [
+    752,
+    40527
+  ],
+  "listing-claim-overview.pdf": {
+    "pages": 2,
+    "bytes": 893335
+  },
+  "listing-research-and-translations.pdf": {
+    "pages": 43,
+    "bytes": 18050199
+  },
+  "dispute-evidence-packet.pdf": {
+    "pages": 73,
+    "bytes": 26270083
+  },
+  "listing_original_ad_images": 35,
+  "combined_sections": [
+    [
+      "Overview and key advertisement (A1)",
+      1,
+      2
+    ],
+    [
+      "Complete earlier listing research / translations (A2)",
+      3,
+      45
+    ],
+    [
+      "Chat completeness review (B)",
+      46,
+      47
+    ],
+    [
+      "Seller chat with full English transcript (C)",
+      48,
+      73
+    ]
+  ],
+  "native_claim_source": {
+    "file": "32.jpg",
+    "description_image": 23,
+    "sha256": "2001861f009642c4e552f0c115ad656f1f22b644b16826e34d5220241984487e",
+    "url": "https://img.lazcdn.com/g/p/0f237494f421f6861aeab6b67b14a035.jpg"
+  },
+  "seller-chat-transcript.pdf": {
+    "pages": 26,
+    "bytes": 7421199
+  },
+  "seller-chat-transcript-text.pdf": {
+    "pages": 12,
+    "bytes": 67321
+  },
+  "transcript_messages": 200,
+  "transcript_groups": 52,
+  "native_statement_chat_page": 10,
+  "date_transitions": [
+    {
+      "message": "M001",
+      "pdf_page": 1,
+      "iso": null,
+      "heading": "Undated opening exchange",
+      "basis": "No message date is shown for this opening section."
+    },
+    {
+      "message": "M015",
+      "pdf_page": 2,
+      "iso": "2026-11-25",
+      "heading": "25 November 2026",
+      "basis": "Inferred from Yesterday in the 26 November capture."
+    },
+    {
+      "message": "M067",
+      "pdf_page": 10,
+      "iso": "2026-11-26",
+      "heading": "26 November 2026",
+      "basis": "Inferred from same-day timestamps and the capture date."
+    },
+    {
+      "message": "M141",
+      "pdf_page": 20,
+      "iso": "2026-11-27",
+      "heading": "27 November 2026",
+      "basis": "Inferred from the day transition in the 27 November capture."
+    },
+    {
+      "message": "M154",
+      "pdf_page": 21,
+      "iso": "2026-12-01",
+      "heading": "1 December 2026",
+      "basis": "Date shown as 01/12 in the chat."
+    }
+  ]
+}

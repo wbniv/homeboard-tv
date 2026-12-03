@@ -1,0 +1,7 @@
+python-tools/
+__pycache__/
+erawan-state/
+ocr/
+*private*.conf
+transcript-bound.json
+*preview*.png

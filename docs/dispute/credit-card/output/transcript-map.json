@@ -1,0 +1,4905 @@
+{
+  "messages": [
+    {
+      "source": "S05",
+      "anchor": 165,
+      "speaker": "Seller",
+      "text": "Hello. Is there anything I can help you with?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        164,
+        880,
+        256
+      ],
+      "date_context": "Undated opening; then 25 Nov 04:45 (inferred from Yesterday)",
+      "id": "M001",
+      "date_transition": {
+        "iso": null,
+        "heading": "Undated opening exchange",
+        "basis": "No message date is shown for this opening section."
+      },
+      "chat_date": null,
+      "pdf_page": 1,
+      "pdf_row": 1
+    },
+    {
+      "source": "S05",
+      "anchor": 330,
+      "speaker": "Buyer",
+      "text": "how to change to 4k display mode? does tv have 4k display mode??",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        292,
+        880,
+        424
+      ],
+      "date_context": "Undated opening; then 25 Nov 04:45 (inferred from Yesterday)",
+      "id": "M002",
+      "chat_date": null,
+      "pdf_page": 1,
+      "pdf_row": 1
+    },
+    {
+      "source": "S05",
+      "anchor": 560,
+      "speaker": "Seller",
+      "text": "This model has a 4K screen.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        552,
+        880,
+        644
+      ],
+      "date_context": "Undated opening; then 25 Nov 04:45 (inferred from Yesterday)",
+      "id": "M003",
+      "chat_date": null,
+      "pdf_page": 1,
+      "pdf_row": 1
+    },
+    {
+      "source": "S05",
+      "anchor": 800,
+      "speaker": "Seller",
+      "text": "[Sticker: smiling character with hearts.]",
+      "timestamp": null,
+      "kind": "attachment",
+      "bounds": [
+        690,
+        960
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        690,
+        880,
+        960
+      ],
+      "date_context": "Undated opening; then 25 Nov 04:45 (inferred from Yesterday)",
+      "id": "M004",
+      "chat_date": null,
+      "pdf_page": 1,
+      "pdf_row": 1
+    },
+    {
+      "source": "S05",
+      "anchor": 1040,
+      "speaker": "Buyer",
+      "text": "how do I change to 4k display mode?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1004,
+        880,
+        1096
+      ],
+      "date_context": "Undated opening; then 25 Nov 04:45 (inferred from Yesterday)",
+      "id": "M005",
+      "chat_date": null,
+      "pdf_page": 1,
+      "pdf_row": 1
+    },
+    {
+      "source": "S05",
+      "anchor": 1245,
+      "speaker": "Seller",
+      "text": "We apologize, but is the product in this category not 4K?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1220,
+        880,
+        1348
+      ],
+      "date_context": "Undated opening; then 25 Nov 04:45 (inferred from Yesterday)",
+      "id": "M006",
+      "chat_date": null,
+      "pdf_page": 1,
+      "pdf_row": 2
+    },
+    {
+      "source": "S05",
+      "anchor": 1420,
+      "speaker": "Buyer",
+      "text": "listing says 4k and the box says 4k, but tv not showing 4k. I am still investigating",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1384,
+        880,
+        1520
+      ],
+      "date_context": "Undated opening; then 25 Nov 04:45 (inferred from Yesterday)",
+      "id": "M007",
+      "chat_date": null,
+      "pdf_page": 1,
+      "pdf_row": 2
+    },
+    {
+      "source": "S05",
+      "anchor": 1680,
+      "speaker": "Seller",
+      "text": "The Smart TV (WiFi), 32-inch model that you selected has a 4K screen.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        1644,
+        880,
+        1740
+      ],
+      "date_context": "Undated opening; then 25 Nov 04:45 (inferred from Yesterday)",
+      "id": "M008",
+      "chat_date": null,
+      "pdf_page": 1,
+      "pdf_row": 2
+    },
+    {
+      "source": "S05",
+      "anchor": 1830,
+      "speaker": "Seller",
+      "text": "In this section, we request a screen recording video that shows the notification not using 4k1fh;pot8t",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1792,
+        880,
+        1960
+      ],
+      "date_context": "Undated opening; then 25 Nov 04:45 (inferred from Yesterday)",
+      "id": "M009",
+      "chat_date": null,
+      "pdf_page": 1,
+      "pdf_row": 2
+    },
+    {
+      "source": "S05",
+      "anchor": 2040,
+      "speaker": "Buyer",
+      "text": "right",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1996,
+        880,
+        2084
+      ],
+      "date_context": "Undated opening; then 25 Nov 04:45 (inferred from Yesterday)",
+      "id": "M010",
+      "chat_date": null,
+      "pdf_page": 1,
+      "pdf_row": 2
+    },
+    {
+      "source": "S05",
+      "anchor": 2220,
+      "speaker": "Seller",
+      "text": "Could you please provide more videos?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2212,
+        880,
+        2304
+      ],
+      "date_context": "Undated opening; then 25 Nov 04:45 (inferred from Yesterday)",
+      "id": "M011",
+      "chat_date": null,
+      "pdf_page": 1,
+      "pdf_row": 2
+    },
+    {
+      "source": "S05",
+      "anchor": 2370,
+      "speaker": "Buyer",
+      "text": "I'm still investigating",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2340,
+        880,
+        2428
+      ],
+      "date_context": "Undated opening; then 25 Nov 04:45 (inferred from Yesterday)",
+      "id": "M012",
+      "chat_date": null,
+      "pdf_page": 1,
+      "pdf_row": 2
+    },
+    {
+      "source": "S05",
+      "anchor": 2540,
+      "speaker": "Seller",
+      "text": "Understood, customer.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2556,
+        880,
+        2648
+      ],
+      "date_context": "Undated opening; then 25 Nov 04:45 (inferred from Yesterday)",
+      "id": "M013",
+      "chat_date": null,
+      "pdf_page": 2,
+      "pdf_row": 1
+    },
+    {
+      "source": "S05",
+      "anchor": 2720,
+      "speaker": "Seller",
+      "text": "Please send it to the shop as soon as possible.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2700,
+        880,
+        2792
+      ],
+      "date_context": "Undated opening; then 25 Nov 04:45 (inferred from Yesterday)",
+      "id": "M014",
+      "chat_date": null,
+      "pdf_page": 2,
+      "pdf_row": 1
+    },
+    {
+      "source": "S05",
+      "anchor": 3130,
+      "speaker": "Buyer",
+      "text": "[Shared order card: Smart Tv 32/43 Inch 4K Uhd Ultra Clear Display Led T…; order 1137973141860323.]",
+      "timestamp": "25 Nov 2026 04:45 (inferred from Yesterday)",
+      "kind": "attachment",
+      "bounds": [
+        2916,
+        3440
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        2916,
+        880,
+        3440
+      ],
+      "date_context": "Undated opening; then 25 Nov 04:45 (inferred from Yesterday)",
+      "id": "M015",
+      "date_transition": {
+        "iso": "2026-11-25",
+        "heading": "25 November 2026",
+        "basis": "Inferred from Yesterday in the 26 November capture."
+      },
+      "chat_date": "2026-11-25",
+      "pdf_page": 2,
+      "pdf_row": 2
+    },
+    {
+      "source": "S06",
+      "anchor": 1730,
+      "speaker": "Buyer",
+      "text": "hello again",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1688,
+        880,
+        1776
+      ],
+      "date_context": "25 Nov 2026, 04:45-05:16 (Yesterday in 26 Nov capture)",
+      "id": "M016",
+      "chat_date": "2026-11-25",
+      "pdf_page": 3,
+      "pdf_row": 1
+    },
+    {
+      "source": "S06",
+      "anchor": 1960,
+      "speaker": "Seller",
+      "text": "Welcome to MEIJIASI. Our shop sells computer desks, student desks, sofas and many other items at friendly prices, with a quality guarantee. If, within 7 days of receiving the product, you do not like it or there is any problem, the shop is happy to refund you. Promotion 1: follow our shop to receive a 50-baht discount on purchases and early notifications of shop promotions. Promotion 2: write a good review with photos to receive a 50-baht reward (at least 2 photos plus a good 5-star review; send a screenshot to customer service to receive the reward). Promotion 3: buy more and receive more discounts; interested customers can place an order.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        1904,
+        880,
+        2668
+      ],
+      "date_context": "25 Nov 2026, 04:45-05:16 (Yesterday in 26 Nov capture)",
+      "id": "M017",
+      "chat_date": "2026-11-25",
+      "pdf_page": 3,
+      "pdf_row": 1
+    },
+    {
+      "source": "S06",
+      "anchor": 2730,
+      "speaker": "Seller",
+      "text": "Hello. Is there anything I can help you with regarding this order?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        2720,
+        880,
+        2856
+      ],
+      "date_context": "25 Nov 2026, 04:45-05:16 (Yesterday in 26 Nov capture)",
+      "id": "M018",
+      "chat_date": "2026-11-25",
+      "pdf_page": 3,
+      "pdf_row": 2
+    },
+    {
+      "source": "S06",
+      "anchor": 2930,
+      "speaker": "Seller",
+      "text": "Hello again. Is there anything I can help you with?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        2908,
+        880,
+        3004
+      ],
+      "date_context": "25 Nov 2026, 04:45-05:16 (Yesterday in 26 Nov capture)",
+      "id": "M019",
+      "chat_date": "2026-11-25",
+      "pdf_page": 3,
+      "pdf_row": 2
+    },
+    {
+      "source": "S06",
+      "anchor": 3060,
+      "speaker": "Buyer",
+      "text": "I am still unable to get a 4k picture from this tv",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3040,
+        880,
+        3128
+      ],
+      "date_context": "25 Nov 2026, 04:45-05:16 (Yesterday in 26 Nov capture)",
+      "id": "M020",
+      "chat_date": "2026-11-25",
+      "pdf_page": 3,
+      "pdf_row": 2
+    },
+    {
+      "source": "S06",
+      "anchor": 3510,
+      "speaker": "Seller",
+      "text": "We have received your message. Because many people are contacting us at the moment, our reply may be slower than usual. We will respond as soon as possible. We apologise for the inconvenience.",
+      "timestamp": "25 Nov 2026 04:56 (inferred from Yesterday)",
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        3348,
+        880,
+        3620
+      ],
+      "date_context": "25 Nov 2026, 04:45-05:16 (Yesterday in 26 Nov capture)",
+      "id": "M021",
+      "chat_date": "2026-11-25",
+      "pdf_page": 3,
+      "pdf_row": 2
+    },
+    {
+      "source": "S06",
+      "anchor": 3770,
+      "speaker": "Buyer",
+      "text": "android does not advertise this screen as 4k",
+      "timestamp": "25 Nov 2026 05:16 (inferred from Yesterday)",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3748,
+        880,
+        3840
+      ],
+      "date_context": "25 Nov 2026, 04:45-05:16 (Yesterday in 26 Nov capture)",
+      "id": "M022",
+      "chat_date": "2026-11-25",
+      "pdf_page": 3,
+      "pdf_row": 2
+    },
+    {
+      "source": "S06",
+      "anchor": 4000,
+      "speaker": "Seller",
+      "text": "The Smart TV (WiFi), 32-inch model has a 4K screen.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        3964,
+        880,
+        4060
+      ],
+      "date_context": "25 Nov 2026, 04:45-05:16 (Yesterday in 26 Nov capture)",
+      "id": "M023",
+      "chat_date": "2026-11-25",
+      "pdf_page": 3,
+      "pdf_row": 2
+    },
+    {
+      "source": "S06",
+      "anchor": 4130,
+      "speaker": "Buyer",
+      "text": "android does not advertise this screen as 4k",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        4096,
+        880,
+        4184
+      ],
+      "date_context": "25 Nov 2026, 04:45-05:16 (Yesterday in 26 Nov capture)",
+      "id": "M024",
+      "chat_date": "2026-11-25",
+      "pdf_page": 4,
+      "pdf_row": 1
+    },
+    {
+      "source": "S07",
+      "anchor": 250,
+      "speaker": "Buyer",
+      "text": "[Photo of Supported TV modes. A failed-to-send warning is visible for this attachment.]",
+      "timestamp": null,
+      "kind": "attachment",
+      "bounds": [
+        65,
+        445
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        65,
+        880,
+        445
+      ],
+      "date_context": "25 Nov 2026, 05:16-12:53",
+      "id": "M025",
+      "chat_date": "2026-11-25",
+      "pdf_page": 4,
+      "pdf_row": 2
+    },
+    {
+      "source": "S07",
+      "anchor": 620,
+      "speaker": "Buyer",
+      "text": "[Image attachment showing Supported TV modes and the tester.]",
+      "timestamp": null,
+      "kind": "attachment",
+      "bounds": [
+        505,
+        730
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        505,
+        880,
+        730
+      ],
+      "date_context": "25 Nov 2026, 05:16-12:53",
+      "id": "M026",
+      "chat_date": "2026-11-25",
+      "pdf_page": 4,
+      "pdf_row": 2
+    },
+    {
+      "source": "S07",
+      "anchor": 910,
+      "speaker": "Seller",
+      "text": "We have received the picture. Regarding the screen still not displaying a 4K image, we need to check further information.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        856,
+        880,
+        992
+      ],
+      "date_context": "25 Nov 2026, 05:16-12:53",
+      "id": "M027",
+      "chat_date": "2026-11-25",
+      "pdf_page": 4,
+      "pdf_row": 2
+    },
+    {
+      "source": "S07",
+      "anchor": 1130,
+      "speaker": "Buyer",
+      "text": "[Image attachment showing display modes on the comparison screen.]",
+      "timestamp": null,
+      "kind": "attachment",
+      "bounds": [
+        1025,
+        1255
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        1025,
+        880,
+        1255
+      ],
+      "date_context": "25 Nov 2026, 05:16-12:53",
+      "id": "M028",
+      "chat_date": "2026-11-25",
+      "pdf_page": 5,
+      "pdf_row": 1
+    },
+    {
+      "source": "S07",
+      "anchor": 1350,
+      "speaker": "Buyer",
+      "text": "whereas my 55\" LG 4K shows: ^",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1316,
+        880,
+        1408
+      ],
+      "date_context": "25 Nov 2026, 05:16-12:53",
+      "id": "M029",
+      "chat_date": "2026-11-25",
+      "pdf_page": 5,
+      "pdf_row": 1
+    },
+    {
+      "source": "S07",
+      "anchor": 2040,
+      "speaker": "Seller",
+      "text": "12",
+      "timestamp": "25 Nov 2026 09:01 (inferred from Yesterday)",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2016,
+        880,
+        2104
+      ],
+      "date_context": "25 Nov 2026, 05:16-12:53",
+      "id": "M030",
+      "chat_date": "2026-11-25",
+      "pdf_page": 5,
+      "pdf_row": 1
+    },
+    {
+      "source": "S07",
+      "anchor": 2220,
+      "speaker": "Seller",
+      "text": "Hello, customer. We are happy to assist you. You are welcome to ask questions or place an order.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        2160,
+        880,
+        2332
+      ],
+      "date_context": "25 Nov 2026, 05:16-12:53",
+      "id": "M031",
+      "chat_date": "2026-11-25",
+      "pdf_page": 5,
+      "pdf_row": 1
+    },
+    {
+      "source": "S07",
+      "anchor": 2430,
+      "speaker": "Seller",
+      "text": "Which part is it that you are referring to, customer?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2388,
+        880,
+        2516
+      ],
+      "date_context": "25 Nov 2026, 05:16-12:53",
+      "id": "M032",
+      "chat_date": "2026-11-25",
+      "pdf_page": 5,
+      "pdf_row": 1
+    },
+    {
+      "source": "S07",
+      "anchor": 2900,
+      "speaker": "Buyer",
+      "text": "[Shared order card: Smart Tv 32/43 Inch 4K Uhd Ultra Clear Display Led T…; order 1137973141860323.]",
+      "timestamp": "25 Nov 2026 11:30 (inferred from Yesterday)",
+      "kind": "attachment",
+      "bounds": [
+        2640,
+        3164
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        2640,
+        880,
+        3164
+      ],
+      "date_context": "25 Nov 2026, 05:16-12:53",
+      "id": "M033",
+      "chat_date": "2026-11-25",
+      "pdf_page": 5,
+      "pdf_row": 2
+    },
+    {
+      "source": "S07",
+      "anchor": 3410,
+      "speaker": "Seller",
+      "text": "Hello. Thank you for sending the order information again. Regarding the screen still not displaying a 4K image, the shop has said that further information must be checked. Would it be convenient for you to let the shop carry out the check in the way previously described?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        3292,
+        880,
+        3560
+      ],
+      "date_context": "25 Nov 2026, 05:16-12:53",
+      "id": "M034",
+      "chat_date": "2026-11-25",
+      "pdf_page": 5,
+      "pdf_row": 2
+    },
+    {
+      "source": "S07",
+      "anchor": 3700,
+      "speaker": "Buyer",
+      "text": "[Thumbs-up emoji.]",
+      "timestamp": "25 Nov 2026 12:43 (inferred from Yesterday)",
+      "kind": "emoji",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3692,
+        880,
+        3784
+      ],
+      "date_context": "25 Nov 2026, 05:16-12:53",
+      "id": "M035",
+      "chat_date": "2026-11-25",
+      "pdf_page": 5,
+      "pdf_row": 2
+    },
+    {
+      "source": "S07",
+      "anchor": 4020,
+      "speaker": "Seller",
+      "text": "We have received your message. Because many people are contacting us at the moment, our reply may be slower than usual. We will respond as soon as possible. We apologise for the inconvenience.",
+      "timestamp": "25 Nov 2026 12:53 (inferred from Yesterday)",
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        4004,
+        880,
+        4272
+      ],
+      "date_context": "25 Nov 2026, 05:16-12:53",
+      "id": "M036",
+      "chat_date": "2026-11-25",
+      "pdf_page": 6,
+      "pdf_row": 1
+    },
+    {
+      "source": "S08",
+      "anchor": 650,
+      "speaker": "Seller",
+      "text": "Hello, you can inquire about product details with the admin here. Our store has items ready to ship every day. Feel free to place your order. [Emoji.]",
+      "timestamp": "25 Nov 2026 13:37 (inferred from Yesterday)",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        580,
+        880,
+        784
+      ],
+      "date_context": "25 Nov 2026, 13:37-19:31",
+      "id": "M037",
+      "chat_date": "2026-11-25",
+      "pdf_page": 6,
+      "pdf_row": 2
+    },
+    {
+      "source": "S08",
+      "anchor": 955,
+      "speaker": "Buyer",
+      "text": "I already bought 2",
+      "timestamp": "25 Nov 2026 16:36 (inferred from Yesterday)",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        912,
+        880,
+        1004
+      ],
+      "date_context": "25 Nov 2026, 13:37-19:31",
+      "id": "M038",
+      "chat_date": "2026-11-25",
+      "pdf_page": 6,
+      "pdf_row": 2
+    },
+    {
+      "source": "S08",
+      "anchor": 1140,
+      "speaker": "Seller",
+      "text": "If there is any problem with the product, you can first tell us about it here.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        1132,
+        880,
+        1268
+      ],
+      "date_context": "25 Nov 2026, 13:37-19:31",
+      "id": "M039",
+      "chat_date": "2026-11-25",
+      "pdf_page": 6,
+      "pdf_row": 2
+    },
+    {
+      "source": "S08",
+      "anchor": 1390,
+      "speaker": "Seller",
+      "text": "If there is any problem with the product in this part, you can inform the store directly in the first instance.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1320,
+        880,
+        1488
+      ],
+      "date_context": "25 Nov 2026, 13:37-19:31",
+      "id": "M040",
+      "chat_date": "2026-11-25",
+      "pdf_page": 6,
+      "pdf_row": 2
+    },
+    {
+      "source": "S08",
+      "anchor": 1670,
+      "speaker": "Buyer",
+      "text": "as I have said twice already, I am unable to display a 4k image on the display",
+      "timestamp": "25 Nov 2026 19:03 (inferred from Yesterday)",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1616,
+        880,
+        1752
+      ],
+      "date_context": "25 Nov 2026, 13:37-19:31",
+      "id": "M041",
+      "chat_date": "2026-11-25",
+      "pdf_page": 6,
+      "pdf_row": 2
+    },
+    {
+      "source": "S08",
+      "anchor": 1850,
+      "speaker": "Buyer",
+      "text": "I was waiting for you to do some research, as requested",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1816,
+        880,
+        1948
+      ],
+      "date_context": "25 Nov 2026, 13:37-19:31",
+      "id": "M042",
+      "chat_date": "2026-11-25",
+      "pdf_page": 7,
+      "pdf_row": 1
+    },
+    {
+      "source": "S08",
+      "anchor": 2230,
+      "speaker": "Seller",
+      "text": "Admin would like to request a usage video. If the customer does not send the video, the store will be unable to notify the relevant staff for inspection.",
+      "timestamp": "25 Nov 2026 19:10 (inferred from Yesterday)",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2168,
+        880,
+        2376
+      ],
+      "date_context": "25 Nov 2026, 13:37-19:31",
+      "id": "M043",
+      "chat_date": "2026-11-25",
+      "pdf_page": 7,
+      "pdf_row": 1
+    },
+    {
+      "source": "S08",
+      "anchor": 2530,
+      "speaker": "Buyer",
+      "text": "I sent photos earlier. Do you also want a video?",
+      "timestamp": "25 Nov 2026 19:17 (inferred from Yesterday)",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2504,
+        880,
+        2596
+      ],
+      "date_context": "25 Nov 2026, 13:37-19:31",
+      "id": "M044",
+      "chat_date": "2026-11-25",
+      "pdf_page": 7,
+      "pdf_row": 1
+    },
+    {
+      "source": "S08",
+      "anchor": 2860,
+      "speaker": "Seller",
+      "text": "The admin will need a video, please.",
+      "timestamp": "25 Nov 2026 19:24 (inferred from Yesterday)",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2816,
+        880,
+        2908
+      ],
+      "date_context": "25 Nov 2026, 13:37-19:31",
+      "id": "M045",
+      "chat_date": "2026-11-25",
+      "pdf_page": 7,
+      "pdf_row": 1
+    },
+    {
+      "source": "S08",
+      "anchor": 3160,
+      "speaker": "Buyer",
+      "text": "[Video attachment; visible duration 00:24.]",
+      "timestamp": "25 Nov 2026 19:31 (inferred from Yesterday)",
+      "kind": "attachment",
+      "bounds": [
+        3030,
+        3312
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        3030,
+        880,
+        3312
+      ],
+      "date_context": "25 Nov 2026, 13:37-19:31",
+      "id": "M046",
+      "chat_date": "2026-11-25",
+      "pdf_page": 7,
+      "pdf_row": 1
+    },
+    {
+      "source": "S09",
+      "anchor": 410,
+      "speaker": "Buyer",
+      "text": "[Video attachment showing Homeboard 4K Tester; visible duration 00:25.]",
+      "timestamp": null,
+      "kind": "attachment",
+      "bounds": [
+        273,
+        554
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        273,
+        880,
+        554
+      ],
+      "date_context": "25 Nov 2026, 19:31-before 19:50",
+      "id": "M047",
+      "chat_date": "2026-11-25",
+      "pdf_page": 7,
+      "pdf_row": 2
+    },
+    {
+      "source": "S09",
+      "anchor": 665,
+      "speaker": "Buyer",
+      "text": "on my LG known-4k tv:",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        616,
+        880,
+        708
+      ],
+      "date_context": "25 Nov 2026, 19:31-before 19:50",
+      "id": "M048",
+      "chat_date": "2026-11-25",
+      "pdf_page": 7,
+      "pdf_row": 2
+    },
+    {
+      "source": "S09",
+      "anchor": 900,
+      "speaker": "Seller",
+      "text": "The Smart TV (WiFi), 32-inch model that you selected has a 4K screen.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        836,
+        880,
+        972
+      ],
+      "date_context": "25 Nov 2026, 19:31-before 19:50",
+      "id": "M049",
+      "chat_date": "2026-11-25",
+      "pdf_page": 7,
+      "pdf_row": 2
+    },
+    {
+      "source": "S09",
+      "anchor": 1150,
+      "speaker": "Buyer",
+      "text": "[Video attachment; visible duration 00:34.]",
+      "timestamp": null,
+      "kind": "attachment",
+      "bounds": [
+        1005,
+        1288
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        1005,
+        880,
+        1288
+      ],
+      "date_context": "25 Nov 2026, 19:31-before 19:50",
+      "id": "M050",
+      "chat_date": "2026-11-25",
+      "pdf_page": 7,
+      "pdf_row": 2
+    },
+    {
+      "source": "S09",
+      "anchor": 1410,
+      "speaker": "Buyer",
+      "text": "this last video is from my LG 4k tv for comparison",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1352,
+        880,
+        1484
+      ],
+      "date_context": "25 Nov 2026, 19:31-before 19:50",
+      "id": "M051",
+      "chat_date": "2026-11-25",
+      "pdf_page": 8,
+      "pdf_row": 1
+    },
+    {
+      "source": "S09",
+      "anchor": 1610,
+      "speaker": "Buyer",
+      "text": "both are using the exact same Chromecast HD (4K) device plugged into HDMI 1",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1548,
+        880,
+        1684
+      ],
+      "date_context": "25 Nov 2026, 19:31-before 19:50",
+      "id": "M052",
+      "chat_date": "2026-11-25",
+      "pdf_page": 8,
+      "pdf_row": 1
+    },
+    {
+      "source": "S09",
+      "anchor": 1860,
+      "speaker": "Seller",
+      "text": "The Smart TV (WiFi), 32-inch model that you selected is a 4K screen.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        1808,
+        880,
+        1944
+      ],
+      "date_context": "25 Nov 2026, 19:31-before 19:50",
+      "id": "M053",
+      "chat_date": "2026-11-25",
+      "pdf_page": 8,
+      "pdf_row": 1
+    },
+    {
+      "source": "S09",
+      "anchor": 2020,
+      "speaker": "Buyer",
+      "text": "is that you or the bot?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1980,
+        880,
+        2072
+      ],
+      "date_context": "25 Nov 2026, 19:31-before 19:50",
+      "id": "M054",
+      "chat_date": "2026-11-25",
+      "pdf_page": 8,
+      "pdf_row": 1
+    },
+    {
+      "source": "S09",
+      "anchor": 2170,
+      "speaker": "Buyer",
+      "text": "yes, I wanted a 4k display",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2136,
+        880,
+        2228
+      ],
+      "date_context": "25 Nov 2026, 19:31-before 19:50",
+      "id": "M055",
+      "chat_date": "2026-11-25",
+      "pdf_page": 8,
+      "pdf_row": 1
+    },
+    {
+      "source": "S09",
+      "anchor": 2330,
+      "speaker": "Buyer",
+      "text": "I am unable to get it to show 4k",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2292,
+        880,
+        2384
+      ],
+      "date_context": "25 Nov 2026, 19:31-before 19:50",
+      "id": "M056",
+      "chat_date": "2026-11-25",
+      "pdf_page": 8,
+      "pdf_row": 1
+    },
+    {
+      "source": "S09",
+      "anchor": 2540,
+      "speaker": "Seller",
+      "text": "The admin cannot provide the video that connects 4 cameras.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2508,
+        880,
+        2636
+      ],
+      "date_context": "25 Nov 2026, 19:31-before 19:50",
+      "id": "M057",
+      "chat_date": "2026-11-25",
+      "pdf_page": 8,
+      "pdf_row": 2
+    },
+    {
+      "source": "S09",
+      "anchor": 2730,
+      "speaker": "Buyer",
+      "text": "what does that mean?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2672,
+        880,
+        2764
+      ],
+      "date_context": "25 Nov 2026, 19:31-before 19:50",
+      "id": "M058",
+      "chat_date": "2026-11-25",
+      "pdf_page": 8,
+      "pdf_row": 2
+    },
+    {
+      "source": "S09",
+      "anchor": 2870,
+      "speaker": "Buyer",
+      "text": "the android tv does not expose the display as a 4k screen",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2828,
+        880,
+        2960
+      ],
+      "date_context": "25 Nov 2026, 19:31-before 19:50",
+      "id": "M059",
+      "chat_date": "2026-11-25",
+      "pdf_page": 8,
+      "pdf_row": 2
+    },
+    {
+      "source": "S09",
+      "anchor": 3190,
+      "speaker": "Buyer",
+      "text": "[Photo of Supported TV modes. A failed-to-send warning is visible for this attachment.]",
+      "timestamp": null,
+      "kind": "attachment",
+      "bounds": [
+        3020,
+        3408
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        3020,
+        880,
+        3408
+      ],
+      "date_context": "25 Nov 2026, 19:31-before 19:50",
+      "id": "M060",
+      "chat_date": "2026-11-25",
+      "pdf_page": 8,
+      "pdf_row": 2
+    },
+    {
+      "source": "S09",
+      "anchor": 3670,
+      "speaker": "Buyer",
+      "text": "[Photo attachment showing Supported TV modes.]",
+      "timestamp": null,
+      "kind": "attachment",
+      "bounds": [
+        3465,
+        3955
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        3465,
+        880,
+        3955
+      ],
+      "date_context": "25 Nov 2026, 19:31-before 19:50",
+      "id": "M061",
+      "chat_date": "2026-11-25",
+      "pdf_page": 9,
+      "pdf_row": 1
+    },
+    {
+      "source": "S09",
+      "anchor": 4060,
+      "speaker": "Buyer",
+      "text": "please tell me how I can verify a 4K display",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        4024,
+        880,
+        4116
+      ],
+      "date_context": "25 Nov 2026, 19:31-before 19:50",
+      "id": "M062",
+      "chat_date": "2026-11-25",
+      "pdf_page": 9,
+      "pdf_row": 1
+    },
+    {
+      "source": "S10",
+      "anchor": 405,
+      "speaker": "Seller",
+      "text": "The admin will provide instructions on how to adjust it.",
+      "timestamp": "25 Nov 2026 19:50 (inferred from Yesterday)",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        352,
+        880,
+        480
+      ],
+      "date_context": "25 Nov 19:50-19:57; 26 Nov 10:13-10:41",
+      "id": "M063",
+      "chat_date": "2026-11-25",
+      "pdf_page": 9,
+      "pdf_row": 2
+    },
+    {
+      "source": "S10",
+      "anchor": 560,
+      "speaker": "Buyer",
+      "text": "ok thx!",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        516,
+        880,
+        608
+      ],
+      "date_context": "25 Nov 19:50-19:57; 26 Nov 10:13-10:41",
+      "id": "M064",
+      "chat_date": "2026-11-25",
+      "pdf_page": 9,
+      "pdf_row": 2
+    },
+    {
+      "source": "S10",
+      "anchor": 780,
+      "speaker": "Seller",
+      "text": "You're welcome!",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        732,
+        880,
+        824
+      ],
+      "date_context": "25 Nov 19:50-19:57; 26 Nov 10:13-10:41",
+      "id": "M065",
+      "chat_date": "2026-11-25",
+      "pdf_page": 9,
+      "pdf_row": 2
+    },
+    {
+      "source": "S10",
+      "anchor": 1040,
+      "speaker": "Seller",
+      "text": "Understood, customer.",
+      "timestamp": "25 Nov 2026 19:57 (inferred from Yesterday)",
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        1000,
+        880,
+        1092
+      ],
+      "date_context": "25 Nov 19:50-19:57; 26 Nov 10:13-10:41",
+      "id": "M066",
+      "chat_date": "2026-11-25",
+      "pdf_page": 9,
+      "pdf_row": 2
+    },
+    {
+      "source": "S10",
+      "anchor": 1570,
+      "speaker": "Buyer",
+      "text": "hello",
+      "timestamp": "26 Nov 2026 10:13",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1520,
+        880,
+        1612
+      ],
+      "date_context": "25 Nov 19:50-19:57; 26 Nov 10:13-10:41",
+      "id": "M067",
+      "date_transition": {
+        "iso": "2026-11-26",
+        "heading": "26 November 2026",
+        "basis": "Inferred from same-day timestamps and the capture date."
+      },
+      "chat_date": "2026-11-26",
+      "pdf_page": 10,
+      "pdf_row": 1
+    },
+    {
+      "source": "S10",
+      "anchor": 2680,
+      "speaker": "Seller",
+      "text": "Hello. We have received your message. Please wait a moment. Staff will follow up on this as soon as possible. Thank you for your patience.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        2652,
+        880,
+        2832
+      ],
+      "date_context": "25 Nov 19:50-19:57; 26 Nov 10:13-10:41",
+      "id": "M068",
+      "chat_date": "2026-11-26",
+      "pdf_page": 10,
+      "pdf_row": 1
+    },
+    {
+      "source": "S10",
+      "anchor": 2910,
+      "speaker": "Buyer",
+      "text": "is there an update? [Folded-hands emoji.]",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2868,
+        880,
+        2960
+      ],
+      "date_context": "25 Nov 19:50-19:57; 26 Nov 10:13-10:41",
+      "id": "M069",
+      "chat_date": "2026-11-26",
+      "pdf_page": 10,
+      "pdf_row": 1
+    },
+    {
+      "source": "S10",
+      "anchor": 3650,
+      "speaker": "Seller",
+      "text": "We have received your message. Because many people are contacting us at the moment, our reply may be slower than usual. We will respond as soon as possible. We apologise for the inconvenience.",
+      "timestamp": "26 Nov 2026 10:24",
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        3568,
+        880,
+        3836
+      ],
+      "date_context": "25 Nov 19:50-19:57; 26 Nov 10:13-10:41",
+      "id": "M070",
+      "chat_date": "2026-11-26",
+      "pdf_page": 10,
+      "pdf_row": 1
+    },
+    {
+      "source": "S10",
+      "anchor": 4130,
+      "speaker": "Seller",
+      "text": "If you, the customer, wish to use this device as a computer monitor, the actual native screen resolution of the unit is 1366x768. The specification stating 4K support means the device can receive and display 4K-level video signals transmitted via an HDMI cable (this is not the device's native screen resolution) [Folded-hands emoji.]",
+      "timestamp": "26 Nov 2026 10:41",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        4012,
+        880,
+        4328
+      ],
+      "date_context": "25 Nov 19:50-19:57; 26 Nov 10:13-10:41",
+      "id": "M071",
+      "chat_date": "2026-11-26",
+      "pdf_page": 10,
+      "pdf_row": 2
+    },
+    {
+      "source": "S11",
+      "anchor": 1300,
+      "speaker": "Buyer",
+      "text": "I'm not talking about using it as a monitor. I'm talking about attaching a 4k video source (like a blu-ray disc player or a Chromecast HD 4k)",
+      "timestamp": "26 Nov 2026 11:27",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1220,
+        880,
+        1396
+      ],
+      "date_context": "26 Nov 2026, 11:27 and following seller reply",
+      "id": "M072",
+      "chat_date": "2026-11-26",
+      "pdf_page": 11,
+      "pdf_row": 1
+    },
+    {
+      "source": "S11",
+      "anchor": 1520,
+      "speaker": "Buyer",
+      "text": "but thank you for confirming the screen is only 1366x768",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1460,
+        880,
+        1596
+      ],
+      "date_context": "26 Nov 2026, 11:27 and following seller reply",
+      "id": "M073",
+      "chat_date": "2026-11-26",
+      "pdf_page": 11,
+      "pdf_row": 1
+    },
+    {
+      "source": "S11",
+      "anchor": 1800,
+      "speaker": "Seller",
+      "text": "The Smart TV (WiFi), 32-inch model that you selected can receive and display 4K-level video signals sent via an HDMI cable. The native screen resolution of the unit is 1366x768.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        1720,
+        880,
+        1944
+      ],
+      "date_context": "26 Nov 2026, 11:27 and following seller reply",
+      "id": "M074",
+      "chat_date": "2026-11-26",
+      "pdf_page": 11,
+      "pdf_row": 1
+    },
+    {
+      "source": "S01",
+      "anchor": 1200,
+      "speaker": "Buyer",
+      "text": "how is this limitation identified in the ad? I want to make sure I don't make the same mistake in the future [Folded-hands emoji.]",
+      "timestamp": "26 Nov 2026 11:36",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1120,
+        880,
+        1296
+      ],
+      "date_context": "26 Nov 2026, 11:36-11:43",
+      "id": "M075",
+      "chat_date": "2026-11-26",
+      "pdf_page": 11,
+      "pdf_row": 2
+    },
+    {
+      "source": "S01",
+      "anchor": 1510,
+      "speaker": "Seller",
+      "text": "Hello. Your question has been forwarded to the responsible person for handling. Once it has been checked and clarified, we will contact you again. Please wait a moment.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        1424,
+        880,
+        1604
+      ],
+      "date_context": "26 Nov 2026, 11:36-11:43",
+      "id": "M076",
+      "chat_date": "2026-11-26",
+      "pdf_page": 11,
+      "pdf_row": 2
+    },
+    {
+      "source": "S01",
+      "anchor": 1860,
+      "speaker": "Seller",
+      "text": "As I previously informed you display 4K-level video signals transmitted via an HDMI cable. we're sorry for inconvenient",
+      "timestamp": "26 Nov 2026 11:43",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1780,
+        880,
+        1944
+      ],
+      "date_context": "26 Nov 2026, 11:36-11:43",
+      "id": "M077",
+      "chat_date": "2026-11-26",
+      "pdf_page": 11,
+      "pdf_row": 2
+    },
+    {
+      "source": "S03",
+      "anchor": 570,
+      "speaker": "Buyer",
+      "text": "I presume you understand why I will be asking for a return",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        516,
+        880,
+        652
+      ],
+      "date_context": "26 Nov 2026, after 11:43-through 12:10 capture",
+      "id": "M078",
+      "chat_date": "2026-11-26",
+      "pdf_page": 12,
+      "pdf_row": 1
+    },
+    {
+      "source": "S03",
+      "anchor": 850,
+      "speaker": "Seller",
+      "text": "We acknowledge that you wish to return the product. We will forward the matter to staff in the relevant department to handle it further.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        776,
+        880,
+        956
+      ],
+      "date_context": "26 Nov 2026, after 11:43-through 12:10 capture",
+      "id": "M079",
+      "chat_date": "2026-11-26",
+      "pdf_page": 12,
+      "pdf_row": 1
+    },
+    {
+      "source": "S03",
+      "anchor": 1180,
+      "speaker": "Seller",
+      "text": "The system page doesn’t have a “Return Item” button.",
+      "timestamp": "26 Nov 2026 12:01",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1132,
+        880,
+        1260
+      ],
+      "date_context": "26 Nov 2026, after 11:43-through 12:10 capture",
+      "id": "M080",
+      "chat_date": "2026-11-26",
+      "pdf_page": 12,
+      "pdf_row": 1
+    },
+    {
+      "source": "S03",
+      "anchor": 1430,
+      "speaker": "Buyer",
+      "text": "can you just refund my money?",
+      "timestamp": "26 Nov 2026 12:08",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1392,
+        880,
+        1480
+      ],
+      "date_context": "26 Nov 2026, after 11:43-through 12:10 capture",
+      "id": "M081",
+      "chat_date": "2026-11-26",
+      "pdf_page": 12,
+      "pdf_row": 1
+    },
+    {
+      "source": "S03",
+      "anchor": 1580,
+      "speaker": "Buyer",
+      "text": "or send me a tv that is 4K native ?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English + Thai → English",
+      "crop": [
+        128,
+        1544,
+        880,
+        1640
+      ],
+      "date_context": "26 Nov 2026, after 11:43-through 12:10 capture",
+      "id": "M082",
+      "chat_date": "2026-11-26",
+      "pdf_page": 12,
+      "pdf_row": 1
+    },
+    {
+      "source": "S03",
+      "anchor": 1850,
+      "speaker": "Seller",
+      "text": "We have been informed about the product problem. The team is currently checking the details and will contact you again later.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        1764,
+        880,
+        1944
+      ],
+      "date_context": "26 Nov 2026, after 11:43-through 12:10 capture",
+      "id": "M083",
+      "chat_date": "2026-11-26",
+      "pdf_page": 12,
+      "pdf_row": 1
+    },
+    {
+      "source": "S12",
+      "anchor": 370,
+      "speaker": "Seller",
+      "text": "The products from our store cannot be used as a computer monitor.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        320,
+        880,
+        448
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M084",
+      "chat_date": "2026-11-26",
+      "pdf_page": 12,
+      "pdf_row": 2
+    },
+    {
+      "source": "S12",
+      "anchor": 530,
+      "speaker": "Buyer",
+      "text": "I am not trying to do that",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        484,
+        880,
+        576
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M085",
+      "chat_date": "2026-11-26",
+      "pdf_page": 12,
+      "pdf_row": 2
+    },
+    {
+      "source": "S12",
+      "anchor": 750,
+      "speaker": "Seller",
+      "text": "The product needs to be connected via an HDMI cable.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        700,
+        880,
+        828
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M086",
+      "chat_date": "2026-11-26",
+      "pdf_page": 12,
+      "pdf_row": 2
+    },
+    {
+      "source": "S12",
+      "anchor": 945,
+      "speaker": "Buyer",
+      "text": "I am trying to connect AV components that produce a 4K signa vía HDMII to view on the native 4K",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English + Thai → English",
+      "crop": [
+        128,
+        864,
+        880,
+        1048
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M087",
+      "chat_date": "2026-11-26",
+      "pdf_page": 12,
+      "pdf_row": 2
+    },
+    {
+      "source": "S12",
+      "anchor": 1250,
+      "speaker": "Seller",
+      "text": "The Smart TV (WiFi), 32-inch model that you selected has an HDMI 2.0 port and can be connected with an HDMI cable to receive video signals.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        1176,
+        880,
+        1356
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M088",
+      "chat_date": "2026-11-26",
+      "pdf_page": 12,
+      "pdf_row": 2
+    },
+    {
+      "source": "S12",
+      "anchor": 1460,
+      "speaker": "Buyer",
+      "text": "you have already told me the screen resolution is 1366x768",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1392,
+        880,
+        1524
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M089",
+      "chat_date": "2026-11-26",
+      "pdf_page": 13,
+      "pdf_row": 1
+    },
+    {
+      "source": "S12",
+      "anchor": 1650,
+      "speaker": "Buyer",
+      "text": "that is not the product I ordered. I ordered 4K. please send me 4K replacements",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1588,
+        880,
+        1724
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M090",
+      "chat_date": "2026-11-26",
+      "pdf_page": 13,
+      "pdf_row": 1
+    },
+    {
+      "source": "S12",
+      "anchor": 1840,
+      "speaker": "Buyer",
+      "text": "Native 4K",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English + Thai → English",
+      "crop": [
+        128,
+        1788,
+        880,
+        1880
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M091",
+      "chat_date": "2026-11-26",
+      "pdf_page": 13,
+      "pdf_row": 1
+    },
+    {
+      "source": "S12",
+      "anchor": 2040,
+      "speaker": "Seller",
+      "text": "We understand that you want to receive a 4K model. We will forward the matter to staff in the relevant department to handle it further.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        2004,
+        880,
+        2144
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M092",
+      "chat_date": "2026-11-26",
+      "pdf_page": 13,
+      "pdf_row": 1
+    },
+    {
+      "source": "S12",
+      "anchor": 2240,
+      "speaker": "Buyer",
+      "text": "If you cannot, that is fine, I will request refund via Lazada",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2180,
+        880,
+        2312
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M093",
+      "chat_date": "2026-11-26",
+      "pdf_page": 13,
+      "pdf_row": 1
+    },
+    {
+      "source": "S12",
+      "anchor": 2400,
+      "speaker": "Buyer",
+      "text": "ok, waiting, thx [Folded-hands emoji.]",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2376,
+        880,
+        2468
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M094",
+      "chat_date": "2026-11-26",
+      "pdf_page": 13,
+      "pdf_row": 1
+    },
+    {
+      "source": "S12",
+      "anchor": 2550,
+      "speaker": "Buyer",
+      "text": "LMK",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2532,
+        880,
+        2624
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M095",
+      "chat_date": "2026-11-26",
+      "pdf_page": 13,
+      "pdf_row": 2
+    },
+    {
+      "source": "S12",
+      "anchor": 2960,
+      "speaker": "Seller",
+      "text": "[Seller-side order screenshot showing two television line items and order 1137973141860323.]",
+      "timestamp": null,
+      "kind": "attachment",
+      "bounds": [
+        2715,
+        3245
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        2715,
+        880,
+        3245
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M096",
+      "chat_date": "2026-11-26",
+      "pdf_page": 13,
+      "pdf_row": 2
+    },
+    {
+      "source": "S12",
+      "anchor": 3340,
+      "speaker": "Seller",
+      "text": "The system page doesn’t have a “Return Item” button.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3296,
+        880,
+        3424
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M097",
+      "chat_date": "2026-11-26",
+      "pdf_page": 13,
+      "pdf_row": 2
+    },
+    {
+      "source": "S12",
+      "anchor": 3490,
+      "speaker": "Buyer",
+      "text": "it does for me",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3460,
+        880,
+        3552
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M098",
+      "chat_date": "2026-11-26",
+      "pdf_page": 13,
+      "pdf_row": 2
+    },
+    {
+      "source": "S12",
+      "anchor": 3670,
+      "speaker": "Seller",
+      "text": "I'll check with the relevant staff for you.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3676,
+        880,
+        3768
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M099",
+      "chat_date": "2026-11-26",
+      "pdf_page": 14,
+      "pdf_row": 1
+    },
+    {
+      "source": "S12",
+      "anchor": 3840,
+      "speaker": "Buyer",
+      "text": "shall I begin the return process or will you be sending me native 4K TVs as replacements?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3804,
+        880,
+        3940
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M100",
+      "chat_date": "2026-11-26",
+      "pdf_page": 14,
+      "pdf_row": 1
+    },
+    {
+      "source": "S12",
+      "anchor": 4030,
+      "speaker": "Buyer",
+      "text": "ok,.LMK. waiting for you",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        4004,
+        880,
+        4092
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M101",
+      "chat_date": "2026-11-26",
+      "pdf_page": 14,
+      "pdf_row": 1
+    },
+    {
+      "source": "S12",
+      "anchor": 4250,
+      "speaker": "Seller",
+      "text": "Understood, customer.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        4220,
+        880,
+        4312
+      ],
+      "date_context": "26 Nov 2026, after 12:10; before next captured 17:03",
+      "id": "M102",
+      "chat_date": "2026-11-26",
+      "pdf_page": 14,
+      "pdf_row": 1
+    },
+    {
+      "source": "S13",
+      "anchor": 400,
+      "speaker": "Seller",
+      "text": "The technical team has a few more questions for you, valued customer [Folded-hands emoji.] We would like to know which device you are currently connecting the signal wire from, or what type of signal you are using to send to the main unit to trigger its activation (for example, connecting from a regular push switch, connecting 12V/24V trigger power, or connecting via another external control board).\n\nCould you please describe the wiring method, or take a photo of the signal connection point and send it to our admin for further reference? This will allow our technicians to check the system compatibility for you [Smiling emoji.]",
+      "timestamp": "26 Nov 2026 17:03 (inferred from Yesterday)",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        136,
+        880,
+        760
+      ],
+      "date_context": "26 Nov 2026, 17:03 and following messages (Yesterday)",
+      "id": "M103",
+      "chat_date": "2026-11-26",
+      "pdf_page": 14,
+      "pdf_row": 2
+    },
+    {
+      "source": "S13",
+      "anchor": 900,
+      "speaker": "Buyer",
+      "text": "Chromecast HD 4K. Connected to external power with USB (5V, I presume). I move the same device between my LG 4K tv and the new one. TV is plugged into a power strip",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        796,
+        880,
+        1016
+      ],
+      "date_context": "26 Nov 2026, 17:03 and following messages (Yesterday)",
+      "id": "M104",
+      "chat_date": "2026-11-26",
+      "pdf_page": 14,
+      "pdf_row": 2
+    },
+    {
+      "source": "S13",
+      "anchor": 1140,
+      "speaker": "Buyer",
+      "text": "BUT you already told me the resolution of the screen, 1366x768",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1080,
+        880,
+        1212
+      ],
+      "date_context": "26 Nov 2026, 17:03 and following messages (Yesterday)",
+      "id": "M105",
+      "chat_date": "2026-11-26",
+      "pdf_page": 15,
+      "pdf_row": 1
+    },
+    {
+      "source": "S13",
+      "anchor": 1450,
+      "speaker": "Seller",
+      "text": "Understood. Regarding the question about the screen resolution of 1366x768 and your wish to return the product, we will forward this to staff in the relevant department to handle and check the details further.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        1340,
+        880,
+        1564
+      ],
+      "date_context": "26 Nov 2026, 17:03 and following messages (Yesterday)",
+      "id": "M106",
+      "chat_date": "2026-11-26",
+      "pdf_page": 15,
+      "pdf_row": 1
+    },
+    {
+      "source": "S13",
+      "anchor": 1650,
+      "speaker": "Buyer",
+      "text": "so nothing about the signal before that matters",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1600,
+        880,
+        1692
+      ],
+      "date_context": "26 Nov 2026, 17:03 and following messages (Yesterday)",
+      "id": "M107",
+      "chat_date": "2026-11-26",
+      "pdf_page": 15,
+      "pdf_row": 1
+    },
+    {
+      "source": "S13",
+      "anchor": 1850,
+      "speaker": "Seller",
+      "text": "Could the admin provide a video of how it works?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1816,
+        880,
+        1948
+      ],
+      "date_context": "26 Nov 2026, 17:03 and following messages (Yesterday)",
+      "id": "M108",
+      "chat_date": "2026-11-26",
+      "pdf_page": 15,
+      "pdf_row": 1
+    },
+    {
+      "source": "S13",
+      "anchor": 2020,
+      "speaker": "Buyer",
+      "text": "why?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1984,
+        880,
+        2072
+      ],
+      "date_context": "26 Nov 2026, 17:03 and following messages (Yesterday)",
+      "id": "M109",
+      "chat_date": "2026-11-26",
+      "pdf_page": 15,
+      "pdf_row": 1
+    },
+    {
+      "source": "S13",
+      "anchor": 2190,
+      "speaker": "Buyer",
+      "text": "you already told me the screen resolution",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2136,
+        880,
+        2228
+      ],
+      "date_context": "26 Nov 2026, 17:03 and following messages (Yesterday)",
+      "id": "M110",
+      "chat_date": "2026-11-26",
+      "pdf_page": 15,
+      "pdf_row": 1
+    },
+    {
+      "source": "S13",
+      "anchor": 2380,
+      "speaker": "Seller",
+      "text": "Please let the staff check this.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2356,
+        880,
+        2444
+      ],
+      "date_context": "26 Nov 2026, 17:03 and following messages (Yesterday)",
+      "id": "M111",
+      "chat_date": "2026-11-26",
+      "pdf_page": 15,
+      "pdf_row": 2
+    },
+    {
+      "source": "S13",
+      "anchor": 2560,
+      "speaker": "Buyer",
+      "text": "please send me NATIVE 4K TVs as replacements, as the listing advertises",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2480,
+        880,
+        2616
+      ],
+      "date_context": "26 Nov 2026, 17:03 and following messages (Yesterday)",
+      "id": "M112",
+      "chat_date": "2026-11-26",
+      "pdf_page": 15,
+      "pdf_row": 2
+    },
+    {
+      "source": "S13",
+      "anchor": 2740,
+      "speaker": "Buyer",
+      "text": "or tell me how to display a 4k signal on this TV",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2680,
+        880,
+        2772
+      ],
+      "date_context": "26 Nov 2026, 17:03 and following messages (Yesterday)",
+      "id": "M113",
+      "chat_date": "2026-11-26",
+      "pdf_page": 15,
+      "pdf_row": 2
+    },
+    {
+      "source": "S13",
+      "anchor": 2920,
+      "speaker": "Seller",
+      "text": "The admin will need a video, please.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2896,
+        880,
+        2988
+      ],
+      "date_context": "26 Nov 2026, 17:03 and following messages (Yesterday)",
+      "id": "M114",
+      "chat_date": "2026-11-26",
+      "pdf_page": 15,
+      "pdf_row": 2
+    },
+    {
+      "source": "S13",
+      "anchor": 3120,
+      "speaker": "Buyer",
+      "text": "does the TV have a 4K display or not? you already told me it doesn't... does it have a 4k display or not?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3024,
+        880,
+        3200
+      ],
+      "date_context": "26 Nov 2026, 17:03 and following messages (Yesterday)",
+      "id": "M115",
+      "chat_date": "2026-11-26",
+      "pdf_page": 15,
+      "pdf_row": 2
+    },
+    {
+      "source": "S13",
+      "anchor": 3380,
+      "speaker": "Seller",
+      "text": "The product information states that this model has a 4K screen.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        3328,
+        880,
+        3420
+      ],
+      "date_context": "26 Nov 2026, 17:03 and following messages (Yesterday)",
+      "id": "M116",
+      "chat_date": "2026-11-26",
+      "pdf_page": 15,
+      "pdf_row": 2
+    },
+    {
+      "source": "S14",
+      "anchor": 1200,
+      "speaker": "Buyer",
+      "text": "I totally agree with you: that is what the listing does state",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1148,
+        880,
+        1280
+      ],
+      "date_context": "26 Nov 2026, after 17:03; before 18:17",
+      "id": "M117",
+      "chat_date": "2026-11-26",
+      "pdf_page": 16,
+      "pdf_row": 1
+    },
+    {
+      "source": "S14",
+      "anchor": 1540,
+      "speaker": "Seller",
+      "text": "You are confirming that the product details state that this model has a 4K screen, whereas the screen resolution you were told is 1366x768. We have recorded the difference between the product description and the actual specifications, and it still needs to be checked and confirmed. We have forwarded the matter to the relevant team, and they will contact you once it has been confirmed.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        1408,
+        880,
+        1764
+      ],
+      "date_context": "26 Nov 2026, after 17:03; before 18:17",
+      "id": "M118",
+      "chat_date": "2026-11-26",
+      "pdf_page": 16,
+      "pdf_row": 1
+    },
+    {
+      "source": "S14",
+      "anchor": 1840,
+      "speaker": "Buyer",
+      "text": "how can I verify/prove that?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1800,
+        880,
+        1888
+      ],
+      "date_context": "26 Nov 2026, after 17:03; before 18:17",
+      "id": "M119",
+      "chat_date": "2026-11-26",
+      "pdf_page": 16,
+      "pdf_row": 1
+    },
+    {
+      "source": "S14",
+      "anchor": 2010,
+      "speaker": "Buyer",
+      "text": "you already told me the screen resolution was 1366 x 768",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1952,
+        880,
+        2088
+      ],
+      "date_context": "26 Nov 2026, after 17:03; before 18:17",
+      "id": "M120",
+      "chat_date": "2026-11-26",
+      "pdf_page": 16,
+      "pdf_row": 1
+    },
+    {
+      "source": "S14",
+      "anchor": 2380,
+      "speaker": "Seller",
+      "text": "You are asking how you can check or prove the difference in screen resolution, correct? We have recorded that the product details state the screen is 4K, whereas the resolution you were told is 1366x768, and this still needs to be checked and confirmed. We have forwarded this to the relevant team, and they will contact you once it has been confirmed.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        2212,
+        880,
+        2572
+      ],
+      "date_context": "26 Nov 2026, after 17:03; before 18:17",
+      "id": "M121",
+      "chat_date": "2026-11-26",
+      "pdf_page": 16,
+      "pdf_row": 2
+    },
+    {
+      "source": "S14",
+      "anchor": 2720,
+      "speaker": "Seller",
+      "text": "Understood. You state that the screen resolution you were told is 1366x768, which differs from the product details stating 4K. We have recorded this difference and are checking it for confirmation. The relevant team will contact you once the check is complete.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        2624,
+        880,
+        2892
+      ],
+      "date_context": "26 Nov 2026, after 17:03; before 18:17",
+      "id": "M122",
+      "chat_date": "2026-11-26",
+      "pdf_page": 16,
+      "pdf_row": 2
+    },
+    {
+      "source": "S14",
+      "anchor": 3500,
+      "speaker": "Seller",
+      "text": "RJ : 1\n\nCOAX Out : 1\n\nHDMI Input : 2\n\nAV : 1\n\nEARPHONE Out : 1\n\nRF : 2\n\nUSB : 2\n\nMINI YPBPR : 1\n\nDemodulation :\n\nDVB-T : COFDM 2K/8K QPSK,16QAM,64QAM,\n\nDVB-C : 16QAM, 32QAM, 64QAM, 128QAM, 256QAM\n\nDVB-T2 : QPSK, 16QAM, 64QAM, 256QAM, DVB-S2",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2944,
+        880,
+        4024
+      ],
+      "date_context": "26 Nov 2026, after 17:03; before 18:17",
+      "id": "M123",
+      "chat_date": "2026-11-26",
+      "reduced_image": true,
+      "pdf_page": 17,
+      "pdf_row": 1
+    },
+    {
+      "source": "S14",
+      "anchor": 4110,
+      "speaker": "Seller",
+      "text": "Here are the details.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        4076,
+        880,
+        4168
+      ],
+      "date_context": "26 Nov 2026, after 17:03; before 18:17",
+      "id": "M124",
+      "chat_date": "2026-11-26",
+      "pdf_page": 17,
+      "pdf_row": 2
+    },
+    {
+      "source": "S14",
+      "anchor": 4250,
+      "speaker": "Buyer",
+      "text": "I really want these to be 4K",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        4204,
+        880,
+        4296
+      ],
+      "date_context": "26 Nov 2026, after 17:03; before 18:17",
+      "id": "M125",
+      "chat_date": "2026-11-26",
+      "pdf_page": 17,
+      "pdf_row": 2
+    },
+    {
+      "source": "S15",
+      "anchor": 445,
+      "speaker": "Seller",
+      "text": "The products in our store are exactly as described in the details provided.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        384,
+        880,
+        516
+      ],
+      "date_context": "26 Nov 18:17-18:34; next 27 Nov 13:10 timestamp",
+      "id": "M126",
+      "chat_date": "2026-11-26",
+      "pdf_page": 18,
+      "pdf_row": 1
+    },
+    {
+      "source": "S15",
+      "anchor": 610,
+      "speaker": "Buyer",
+      "text": "the details you provided above have nothing to do with screen resolution",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        552,
+        880,
+        684
+      ],
+      "date_context": "26 Nov 18:17-18:34; next 27 Nov 13:10 timestamp",
+      "id": "M127",
+      "chat_date": "2026-11-26",
+      "pdf_page": 18,
+      "pdf_row": 1
+    },
+    {
+      "source": "S15",
+      "anchor": 900,
+      "speaker": "Seller",
+      "text": "Hello. Which point do you think does not match what was stated? Could you send pictures or video for the team to check further?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        812,
+        880,
+        992
+      ],
+      "date_context": "26 Nov 18:17-18:34; next 27 Nov 13:10 timestamp",
+      "id": "M128",
+      "chat_date": "2026-11-26",
+      "pdf_page": 18,
+      "pdf_row": 1
+    },
+    {
+      "source": "S15",
+      "anchor": 1100,
+      "speaker": "Seller",
+      "text": "The admin needs to request the unedited video, please.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1044,
+        880,
+        1172
+      ],
+      "date_context": "26 Nov 18:17-18:34; next 27 Nov 13:10 timestamp",
+      "id": "M129",
+      "chat_date": "2026-11-26",
+      "pdf_page": 18,
+      "pdf_row": 1
+    },
+    {
+      "source": "S15",
+      "anchor": 1450,
+      "speaker": "Buyer",
+      "text": "[Photo attachment showing the connected Chromecast device.]",
+      "timestamp": null,
+      "kind": "attachment",
+      "bounds": [
+        1205,
+        1706
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        1205,
+        880,
+        1706
+      ],
+      "date_context": "26 Nov 18:17-18:34; next 27 Nov 13:10 timestamp",
+      "id": "M130",
+      "chat_date": "2026-11-26",
+      "pdf_page": 18,
+      "pdf_row": 2
+    },
+    {
+      "source": "S15",
+      "anchor": 1920,
+      "speaker": "Seller",
+      "text": "We have received the picture. This picture is for checking the screen-resolution issue that was reported. The team needs to check this information further.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        1832,
+        880,
+        2012
+      ],
+      "date_context": "26 Nov 18:17-18:34; next 27 Nov 13:10 timestamp",
+      "id": "M131",
+      "chat_date": "2026-11-26",
+      "pdf_page": 18,
+      "pdf_row": 2
+    },
+    {
+      "source": "S15",
+      "anchor": 2100,
+      "speaker": "Buyer",
+      "text": "I have already sent videos",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2048,
+        880,
+        2140
+      ],
+      "date_context": "26 Nov 18:17-18:34; next 27 Nov 13:10 timestamp",
+      "id": "M132",
+      "chat_date": "2026-11-26",
+      "pdf_page": 18,
+      "pdf_row": 2
+    },
+    {
+      "source": "S15",
+      "anchor": 2300,
+      "speaker": "Seller",
+      "text": "This product connects via an HDMI cable.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2264,
+        880,
+        2356
+      ],
+      "date_context": "26 Nov 18:17-18:34; next 27 Nov 13:10 timestamp",
+      "id": "M133",
+      "chat_date": "2026-11-26",
+      "pdf_page": 18,
+      "pdf_row": 2
+    },
+    {
+      "source": "S15",
+      "anchor": 2410,
+      "speaker": "Buyer",
+      "text": "yup",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2392,
+        880,
+        2484
+      ],
+      "date_context": "26 Nov 18:17-18:34; next 27 Nov 13:10 timestamp",
+      "id": "M134",
+      "chat_date": "2026-11-26",
+      "pdf_page": 19,
+      "pdf_row": 1
+    },
+    {
+      "source": "S15",
+      "anchor": 2580,
+      "speaker": "Buyer",
+      "text": "Chromecast HD 4K",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2548,
+        880,
+        2640
+      ],
+      "date_context": "26 Nov 18:17-18:34; next 27 Nov 13:10 timestamp",
+      "id": "M135",
+      "chat_date": "2026-11-26",
+      "pdf_page": 19,
+      "pdf_row": 1
+    },
+    {
+      "source": "S15",
+      "anchor": 2830,
+      "speaker": "Seller",
+      "text": "Hello. Your problem has been forwarded to the responsible person for handling. Once it has been checked and clarified, we will contact you again. Please wait a moment.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        2764,
+        880,
+        2944
+      ],
+      "date_context": "26 Nov 18:17-18:34; next 27 Nov 13:10 timestamp",
+      "id": "M136",
+      "chat_date": "2026-11-26",
+      "pdf_page": 19,
+      "pdf_row": 1
+    },
+    {
+      "source": "S15",
+      "anchor": 3040,
+      "speaker": "Seller",
+      "text": "I will ask the staff for you.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        2996,
+        880,
+        3092
+      ],
+      "date_context": "26 Nov 18:17-18:34; next 27 Nov 13:10 timestamp",
+      "id": "M137",
+      "chat_date": "2026-11-26",
+      "pdf_page": 19,
+      "pdf_row": 1
+    },
+    {
+      "source": "S15",
+      "anchor": 3250,
+      "speaker": "Buyer",
+      "text": "[Folded-hands emoji.]",
+      "timestamp": "26 Nov 2026 18:17 (inferred from Yesterday)",
+      "kind": "emoji",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3220,
+        880,
+        3312
+      ],
+      "date_context": "26 Nov 18:17-18:34; next 27 Nov 13:10 timestamp",
+      "id": "M138",
+      "chat_date": "2026-11-26",
+      "pdf_page": 19,
+      "pdf_row": 1
+    },
+    {
+      "source": "S15",
+      "anchor": 3470,
+      "speaker": "Seller",
+      "text": "Sorry to keep you waiting. I will ask the staff to continue handling this matter.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        3436,
+        880,
+        3576
+      ],
+      "date_context": "26 Nov 18:17-18:34; next 27 Nov 13:10 timestamp",
+      "id": "M139",
+      "chat_date": "2026-11-26",
+      "pdf_page": 19,
+      "pdf_row": 1
+    },
+    {
+      "source": "S15",
+      "anchor": 3830,
+      "speaker": "Seller",
+      "text": "[Sticker: bowing character.]",
+      "timestamp": "26 Nov 2026 18:34 (inferred from Yesterday)",
+      "kind": "attachment",
+      "bounds": [
+        3720,
+        4030
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        3720,
+        880,
+        4030
+      ],
+      "date_context": "26 Nov 18:17-18:34; next 27 Nov 13:10 timestamp",
+      "id": "M140",
+      "chat_date": "2026-11-26",
+      "pdf_page": 19,
+      "pdf_row": 2
+    },
+    {
+      "source": "S16",
+      "anchor": 220,
+      "speaker": "Seller",
+      "text": "It can connect to the TV box normally, valued customer [Smiling emoji.] If you cannot find the option that matches your TV model, you can go ahead and set the screen resolution to 1280x720 (60Hz). This is the standard supported value that delivers optimal display performance for 32-inch TVs.",
+      "timestamp": "27 Nov 2026 13:10 (inferred from adjacent capture)",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        64,
+        880,
+        380
+      ],
+      "date_context": "27 Nov 2026, 13:10 and following return discussion",
+      "id": "M141",
+      "date_transition": {
+        "iso": "2026-11-27",
+        "heading": "27 November 2026",
+        "basis": "Inferred from the day transition in the 27 November capture."
+      },
+      "chat_date": "2026-11-27",
+      "pdf_page": 20,
+      "pdf_row": 1
+    },
+    {
+      "source": "S16",
+      "anchor": 480,
+      "speaker": "Buyer",
+      "text": "that's not why I bought a 4k tv, don't be ridiculous [Laughing emoji.]",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        416,
+        880,
+        552
+      ],
+      "date_context": "27 Nov 2026, 13:10 and following return discussion",
+      "id": "M142",
+      "chat_date": "2026-11-27",
+      "pdf_page": 20,
+      "pdf_row": 1
+    },
+    {
+      "source": "S16",
+      "anchor": 875,
+      "speaker": "Buyer",
+      "text": "what option?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        832,
+        880,
+        920
+      ],
+      "date_context": "27 Nov 2026, 13:10 and following return discussion",
+      "id": "M143",
+      "chat_date": "2026-11-27",
+      "pdf_page": 20,
+      "pdf_row": 1
+    },
+    {
+      "source": "S16",
+      "anchor": 1450,
+      "speaker": "Buyer",
+      "text": "please tell me how to view a 4k video on this TV. ANY technique is acceptable.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1392,
+        880,
+        1524
+      ],
+      "date_context": "27 Nov 2026, 13:10 and following return discussion",
+      "id": "M144",
+      "chat_date": "2026-11-27",
+      "pdf_page": 20,
+      "pdf_row": 1
+    },
+    {
+      "source": "S16",
+      "anchor": 1640,
+      "speaker": "Buyer",
+      "text": "this is the last time we're going around on this",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1588,
+        880,
+        1680
+      ],
+      "date_context": "27 Nov 2026, 13:10 and following return discussion",
+      "id": "M145",
+      "chat_date": "2026-11-27",
+      "pdf_page": 20,
+      "pdf_row": 1
+    },
+    {
+      "source": "S16",
+      "anchor": 1850,
+      "speaker": "Seller",
+      "text": "If the customer refuses to accept the parcel, you can return the item directly.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1808,
+        880,
+        1936
+      ],
+      "date_context": "27 Nov 2026, 13:10 and following return discussion",
+      "id": "M146",
+      "chat_date": "2026-11-27",
+      "pdf_page": 20,
+      "pdf_row": 2
+    },
+    {
+      "source": "S16",
+      "anchor": 2220,
+      "speaker": "Seller",
+      "text": "Dear valued customer, thank you for contacting our shop. If you wish to return the product, please select the return reason as Changed my mind, No longer want it, or Other so that the process can proceed smoothly. Thank you for your understanding and support of our shop. If you have further questions, please ask.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        1988,
+        880,
+        2460
+      ],
+      "date_context": "27 Nov 2026, 13:10 and following return discussion",
+      "id": "M147",
+      "chat_date": "2026-11-27",
+      "pdf_page": 20,
+      "pdf_row": 2
+    },
+    {
+      "source": "S16",
+      "anchor": 2650,
+      "speaker": "Seller",
+      "text": "[Infographic: How to return an item on Lazada — reason: Changed my mind. Steps: Account; My orders; Return/refund; select Changed my mind; check conditions; choose return method; return item and await refund. Footnote restricts this to products bearing the Change of Mind Returns mark. Tiny supporting captions are not fully legible.]",
+      "timestamp": null,
+      "kind": "attachment",
+      "bounds": [
+        2510,
+        2810
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        2510,
+        880,
+        2810
+      ],
+      "date_context": "27 Nov 2026, 13:10 and following return discussion",
+      "id": "M148",
+      "chat_date": "2026-11-27",
+      "pdf_page": 20,
+      "pdf_row": 2
+    },
+    {
+      "source": "S16",
+      "anchor": 2870,
+      "speaker": "Buyer",
+      "text": "yes, I will be returning the 2 TVs",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2820,
+        880,
+        2908
+      ],
+      "date_context": "27 Nov 2026, 13:10 and following return discussion",
+      "id": "M149",
+      "chat_date": "2026-11-27",
+      "pdf_page": 21,
+      "pdf_row": 1
+    },
+    {
+      "source": "S16",
+      "anchor": 3080,
+      "speaker": "Seller",
+      "text": "Understood, customer.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        3036,
+        880,
+        3128
+      ],
+      "date_context": "27 Nov 2026, 13:10 and following return discussion",
+      "id": "M150",
+      "chat_date": "2026-11-27",
+      "pdf_page": 21,
+      "pdf_row": 1
+    },
+    {
+      "source": "S16",
+      "anchor": 3240,
+      "speaker": "Buyer",
+      "text": "because they do not do what is advertised",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3164,
+        880,
+        3256
+      ],
+      "date_context": "27 Nov 2026, 13:10 and following return discussion",
+      "id": "M151",
+      "chat_date": "2026-11-27",
+      "pdf_page": 21,
+      "pdf_row": 1
+    },
+    {
+      "source": "S16",
+      "anchor": 3420,
+      "speaker": "Buyer",
+      "text": "they are not 4k TV",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3320,
+        880,
+        3412
+      ],
+      "date_context": "27 Nov 2026, 13:10 and following return discussion",
+      "id": "M152",
+      "chat_date": "2026-11-27",
+      "pdf_page": 21,
+      "pdf_row": 1
+    },
+    {
+      "source": "S16",
+      "anchor": 3630,
+      "speaker": "Seller",
+      "text": "[Sticker: bowing character.]",
+      "timestamp": null,
+      "kind": "attachment",
+      "bounds": [
+        3500,
+        3825
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        3500,
+        880,
+        3825
+      ],
+      "date_context": "27 Nov 2026, 13:10 and following return discussion",
+      "id": "M153",
+      "chat_date": "2026-11-27",
+      "pdf_page": 21,
+      "pdf_row": 1
+    },
+    {
+      "source": "S19",
+      "anchor": 210,
+      "speaker": "Seller",
+      "text": "Dear customer, I am your VIP customer-service representative, providing special after-sales service. What problem have you encountered while using the product? Let me help you resolve it.",
+      "timestamp": "1 Dec 2026 08:40",
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        136,
+        880,
+        316
+      ],
+      "date_context": "1 Dec 2026, 08:40 and following messages (01/12)",
+      "id": "M154",
+      "date_transition": {
+        "iso": "2026-12-01",
+        "heading": "1 December 2026",
+        "basis": "Date shown as 01/12 in the chat."
+      },
+      "chat_date": "2026-12-01",
+      "pdf_page": 21,
+      "pdf_row": 2
+    },
+    {
+      "source": "S19",
+      "anchor": 650,
+      "speaker": "Seller",
+      "text": "[Order card marked delivered: Smart Tv 32/43 Inch 4K Uhd Ultra Clear Display Led T…; order 1137973141860323; order date 2026-11-17 23:31.]",
+      "timestamp": null,
+      "kind": "attachment",
+      "bounds": [
+        370,
+        970
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        370,
+        880,
+        970
+      ],
+      "date_context": "1 Dec 2026, 08:40 and following messages (01/12)",
+      "id": "M155",
+      "chat_date": "2026-12-01",
+      "pdf_page": 21,
+      "pdf_row": 2
+    },
+    {
+      "source": "S19",
+      "anchor": 1050,
+      "speaker": "Buyer",
+      "text": "read the chat history",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1000,
+        880,
+        1088
+      ],
+      "date_context": "1 Dec 2026, 08:40 and following messages (01/12)",
+      "id": "M156",
+      "chat_date": "2026-12-01",
+      "pdf_page": 22,
+      "pdf_row": 1
+    },
+    {
+      "source": "S19",
+      "anchor": 1510,
+      "speaker": "Seller",
+      "text": "We understand that you wish to return both TVs because they do not match the advertisement. The shop has recorded this and will forward it to the team to check the after-sales matter. May I ask whether you have already submitted a return request on the order page?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        1412,
+        880,
+        1680
+      ],
+      "date_context": "1 Dec 2026, 08:40 and following messages (01/12)",
+      "id": "M157",
+      "chat_date": "2026-12-01",
+      "pdf_page": 22,
+      "pdf_row": 1
+    },
+    {
+      "source": "S19",
+      "anchor": 1750,
+      "speaker": "Buyer",
+      "text": "yes, just now",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1716,
+        880,
+        1808
+      ],
+      "date_context": "1 Dec 2026, 08:40 and following messages (01/12)",
+      "id": "M158",
+      "chat_date": "2026-12-01",
+      "pdf_page": 22,
+      "pdf_row": 1
+    },
+    {
+      "source": "S19",
+      "anchor": 1910,
+      "speaker": "Buyer",
+      "text": "I'd actually prefer if you sent me 4k resolution TVs",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1872,
+        880,
+        2008
+      ],
+      "date_context": "1 Dec 2026, 08:40 and following messages (01/12)",
+      "id": "M159",
+      "chat_date": "2026-12-01",
+      "pdf_page": 22,
+      "pdf_row": 1
+    },
+    {
+      "source": "S19",
+      "anchor": 2110,
+      "speaker": "Buyer",
+      "text": "these TVs have cost me A LOT of time",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2072,
+        880,
+        2160
+      ],
+      "date_context": "1 Dec 2026, 08:40 and following messages (01/12)",
+      "id": "M160",
+      "chat_date": "2026-12-01",
+      "pdf_page": 22,
+      "pdf_row": 1
+    },
+    {
+      "source": "S19",
+      "anchor": 2280,
+      "speaker": "Buyer",
+      "text": "verifying them",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2224,
+        880,
+        2316
+      ],
+      "date_context": "1 Dec 2026, 08:40 and following messages (01/12)",
+      "id": "M161",
+      "chat_date": "2026-12-01",
+      "pdf_page": 22,
+      "pdf_row": 1
+    },
+    {
+      "source": "S19",
+      "anchor": 2500,
+      "speaker": "Seller",
+      "text": "Understood: you have submitted a return request for both TVs and would like to change them to a 4K model. May I ask which model you would want if an exchange is possible?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        2444,
+        880,
+        2668
+      ],
+      "date_context": "1 Dec 2026, 08:40 and following messages (01/12)",
+      "id": "M162",
+      "chat_date": "2026-12-01",
+      "pdf_page": 22,
+      "pdf_row": 2
+    },
+    {
+      "source": "S19",
+      "anchor": 2840,
+      "speaker": "Buyer",
+      "text": "I don't really care. 4k native resolution and can display it [Laughing emoji.], 32\". I'd prefer to have the smart tv interface be able to display 4K (I'm not referring to it's user interface), but that's not strictly required as I can plug in Chromecast 4k, if required",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2704,
+        880,
+        3008
+      ],
+      "date_context": "1 Dec 2026, 08:40 and following messages (01/12)",
+      "id": "M163",
+      "chat_date": "2026-12-01",
+      "pdf_page": 22,
+      "pdf_row": 2
+    },
+    {
+      "source": "S19",
+      "anchor": 3230,
+      "speaker": "Buyer",
+      "text": "I don't really care. 4k native resolution and can display it [Laughing emoji.], 32\". I'd prefer to have the smart tv interface be able to display 4K (I'm not referring to it's user interface), but that's not strictly required as I can plug in Chromecast 4k, if required to see 4k Google Store app",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3072,
+        880,
+        3380
+      ],
+      "date_context": "1 Dec 2026, 08:40 and following messages (01/12)",
+      "id": "M164",
+      "chat_date": "2026-12-01",
+      "pdf_page": 22,
+      "pdf_row": 2
+    },
+    {
+      "source": "S20",
+      "anchor": 200,
+      "speaker": "Seller",
+      "text": "Understood. You want a 32-inch TV with true 4K resolution, and, if possible, would like the smart-TV interface to display 4K as well, although that is not a mandatory condition. The team still needs to check and confirm this. We have forwarded the matter to the responsible person.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        56,
+        880,
+        324
+      ],
+      "date_context": "1 Dec 2026, before 10:02-through 14:14 and following",
+      "id": "M165",
+      "chat_date": "2026-12-01",
+      "pdf_page": 23,
+      "pdf_row": 1
+    },
+    {
+      "source": "S20",
+      "anchor": 410,
+      "speaker": "Buyer",
+      "text": "cheers. good luck",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        360,
+        880,
+        452
+      ],
+      "date_context": "1 Dec 2026, before 10:02-through 14:14 and following",
+      "id": "M166",
+      "chat_date": "2026-12-01",
+      "pdf_page": 23,
+      "pdf_row": 1
+    },
+    {
+      "source": "S20",
+      "anchor": 995,
+      "speaker": "Seller",
+      "text": "You're welcome.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        948,
+        880,
+        1040
+      ],
+      "date_context": "1 Dec 2026, before 10:02-through 14:14 and following",
+      "id": "M167",
+      "chat_date": "2026-12-01",
+      "pdf_page": 23,
+      "pdf_row": 1
+    },
+    {
+      "source": "S20",
+      "anchor": 1270,
+      "speaker": "Seller",
+      "text": "We are happy to assist you. Thank you.",
+      "timestamp": "1 Dec 2026 10:02",
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        1216,
+        880,
+        1308
+      ],
+      "date_context": "1 Dec 2026, before 10:02-through 14:14 and following",
+      "id": "M168",
+      "chat_date": "2026-12-01",
+      "pdf_page": 23,
+      "pdf_row": 1
+    },
+    {
+      "source": "S20",
+      "anchor": 1480,
+      "speaker": "Buyer",
+      "text": "My return has been rejected.  what's going on?",
+      "timestamp": "1 Dec 2026 14:14",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1440,
+        880,
+        1528
+      ],
+      "date_context": "1 Dec 2026, before 10:02-through 14:14 and following",
+      "id": "M169",
+      "chat_date": "2026-12-01",
+      "pdf_page": 23,
+      "pdf_row": 1
+    },
+    {
+      "source": "S20",
+      "anchor": 2410,
+      "speaker": "Seller",
+      "text": "Hello. Your matter has been forwarded to the responsible person for handling. Once it has been checked and clarified, we will contact you again. Please wait a moment.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        2344,
+        880,
+        2528
+      ],
+      "date_context": "1 Dec 2026, before 10:02-through 14:14 and following",
+      "id": "M170",
+      "chat_date": "2026-12-01",
+      "pdf_page": 23,
+      "pdf_row": 1
+    },
+    {
+      "source": "S20",
+      "anchor": 2780,
+      "speaker": "Seller",
+      "text": "[Seller-side screenshot showing two return/refund request line items. The return-reason wording is truncated.]",
+      "timestamp": null,
+      "kind": "attachment",
+      "bounds": [
+        2570,
+        3078
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        2570,
+        880,
+        3078
+      ],
+      "date_context": "1 Dec 2026, before 10:02-through 14:14 and following",
+      "id": "M171",
+      "chat_date": "2026-12-01",
+      "pdf_page": 23,
+      "pdf_row": 2
+    },
+    {
+      "source": "S20",
+      "anchor": 3170,
+      "speaker": "Seller",
+      "text": "Which part?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3128,
+        880,
+        3220
+      ],
+      "date_context": "1 Dec 2026, before 10:02-through 14:14 and following",
+      "id": "M172",
+      "chat_date": "2026-12-01",
+      "pdf_page": 23,
+      "pdf_row": 2
+    },
+    {
+      "source": "S20",
+      "anchor": 3340,
+      "speaker": "Buyer",
+      "text": "requested to return both TVs because neither TV has a native 4K display. this is what your own support has told me already",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3256,
+        880,
+        3432
+      ],
+      "date_context": "1 Dec 2026, before 10:02-through 14:14 and following",
+      "id": "M173",
+      "chat_date": "2026-12-01",
+      "pdf_page": 23,
+      "pdf_row": 2
+    },
+    {
+      "source": "S21",
+      "anchor": 380,
+      "speaker": "Seller",
+      "text": "Which part are you referring to?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        336,
+        880,
+        428
+      ],
+      "date_context": "1 Dec 2026, after 14:14; before 14:51",
+      "id": "M174",
+      "chat_date": "2026-12-01",
+      "pdf_page": 24,
+      "pdf_row": 1
+    },
+    {
+      "source": "S21",
+      "anchor": 520,
+      "speaker": "Buyer",
+      "text": "both are same TV",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        464,
+        880,
+        552
+      ],
+      "date_context": "1 Dec 2026, after 14:14; before 14:51",
+      "id": "M175",
+      "chat_date": "2026-12-01",
+      "pdf_page": 24,
+      "pdf_row": 1
+    },
+    {
+      "source": "S21",
+      "anchor": 740,
+      "speaker": "Seller",
+      "text": "In this case, could you please take a screenshot of the notification as well?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        680,
+        880,
+        808
+      ],
+      "date_context": "1 Dec 2026, after 14:14; before 14:51",
+      "id": "M176",
+      "chat_date": "2026-12-01",
+      "pdf_page": 24,
+      "pdf_row": 1
+    },
+    {
+      "source": "S21",
+      "anchor": 900,
+      "speaker": "Buyer",
+      "text": "I've already done that a number of times",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        844,
+        880,
+        936
+      ],
+      "date_context": "1 Dec 2026, after 14:14; before 14:51",
+      "id": "M177",
+      "chat_date": "2026-12-01",
+      "pdf_page": 24,
+      "pdf_row": 1
+    },
+    {
+      "source": "S21",
+      "anchor": 1060,
+      "speaker": "Buyer",
+      "text": "It is all in this chat history",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1000,
+        880,
+        1092
+      ],
+      "date_context": "1 Dec 2026, after 14:14; before 14:51",
+      "id": "M178",
+      "chat_date": "2026-12-01",
+      "pdf_page": 24,
+      "pdf_row": 1
+    },
+    {
+      "source": "S21",
+      "anchor": 1230,
+      "speaker": "Buyer",
+      "text": "I have screenshots of the entire chat history, if requested by credit card company",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1156,
+        880,
+        1288
+      ],
+      "date_context": "1 Dec 2026, after 14:14; before 14:51",
+      "id": "M179",
+      "chat_date": "2026-12-01",
+      "pdf_page": 24,
+      "pdf_row": 1
+    },
+    {
+      "source": "S21",
+      "anchor": 1450,
+      "speaker": "Seller",
+      "text": "I don't understand. What do you mean by it cannot be returned?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1416,
+        880,
+        1544
+      ],
+      "date_context": "1 Dec 2026, after 14:14; before 14:51",
+      "id": "M180",
+      "chat_date": "2026-12-01",
+      "pdf_page": 24,
+      "pdf_row": 1
+    },
+    {
+      "source": "S21",
+      "anchor": 1640,
+      "speaker": "Seller",
+      "text": "Click on the return request.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1596,
+        880,
+        1688
+      ],
+      "date_context": "1 Dec 2026, after 14:14; before 14:51",
+      "id": "M181",
+      "chat_date": "2026-12-01",
+      "pdf_page": 24,
+      "pdf_row": 2
+    },
+    {
+      "source": "S21",
+      "anchor": 1800,
+      "speaker": "Buyer",
+      "text": "I already filed a return request and I got a rejection email. I will show you",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1724,
+        880,
+        1856
+      ],
+      "date_context": "1 Dec 2026, after 14:14; before 14:51",
+      "id": "M182",
+      "chat_date": "2026-12-01",
+      "pdf_page": 24,
+      "pdf_row": 2
+    },
+    {
+      "source": "S21",
+      "anchor": 2150,
+      "speaker": "Buyer",
+      "text": "[Screenshot of a return-rejection email addressed to William Norris. Visible reason: Buyer unable to provide valid proof. The full email is not transcribed from this thumbnail.]",
+      "timestamp": null,
+      "kind": "attachment",
+      "bounds": [
+        1920,
+        2420
+      ],
+      "language": "Attachment description",
+      "crop": [
+        128,
+        1920,
+        880,
+        2420
+      ],
+      "date_context": "1 Dec 2026, after 14:14; before 14:51",
+      "id": "M183",
+      "chat_date": "2026-12-01",
+      "pdf_page": 24,
+      "pdf_row": 2
+    },
+    {
+      "source": "S21",
+      "anchor": 2640,
+      "speaker": "Seller",
+      "text": "Understood: the return request was rejected and you have sent the picture already. The shop will forward this matter to the after-sales team to handle further.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "Thai → English",
+      "crop": [
+        128,
+        2544,
+        880,
+        2724
+      ],
+      "date_context": "1 Dec 2026, after 14:14; before 14:51",
+      "id": "M184",
+      "chat_date": "2026-12-01",
+      "pdf_page": 25,
+      "pdf_row": 1
+    },
+    {
+      "source": "S21",
+      "anchor": 2810,
+      "speaker": "Buyer",
+      "text": "thank you",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2760,
+        880,
+        2852
+      ],
+      "date_context": "1 Dec 2026, after 14:14; before 14:51",
+      "id": "M185",
+      "chat_date": "2026-12-01",
+      "pdf_page": 25,
+      "pdf_row": 1
+    },
+    {
+      "source": "S21",
+      "anchor": 3030,
+      "speaker": "Buyer",
+      "text": "I will give you this opportunity to please resolve the matter without having to involve the credit card bank so that I can avoid filing a charge back. I have had to do that before and it is a lot of paperwork!",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2916,
+        880,
+        3180
+      ],
+      "date_context": "1 Dec 2026, after 14:14; before 14:51",
+      "id": "M186",
+      "chat_date": "2026-12-01",
+      "pdf_page": 25,
+      "pdf_row": 1
+    },
+    {
+      "source": "S22",
+      "anchor": 450,
+      "speaker": "Seller",
+      "text": "If you, the customer, confirm that you want to return the item, please help edit the return reason in the system to 'Changed my mind / No longer want the item' for our store. This will help speed up the verification and refund approval process. Thank you very much [Folded-hands emoji.]\nEveryone, please help check this point more carefully. Thank you [Thumbs-up emoji.]",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        276,
+        880,
+        636
+      ],
+      "date_context": "1 Dec 2026, 14:51-15:36 and following messages",
+      "id": "M187",
+      "chat_date": "2026-12-01",
+      "pdf_page": 25,
+      "pdf_row": 2
+    },
+    {
+      "source": "S22",
+      "anchor": 880,
+      "speaker": "Buyer",
+      "text": "but I have not changed my mind. I very much want the native 4k tv that was advertised and that I ordered. I chose that return option on purpose and I do not see a reason to change it",
+      "timestamp": "1 Dec 2026 14:51",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        764,
+        880,
+        984
+      ],
+      "date_context": "1 Dec 2026, 14:51-15:36 and following messages",
+      "id": "M188",
+      "chat_date": "2026-12-01",
+      "pdf_page": 25,
+      "pdf_row": 2
+    },
+    {
+      "source": "S22",
+      "anchor": 1100,
+      "speaker": "Buyer",
+      "text": "send me actual native 4k displays",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1048,
+        880,
+        1140
+      ],
+      "date_context": "1 Dec 2026, 14:51-15:36 and following messages",
+      "id": "M189",
+      "chat_date": "2026-12-01",
+      "pdf_page": 25,
+      "pdf_row": 2
+    },
+    {
+      "source": "S22",
+      "anchor": 1310,
+      "speaker": "Seller",
+      "text": "I understand.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1264,
+        880,
+        1356
+      ],
+      "date_context": "1 Dec 2026, 14:51-15:36 and following messages",
+      "id": "M190",
+      "chat_date": "2026-12-01",
+      "pdf_page": 25,
+      "pdf_row": 2
+    },
+    {
+      "source": "S22",
+      "anchor": 1450,
+      "speaker": "Seller",
+      "text": "Please go to raise a dispute on Lazada instead.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1408,
+        880,
+        1500
+      ],
+      "date_context": "1 Dec 2026, 14:51-15:36 and following messages",
+      "id": "M191",
+      "chat_date": "2026-12-01",
+      "pdf_page": 26,
+      "pdf_row": 1
+    },
+    {
+      "source": "S22",
+      "anchor": 1810,
+      "speaker": "Seller",
+      "text": "To speed up the product return process, could you please help us by changing the return reason to changed my mind or no longer need the item?\nWe apologize for the inconvenience [Pleading-face and folded-hands emoji.]",
+      "timestamp": "1 Dec 2026 15:36",
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1676,
+        880,
+        1916
+      ],
+      "date_context": "1 Dec 2026, 14:51-15:36 and following messages",
+      "id": "M192",
+      "chat_date": "2026-12-01",
+      "pdf_page": 26,
+      "pdf_row": 1
+    },
+    {
+      "source": "S22",
+      "anchor": 2090,
+      "speaker": "Buyer",
+      "text": "but I have not changed my mind. I very much want the native 4k tv that was advertised and that I ordered. I chose that return option on purpose and I do not see a reason to change it",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        1952,
+        880,
+        2172
+      ],
+      "date_context": "1 Dec 2026, 14:51-15:36 and following messages",
+      "id": "M193",
+      "chat_date": "2026-12-01",
+      "pdf_page": 26,
+      "pdf_row": 1
+    },
+    {
+      "source": "S22",
+      "anchor": 2330,
+      "speaker": "Buyer",
+      "text": "send me actual native 4k displays",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2236,
+        880,
+        2328
+      ],
+      "date_context": "1 Dec 2026, 14:51-15:36 and following messages",
+      "id": "M194",
+      "chat_date": "2026-12-01",
+      "pdf_page": 26,
+      "pdf_row": 1
+    },
+    {
+      "source": "S22",
+      "anchor": 2500,
+      "speaker": "Seller",
+      "text": "It's not convenient to edit this part, right?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2452,
+        880,
+        2544
+      ],
+      "date_context": "1 Dec 2026, 14:51-15:36 and following messages",
+      "id": "M195",
+      "chat_date": "2026-12-01",
+      "pdf_page": 26,
+      "pdf_row": 1
+    },
+    {
+      "source": "S22",
+      "anchor": 2650,
+      "speaker": "Buyer",
+      "text": "none of this is convenient. it is not about convenience",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2580,
+        880,
+        2716
+      ],
+      "date_context": "1 Dec 2026, 14:51-15:36 and following messages",
+      "id": "M196",
+      "chat_date": "2026-12-01",
+      "pdf_page": 26,
+      "pdf_row": 2
+    },
+    {
+      "source": "S22",
+      "anchor": 2880,
+      "speaker": "Buyer",
+      "text": "convenient would have been you sending me the 4K native displays as advertised. I have wasted so much time on this!",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        2780,
+        880,
+        2956
+      ],
+      "date_context": "1 Dec 2026, 14:51-15:36 and following messages",
+      "id": "M197",
+      "chat_date": "2026-12-01",
+      "pdf_page": 26,
+      "pdf_row": 2
+    },
+    {
+      "source": "S22",
+      "anchor": 3150,
+      "speaker": "Seller",
+      "text": "It's not convenient to edit the return reason, right?",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3080,
+        880,
+        3212
+      ],
+      "date_context": "1 Dec 2026, 14:51-15:36 and following messages",
+      "id": "M198",
+      "chat_date": "2026-12-01",
+      "pdf_page": 26,
+      "pdf_row": 2
+    },
+    {
+      "source": "S22",
+      "anchor": 3310,
+      "speaker": "Buyer",
+      "text": "I have already responded to that question",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3248,
+        880,
+        3336
+      ],
+      "date_context": "1 Dec 2026, 14:51-15:36 and following messages",
+      "id": "M199",
+      "chat_date": "2026-12-01",
+      "pdf_page": 26,
+      "pdf_row": 2
+    },
+    {
+      "source": "S22",
+      "anchor": 3500,
+      "speaker": "Seller",
+      "text": "I understand.",
+      "timestamp": null,
+      "kind": "text",
+      "bounds": null,
+      "language": "English",
+      "crop": [
+        128,
+        3464,
+        880,
+        3556
+      ],
+      "date_context": "1 Dec 2026, 14:51-15:36 and following messages",
+      "id": "M200",
+      "chat_date": "2026-12-01",
+      "pdf_page": 26,
+      "pdf_row": 2
+    }
+  ],
+  "groups": [
+    {
+      "id": "G01",
+      "source": "S05",
+      "messages": [
+        "M001",
+        "M002",
+        "M003",
+        "M004",
+        "M005"
+      ],
+      "pdf_page": 1,
+      "pdf_row": 1
+    },
+    {
+      "id": "G02",
+      "source": "S05",
+      "messages": [
+        "M006",
+        "M007",
+        "M008",
+        "M009",
+        "M010",
+        "M011",
+        "M012"
+      ],
+      "pdf_page": 1,
+      "pdf_row": 2
+    },
+    {
+      "id": "G03",
+      "source": "S05",
+      "messages": [
+        "M013",
+        "M014"
+      ],
+      "pdf_page": 2,
+      "pdf_row": 1
+    },
+    {
+      "id": "G04",
+      "source": "S05",
+      "messages": [
+        "M015"
+      ],
+      "pdf_page": 2,
+      "pdf_row": 2
+    },
+    {
+      "id": "G05",
+      "source": "S06",
+      "messages": [
+        "M016",
+        "M017"
+      ],
+      "pdf_page": 3,
+      "pdf_row": 1
+    },
+    {
+      "id": "G06",
+      "source": "S06",
+      "messages": [
+        "M018",
+        "M019",
+        "M020",
+        "M021",
+        "M022",
+        "M023"
+      ],
+      "pdf_page": 3,
+      "pdf_row": 2
+    },
+    {
+      "id": "G07",
+      "source": "S06",
+      "messages": [
+        "M024"
+      ],
+      "pdf_page": 4,
+      "pdf_row": 1
+    },
+    {
+      "id": "G08",
+      "source": "S07",
+      "messages": [
+        "M025",
+        "M026",
+        "M027"
+      ],
+      "pdf_page": 4,
+      "pdf_row": 2
+    },
+    {
+      "id": "G09",
+      "source": "S07",
+      "messages": [
+        "M028",
+        "M029",
+        "M030",
+        "M031",
+        "M032"
+      ],
+      "pdf_page": 5,
+      "pdf_row": 1
+    },
+    {
+      "id": "G10",
+      "source": "S07",
+      "messages": [
+        "M033",
+        "M034",
+        "M035"
+      ],
+      "pdf_page": 5,
+      "pdf_row": 2
+    },
+    {
+      "id": "G11",
+      "source": "S07",
+      "messages": [
+        "M036"
+      ],
+      "pdf_page": 6,
+      "pdf_row": 1
+    },
+    {
+      "id": "G12",
+      "source": "S08",
+      "messages": [
+        "M037",
+        "M038",
+        "M039",
+        "M040",
+        "M041"
+      ],
+      "pdf_page": 6,
+      "pdf_row": 2
+    },
+    {
+      "id": "G13",
+      "source": "S08",
+      "messages": [
+        "M042",
+        "M043",
+        "M044",
+        "M045",
+        "M046"
+      ],
+      "pdf_page": 7,
+      "pdf_row": 1
+    },
+    {
+      "id": "G14",
+      "source": "S09",
+      "messages": [
+        "M047",
+        "M048",
+        "M049",
+        "M050"
+      ],
+      "pdf_page": 7,
+      "pdf_row": 2
+    },
+    {
+      "id": "G15",
+      "source": "S09",
+      "messages": [
+        "M051",
+        "M052",
+        "M053",
+        "M054",
+        "M055",
+        "M056"
+      ],
+      "pdf_page": 8,
+      "pdf_row": 1
+    },
+    {
+      "id": "G16",
+      "source": "S09",
+      "messages": [
+        "M057",
+        "M058",
+        "M059",
+        "M060"
+      ],
+      "pdf_page": 8,
+      "pdf_row": 2
+    },
+    {
+      "id": "G17",
+      "source": "S09",
+      "messages": [
+        "M061",
+        "M062"
+      ],
+      "pdf_page": 9,
+      "pdf_row": 1
+    },
+    {
+      "id": "G18",
+      "source": "S10",
+      "messages": [
+        "M063",
+        "M064",
+        "M065",
+        "M066"
+      ],
+      "pdf_page": 9,
+      "pdf_row": 2
+    },
+    {
+      "id": "G19",
+      "source": "S10",
+      "messages": [
+        "M067",
+        "M068",
+        "M069",
+        "M070"
+      ],
+      "pdf_page": 10,
+      "pdf_row": 1
+    },
+    {
+      "id": "G20",
+      "source": "S10",
+      "messages": [
+        "M071"
+      ],
+      "pdf_page": 10,
+      "pdf_row": 2
+    },
+    {
+      "id": "G21",
+      "source": "S11",
+      "messages": [
+        "M072",
+        "M073",
+        "M074"
+      ],
+      "pdf_page": 11,
+      "pdf_row": 1
+    },
+    {
+      "id": "G22",
+      "source": "S01",
+      "messages": [
+        "M075",
+        "M076",
+        "M077"
+      ],
+      "pdf_page": 11,
+      "pdf_row": 2
+    },
+    {
+      "id": "G23",
+      "source": "S03",
+      "messages": [
+        "M078",
+        "M079",
+        "M080",
+        "M081",
+        "M082",
+        "M083"
+      ],
+      "pdf_page": 12,
+      "pdf_row": 1
+    },
+    {
+      "id": "G24",
+      "source": "S12",
+      "messages": [
+        "M084",
+        "M085",
+        "M086",
+        "M087",
+        "M088"
+      ],
+      "pdf_page": 12,
+      "pdf_row": 2
+    },
+    {
+      "id": "G25",
+      "source": "S12",
+      "messages": [
+        "M089",
+        "M090",
+        "M091",
+        "M092",
+        "M093",
+        "M094"
+      ],
+      "pdf_page": 13,
+      "pdf_row": 1
+    },
+    {
+      "id": "G26",
+      "source": "S12",
+      "messages": [
+        "M095",
+        "M096",
+        "M097",
+        "M098"
+      ],
+      "pdf_page": 13,
+      "pdf_row": 2
+    },
+    {
+      "id": "G27",
+      "source": "S12",
+      "messages": [
+        "M099",
+        "M100",
+        "M101",
+        "M102"
+      ],
+      "pdf_page": 14,
+      "pdf_row": 1
+    },
+    {
+      "id": "G28",
+      "source": "S13",
+      "messages": [
+        "M103",
+        "M104"
+      ],
+      "pdf_page": 14,
+      "pdf_row": 2
+    },
+    {
+      "id": "G29",
+      "source": "S13",
+      "messages": [
+        "M105",
+        "M106",
+        "M107",
+        "M108",
+        "M109",
+        "M110"
+      ],
+      "pdf_page": 15,
+      "pdf_row": 1
+    },
+    {
+      "id": "G30",
+      "source": "S13",
+      "messages": [
+        "M111",
+        "M112",
+        "M113",
+        "M114",
+        "M115",
+        "M116"
+      ],
+      "pdf_page": 15,
+      "pdf_row": 2
+    },
+    {
+      "id": "G31",
+      "source": "S14",
+      "messages": [
+        "M117",
+        "M118",
+        "M119",
+        "M120"
+      ],
+      "pdf_page": 16,
+      "pdf_row": 1
+    },
+    {
+      "id": "G32",
+      "source": "S14",
+      "messages": [
+        "M121",
+        "M122"
+      ],
+      "pdf_page": 16,
+      "pdf_row": 2
+    },
+    {
+      "id": "G33",
+      "source": "S14",
+      "messages": [
+        "M123"
+      ],
+      "pdf_page": 17,
+      "pdf_row": 1
+    },
+    {
+      "id": "G34",
+      "source": "S14",
+      "messages": [
+        "M124",
+        "M125"
+      ],
+      "pdf_page": 17,
+      "pdf_row": 2
+    },
+    {
+      "id": "G35",
+      "source": "S15",
+      "messages": [
+        "M126",
+        "M127",
+        "M128",
+        "M129"
+      ],
+      "pdf_page": 18,
+      "pdf_row": 1
+    },
+    {
+      "id": "G36",
+      "source": "S15",
+      "messages": [
+        "M130",
+        "M131",
+        "M132",
+        "M133"
+      ],
+      "pdf_page": 18,
+      "pdf_row": 2
+    },
+    {
+      "id": "G37",
+      "source": "S15",
+      "messages": [
+        "M134",
+        "M135",
+        "M136",
+        "M137",
+        "M138",
+        "M139"
+      ],
+      "pdf_page": 19,
+      "pdf_row": 1
+    },
+    {
+      "id": "G38",
+      "source": "S15",
+      "messages": [
+        "M140"
+      ],
+      "pdf_page": 19,
+      "pdf_row": 2
+    },
+    {
+      "id": "G39",
+      "source": "S16",
+      "messages": [
+        "M141",
+        "M142",
+        "M143",
+        "M144",
+        "M145"
+      ],
+      "pdf_page": 20,
+      "pdf_row": 1
+    },
+    {
+      "id": "G40",
+      "source": "S16",
+      "messages": [
+        "M146",
+        "M147",
+        "M148"
+      ],
+      "pdf_page": 20,
+      "pdf_row": 2
+    },
+    {
+      "id": "G41",
+      "source": "S16",
+      "messages": [
+        "M149",
+        "M150",
+        "M151",
+        "M152",
+        "M153"
+      ],
+      "pdf_page": 21,
+      "pdf_row": 1
+    },
+    {
+      "id": "G42",
+      "source": "S19",
+      "messages": [
+        "M154",
+        "M155"
+      ],
+      "pdf_page": 21,
+      "pdf_row": 2
+    },
+    {
+      "id": "G43",
+      "source": "S19",
+      "messages": [
+        "M156",
+        "M157",
+        "M158",
+        "M159",
+        "M160",
+        "M161"
+      ],
+      "pdf_page": 22,
+      "pdf_row": 1
+    },
+    {
+      "id": "G44",
+      "source": "S19",
+      "messages": [
+        "M162",
+        "M163",
+        "M164"
+      ],
+      "pdf_page": 22,
+      "pdf_row": 2
+    },
+    {
+      "id": "G45",
+      "source": "S20",
+      "messages": [
+        "M165",
+        "M166",
+        "M167",
+        "M168",
+        "M169",
+        "M170"
+      ],
+      "pdf_page": 23,
+      "pdf_row": 1
+    },
+    {
+      "id": "G46",
+      "source": "S20",
+      "messages": [
+        "M171",
+        "M172",
+        "M173"
+      ],
+      "pdf_page": 23,
+      "pdf_row": 2
+    },
+    {
+      "id": "G47",
+      "source": "S21",
+      "messages": [
+        "M174",
+        "M175",
+        "M176",
+        "M177",
+        "M178",
+        "M179",
+        "M180"
+      ],
+      "pdf_page": 24,
+      "pdf_row": 1
+    },
+    {
+      "id": "G48",
+      "source": "S21",
+      "messages": [
+        "M181",
+        "M182",
+        "M183"
+      ],
+      "pdf_page": 24,
+      "pdf_row": 2
+    },
+    {
+      "id": "G49",
+      "source": "S21",
+      "messages": [
+        "M184",
+        "M185",
+        "M186"
+      ],
+      "pdf_page": 25,
+      "pdf_row": 1
+    },
+    {
+      "id": "G50",
+      "source": "S22",
+      "messages": [
+        "M187",
+        "M188",
+        "M189",
+        "M190"
+      ],
+      "pdf_page": 25,
+      "pdf_row": 2
+    },
+    {
+      "id": "G51",
+      "source": "S22",
+      "messages": [
+        "M191",
+        "M192",
+        "M193",
+        "M194",
+        "M195"
+      ],
+      "pdf_page": 26,
+      "pdf_row": 1
+    },
+    {
+      "id": "G52",
+      "source": "S22",
+      "messages": [
+        "M196",
+        "M197",
+        "M198",
+        "M199",
+        "M200"
+      ],
+      "pdf_page": 26,
+      "pdf_row": 2
+    }
+  ]
+}

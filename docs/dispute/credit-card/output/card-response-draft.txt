@@ -1,0 +1,18 @@
+PREPARATION DRAFT — not submitted; complete the bracketed fields before use
+
+To the card-dispute team:
+
+I dispute [amount and currency] charged on [date / merchant descriptor] for two televisions purchased from MEIJIASI through Lazada, order 1137973141860323, dated 17 November 2026. The complaint concerns the advertised native display resolution. I requested the advertised native-4K televisions, or a refund with return of both units.
+
+The seller's listing explicitly advertises a native-4K display. In the preserved listing, description image 23 (source file 32.jpg; Exhibit A1, combined PDF page 2) has a Thai heading translated as “Native 4K 90 Hz.” Its accompanying text says the 4K 90 Hz solution applies throughout the entire chain: screen, chip, algorithms and interface. The written specifications also state “Resolution : 4K.” The archived page identifies item 5688001187 and the selected Smart TV (WiFi), 32-inch SKU 25220364622. The listing and its 35 original images were archived on 26 November 2026; the earlier research and Thai/English translations are included in Exhibit A2.
+
+The seller's subsequent explanation conflicts with that native-display claim. On 26 November at 10:41, the seller states that “the actual native screen resolution of the unit is 1366x768” and explains that 4K support means receiving/displaying a 4K-level HDMI signal rather than the native screen resolution (chat source S10, combined PDF page 57; corroborating capture S11, page 58). The seller repeats the 1366x768 distinction in Thai. A 1366x768 native panel is not a native 3840x2160 4K UHD panel. Accepting a 4K input signal does not provide the native-4K display that was advertised.
+
+I repeatedly asked the seller to resolve this by supplying native-4K replacements or refunding the purchase, and provided photos and videos during those discussions. On 1 December I reported that my return request had been rejected and shared the rejection email. The seller asked me to change the return reason to “Changed my mind / No longer want the item.” I explained that I had not changed my mind: I still wanted the advertised native-4K televisions. Those exchanges are preserved in chat sources S16 and S19–S23, with English translations of the Thai messages.
+
+I responded to Lazada on 3 December. [Insert Lazada's latest decision, correspondence dates, any refund received, and current return/collection status.] I request [the appropriate remaining refund amount] and am willing to return both televisions through the agreed return process. [Attach the actual card statement and order receipt to establish the charged amount and the two purchased units.]
+
+The attached evidence bundle places the explicit native-4K advertisement and its translation first, followed by the complete earlier listing research, the chat completeness review, and the seller-chat images with the full English transcript. The original files and source hashes are preserved. The review identifies two joins without overlap and the unverified beginning; I do not present the screenshots as an authenticated complete platform export.
+
+William Norris
+[Date of submission / card-company reference]

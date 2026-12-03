@@ -1,0 +1,5 @@
+# PDFs contain byte offsets and must never be treated as editable text.
+*.pdf binary
+
+# Preserve archived listing source bytes, including original whitespace.
+output/listing-source/** -text -whitespace
