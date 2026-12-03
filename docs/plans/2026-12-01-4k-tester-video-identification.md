@@ -1,6 +1,6 @@
 # Show Android API information in the existing 4K tester
 
-1 December 2026 · Updated 3 December: API layout/navigation verified at 1080p, tablet and UHD. The newer matrix tester 0.1.200 fixes page restoration across activity recreation and passes edge-case checks; installed/launch-verified on Cast1, Pixel and tablet. Cast2 recovery/install/UHD acceptance remains pending. Will confirmed responding to Lazada on 3 December; its outcome is pending.
+1 December 2026 · Updated 3 December: API layout/navigation verified at 1080p, tablet and UHD. The newer matrix tester 0.1.201 passes edge-case, variant-parity and failure-recovery checks and Cast1 navigation acceptance. Other fleet installs await connection; Cast2 UHD acceptance also waits for personal use. Will confirmed responding to Lazada on 3 December; its outcome is pending.
 
 ## Goal and scope
 
@@ -93,16 +93,17 @@ readability and unusually long API objects remain to be observed.
 - [x] Ensure physical-display queries never accidentally describe the private virtual display.
 - [x] Verify details/Back/focus and API layout on Cast1 at 1080p, the tablet and Cast2 at UHD (0.1.190).
 - [x] Verify missing/long values, overflowing lists, display callbacks and surface/activity recreation; see the [edge-case record](../testing/2026-12-03-4k-tester-edge-cases.md).
-- [ ] Complete separate standalone/debug variant acceptance.
+- [x] Verify standalone/debug compiled activity, merged-manifest and native-rendered scenario parity in containers; see the [failure/parity record](../testing/2026-12-03-4k-tester-failure-and-parity.md).
 - [ ] Verify stripe geometry and readable metadata at HD and UHD resolutions.
 - [x] Run applicable checks and packaging in the documented build container.
 - [x] Deploy a working build using the required incremented version, frozen APK,
   fleet installation and coordinator workflow. Check devices and queue first;
   use a 4K-capable source for the specific UHD comparison.
 - [x] Finish the current 0.1.199 tablet installation/check after connection recovery.
-- [ ] Finish Cast2 0.1.200 install/UHD acceptance after connection recovery and personal use.
-  Cast1, Pixel and tablet have 0.1.200 verified; Cast2 remains on 0.1.199. See the
-  [edge-case/deployment record](../testing/2026-12-03-4k-tester-edge-cases.md).
+- [ ] Finish 0.1.201 installs on Cast2/Pixel/tablet after connection recovery and
+  Cast2 UHD acceptance after personal use. Cast1 has 0.1.201 verified; Pixel/tablet
+  remain on verified 0.1.200 and Cast2 on 0.1.199. See the
+  [current deployment record](../testing/2026-12-03-4k-tester-failure-and-parity.md).
 - [ ] Film each new TV and the LG with the API screen and stripe close-ups. Preserve
   original camera videos and note actual source/cable/settings differences in the
   evidence record. API output and screenshots alone do not measure panel pixels.

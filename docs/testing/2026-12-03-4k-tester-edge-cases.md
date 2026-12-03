@@ -2,6 +2,9 @@
 
 3 December 2026 · Follow-up to the [matrix acceptance record](2026-12-03-4k-tester-mode-matrix.md).
 
+**Latest follow-up:** [0.1.201 variant parity and failure recovery](2026-12-03-4k-tester-failure-and-parity.md).
+The 0.1.200 hardware transition results below remain their dated evidence.
+
 ## Scope and evidence levels
 
 These checks exercise the unchanged production tester activity. Synthetic display

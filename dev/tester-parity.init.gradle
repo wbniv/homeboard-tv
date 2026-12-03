@@ -1,0 +1,23 @@
+// Test-only: execute the tester suite against the debug launcher's compiled
+// shared activity, merged manifest and resources. No APK/runtime configuration changes.
+gradle.beforeProject { project ->
+    if (project.path == ':app') {
+        project.plugins.withId('com.android.application') {
+            def android = project.extensions.getByName('android')
+            android.sourceSets.test.java.setSrcDirs([project.file('../tester/src/test/java')])
+            project.dependencies.add('testImplementation', 'org.robolectric:robolectric:4.16.1')
+            android.testOptions.unitTests.includeAndroidResources = true
+            android.testOptions.unitTests.all {
+                jvmArgs += ['--add-opens=java.base/java.lang=ALL-UNNAMED',
+                            '--add-opens=java.base/java.util=ALL-UNNAMED',
+                            '--add-opens=java.base/java.io=ALL-UNNAMED',
+                            '--add-opens=java.base/java.net=ALL-UNNAMED',
+                            '--add-opens=java.base/java.security=ALL-UNNAMED',
+                            '--add-opens=java.base/java.text=ALL-UNNAMED',
+                            '--add-opens=java.base/jdk.internal.access=ALL-UNNAMED',
+                            '--add-opens=java.desktop/java.awt.font=ALL-UNNAMED',
+                            '--add-opens=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED']
+            }
+        }
+    }
+}

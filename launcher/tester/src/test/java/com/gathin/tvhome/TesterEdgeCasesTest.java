@@ -11,6 +11,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import android.hardware.display.DeviceProductInfo;
 import android.hardware.display.DisplayManager;
+import android.hardware.display.VirtualDisplay;
+import android.view.Surface;
 import android.os.Looper;
 import android.view.Display;
 import android.view.KeyEvent;
@@ -32,6 +34,10 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
+import org.robolectric.annotation.RealObject;
+import org.robolectric.shadow.api.Shadow;
+import org.robolectric.shadows.ShadowDisplayManager;
+import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowDisplay;
 import org.robolectric.shadows.ShadowWindowManagerGlobal;
@@ -39,7 +45,8 @@ import org.robolectric.util.ReflectionHelpers;
 
 /** Framework fixtures only: these modes/strings are never packaged in the tester APK. */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, qualifiers = "land-xhdpi", shadows = TesterEdgeCasesTest.TestDisplay.class)
+@Config(sdk = 34, qualifiers = "land-xhdpi", shadows = {TesterEdgeCasesTest.TestDisplay.class,
+        TesterEdgeCasesTest.FaultDisplayManager.class, TesterEdgeCasesTest.FaultPresentation.class})
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class TesterEdgeCasesTest {
     private ActivityController<Native4kViewProbeActivity> controller;
@@ -48,6 +55,30 @@ public class TesterEdgeCasesTest {
     private static Display.Mode[] modes;
     private static DeviceProductInfo product;
     private static String displayName;
+    private enum Fault { NONE, NULL_DISPLAY, ALLOCATION_REJECTED, ALLOCATION_OOM, SHOW_REJECTED, SHOW_OOM }
+    private static Fault fault;
+
+    @Implements(DisplayManager.class)
+    public static class FaultDisplayManager extends ShadowDisplayManager {
+        @RealObject private DisplayManager manager;
+        @Implementation protected VirtualDisplay createVirtualDisplay(String name, int width, int height,
+                int density, Surface surface, int flags) {
+            if (fault == Fault.NULL_DISPLAY) return null;
+            if (fault == Fault.ALLOCATION_REJECTED) throw new SecurityException("Fixture allocation refusal");
+            if (fault == Fault.ALLOCATION_OOM) throw new OutOfMemoryError("Fixture allocation failure");
+            return Shadow.directlyOn(manager, DisplayManager.class, "createVirtualDisplay",
+                    from(String.class, name), from(int.class, width), from(int.class, height),
+                    from(int.class, density), from(Surface.class, surface), from(int.class, flags));
+        }
+    }
+    @Implements(Presentation.class)
+    public static class FaultPresentation extends ShadowDialog {
+        @Implementation protected void show() {
+            if (fault == Fault.SHOW_REJECTED) throw new IllegalStateException("Fixture presentation refusal");
+            if (fault == Fault.SHOW_OOM) throw new OutOfMemoryError("Fixture presentation failure");
+            super.show();
+        }
+    }
 
     @Implements(Display.class)
     public static class TestDisplay extends ShadowDisplay {
@@ -61,6 +92,7 @@ public class TesterEdgeCasesTest {
                 from(int.class, id), from(int.class, w), from(int.class, h), from(float.class, rate));
     }
     @Before public void start() {
+        fault = Fault.NONE;
         current = mode(1, 1920, 1080, 60f);
         modes = new Display.Mode[]{current, mode(2, 1920, 1080, 59.94006f)};
         product = null; displayName = "Fixture display";
@@ -291,6 +323,76 @@ public class TesterEdgeCasesTest {
         }
         key(KeyEvent.KEYCODE_BACK); assertEquals("DETAILS", field("page").toString());
         key(KeyEvent.KEYCODE_BACK); assertEquals("TESTER", field("page").toString());
+    }
+
+    @Test public void ignoredUhdPreferenceDoesNotClaimActualUhdOutput() {
+        Display.Mode hd = current;
+        Display.Mode uhd = mode(3, 3840, 2160, 60f);
+        modes = new Display.Mode[]{hd, uhd};
+        controller.recreate(); activity = controller.get(); surface(1920, 1080);
+        assertEquals(3, activity.getWindow().getAttributes().preferredDisplayModeId);
+        assertEquals(hd, current);
+        assertTrue(allText().contains("Current: id=1 · 1920 × 1080"));
+        assertTrue(allText().contains("Requested: id=3 · 3840 × 2160"));
+        assertTrue(allText().contains("Surface: 1920 × 1080"));
+        click("Display details");
+        current = uhd; refresh(); surface(3840, 2160);
+        assertEquals("DETAILS", field("page").toString());
+        assertTrue(allText().contains("id=3 · 3840 × 2160"));
+    }
+    private void failAndRecover(Fault injected) {
+        click("Display details");
+        VirtualDisplay previous = field("virtualDisplay");
+        android.view.SurfaceView surface = field("testSurface");
+        activity.surfaceDestroyed(surface.getHolder());
+        fault = injected;
+        activity.surfaceChanged(surface.getHolder(), 1, 1920, 1080);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertNull(field("presentation"));
+        assertNull(field("virtualDisplay"));
+        assertFalse("Previous display leaked", previous.getDisplay().isValid());
+        DisplayManager manager = (DisplayManager) activity.getSystemService(android.content.Context.DISPLAY_SERVICE);
+        assertEquals("Failed allocation/presentation left a virtual display", 1, manager.getDisplays().length);
+        List<TextView> failure = new ArrayList<>();
+        collect(activity.getWindow().getDecorView(), failure);
+        assertTrue(failure.stream().anyMatch(view -> view.getText().toString().contains(
+                "Could not create the full-resolution test surface")));
+        fault = Fault.NONE;
+        controller.recreate(); activity = controller.get(); surface(1920, 1080);
+        assertEquals("DETAILS", field("page").toString());
+        assertEquals(2, manager.getDisplays().length);
+        assertOnScreen(text("Back to tester"));
+    }
+    @Test public void nullAllocationReleasesResourcesAndRecovers() { failAndRecover(Fault.NULL_DISPLAY); }
+    @Test public void rejectedAllocationReleasesResourcesAndRecovers() { failAndRecover(Fault.ALLOCATION_REJECTED); }
+    @Test public void outOfMemoryAllocationReleasesResourcesAndRecovers() { failAndRecover(Fault.ALLOCATION_OOM); }
+    @Test public void failedPresentationReleasesAllocatedDisplayAndRecovers() { failAndRecover(Fault.SHOW_REJECTED); }
+    @Test public void outOfMemoryPresentationReleasesAllocatedDisplayAndRecovers() { failAndRecover(Fault.SHOW_OOM); }
+    @Test public void repeatedSurfaceAndActivityRecreationLeavesNoDisplaysAfterExit() {
+        DisplayManager manager = (DisplayManager) activity.getSystemService(android.content.Context.DISPLAY_SERVICE);
+        for (int i = 0; i < 3; i++) {
+            android.view.SurfaceView surface = field("testSurface");
+            activity.surfaceDestroyed(surface.getHolder());
+            surface(1920, 1080);
+            assertEquals(2, manager.getDisplays().length);
+            controller.recreate(); activity = controller.get(); surface(1920, 1080);
+            assertEquals(2, manager.getDisplays().length);
+        }
+        controller.pause().stop().destroy(); controller = null;
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(1, manager.getDisplays().length);
+    }
+
+    @Test public void allocationFailureStillAllowsBackToExit() {
+        android.view.SurfaceView surface = field("testSurface");
+        activity.surfaceDestroyed(surface.getHolder());
+        fault = Fault.NULL_DISPLAY;
+        activity.surfaceChanged(surface.getHolder(), 1, 1920, 1080);
+        activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK));
+        activity.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue("Failure screen must allow Back to exit", activity.isFinishing());
+        assertNull(field("virtualDisplay"));
     }
 
 }

@@ -25,4 +25,4 @@ physical detail, keeping uncertain results explicit. A reported 4K mode alone
 does not prove that the physical panel has 3840 × 2160 pixels.
 
 [Tester plan](../plans/2026-12-03-4k-tester-mode-matrix.md) ·
-[Current acceptance](../testing/2026-12-03-4k-tester-edge-cases.md).
+[Current acceptance](../testing/2026-12-03-4k-tester-failure-and-parity.md).

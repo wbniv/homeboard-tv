@@ -1,6 +1,6 @@
 # 4K tester API information · 1 December 2026
 
-Status updated 3 December: this record preserves the original API-information acceptance, including 0.1.190 1080p/tablet/UHD navigation. The [current edge-case record](2026-12-03-4k-tester-edge-cases.md) tracks 0.1.200: installed/launch-verified on Cast1, Pixel and tablet; Cast2 recovery/install/UHD acceptance pending. Will confirmed responding to Lazada on 3 December; its outcome is pending. Exact submitted attachments are not recorded.
+Status updated 3 December: this record preserves the original API-information acceptance, including 0.1.190 1080p/tablet/UHD navigation. The [current failure/parity record](2026-12-03-4k-tester-failure-and-parity.md) tracks 0.1.201: Cast1 installed/launch/navigation verified; other fleet installs await connection, with Cast2 UHD acceptance also held for personal use. Will confirmed responding to Lazada on 3 December; its outcome is pending. Exact submitted attachments are not recorded.
 
 Implements the [API-only information plan](../plans/2026-12-01-4k-tester-video-identification.md)
 in the existing shared Java activity. No manual identification or recording fields.
@@ -159,9 +159,12 @@ remain open.
 - **Edge cases completed:** display callbacks, surface/activity recreation, missing/long
   values and overflowing mode/rate lists now have passing framework checks and
   Cast1 mode-change/relaunch evidence in the [0.1.200 record](2026-12-03-4k-tester-edge-cases.md).
-- **Broader software acceptance:** separate standalone/debug consistency. Earlier
-  Pixel orientation, rejected-mode, lifecycle/allocation-failure
-  and cleanup checks remain open in the [4K status record](../investigations/2026-11-24-4k-status.md).
+- **Broader checks completed in containers:** standalone/debug module parity, an
+  ignored UHD preference, allocation/presentation failures, recreation recovery
+  and cleanup now pass; see the [failure/parity record](2026-12-03-4k-tester-failure-and-parity.md).
+  Separate physical debug-APK comparison and forced firmware/memory failures
+  were not performed. Physical Pixel orientation acceptance remains in the
+  [4K status record](../investigations/2026-11-24-4k-status.md).
 - **Physical comparison, Will:** film each purchased TV and the LG reference with
   readable API data and close-ups of horizontal/vertical 1-, 2- and 4-pixel stripes.
   Preserve original camera videos and record actual source, cable and TV processing

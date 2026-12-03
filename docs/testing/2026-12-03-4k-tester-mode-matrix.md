@@ -2,9 +2,9 @@
 
 3 December 2026 · 0.1.199 installed/hash-verified on all four devices; tablet acceptance passed (17:40 Bangkok). Cast2 foreground checks remain held for personal use.
 
-**Latest:** [0.1.200 edge-case acceptance and restoration fix](2026-12-03-4k-tester-edge-cases.md)
-is verified on Cast1, with installs on Cast1/Pixel/tablet. Cast2 recovery/install
-and current UHD acceptance remain pending. The 0.1.199 record below is historical.
+**Latest:** [0.1.201 failure recovery and variant parity](2026-12-03-4k-tester-failure-and-parity.md)
+is verified, with Cast1 install/navigation acceptance passed. Other fleet installs
+await connection; Cast2 UHD acceptance also waits for personal use. The 0.1.199 record below is historical.
 
 Implements the [mode-matrix plan](../plans/2026-12-03-4k-tester-mode-matrix.md)
 in the existing shared Java tester. The main 1920 × 1080 content area combines

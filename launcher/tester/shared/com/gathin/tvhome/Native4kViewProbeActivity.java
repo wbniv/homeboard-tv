@@ -137,8 +137,8 @@ public final class Native4kViewProbeActivity extends Activity implements Surface
             if (restorePage == Page.EXACT) showExactOutput();
             else if (restorePage == Page.DETAILS) showDisplayDetails();
             else showMain();
-            restorePage = Page.TESTER;
             presentation.show();
+            restorePage = Page.TESTER;
         } catch (RuntimeException | OutOfMemoryError error) {
             Log.e(TAG, "virtual display or presentation failed", error);
             release();

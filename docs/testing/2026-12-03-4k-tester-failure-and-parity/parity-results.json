@@ -1,0 +1,104 @@
+{
+  "classes": {
+    "tester": {
+      "DisplayModeMatrix$Mode.class": "532905e67b121cd3311cb39208a8a2bcdbd3d25fdcf97fa328521c01517ab186",
+      "DisplayModeMatrix$Row.class": "c12d0d45fcd55b0c1392a20fcd7f10804afaa3ba3e0ff94189a5196f83c8d775",
+      "DisplayModeMatrix.class": "2d87d86fc71c12eb206ff74a01f9493c230753d0ecc6a5795828c7bfe131005a",
+      "Native4kViewProbeActivity$1.class": "1daec2cc831bcdf85f2f10e813262bc13be8d8f396c26b007f4b863ccdeb7b51",
+      "Native4kViewProbeActivity$Page.class": "69fc8a1269fbdfe1bcd7b8382b71d7f74967854d5770445309dd004f28a37571",
+      "Native4kViewProbeActivity$PixelLines.class": "c3f6971166187fca0f53bc603a0002d578233c8f7966694eb5b5395dc379068d",
+      "Native4kViewProbeActivity$ResolutionBackground.class": "8fceff35856ffad1601d6cc835356261c6994463d22fbe86a201ced4e3b00c7f",
+      "Native4kViewProbeActivity.class": "e83dd3a3ec7a50d6bb13522dd68995df1d7dd05ae4124a6078b2b45c26ddd2b8",
+      "ResolutionModeChooser.class": "159b2322c6a02f9d4c3d5ad1819b9b3f16066d30bd208777d6b77ec1d0d7e575"
+    },
+    "app": {
+      "DisplayModeMatrix$Mode.class": "532905e67b121cd3311cb39208a8a2bcdbd3d25fdcf97fa328521c01517ab186",
+      "DisplayModeMatrix$Row.class": "c12d0d45fcd55b0c1392a20fcd7f10804afaa3ba3e0ff94189a5196f83c8d775",
+      "DisplayModeMatrix.class": "2d87d86fc71c12eb206ff74a01f9493c230753d0ecc6a5795828c7bfe131005a",
+      "Native4kViewProbeActivity$1.class": "1daec2cc831bcdf85f2f10e813262bc13be8d8f396c26b007f4b863ccdeb7b51",
+      "Native4kViewProbeActivity$Page.class": "69fc8a1269fbdfe1bcd7b8382b71d7f74967854d5770445309dd004f28a37571",
+      "Native4kViewProbeActivity$PixelLines.class": "c3f6971166187fca0f53bc603a0002d578233c8f7966694eb5b5395dc379068d",
+      "Native4kViewProbeActivity$ResolutionBackground.class": "8fceff35856ffad1601d6cc835356261c6994463d22fbe86a201ced4e3b00c7f",
+      "Native4kViewProbeActivity.class": "e83dd3a3ec7a50d6bb13522dd68995df1d7dd05ae4124a6078b2b45c26ddd2b8",
+      "ResolutionModeChooser.class": "159b2322c6a02f9d4c3d5ad1819b9b3f16066d30bd208777d6b77ec1d0d7e575"
+    }
+  },
+  "fixtures": {
+    "tester": {
+      "long-details-top.png": "8c8bafbc19e5255d97ccc55d69e5ad2ca28bca5ccf4253657cc5fba161798426",
+      "long-exact-output.png": "bf7bce2d395dc739b2a31e67f3f6be5e47b633d197f94d73b45802271db7c798",
+      "overflow-matrix-bottom.png": "7e6ccbdf87078140bc01db019bcbb3956ed6f0e112147bc42545e8d521ef1864"
+    },
+    "app": {
+      "long-details-top.png": "8c8bafbc19e5255d97ccc55d69e5ad2ca28bca5ccf4253657cc5fba161798426",
+      "long-exact-output.png": "bf7bce2d395dc739b2a31e67f3f6be5e47b633d197f94d73b45802271db7c798",
+      "overflow-matrix-bottom.png": "7e6ccbdf87078140bc01db019bcbb3956ed6f0e112147bc42545e8d521ef1864"
+    }
+  },
+  "suites": {
+    "tester": {
+      "tests": "17",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "cases": [
+        "activityRecreationRestoresDetailsAndExactOutput",
+        "allocationFailureStillAllowsBackToExit",
+        "changedResolutionRecreatesSurfaceAndRetainsTheInformationPage",
+        "displayRefreshKeepsOverflowScrollPositionAndFocus",
+        "emptySupportedModesAndMissingProductStayExplicit",
+        "failedPresentationReleasesAllocatedDisplayAndRecovers",
+        "ignoredUhdPreferenceDoesNotClaimActualUhdOutput",
+        "liveRateChangeUpdatesMainDetailsAndExactWithoutLosingPage",
+        "longProductAndModeArraysRemainCompleteAndScrollable",
+        "manyOddRatesRemainReadableInOtherCellAndExactOutput",
+        "nullAllocationReleasesResourcesAndRecovers",
+        "outOfMemoryAllocationReleasesResourcesAndRecovers",
+        "outOfMemoryPresentationReleasesAllocatedDisplayAndRecovers",
+        "overflowingMatrixScrollsToLastExactSizeAndKeepsStripesOnScreen",
+        "rejectedAllocationReleasesResourcesAndRecovers",
+        "repeatedSurfaceAndActivityRecreationLeavesNoDisplaysAfterExit",
+        "surfaceLossRestoresEachInformationPageAndItsNavigation"
+      ]
+    },
+    "app": {
+      "tests": "17",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "cases": [
+        "activityRecreationRestoresDetailsAndExactOutput",
+        "allocationFailureStillAllowsBackToExit",
+        "changedResolutionRecreatesSurfaceAndRetainsTheInformationPage",
+        "displayRefreshKeepsOverflowScrollPositionAndFocus",
+        "emptySupportedModesAndMissingProductStayExplicit",
+        "failedPresentationReleasesAllocatedDisplayAndRecovers",
+        "ignoredUhdPreferenceDoesNotClaimActualUhdOutput",
+        "liveRateChangeUpdatesMainDetailsAndExactWithoutLosingPage",
+        "longProductAndModeArraysRemainCompleteAndScrollable",
+        "manyOddRatesRemainReadableInOtherCellAndExactOutput",
+        "nullAllocationReleasesResourcesAndRecovers",
+        "outOfMemoryAllocationReleasesResourcesAndRecovers",
+        "outOfMemoryPresentationReleasesAllocatedDisplayAndRecovers",
+        "overflowingMatrixScrollsToLastExactSizeAndKeepsStripesOnScreen",
+        "rejectedAllocationReleasesResourcesAndRecovers",
+        "repeatedSurfaceAndActivityRecreationLeavesNoDisplaysAfterExit",
+        "surfaceLossRestoresEachInformationPageAndItsNavigation"
+      ]
+    }
+  },
+  "manifests": {
+    "tester": {
+      "package": "net.biohack.homeboard.tester",
+      "activity": "com.gathin.tvhome.Native4kViewProbeActivity",
+      "orientation": "landscape",
+      "exported": true
+    },
+    "app": {
+      "package": "net.biohack.homeboard.debug",
+      "activity": "com.gathin.tvhome.Native4kViewProbeActivity",
+      "orientation": "landscape",
+      "exported": true
+    }
+  }
+}

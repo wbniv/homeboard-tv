@@ -14,9 +14,15 @@ No build task installs an APK or changes a device's launcher.
 
 The standalone 4K tester uses `task check MODULE=tester`, `task build MODULE=tester`
 and `task deploy VARIANT=tester`. Its JVM suite includes resource-enabled
-Robolectric API-34 tests of the production activity with native graphics. Framework
+Robolectric API-34 tests of the production activity with native graphics, including
+ignored mode preferences and virtual-display/presentation failure recovery. Framework
 fixtures stay in `src/test`; rendered edge-case images are written to
-`launcher/tester/build/reports/tester-edgecases/`. The deployment increments the shared version,
+`launcher/tester/build/reports/tester-edgecases/`. For cross-variant validation,
+`task tester:parity-check` runs the shared tester scenarios against both modules'
+compiled activities, real merged manifests and resources, then compares their
+class files and rendered fixtures. Its Gradle init script changes test inputs
+only for that invocation; ordinary launcher tests and APK contents are unchanged.
+The deployment increments the shared version,
 freezes the tester APK and installs the same bytes on the normal fleet through
 its separate `homeboard-4k-tester` catalog entry. It does not replace Homeboard.
 

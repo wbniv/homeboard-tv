@@ -66,6 +66,11 @@ tasks:
   fixture:
     desc: Build the disposable Android UI test app in the container
     cmds: ['dev/container.sh run ./gradlew --no-daemon :fixture:assembleDebug']
+  tester:parity-check:
+    desc: Compare standalone/debug tester behavior, compiled classes and native-rendered fixtures
+    cmds:
+      - 'dev/container.sh run ./gradlew --no-daemon -I ../dev/tester-parity.init.gradle :tester:testDebugUnitTest :app:testDebugUnitTest --tests com.gathin.tvhome.TesterEdgeCasesTest'
+      - 'dev/container.sh run python3 /workspace/dev/verify_tester_parity.py'
   build-image:
     desc: Build the shared local and CI toolchain image
     cmds: ['dev/container.sh image {{.CLI_ARGS}}']

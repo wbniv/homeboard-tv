@@ -1,6 +1,6 @@
 # 4K tester: comparable mode matrix and readable details
 
-3 December 2026 · Implemented in the existing shared Java tester; edge cases and activity-recreation fix verified in 0.1.200. Cast2 rollout remains pending.
+3 December 2026 · Implemented in the existing shared Java tester; edge cases, variant parity and recovery fixes verified. 0.1.201 passed Cast1 acceptance; other fleet installs await connection.
 See the [testing record](../testing/2026-12-03-4k-tester-mode-matrix.md) for captures, receipts and remaining work.
 
 ## Goal and boundaries
@@ -121,7 +121,9 @@ is conditional until real 1080p/4K captures and navigation checks pass.
 - [x] Container checks/package pass; new numbered frozen APK submitted through coordinator.
 - [x] Final tablet installation/layout check passed after connection recovery; all four installation hashes are verified.
 - [x] Cast1 matrix/details/exact-output screenshots inspected.
-- [ ] Cast2 0.1.200 install/current matrix/UHD check after debugging recovery and personal use.
+- [x] Standalone/debug compiled-module and rendered-view parity, ignored UHD preference, allocation/presentation failures, Back/exit and cleanup verified in containers.
+- [x] 0.1.201 Cast1 normal navigation and frozen hash verified.
+- [ ] 0.1.201 installation on Cast2/Pixel/tablet after connection recovery; Cast2 UHD acceptance after personal use.
 
 Physical camera comparison, other tester edge cases and submission to Lazada
 remain in the [investigation record](../testing/2026-12-01-4k-tester-api-information.md#remaining-investigation-and-evidence-work).
@@ -196,3 +198,27 @@ page. Preserve the current page in Android saved instance state and test full
 activity recreation as well as surface recreation. This is a restoration fix to
 the existing workflow, not a new screen or operator setup step. Restore Automatic
 after each physical test and preserve its captured setting evidence.
+
+## Broader verification follow-up
+
+Run the same tester view suite against the standalone module and debug launcher's
+compiled shared activity, merged manifest and resources. A test-only Gradle init
+script supplies the fixture source/dependencies to the debug unit-test invocation;
+it changes no APK/runtime configuration. Exercise a silently ignored preference
+(the requested UHD mode must remain distinct from the actual HD mode), null
+virtual-display allocation, runtime allocation rejection, out-of-memory failure
+and failure after virtual-display creation. Verify clear failure output, release
+of owned displays, safe Back/exit and recovery on recreation. Keep injected faults
+in test sources. No runtime fault switch or invented API result is added.
+The existing Cooper review and workflow apply: failure must remain understandable
+and permit recovery; preserve normal navigation and the original stripe geometry.
+
+Injected out-of-memory failure during `Presentation.show()` exposed a recovery
+bug: the pending page was cleared before the presentation had successfully
+opened. Keep it until `show()` succeeds, so recreating after a failed presentation
+restores the original Details/Exact page rather than the main tester. No new UI
+workflow is introduced.
+
+[Broader verification results and remaining deployment blockers](../testing/2026-12-03-4k-tester-failure-and-parity.md)
+record 17 passing scenarios per variant, identical classes/fixtures, the
+post-allocation restoration fix and Cast1 0.1.201 navigation acceptance.
