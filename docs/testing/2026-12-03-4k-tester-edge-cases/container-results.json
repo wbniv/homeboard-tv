@@ -1,0 +1,31 @@
+{
+  "command": "task deploy VARIANT=tester (check stage)",
+  "api": 34,
+  "robolectric": "4.16.1",
+  "version_code": 200,
+  "suites": [
+    {
+      "name": "com.gathin.tvhome.ResolutionModeChooserTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.gathin.tvhome.TesterEdgeCasesTest",
+      "tests": "9",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.gathin.tvhome.DisplayModeMatrixTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "lint_errors": 0,
+  "lint_warnings": 342
+}

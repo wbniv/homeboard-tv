@@ -69,6 +69,7 @@ public final class Native4kViewProbeActivity extends Activity implements Surface
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state != null) restorePage = Page.valueOf(state.getString("tester.page", Page.TESTER.name()));
         getWindow().getDecorView().setSystemUiVisibility(5894 | 512 | 1024);
         physicalDisplay = ((WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay();
         displayManager = (DisplayManager) getSystemService(DISPLAY_SERVICE);
@@ -91,6 +92,11 @@ public final class Native4kViewProbeActivity extends Activity implements Surface
         Log.i(TAG, "logical=" + logicalWidth + "x" + logicalHeight
                 + " target=" + width + "x" + height + " density=" + density
                 + " requestedMode=" + (requestedMode == null ? "none" : requestedMode.getModeId()));
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putString("tester.page", (presentation == null ? restorePage : page).name());
+        super.onSaveInstanceState(state);
     }
 
     private Display.Mode chooseHighestMode() {

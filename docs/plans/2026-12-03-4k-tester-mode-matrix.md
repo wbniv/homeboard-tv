@@ -1,6 +1,6 @@
 # 4K tester: comparable mode matrix and readable details
 
-3 December 2026 · Implemented in the existing shared Java tester; final 0.1.199 fleet acceptance is partial.
+3 December 2026 · Implemented in the existing shared Java tester; edge cases and activity-recreation fix verified in 0.1.200. Cast2 rollout remains pending.
 See the [testing record](../testing/2026-12-03-4k-tester-mode-matrix.md) for captures, receipts and remaining work.
 
 ## Goal and boundaries
@@ -108,11 +108,12 @@ is conditional until real 1080p/4K captures and navigation checks pass.
   every original API string remains accessible.
 - [x] Mockups and workflow updated before implementation; matrix and all stripe boxes fit together at 1080p.
 - [x] Remote and touch details/exact/Back navigation and observed seven-row fit checked on Cast1/tablet (0.1.198); final pill alignment inspected on Cast1 and tablet (0.1.199).
-- [ ] Longer-list overflow, live output changes and surface recreation accepted on devices.
+- [x] Long values, empty data, overflowing mode/rate lists, display callbacks, surface recreation and full activity recreation verified in container Android view tests.
+- [x] Repeat the real HDMI/relaunch case with the page-restoration fix (0.1.200); see the [edge-case record](../testing/2026-12-03-4k-tester-edge-cases.md).
 - [x] Container checks/package pass; new numbered frozen APK submitted through coordinator.
 - [x] Final tablet installation/layout check passed after connection recovery; all four installation hashes are verified.
 - [x] Cast1 matrix/details/exact-output screenshots inspected.
-- [ ] Cast2 current matrix/UHD check when admitted after personal use.
+- [ ] Cast2 0.1.200 install/current matrix/UHD check after debugging recovery and personal use.
 
 Physical camera comparison, other tester edge cases and submission to Lazada
 remain in the [investigation record](../testing/2026-12-01-4k-tester-api-information.md#remaining-investigation-and-evidence-work).
@@ -161,3 +162,29 @@ The 0.1.197 attempt was stopped before deployment to include this styling.
 After 0.1.198 acceptance, Will requested right-aligned pills inside the fixed
 badge slot. Dimensions keep the same aligned start; this visual adjustment uses
 a fresh deployment version.
+
+## Edge-case acceptance follow-up
+
+Exercise the production activity in containerized Android view tests with synthetic
+framework display responses, isolated to the test source set. Check changing
+current/supported modes while each page is open, recreation of the rendering
+surface, long product/device strings, long alternative-rate arrays, uncommon
+resolutions and enough rows to require scrolling. Assert actual view bounds,
+scroll reachability and preserved page/focus/position, plus original API output
+completeness. Ordinary API-backed app behavior and the existing screen workflow
+remain the design baseline; the Cooper review above still applies. Any discovered
+UI correction must keep the matrix and original stripe geometry in 1080p.
+
+Use [Robolectric’s documented Gradle setup](https://robolectric.org/getting-started/)
+with test-only dependencies; no synthetic inputs or test controls ship in the APK.
+Framework simulation does not establish HDMI hardware-switch behavior. Perform
+coordinator-owned device acceptance where the supported workflow allows it, and
+state the distinction in the testing record.
+
+The owned Remote session can navigate native Google TV resolution settings, with
+the tester task alive in the background. A real 720p change caused an Android
+activity relaunch, beyond surface-only recreation, and 0.1.199 lost its details
+page. Preserve the current page in Android saved instance state and test full
+activity recreation as well as surface recreation. This is a restoration fix to
+the existing workflow, not a new screen or operator setup step. Restore Automatic
+after each physical test and preserve its captured setting evidence.

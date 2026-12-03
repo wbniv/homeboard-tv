@@ -1,6 +1,6 @@
 # 4K tester API information · 1 December 2026
 
-Status updated 3 December: this record preserves the original API-information acceptance, including 0.1.190 1080p/tablet/UHD navigation. The [current matrix testing record](2026-12-03-4k-tester-mode-matrix.md) tracks 0.1.199: installed/hash-verified on all four; tablet layout/navigation passed and Cast2 launch verification pending. Physical TV comparison and Lazada evidence remain open.
+Status updated 3 December: this record preserves the original API-information acceptance, including 0.1.190 1080p/tablet/UHD navigation. The [current edge-case record](2026-12-03-4k-tester-edge-cases.md) tracks 0.1.200: installed/launch-verified on Cast1, Pixel and tablet; Cast2 recovery/install/UHD acceptance pending. Physical TV comparison and Lazada evidence remain open.
 
 Implements the [API-only information plan](../plans/2026-12-01-4k-tester-video-identification.md)
 in the existing shared Java activity. No manual identification or recording fields.
@@ -156,9 +156,11 @@ remain open.
 
 ## Remaining investigation and evidence work
 
-- **Software acceptance:** live output changes and surface recreation; missing or
-  unusually long API values; mode lists that overflow a column; standalone/debug
-  consistency. Earlier Pixel orientation, rejected-mode, lifecycle/allocation-failure
+- **Edge cases completed:** display callbacks, surface/activity recreation, missing/long
+  values and overflowing mode/rate lists now have passing framework checks and
+  Cast1 mode-change/relaunch evidence in the [0.1.200 record](2026-12-03-4k-tester-edge-cases.md).
+- **Broader software acceptance:** separate standalone/debug consistency. Earlier
+  Pixel orientation, rejected-mode, lifecycle/allocation-failure
   and cleanup checks remain open in the [4K status record](../investigations/2026-11-24-4k-status.md).
 - **Physical comparison, Will:** film each purchased TV and the LG reference with
   readable API data and close-ups of horizontal/vertical 1-, 2- and 4-pixel stripes.

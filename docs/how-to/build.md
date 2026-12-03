@@ -13,7 +13,10 @@ interactive container shell; `task run -- COMMAND ARGS` runs an ad-hoc container
 No build task installs an APK or changes a device's launcher.
 
 The standalone 4K tester uses `task check MODULE=tester`, `task build MODULE=tester`
-and `task deploy VARIANT=tester`. The deployment increments the shared version,
+and `task deploy VARIANT=tester`. Its JVM suite includes resource-enabled
+Robolectric API-34 tests of the production activity with native graphics. Framework
+fixtures stay in `src/test`; rendered edge-case images are written to
+`launcher/tester/build/reports/tester-edgecases/`. The deployment increments the shared version,
 freezes the tester APK and installs the same bytes on the normal fleet through
 its separate `homeboard-4k-tester` catalog entry. It does not replace Homeboard.
 

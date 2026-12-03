@@ -2,6 +2,10 @@
 
 3 December 2026 · 0.1.199 installed/hash-verified on all four devices; tablet acceptance passed (17:40 Bangkok). Cast2 foreground checks remain held for personal use.
 
+**Latest:** [0.1.200 edge-case acceptance and restoration fix](2026-12-03-4k-tester-edge-cases.md)
+is verified on Cast1, with installs on Cast1/Pixel/tablet. Cast2 recovery/install
+and current UHD acceptance remain pending. The 0.1.199 record below is historical.
+
 Implements the [mode-matrix plan](../plans/2026-12-03-4k-tester-mode-matrix.md)
 in the existing shared Java tester. The main 1920 × 1080 content area combines
 fixed resolution/rate axes with the original six stripe boxes. Resolution badges
@@ -118,14 +122,16 @@ These are coordinator-captured display buffers, not physical-panel camera eviden
 
 The standalone Cast2 launch continuation J‑d0708e51c053 was cancelled after
 installation/hash verification to avoid duplicating the queued matrix check
-J‑29d4ac2257bc. Cancellation does not undo its successful installation. The
-remaining check covers launch and visual/navigation acceptance. No personal-use
+J‑29d4ac2257bc. Cancellation does not undo its successful installation. That check was later cancelled for the 0.1.200 edge-case fix; its replacement is
+recorded in the follow-up. No personal-use
 marker was changed. Main has no remaining side branches or worktrees.
 
 ## Remaining investigation
 
-Live output changes/surface recreation, unusually long strings and overflowing
-mode/rate arrays still require broader acceptance. Missing product information
+The [edge-case follow-up](2026-12-03-4k-tester-edge-cases.md) covers long values,
+overflow, display callbacks, surface loss and full activity recreation. A real
+HDMI settings change found page loss on activity relaunch in 0.1.199; the fix and
+0.1.200 deployment are tracked there. Missing product information
 is observed on Cast1 (null) and the API-30 tablet (unavailable before API 31).
 The software observations do not establish physical panel resolution or refresh
 performance. Will's purchased-TV/LG camera comparison and additional Lazada video
