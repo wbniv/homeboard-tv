@@ -1,6 +1,6 @@
 # Show Android API information in the existing 4K tester
 
-1 December 2026 · Updated 3 December: implemented and layout-tested in 0.1.190; 0.1.192 installed/hash-verified on Cast2, Pixel and tablet; Cast1 installation queued (14:11 Bangkok snapshot). Cast2 launch verification is held for personal use. Physical comparison and Lazada submission remain open.
+1 December 2026 · Updated 3 December: API layout/navigation verified at 1080p, tablet and UHD. The newer matrix tester 0.1.199 is installed/hash-verified on Cast1, Cast2 and Pixel; tablet connection recovery and Cast2 launch verification remain pending. Physical comparison and Lazada submission remain open.
 
 ## Goal and scope
 
@@ -40,6 +40,10 @@ private virtual display for output information. A generic display name remains
 generic. [Android documents](https://developer.android.com/reference/android/view/Display#getDeviceProductInfo())
 that product information can be missing or describe an intermediate connected device;
 display the returned value without inferring identity. No extra permissions or network lookup are needed for this scope.
+
+The [3 December matrix and readable-details plan](2026-12-03-4k-tester-mode-matrix.md)
+extends this workflow with fixed comparison axes and labeled details. The gallery
+below records the original API-information design.
 
 ## High-fidelity mockups and flow
 
@@ -95,9 +99,9 @@ readability and unusually long API objects remain to be observed.
 - [x] Deploy a working build using the required incremented version, frozen APK,
   fleet installation and coordinator workflow. Check devices and queue first;
   use a 4K-capable source for the specific UHD comparison.
-- [ ] Finish the 0.1.192 Cast1 installation after coordinator admission and Cast2’s
-  launch-verification continuation after personal use;
-  Cast2’s installation and hash verification have already passed.
+- [ ] Finish the current 0.1.199 tablet installation/check after connection recovery
+  and Cast2 launch verification after personal use. Cast1, Cast2 and Pixel installation
+  hashes are verified; see the [matrix testing record](../testing/2026-12-03-4k-tester-mode-matrix.md).
 - [ ] Film each new TV and the LG with the API screen and stripe close-ups. Preserve
   original camera videos and note actual source/cable/settings differences in the
   evidence record. API output and screenshots alone do not measure panel pixels.

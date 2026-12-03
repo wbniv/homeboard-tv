@@ -1,0 +1,86 @@
+{
+  "workflow": "check",
+  "app": "homeboard-4k-tester",
+  "duration": 38,
+  "panel": "require-hidden",
+  "input_script": [
+    {
+      "at": 3,
+      "capture": "matrix-and-stripes"
+    },
+    {
+      "at": 5,
+      "key": "DPAD_CENTER",
+      "action": "hold",
+      "ms": 80
+    },
+    {
+      "at": 8,
+      "capture": "organized-details"
+    },
+    {
+      "at": 10,
+      "key": "DPAD_UP",
+      "action": "hold",
+      "ms": 80
+    },
+    {
+      "at": 12,
+      "key": "DPAD_DOWN",
+      "action": "hold",
+      "ms": 80
+    },
+    {
+      "at": 14,
+      "key": "DPAD_DOWN",
+      "action": "hold",
+      "ms": 80
+    },
+    {
+      "at": 16,
+      "capture": "details-navigation"
+    },
+    {
+      "at": 18,
+      "key": "BACK",
+      "action": "hold",
+      "ms": 80
+    },
+    {
+      "at": 20,
+      "key": "DPAD_CENTER",
+      "action": "hold",
+      "ms": 80
+    },
+    {
+      "at": 22,
+      "key": "DPAD_CENTER",
+      "action": "hold",
+      "ms": 80
+    },
+    {
+      "at": 25,
+      "capture": "exact-api-output"
+    },
+    {
+      "at": 27,
+      "key": "BACK",
+      "action": "hold",
+      "ms": 80
+    },
+    {
+      "at": 30,
+      "capture": "details-restored"
+    },
+    {
+      "at": 32,
+      "key": "BACK",
+      "action": "hold",
+      "ms": 80
+    },
+    {
+      "at": 35,
+      "capture": "matrix-and-stripes-restored"
+    }
+  ]
+}

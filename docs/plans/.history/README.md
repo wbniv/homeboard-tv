@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-03](https://github.com/wbniv/homeboard-tv/commit/4e7e632) | Deploy 4K tester 0.1.192 and record fleet status |
 | [2026-12-03](https://github.com/wbniv/homeboard-tv/commit/4e71225) | Clarify remaining 4K TV investigation and refresh deployment status |
 | [2026-12-02](https://github.com/wbniv/homeboard-tv/commit/24baf8e) | Record Cast2 4K tester deployment and UHD acceptance |
 | [2026-12-01](https://github.com/wbniv/homeboard-tv/commit/63759b5) | Show Android display API data in the 4K tester |
@@ -60,6 +61,10 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+4e7e632	author	Will Norris
+4e7e632	added	1
+4e7e632	deleted	1
+4e7e632	files	1
 4e71225	author	Will Norris
 4e71225	added	1
 4e71225	deleted	1

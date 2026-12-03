@@ -1,0 +1,99 @@
+{
+  "workflow": "check",
+  "app": "homeboard-4k-tester",
+  "duration": 30,
+  "panel": "require-hidden",
+  "touch_script": {
+    "version": 1,
+    "frame": {
+      "width": 2560,
+      "height": 1600,
+      "rotation": 1,
+      "display_id": 0,
+      "content_rect": [
+        0,
+        0,
+        2560,
+        1600
+      ]
+    },
+    "events": [
+      {
+        "at": 3,
+        "capture": "tablet-matrix-and-stripes"
+      },
+      {
+        "at": 5,
+        "contact": 0,
+        "action": "down",
+        "x": 960,
+        "y": 500
+      },
+      {
+        "at": 5.1,
+        "contact": 0,
+        "action": "up",
+        "x": 960,
+        "y": 500
+      },
+      {
+        "at": 9,
+        "capture": "tablet-organized-details"
+      },
+      {
+        "at": 11,
+        "contact": 0,
+        "action": "down",
+        "x": 640,
+        "y": 1512
+      },
+      {
+        "at": 11.1,
+        "contact": 0,
+        "action": "up",
+        "x": 640,
+        "y": 1512
+      },
+      {
+        "at": 15,
+        "capture": "tablet-exact-api"
+      },
+      {
+        "at": 17,
+        "contact": 0,
+        "action": "down",
+        "x": 1280,
+        "y": 1480
+      },
+      {
+        "at": 17.1,
+        "contact": 0,
+        "action": "up",
+        "x": 1280,
+        "y": 1480
+      },
+      {
+        "at": 21,
+        "capture": "tablet-details-restored"
+      },
+      {
+        "at": 23,
+        "contact": 0,
+        "action": "down",
+        "x": 1920,
+        "y": 1512
+      },
+      {
+        "at": 23.1,
+        "contact": 0,
+        "action": "up",
+        "x": 1920,
+        "y": 1512
+      },
+      {
+        "at": 27,
+        "capture": "tablet-matrix-and-stripes-restored"
+      }
+    ]
+  }
+}

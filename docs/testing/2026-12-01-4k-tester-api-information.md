@@ -1,6 +1,6 @@
 # 4K tester API information · 1 December 2026
 
-Status as of 3 December, 14:11 Bangkok: tester 0.1.192 is installed/hash-verified on Cast2, Pixel and tablet; Cast1 installation is queued behind another job (estimate 14:28). Cast2’s launch verification is held for personal use. The preceding 0.1.191 was installed on all four. Layout/navigation acceptance passed on 0.1.190 at Cast1 1080p, tablet and Cast2 UHD. The TV investigation and Lazada evidence work remain open.
+Status updated 3 December: this record preserves the original API-information acceptance, including 0.1.190 1080p/tablet/UHD navigation. The [current matrix testing record](2026-12-03-4k-tester-mode-matrix.md) tracks 0.1.199: installed/hash-verified on Cast1, Cast2 and Pixel; tablet recovery and Cast2 launch verification pending. Physical TV comparison and Lazada evidence remain open.
 
 Implements the [API-only information plan](../plans/2026-12-01-4k-tester-video-identification.md)
 in the existing shared Java activity. No manual identification or recording fields.
