@@ -1,6 +1,6 @@
 # Show Android API information in the existing 4K tester
 
-1 December 2026 · Updated 3 December: implemented and layout-tested in 0.1.190; 0.1.191 installed/hash-verified on all four devices. Cast2 launch verification is held for personal use. Physical comparison and Lazada submission remain open.
+1 December 2026 · Updated 3 December: implemented and layout-tested in 0.1.190; 0.1.192 installed/hash-verified on Cast2, Pixel and tablet; Cast1 installation queued (14:11 Bangkok snapshot). Cast2 launch verification is held for personal use. Physical comparison and Lazada submission remain open.
 
 ## Goal and scope
 
@@ -95,8 +95,9 @@ readability and unusually long API objects remain to be observed.
 - [x] Deploy a working build using the required incremented version, frozen APK,
   fleet installation and coordinator workflow. Check devices and queue first;
   use a 4K-capable source for the specific UHD comparison.
-- [ ] Finish Cast2’s 0.1.191 launch-verification continuation after personal use;
-  its installation and hash verification have already passed.
+- [ ] Finish the 0.1.192 Cast1 installation after coordinator admission and Cast2’s
+  launch-verification continuation after personal use;
+  Cast2’s installation and hash verification have already passed.
 - [ ] Film each new TV and the LG with the API screen and stripe close-ups. Preserve
   original camera videos and note actual source/cable/settings differences in the
   evidence record. API output and screenshots alone do not measure panel pixels.

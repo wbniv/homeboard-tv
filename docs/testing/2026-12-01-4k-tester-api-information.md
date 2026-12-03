@@ -1,6 +1,6 @@
 # 4K tester API information · 1 December 2026
 
-Status as of 3 December: tester 0.1.191 is installed and hash-verified on Cast1, Cast2, the Pixel and tablet. Layout/navigation acceptance passed on 0.1.190 at Cast1 1080p, tablet and Cast2 UHD. Cast2’s 0.1.191 launch verification remains held for personal use. The TV investigation and Lazada evidence work remain open.
+Status as of 3 December, 14:11 Bangkok: tester 0.1.192 is installed/hash-verified on Cast2, Pixel and tablet; Cast1 installation is queued behind another job (estimate 14:28). Cast2’s launch verification is held for personal use. The preceding 0.1.191 was installed on all four. Layout/navigation acceptance passed on 0.1.190 at Cast1 1080p, tablet and Cast2 UHD. The TV investigation and Lazada evidence work remain open.
 
 Implements the [API-only information plan](../plans/2026-12-01-4k-tester-video-identification.md)
 in the existing shared Java activity. No manual identification or recording fields.
@@ -121,14 +121,38 @@ No tester source changes were required.
 - Cast1 J‑3435b6d08620: completed, installed hash verified.
 - Pixel J‑0fc1fcd29f99: completed, installed hash verified.
 - Cast2 J‑58871804fb26: background install hash verified; its separate
-  launch-verification continuation is held for personal use.
+  launch-verification continuation was held for personal use, then cancelled as
+  superseded by 0.1.192.
 - Tablet J‑0df043a198f8: completed after the interactive session ended; installed
   hash verified. Its installation is no longer pending.
 
 Evidence and current per-device status are under `artifacts/deployments/0.1.191`.
-The coordinator retains only Cast2’s launch-verification continuation, held for
-personal use as confirmed at 12:13 Bangkok time. All four installations are verified;
-this does not complete the TV investigation. Existing holds and app data are preserved.
+At 12:13 Bangkok all four 0.1.191 installations were verified; only Cast2’s launch
+continuation was held. It was later cancelled for the 0.1.192 redeployment below.
+These installation results do not complete the TV investigation.
+
+## Second fleet redeployment · 3 December
+
+Will requested commit, push and deployment everywhere. Source and documentation
+were already clean/pushed at `4e71225`. `task deploy VARIANT=tester` incremented
+the version to **0.1.192**, passed container checks and packaging, and froze hash
+`47f5168c7d961aed1ab94e3565a315e88bf032765032222e43e4a7847320b500`.
+No tester source changes were required. Calendar (7), cleanup (71), deployment
+(6) and tester checks/lint passed. All four install jobs were submitted before
+waiting on any device.
+
+| Device | Job | Status at 14:11 Bangkok |
+| --- | --- | --- |
+| Cast1 | J‑de5a3fe50d09 | Install queued behind measurement J‑748b78d273b4, estimated release 14:28. |
+| Cast2 | J‑3eff53b9536c | Installed hash verified; launch continuation held for personal use. |
+| Tablet | J‑b67c54fe0ffc | Completed, installed hash verified. |
+| Pixel | J‑f0890b6e1c17 | Completed, installed hash verified. |
+
+Evidence and deployment provenance: `artifacts/deployments/0.1.192`.
+Cast2’s older 0.1.191 launch continuation J‑58871804fb26 was cancelled as superseded.
+Pending jobs remain with the coordinator; no other owner’s job or personal-use
+marker was changed. Camera comparison, other acceptance and Lazada work below
+remain open.
 
 ## Remaining investigation and evidence work
 
