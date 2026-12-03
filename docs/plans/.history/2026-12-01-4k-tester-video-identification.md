@@ -1,8 +1,13 @@
 | Date | Change |
 |------|--------|
+| [2026-12-02](https://github.com/wbniv/homeboard-tv/commit/24baf8e) | Record Cast2 4K tester deployment and UHD acceptance |
 | [2026-12-01](https://github.com/wbniv/homeboard-tv/commit/63759b5) | Show Android display API data in the 4K tester |
 
 <!--history-meta v1
+24baf8e	author	Will Norris
+24baf8e	added	4
+24baf8e	deleted	4
+24baf8e	files	1
 63759b5	author	Will Norris
 63759b5	added	131
 63759b5	deleted	0

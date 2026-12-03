@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-02](https://github.com/wbniv/homeboard-tv/commit/24baf8e) | Record Cast2 4K tester deployment and UHD acceptance |
 | [2026-12-01](https://github.com/wbniv/homeboard-tv/commit/63759b5) | Show Android display API data in the 4K tester |
 | [2026-11-29](https://github.com/wbniv/homeboard-tv/commit/39f6f33) | docs: index the animated wallpapers from large sources plan |
 | [2026-11-28](https://github.com/wbniv/homeboard-tv/commit/3719d75) | docs: index the 4K wallpapers and video plan |
@@ -58,6 +59,10 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+24baf8e	author	Will Norris
+24baf8e	added	1
+24baf8e	deleted	1
+24baf8e	files	1
 63759b5	author	Will Norris
 63759b5	added	2
 63759b5	deleted	0

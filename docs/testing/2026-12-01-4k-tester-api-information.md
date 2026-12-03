@@ -1,6 +1,6 @@
 # 4K tester API information · 1 December 2026
 
-Status: implemented; Cast1 1080p, tablet and Cast2 UHD layout acceptance passed. Version 0.1.190 is installed on all four requested devices.
+Status as of 3 December: tester 0.1.191 is installed and hash-verified on Cast1, Cast2, the Pixel and tablet. Layout/navigation acceptance passed on 0.1.190 at Cast1 1080p, tablet and Cast2 UHD. Cast2’s 0.1.191 launch verification remains held for personal use. The TV investigation and Lazada evidence work remain open.
 
 Implements the [API-only information plan](../plans/2026-12-01-4k-tester-video-identification.md)
 in the existing shared Java activity. No manual identification or recording fields.
@@ -90,7 +90,7 @@ The TV key-script recipe was correctly refused for the tablet (`Owned timed inpu
 requires a TV profile with held-key support`); its touch-script check above uses
 the supported tablet input workflow instead. No direct-device fallback was used.
 
-**UHD acceptance: PASS · 2 December.** Cast2 returned online without a new pairing
+**UHD API/layout acceptance: PASS · 2 December.** Cast2 returned online without a new pairing
 session. Install J‑518aa427f5ff completed; check J‑c6774b769760 exercised details,
 column navigation, Back and reopening on the LG. Android reported LG TV SSCR2,
 active mode 3840 × 2160 at 60 Hz, and surface/presentation 3840 × 2160.
@@ -108,7 +108,7 @@ and mode arrays large enough to overflow a column.
 Physical TV/camera comparison is performed by Will; API values
 do not establish physical pixel resolution.
 
-Existing unrelated Trello/timepiece working-tree edits were preserved.
+At the initial implementation checkpoint, unrelated Trello/timepiece working-tree edits were preserved.
 
 ## Fleet redeployment · 3 December
 
@@ -122,8 +122,28 @@ No tester source changes were required.
 - Pixel J‑0fc1fcd29f99: completed, installed hash verified.
 - Cast2 J‑58871804fb26: background install hash verified; its separate
   launch-verification continuation is held for personal use.
-- Tablet J‑0df043a198f8: install submitted; coordinator holds it behind interactive
-  test session TS-ca6ca4, scheduled to end at 10:08:58 Bangkok time.
+- Tablet J‑0df043a198f8: completed after the interactive session ended; installed
+  hash verified. Its installation is no longer pending.
 
 Evidence and current per-device status are under `artifacts/deployments/0.1.191`.
-The coordinator retains both pending jobs; existing holds and app data are preserved.
+The coordinator retains only Cast2’s launch-verification continuation, held for
+personal use as confirmed at 12:13 Bangkok time. All four installations are verified;
+this does not complete the TV investigation. Existing holds and app data are preserved.
+
+## Remaining investigation and evidence work
+
+- **Software acceptance:** live output changes and surface recreation; missing or
+  unusually long API values; mode lists that overflow a column; standalone/debug
+  consistency. Earlier Pixel orientation, rejected-mode, lifecycle/allocation-failure
+  and cleanup checks remain open in the [4K status record](../investigations/2026-11-24-4k-status.md).
+- **Physical comparison, Will:** film each purchased TV and the LG reference with
+  readable API data and close-ups of horizontal/vertical 1-, 2- and 4-pixel stripes.
+  Preserve original camera videos and record actual source, cable and TV processing
+  settings. Assess stripe geometry/detail and keep inconclusive results explicit.
+- **Lazada, Will:** submit the additional videos requested by Lazada. No new camera
+  videos or submission receipt are recorded here yet.
+
+API reports, native surfaces and coordinator screenshots establish software-path
+observations; they do not establish the purchased TVs’ physical panel resolution.
+The known LG is the comparison reference. Deployment completion and investigation
+completion are separate acceptance milestones.

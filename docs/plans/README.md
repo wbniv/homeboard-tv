@@ -123,4 +123,4 @@ missing rows on commit.*
   passed, Cast2 0.1.119 install verified. Update/helper acceptance and precise timing
   remain open; see the [current evidence](../testing/2026-11-23-home-button.md#remaining-checks).
 
-| [4K tester: API information for comparison videos](2026-12-01-4k-tester-video-identification.md) | Shows Android display/product information, source build fields, rendering dimensions and a read-only API dump in the existing tester. | 0.1.190 installed on all four; Cast1/tablet/Cast2 UHD layout passed | Feature / Tooling |
+| [4K tester: API information for comparison videos](2026-12-01-4k-tester-video-identification.md) | Shows Android display/product information, source build fields, rendering dimensions and a read-only API dump in the existing tester. | 0.1.191 installed/hash-verified on all four; Cast2 launch held; camera comparison, edge cases and Lazada submission open | Feature / Tooling |

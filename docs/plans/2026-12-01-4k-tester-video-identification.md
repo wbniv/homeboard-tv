@@ -1,6 +1,6 @@
 # Show Android API information in the existing 4K tester
 
-1 December 2026 · Implemented in 0.1.190; container checks and Cast1/tablet/Cast2 UHD acceptance passed; installed on all four devices.
+1 December 2026 · Updated 3 December: implemented and layout-tested in 0.1.190; 0.1.191 installed/hash-verified on all four devices. Cast2 launch verification is held for personal use. Physical comparison and Lazada submission remain open.
 
 ## Goal and scope
 
@@ -87,16 +87,21 @@ readability and unusually long API objects remain to be observed.
 - [x] Revise the plan and detailed mockups to use API values only.
 - [x] Extend the existing shared Java tester activity with read-only API metadata.
 - [x] Ensure physical-display queries never accidentally describe the private virtual display.
-- [ ] Verify missing/long values, complete mode-list scrolling, details/Back/focus,
-  output changes, surface recreation and consistent standalone/debug behavior.
+- [x] Verify details/Back/focus and API layout on Cast1 at 1080p, the tablet and Cast2 at UHD (0.1.190).
+- [ ] Verify missing/long values, overflowing mode-list scrolling, live output changes,
+  surface recreation and consistent standalone/debug behavior.
 - [ ] Verify stripe geometry and readable metadata at HD and UHD resolutions.
 - [x] Run applicable checks and packaging in the documented build container.
 - [x] Deploy a working build using the required incremented version, frozen APK,
   fleet installation and coordinator workflow. Check devices and queue first;
   use a 4K-capable source for the specific UHD comparison.
+- [ ] Finish Cast2’s 0.1.191 launch-verification continuation after personal use;
+  its installation and hash verification have already passed.
 - [ ] Film each new TV and the LG with the API screen and stripe close-ups. Preserve
   original camera videos and note actual source/cable/settings differences in the
   evidence record. API output and screenshots alone do not measure panel pixels.
+- [ ] Will submits the requested additional camera videos to Lazada and records
+  the submission outcome. No submission is recorded yet.
 
 Implementation reuses the standalone/debug shared activity. The clock demonstration
 is replaced by API text; the original pixel drawing and resolution backgrounds
