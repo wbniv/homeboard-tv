@@ -128,8 +128,9 @@ and no unresolved effects. Evidence:
 
 Cast2's old 0.1.199 matrix check J‑29d4ac2257bc was cancelled as superseded, so it
 cannot reinstall that version after the new deployment. Current UHD visual
-acceptance still waits behind personal use. Camera comparison and Lazada video
-submission remain Will's physical-evidence follow-up.
+acceptance still waits behind personal use. Will subsequently confirmed responding to Lazada on 3 December; await its
+outcome. Exact submitted camera attachments are not recorded; see the
+[dispute record](../dispute/README.md).
 
 ## Final 0.1.200 result
 

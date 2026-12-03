@@ -1,6 +1,6 @@
 # Show Android API information in the existing 4K tester
 
-1 December 2026 · Updated 3 December: API layout/navigation verified at 1080p, tablet and UHD. The newer matrix tester 0.1.200 fixes page restoration across activity recreation and passes edge-case checks; installed/launch-verified on Cast1, Pixel and tablet. Cast2 recovery/install/UHD acceptance remains pending. Physical comparison and Lazada submission remain open.
+1 December 2026 · Updated 3 December: API layout/navigation verified at 1080p, tablet and UHD. The newer matrix tester 0.1.200 fixes page restoration across activity recreation and passes edge-case checks; installed/launch-verified on Cast1, Pixel and tablet. Cast2 recovery/install/UHD acceptance remains pending. Will confirmed responding to Lazada on 3 December; its outcome is pending.
 
 ## Goal and scope
 
@@ -106,8 +106,8 @@ readability and unusually long API objects remain to be observed.
 - [ ] Film each new TV and the LG with the API screen and stripe close-ups. Preserve
   original camera videos and note actual source/cable/settings differences in the
   evidence record. API output and screenshots alone do not measure panel pixels.
-- [ ] Will submits the requested additional camera videos to Lazada and records
-  the submission outcome. No submission is recorded yet.
+- [x] Respond to Lazada (Will confirmed on 3 December; exact attachments are not recorded).
+- [ ] Record Lazada’s decision or follow-up after the response.
 
 Implementation reuses the standalone/debug shared activity. The clock demonstration
 is replaced by API text; the original pixel drawing and resolution backgrounds

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lazada dispute · evidence placard</title>
+<style>
+@font-face {
+  font-family: PlacardThai;
+  src: url('file:///usr/share/fonts/truetype/noto/NotoSansThai-Bold.ttf') format('truetype');
+  font-weight: 700;
+}
+* { box-sizing: border-box; }
+@page { size: A4 landscape; margin: 0; }
+html, body { margin: 0; background: #eee; color: #000; }
+.placard {
+  width: 297mm; height: 210mm; padding: 13mm 14mm;
+  background: white; display: grid;
+  grid-template-rows: 1fr 0.45mm 1fr; gap: 9mm;
+}
+section { display: flex; align-items: center; justify-content: center; text-align: center; }
+p { margin: 0; font-weight: 700; }
+.english { font-family: Arial, Helvetica, sans-serif; font-size: 29pt; line-height: 1.35; }
+.thai { font-family: PlacardThai, 'Noto Sans Thai', Tahoma, sans-serif; font-size: 33pt; line-height: 1.65; }
+.rule { background: black; }
+.line { display: block; white-space: nowrap; }
+@media screen { .placard { margin: 20px auto; } }
+@media print { html, body { background: white; } }
+</style>
+</head>
+<body>
+<main class="placard" aria-label="Evidence request in English and Thai">
+<section lang="en"><p class="english">
+<span class="line">Please review the chat with the seller</span>
+<span class="line">for evidence that the TVs are not 4K,</span>
+<span class="line">and for additional photos and videos.</span>
+</p></section>
+<div class="rule" aria-hidden="true"></div>
+<section lang="th"><p class="thai">
+<span class="line">โปรดตรวจสอบแชตกับผู้ขาย</span>
+<span class="line">เพื่อดูหลักฐานว่าทีวีไม่ใช่ 4K</span>
+<span class="line">รวมถึงรูปภาพและวิดีโอเพิ่มเติม</span>
+</p></section>
+</main>
+</body>
+</html>

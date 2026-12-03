@@ -1,6 +1,6 @@
 # 4K tester API information · 1 December 2026
 
-Status updated 3 December: this record preserves the original API-information acceptance, including 0.1.190 1080p/tablet/UHD navigation. The [current edge-case record](2026-12-03-4k-tester-edge-cases.md) tracks 0.1.200: installed/launch-verified on Cast1, Pixel and tablet; Cast2 recovery/install/UHD acceptance pending. Physical TV comparison and Lazada evidence remain open.
+Status updated 3 December: this record preserves the original API-information acceptance, including 0.1.190 1080p/tablet/UHD navigation. The [current edge-case record](2026-12-03-4k-tester-edge-cases.md) tracks 0.1.200: installed/launch-verified on Cast1, Pixel and tablet; Cast2 recovery/install/UHD acceptance pending. Will confirmed responding to Lazada on 3 December; its outcome is pending. Exact submitted attachments are not recorded.
 
 Implements the [API-only information plan](../plans/2026-12-01-4k-tester-video-identification.md)
 in the existing shared Java activity. No manual identification or recording fields.
@@ -166,8 +166,9 @@ remain open.
   readable API data and close-ups of horizontal/vertical 1-, 2- and 4-pixel stripes.
   Preserve original camera videos and record actual source, cable and TV processing
   settings. Assess stripe geometry/detail and keep inconclusive results explicit.
-- **Lazada, Will:** submit the additional videos requested by Lazada. No new camera
-  videos or submission receipt are recorded here yet.
+- **Lazada:** Will confirmed responding on 3 December. Await the outcome; exact
+  attachment contents and the submission receipt are not recorded. See the
+  [dispute response and ongoing tester use](../dispute/README.md).
 
 API reports, native surfaces and coordinator screenshots establish software-path
 observations; they do not establish the purchased TVs’ physical panel resolution.

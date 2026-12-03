@@ -13,6 +13,14 @@ labeled sections. Keep the original API strings reachable. All device informatio
 comes from Android: no operator-entered identities, saved TV profiles, network
 lookups, guessed capabilities or panel-resolution verdicts.
 
+The tester also has an ongoing purpose beyond the dispute: Will will take it to
+shops while choosing an actual 4K TV for a dashboard. Preserve the standalone
+app and its immediate comparison workflow. Use a 4K-capable source (Cast1/
+Chromecast HD is limited to 1080p), and combine API observations with inspection
+of fine stripe detail. Do not turn an API-listed 4K mode into a physical-panel
+verdict. Will confirmed responding to Lazada on 3 December; its outcome is
+pending. See the [dispute and ongoing-use record](../dispute/README.md).
+
 ## Presentation and workflow
 
 [Matrix mockup](2026-12-03-4k-tester-mode-matrix/matrix.svg) ·
