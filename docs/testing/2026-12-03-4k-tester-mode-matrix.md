@@ -1,6 +1,6 @@
 # 4K tester: mode matrix and readable details
 
-3 December 2026 · 0.1.199 installed on Cast1, Cast2 and Pixel; tablet recovery pending (17:35 Bangkok).
+3 December 2026 · 0.1.199 installed/hash-verified on all four devices; tablet acceptance passed (17:40 Bangkok). Cast2 foreground checks remain held for personal use.
 
 Implements the [mode-matrix plan](../plans/2026-12-03-4k-tester-mode-matrix.md)
 in the existing shared Java tester. The main 1920 × 1080 content area combines
@@ -63,22 +63,25 @@ The final **0.1.199** frozen tester APK has SHA-256
 Provenance and exported receipts live under `artifacts/deployments/0.1.199`.
 Every target receives this same signed APK, preserving app data and settings.
 
-| Device | Job | Observed result, 17:35 Bangkok |
+| Device | Job | Observed result, 17:40 Bangkok |
 |---|---|---|
 | Cast1 | J‑71f739e3fd30 | Installation/hash and launch verified. Live screenshot from J‑c17ba55b3f07 confirms right-aligned pills, aligned dimensions, seven visible rows, dimmed unreported high-rate columns and all six stripe boxes at 1080p. |
 | Cast2 | J‑d0708e51c053 | Background installation/hash verified; launch continuation remains held for personal use. Current matrix/UHD visual check J‑29d4ac2257bc is queued behind personal use. |
 | Pixel | J‑c5d702659e8d | Installation/hash and launch verified; safe foreground restoration recorded. |
-| Tablet | J‑65f704b690d9 | Failed before installation: wireless-debugging control endpoint not discoverable. Latest verified installed version remains 0.1.198. |
+| Tablet | J‑af03b93f8582 | Installed/hash-verified 0.1.199; matrix/details/exact-output/return touch check passed, with all seven rows and stripe boxes visible. The earlier install job J‑65f704b690d9 failed before installation. |
 
-Tablet check J‑af03b93f8582 remains queued for connection and uses the frozen
-0.1.199 APK. Recovery J‑2659a89ee424 failed `device-not-found-on-network`:
-the enrolled address answers, but wireless debugging is not advertising.
-The requested next step is to check/toggle Wireless debugging on the tablet,
-then run coordinator readd. No raw transport fallback or data reset is used.
+After Will enabled tablet wireless debugging, recovery J‑f6d198b19606 completed
+and the existing check J‑af03b93f8582 automatically installed the frozen 0.1.199
+APK. The receipt is succeeded/ready and `apk-installations.json` confirms the
+same hash as the other targets. Evidence:
+`artifacts/4k-tester-matrix/tablet-199-recovery` and
+`artifacts/4k-tester-matrix/tablet-199-check` (31 verified artifacts).
+The initial recovery J‑2659a89ee424 failed before this correction; no pairing,
+raw transport fallback or data reset was needed.
 
 The coordinator's earlier desktop lending gate was removed by its separate
 0.1.317 rollout; Pixel's existing job automatically completed without resubmission.
-The tablet blocker is now connection recovery, not lending.
+Tablet connection recovery is now complete.
 
 ### Observed navigation and the tablet Hz correction
 
@@ -97,7 +100,9 @@ The tablet's earlier 0.1.198 background install J‑7fd4114e9077 failed because 
 tester was foreground; its subsequent successful foreground check installed and
 hash-verified that APK. These outcomes are separate.
 0.1.199 changes only badge alignment to the right edge of the fixed slot.
-The final tablet capture of that alignment remains pending reconnection.
+The final 0.1.199 tablet capture confirms that alignment. Main-screen logs report
+`matrixOverflow=false`; details logs report `overflow=false` at 2560 × 1600.
+Main and restored-main capture hashes match, as do details and restored-details.
 Superseded Cast2 0.1.198 continuation/check J‑92aff3b0879d and J‑d0d3fc9d049a
 were cancelled after its background install had been verified.
 
@@ -105,7 +110,7 @@ were cancelled after its background install had been verified.
 
 ![Cast1 readable details, 0.1.198](2026-12-03-4k-tester-mode-matrix/cast1-details.png)
 
-![Tablet main screen, 0.1.198: the native resolution row shows 60 Hz](2026-12-03-4k-tester-mode-matrix/tablet-main.png)
+![Tablet main screen, 0.1.199: aligned pills and native resolution at 60 Hz](2026-12-03-4k-tester-mode-matrix/tablet-main.png)
 
 These are coordinator-captured display buffers, not physical-panel camera evidence.
 

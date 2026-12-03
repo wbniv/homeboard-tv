@@ -1,6 +1,6 @@
 # Show Android API information in the existing 4K tester
 
-1 December 2026 · Updated 3 December: API layout/navigation verified at 1080p, tablet and UHD. The newer matrix tester 0.1.199 is installed/hash-verified on Cast1, Cast2 and Pixel; tablet connection recovery and Cast2 launch verification remain pending. Physical comparison and Lazada submission remain open.
+1 December 2026 · Updated 3 December: API layout/navigation verified at 1080p, tablet and UHD. The newer matrix tester 0.1.199 is installed/hash-verified on all four devices; tablet layout/navigation passed and Cast2 launch verification remains pending. Physical comparison and Lazada submission remain open.
 
 ## Goal and scope
 
@@ -99,8 +99,8 @@ readability and unusually long API objects remain to be observed.
 - [x] Deploy a working build using the required incremented version, frozen APK,
   fleet installation and coordinator workflow. Check devices and queue first;
   use a 4K-capable source for the specific UHD comparison.
-- [ ] Finish the current 0.1.199 tablet installation/check after connection recovery
-  and Cast2 launch verification after personal use. Cast1, Cast2 and Pixel installation
+- [x] Finish the current 0.1.199 tablet installation/check after connection recovery.
+- [ ] Finish Cast2 launch verification after personal use. All four installation
   hashes are verified; see the [matrix testing record](../testing/2026-12-03-4k-tester-mode-matrix.md).
 - [ ] Film each new TV and the LG with the API screen and stripe close-ups. Preserve
   original camera videos and note actual source/cable/settings differences in the

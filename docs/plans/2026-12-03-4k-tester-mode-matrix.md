@@ -107,10 +107,10 @@ is conditional until real 1080p/4K captures and navigation checks pass.
 - [x] Matrix and labeled details implemented in the shared standalone/debug activity;
   every original API string remains accessible.
 - [x] Mockups and workflow updated before implementation; matrix and all stripe boxes fit together at 1080p.
-- [x] Remote and touch details/exact/Back navigation and observed seven-row fit checked on Cast1/tablet (0.1.198); final pill alignment inspected on Cast1 (0.1.199).
+- [x] Remote and touch details/exact/Back navigation and observed seven-row fit checked on Cast1/tablet (0.1.198); final pill alignment inspected on Cast1 and tablet (0.1.199).
 - [ ] Longer-list overflow, live output changes and surface recreation accepted on devices.
 - [x] Container checks/package pass; new numbered frozen APK submitted through coordinator.
-- [ ] Finish final tablet installation/layout check after connection recovery; Cast1/Cast2/Pixel installation hashes are verified.
+- [x] Final tablet installation/layout check passed after connection recovery; all four installation hashes are verified.
 - [x] Cast1 matrix/details/exact-output screenshots inspected.
 - [ ] Cast2 current matrix/UHD check when admitted after personal use.
 
