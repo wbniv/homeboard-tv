@@ -67,7 +67,8 @@ The native setup's own choices stay in the provider app.*
   Native provider setup precedes Homeboard's Add to Home commitment.
 - **Disposition:** conditional. Host setup and restoration passed; provider media
   controls and tablet hosting remain open. These mockups describe the intended
-  existing workflow, not a new product redesign. Pocket Casts remains deferred.
+  existing workflow, not a new product redesign. Pocket Casts' initial upload
+  deferral is resolved; playback acceptance remains open.
 
 Browser-container validation passed for all three 1440×900 mockups: no clipping,
 external resources or browser errors. PNG captures are saved beside the HTML/SVG
@@ -94,39 +95,41 @@ an app-only foreground guard is not permission to bypass it.
 
 ## Acceptance and current disposition — 7 December
 
-Will explicitly deferred installation of the oversized Pocket Casts APK. Continue
-with AntennaPod; do not substitute the TV build or request a manual Play install.
+Will initially deferred installation of the oversized Pocket Casts APK. The
+coordinator now accepts its unmodified mobile APK under the revised 64 MiB
+policy. Cast1 installation/hosting passed; the tablet install remains queued
+behind recovery. Do not substitute the TV build.
 
 | Check | AntennaPod | Pocket Casts |
 | --- | --- | --- |
 | Source, signature, identity, minimum Android and provider declarations | Passed container inspection | Passed inspection for mobile and TV APKs |
-| Install preserving app data | Tablet and Cast1 installed; TV launcher continuation failed, later explicit Remote launch passed | Deferred: mobile exceeds coordinator upload policy |
-| Discover, configure and add in Homeboard | Passed on Cast1; tablet discovery passed, native setup needs attended taps | Pending installation |
+| Install preserving app data | Tablet and Cast1 installed; TV launcher continuation failed, later explicit Remote launch passed | Mobile installed/hash verified on Cast1; tablet install queued behind recovery |
+| Discover, configure and add in Homeboard | Passed on Cast1 and tablet with attended tablet setup | Controls & Up Next Queue added at 4×3 on Cast1 |
 | Real episode and play/pause | Passed in tablet app, including audible speakers confirmed by Will; hosted-widget playback and skip remain unverified | Pending |
-| Expanded view, Interact route, Back and visible Restore | Passed on Cast1; Interact entry does not prove provider control operation | Pending |
+| Expanded view, Interact route, Back and visible Restore | Passed on Cast1; Interact entry does not prove provider control operation | Expansion/Open/Back passed on Cast1; Interact controls and visible Restore action untested |
 | Resize and relaunch | Cast1 binding retained; 3×2 → 4×2 passed | Pending |
-| Empty/offline state | Genuine “No media playing” rendered; offline/error untested | Pending |
-| Tablet widget binding and controls | Pending Android consent/configuration acceptance | Pending |
+| Empty/offline state | Genuine “No media playing” rendered; offline/error untested | Genuine “No episode playing” and “Nothing in Up Next” rendered; offline/error untested |
+| Tablet widget binding and controls | Attended consent/configuration and populated 3×1 rendering passed; direct hosted controls pending recovery | Pending installation |
 | TV build widget exposure | Not applicable | TV 8.26.3t declares no providers; not installed |
 
 The [test report](../testing/2026-12-07-podcast-widgets.md) records individual jobs,
 selected screenshots, artifact identities and limits. The [usage guide](../how-to/podcast-widgets.md)
-documents the existing host flow. No Homeboard Android source/APK change was
-needed. The Task wrapper now exposes coordinator-owned `input-touch`, verified
+documents the existing host flow. Initial compatibility testing needed no source
+change; the shared touch-host correction subsequently shipped in 0.1.202.
+The Task wrapper now exposes coordinator-owned `input-touch`, verified
 with the tablet's frame-bound play/pause sequence.
 
 ## Remaining work
 
 - Render a populated episode in a Homeboard-hosted widget and verify play/pause,
   skip, asynchronous updates and remote focus. App playback alone is insufficient.
-- Finish tablet widget consent/configuration through an authorized cross-app
-  route or attended input; do not bypass the app-only foreground guard.
+- Preserve the tablet's completed AntennaPod setup; finish its queued Homeboard
+  and Pocket Casts installs after supported coordinator recovery, then check
+  direct widget playback with sound. Do not bypass the app-only foreground guard.
 - Check offline/error recovery separately from the observed empty state.
-- Resume Pocket Casts installation only after the upload-policy issue is resolved
-  or Will changes the deferral. Its mobile APK is **41,664,267 bytes**, above the
-  coordinator's **32 MiB** limit. Registration was rejected before creating jobs.
-  The [coordinator feature request](../../../chromecast-coordinator/docs/requests/2026-12-07-large-apk-upload-policy.md)
-  asks for an adjusted policy or explicit override. Do not trim/re-sign the APK.
+- Pocket Casts' **41,664,267-byte** mobile APK now fits the coordinator's **64 MiB**
+  policy. Its Cast1 install and empty hosting passed in J‑66933318427a; tablet
+  J‑77224921bdb6 remains queued. Do not resubmit it or trim/re-sign the APK.
 
 Temporary Cast1 AntennaPod tiles were removed after testing; other widgets were
 preserved. Both AntennaPod installations remain, and tablet playback was paused.
@@ -158,6 +161,9 @@ count its playback captures as verified control/cleanup success.
 Will reported the coordinator feature deployed. Verified coordinator/client
 0.1.369 (dce707c3) advertises 64 MiB per APK; the exact 41,664,267-byte Pocket Casts
 mobile APK now registers successfully. Resumed install-only requests on tablet
-J‑77224921bdb6 and Cast1 J‑9a8ef8ed23bf. Tablet remains recovery-fenced and Cast1
-is occupied by another session. No install or widget-function pass is claimed
-from these submissions; earlier deferral notes above describe the prior blocker.
+J‑77224921bdb6 and Cast1 J‑9a8ef8ed23bf. The Cast1 install hash was verified;
+its launcher continuation was canceled after retaining that proof. Later owned
+Remote J‑66933318427a passed actual widget discovery, adding at 4×3, empty-state
+rendering, expansion, Open into Pocket Casts and Back restoration. Only the
+temporary test tile was removed; cleanup completed with no unresolved effects.
+Tablet remains recovery-fenced. See the [detailed result and screenshots](../testing/2026-12-07-podcast-widgets.md#pocket-casts-on-cast1--hosting-and-restoration).

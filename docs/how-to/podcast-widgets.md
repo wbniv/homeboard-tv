@@ -16,7 +16,7 @@ widget without maintaining a second podcast library.
    choose **Add to Home**. On Cast1, eight Down presses reached Create widget from
    the initial configuration focus. This is a tested observation, not a fixed
    instruction for other app versions or screen sizes.
-4. Short OK/tap opens the larger widget with provider/version and saved-size
+4. Short OK/tapping the host title opens the larger widget with provider/version and saved-size
    details. **Interact with widget** enters its controls. Back leaves controls;
    Back again or **Restore dashboard** returns to the original Home page and
    selected widget. Provider control support depends on touch/remote capability.
@@ -34,13 +34,17 @@ passed in the tablet's AntennaPod app, separately from widget hosting. Will also
 confirmed audible speaker playback in the attended test; automatic pause passed.
 
 Populated hosted-widget playback, skip, updates, offline recovery and tablet
-widget consent/controls remain unverified. Some tested TV D-pad paths opened
+controls remain unverified. Tablet consent/configuration and populated rendering
+passed with attended setup. Some tested TV D-pad paths opened
 an episode or closed the feed screen rather than subscribing; a successful
 TV subscription and populated widget were not obtained.
 
-Pocket Casts mobile installation is deferred at Will's request while its
-41,664,267-byte APK exceeds the coordinator's 32 MiB upload policy. Its smaller
-TV APK declares no widget providers and is not a substitute. See the
+Pocket Casts mobile **8.26.3** is installed on Cast1 after the coordinator upload
+limit increased to 64 MiB. Its **Podcast Controls & Up Next Queue** widget passed
+discovery, adding at **4×3**, empty-state rendering, expansion, Open and Back.
+Its tablet installation remains queued behind device recovery; playback and
+queue control have not passed. Its smaller TV APK declares no widget providers
+and is not a substitute. See the
 [compatibility plan](../plans/2026-12-07-podcast-widget-compatibility.md) and
 [device evidence](../testing/2026-12-07-podcast-widgets.md).
 

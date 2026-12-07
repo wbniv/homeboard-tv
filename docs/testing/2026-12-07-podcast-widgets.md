@@ -2,8 +2,11 @@
 
 AntennaPod works with Homeboard's existing Android widget host on Cast1 for
 setup, genuine empty-state rendering, expansion, restoration and resizing.
-Playback through the hosted widget remains unverified. Pocket Casts installation
-is explicitly deferred by Will. No Homeboard Android source or APK was rebuilt.
+Playback through the hosted widget remains unverified. Pocket Casts mobile is now
+installed on Cast1 and passed the empty-state hosting check below; its tablet
+install remains queued behind recovery. Initial provider testing needed no source
+change; subsequent Homeboard 0.1.202 corrects dashboard touch interception, with
+physical touch acceptance still open.
 
 ## Artifacts and provenance
 
@@ -155,3 +158,45 @@ the wireless-debugging connection notification. This is AntennaPod configuration
 not Android binding consent; adding to Home and playback verification remain pending.
 
 ![AntennaPod tablet widget settings](2026-12-07-podcast-widgets/tablet-antennapod-widget-settings.png)
+
+## Pocket Casts on Cast1 — hosting and restoration
+
+Owned Remote **J‑66933318427a** used installed Homeboard **0.1.202** and Pocket
+Casts mobile **8.26.3**. The earlier install hash is
+`a0159a347ba3a7411b36e08e4869f1c2b9374c07a2f9b8b62a45ec04a705e97a`.
+The TV APK was not substituted.
+
+- Homeboard's actual Android widget picker discovered Pocket Casts. Selected
+  **Podcast Controls & Up Next Queue**, reviewed its minimum **4×3**, then Add
+  to Home. Existing fixtures stayed on Home 2/2; the temporary tile occupied 3/3.
+- The provider rendered **No episode playing** and **Nothing in Up Next**,
+  with rewind/play/forward controls. This is an empty-state rendering pass.
+- Short OK expanded the same provider; details identified the package, version
+  8.26.3 and saved size 4×3. Open launched the mobile app, and Back from onboarding
+  revealed Discover. Down/OK did not yield a clearly verified focus/selection
+  outcome; TAB was rejected by the coordinator before injection. No universal
+  provider remote failure is inferred from these observations.
+- Back from Discover restored the expanded host. Back again restored Home 3/3
+  with the same focused tile and geometry. Held OK opened the widget menu.
+- Removed only this temporary test tile through Delete widget. Home returned
+  to 2/2 with the original fixture tiles and VLC widget intact. The Pocket Casts
+  installation remains. No subscription, account or podcast playback was created.
+
+Owner Stop ended the Remote session as `cancelled / owner-cancelled`, with
+`cleanup_complete: true`, no unresolved effects, no recovery fences and device
+health ready. Watch's cancellation exit is intentional, not a failed cleanup.
+Evidence export verified **28 artifacts** under
+`artifacts/podcast-widgets-2026-12-07/pocketcasts-cast1-widget/`.
+
+[Picker](2026-12-07-podcast-widgets/pocketcasts-cast1-picker.png) ·
+[Added](2026-12-07-podcast-widgets/pocketcasts-cast1-added.png) ·
+[Expanded](2026-12-07-podcast-widgets/pocketcasts-cast1-expanded.png) ·
+[Mobile onboarding](2026-12-07-podcast-widgets/pocketcasts-cast1-provider-open.png) ·
+[Discover](2026-12-07-podcast-widgets/pocketcasts-cast1-returned.png) ·
+[Restored](2026-12-07-podcast-widgets/pocketcasts-cast1-restored.png) ·
+[Removed](2026-12-07-podcast-widgets/pocketcasts-cast1-removed.png).
+
+Remaining: choose a real episode and verify populated hosted play/pause, skip,
+queue selection and asynchronous updates. Audible playback uses the tablet once
+its existing coordinator recovery and queued installs complete. This run does
+not establish those outcomes or compatibility of all eight receiver declarations.
