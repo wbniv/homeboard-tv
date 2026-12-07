@@ -131,6 +131,10 @@ tasks:
     desc: Coordinator-owned interactive input-hold
     cmds: ['"{{.CC_CLIENT}}" input-hold']
 
+  input-touch:
+    desc: Send a frame-bound touch recipe through an owned interactive session (JOB and RECIPE)
+    cmds: ['"{{.CC_CLIENT}}" input-touch']
+
   input-frame:
     desc: Coordinator-owned interactive input-frame
     cmds: ['"{{.CC_CLIENT}}" input-frame']

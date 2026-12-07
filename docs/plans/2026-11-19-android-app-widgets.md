@@ -2,6 +2,15 @@
 
 Status: **done**, November 28, 2026: host accepted on Cast1 and Cast2's native 4K renderer (0.1.183), including a real Fossify Calendar event as a list row. 24-hour exposure and Pixel/tablet hosting continue as their own TODO items. See the [Close-out](#close-out--november-27) and the [testing record](../testing/2026-11-19-android-app-widgets.md).
 
+**Interaction correction open, 7 December:** the historical completion above
+covered the original interaction design. Will's tablet test exposed that its
+blanket dashboard interception redirects provider controls to expansion. The
+[shared widget-host interaction plan](2026-12-07-android-widget-touch-controls.md)
+supersedes that touch decision and defines new acceptance across providers,
+gestures, focus and accessibility. Its fix is not implemented. The original
+mockups below describe the earlier design; use the new plan's mockups for this
+correction. Rendering/binding acceptance does not establish interactive hosting.
+
 Host widgets supplied by other installed Android apps alongside Homeboard's own
 Groceries, Timers & alarms, Rain, Calendar, Air quality, Favorites and World clock. Start with one working
 provider on Cast1, then verify the same host on Cast2, Pixel and tablet before
@@ -115,7 +124,7 @@ content prominent; technical IDs remain in diagnostics.
 | Provider census and missing binding UI | Accepted as stage 0, with per-device stop criteria and an explicit coordinator capability check. No assumption that a stock inspect job collects these facts. |
 | Memory and retained bindings | Accepted: four-view initial limit, comparative memory/wakeup checks, 24-hour test and named garbage-collection triggers. |
 | Configure and no legal fit | Accepted: feature-gated reconfiguration, optional setup policy and explicit failure branch. |
-| Touch pass-through | Not adopted: short tap must expand under the existing user requirement. Local touch interaction occurs inside expansion. Record the extra tap as a usability tradeoff and measure it. |
+| Touch pass-through | Original November decision: not adopted because short tap expanded. **Superseded on 7 December:** live provider content receives ordinary touch; the host title/expand target and short OK retain full-screen entry. See the shared interaction correction. |
 | Input boundary and browser representation | Accepted; mechanisms, constraint metadata and browser mockup specified below. |
 | Old builds and schema | Accepted as a concrete deployment risk; add a schema and preserve unsupported instances in the new reader. Do not promise to change already released APKs or add an old-version compatibility framework. |
 | Density policy | Accepted: keep position and saved span; show a too-small placeholder until an explicit resize or grid change fixes it. |
@@ -222,9 +231,11 @@ flowchart TD
     M -->|Add| N[Save dashboard and instance together]
     M -->|Cancel / no legal placement| K
     N --> O[Dashboard tile]
-    O -->|Short OK / tap| P[Full-screen widget and provider details]
-    O -->|Hold OK / long press| Q[Move / Resize / Configure / Remove]
-    P --> R[Interact with widget or open provider app]
+    O -->|Short OK / host title tap| P[Full-screen widget and provider details]
+    O -->|Touch live provider content| U[Provider handles its controls and gestures]
+    U -->|Remain / return from provider app| O
+    O -->|Hold OK / host title long press| Q[Move / Resize / Configure / Remove]
+    P -->|Touch directly / remote Interact| R[Provider controls or app]
     R --> P
     P -->|Back / Restore dashboard| O
     Q -->|Remove| S[Hide tile; retain binding while Undo can restore]
@@ -253,10 +264,12 @@ are follow-ups, not prerequisites for v1.
 
 ## Compact and full-screen behavior
 
-Preserve the [full-screen contract](2026-11-17-widget-full-screen.md): short OK or
-tap opens expanded detail; hold OK or long press opens Homeboard actions. The
-dashboard wrapper owns focus and input, so embedded provider buttons do not
-accidentally launch apps while navigating the dashboard.
+The [7 December interaction correction](2026-12-07-android-widget-touch-controls.md)
+revises the touch contract below; implementation remains pending. Preserve the
+[full-screen contract](2026-11-17-widget-full-screen.md) through short OK and the
+host title/expand touch target. Held OK or host-title long press opens Homeboard
+actions. Live provider content receives its own touch and accessibility actions;
+the wrapper retains dashboard D-pad selection without stealing child gestures.
 
 Expanded presentation contains the live widget at a useful provider-supported
 size, plus a detail pane with the complete app/widget name, app version, saved
@@ -269,10 +282,10 @@ weather history or calendar detail that the provider does not supply.
 Keep **Restore dashboard** visible outside the provider view. Provide a focusable
 **Interact with widget** action: entering transfers D-pad focus into provider
 controls; Back returns to the host controls before another Back restores Home.
-Touch can operate the provider inside the expanded body. In compact mode use
-`FOCUS_BLOCK_DESCENDANTS` and intercept touches with `onInterceptTouchEvent`;
-long press belongs to the wrapper. In expanded Interact mode use
-`FOCUS_AFTER_DESCENDANTS`. Edge navigation in a provider list/grid/stack remains
+Touch can operate provider content directly on Home and inside the expanded
+body. The original blanket `onInterceptTouchEvent` policy is superseded; preserve
+dashboard keyboard selection independently of touch and accessibility delivery.
+In expanded remote Interact mode use `FOCUS_AFTER_DESCENDANTS`. Edge navigation in a provider list/grid/stack remains
 inside the expanded window, never paging the underlying dashboard. The host must retain an
 escape path even for a widget with no usable remote focus targets. Such a provider
 may be display-only on TV; record that limitation per provider rather than

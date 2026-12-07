@@ -1,0 +1,157 @@
+# Podcast widget compatibility — 7 December 2026
+
+AntennaPod works with Homeboard's existing Android widget host on Cast1 for
+setup, genuine empty-state rendering, expansion, restoration and resizing.
+Playback through the hosted widget remains unverified. Pocket Casts installation
+is explicitly deferred by Will. No Homeboard Android source or APK was rebuilt.
+
+## Artifacts and provenance
+
+All three APK signatures passed `apksigner verify` inside the build container.
+[Inspection metadata](2026-12-07-podcast-widgets/apk-inspection.json) retains exact
+hashes, byte sizes, identities, SDK levels and manifest provider counts.
+
+| Artifact | Source | Bytes | Minimum Android API | Widget receiver declarations |
+| --- | --- | ---: | ---: | ---: |
+| AntennaPod 3.13.0 / 3130095 | [Signed F-Droid APK](https://f-droid.org/repo/de.danoeh.antennapod_3130095.apk) | 16,592,245 | 23 | 2 |
+| Pocket Casts 8.26.3 / 9475 | [Publisher mobile APK](https://github.com/Automattic/pocket-casts-android/releases/download/8.26.3/app-8.26.3.apk) | 41,664,267 | 24 | 8 |
+| Pocket Casts TV 8.26.3t / 159475 | [Publisher TV APK](https://github.com/Automattic/pocket-casts-android/releases/download/8.26.3/tv-8.26.3.apk) | 21,268,234 | 28 | 0 |
+
+Pocket Casts hashes match the publisher's release asset digests. Declaration
+counts include variants and do not establish distinct visible widget choices.
+The mobile and TV Pocket Casts builds share a package; the smaller TV APK was
+not installed. AntennaPod testing used F-Droid, so it does not prove equivalence
+with a Play-distributed binary.
+
+## Tablet
+
+AntennaPod install/launch J‑01d62749f4eb and local capture J‑50fc5c43d138 passed.
+Owned interactive job J‑52d7cd6a2b9c opened the public
+`https://feeds.npr.org/500005/podcast.xml` feed, subscribed and exercised play/pause.
+The frame geometry was 2560×1600 with a 2560×1568 content rectangle. The tested
+play/pause sequence verified all four touch edges, captured the playing state,
+then paused; progress advanced from 27 to 30 seconds. The initial 27-second
+position was observed, not produced by this test.
+
+[Playing](2026-12-07-podcast-widgets/tablet-playing.png) ·
+[Paused](2026-12-07-podcast-widgets/tablet-paused.png)
+
+This proves application playback, not a Homeboard-hosted tablet widget. The
+separate [tablet lifecycle check](2026-12-07-tablet.md) reached Android binding
+consent outside its app-only foreground guard. That consent/configuration
+acceptance remains open; no guard or device ownership was bypassed.
+
+The new `task chromecast:input-touch JOB=<id> RECIPE=<file>` wrapper forwards
+frame-bound recipes to the coordinator, using the existing JOB/RECIPE environment
+contract. It was exercised for both subscription and the play/pause sequence.
+
+## Tablet speakers — attended playback confirmation
+
+Will requested the tablet because it has speakers, then confirmed **“can hear”**
+during the new AntennaPod test. Audible application playback is therefore an
+attended pass, independently of the earlier visual-only play/pause check.
+
+J‑1769efa4e37d completed a 30-second frozen-APK `check`: tap Play, capture the
+playing state twice, then tap Pause automatically. All four touch edges were
+verified (`device-edges-verified`). Captures show progress from **00:30 to 00:52**,
+a pause icon while playing, then a play triangle after pausing. No volume or
+output route was changed. Cleanup restored the previous foreground and original
+screen-timeout/stay-awake settings; device health ended ready with safe restoration.
+
+[Playing through tablet speakers](2026-12-07-podcast-widgets/tablet-speaker-playing.png) ·
+[Automatically paused](2026-12-07-podcast-widgets/tablet-speaker-paused.png)
+
+The preceding interactive attempt J‑3b865d4c402d produced a fresh frame but ended
+without sending playback input: socket denial and a rejected overlong touch
+command preceded session expiry. It is not a playback pass. The successful
+30-second check above replaced that attempt; its full evidence is under
+`artifacts/podcast-widgets-2026-12-07/tablet-speaker-check/`.
+
+This confirms sound from AntennaPod's **application on the tablet**. It does not
+complete Homeboard-hosted widget control, tablet binding consent or Pocket Casts
+acceptance. Those remain separate checks.
+
+## Cast1
+
+| Check | Evidence and outcome |
+| --- | --- |
+| Install | J‑85afd3d0a18b verified the installed APK hash. Its launcher continuation ended `launcher-unverified` after cancellation; it is not a complete install-and-launch pass. Explicit app launch in Remote J‑b7905e526b59 subsequently succeeded. |
+| Discovery/configuration | J‑64f3a5f4a58e discovered AntennaPod in the real provider picker and opened native configuration. Idle expiry interrupted setup safely. |
+| Interrupted setup | J‑fe31c7abd8d1 showed Retry/Cancel, retried native setup, selected Create widget and completed Homeboard Add to Home. |
+| Rendering | Actual AntennaPod widget, minimum 3×2, page 3/3, “No media playing”. Provider metadata showed version 3.13.0. |
+| Expansion/restoration | Short OK expanded the provider view; Interact entered the provider-control route. Back left controls and restored the original Home page/focus/3×2 size. This does not prove widget playback controls work. |
+| Relaunch/resize | J‑6e672479b9fb retained the binding after cold launch, resized 3×2 → 4×2 and rendered the provider again. Expanded view reported saved 4×2. |
+| Visible Restore | The visible Restore dashboard action returned to page 3 and the selected 4×2 tile. |
+| Test cleanup | Only the temporary AntennaPod tile was removed. Existing fixture/VLC widgets were preserved. Final owned Remote stop restored prior foreground, released helpers and left health ready with safe cleanup. |
+
+[Provider picker](2026-12-07-podcast-widgets/provider-picker.png) ·
+[Interrupted setup](2026-12-07-podcast-widgets/interrupted-setup.png) ·
+[Added 3×2](2026-12-07-podcast-widgets/widget-added.png) ·
+[Expanded](2026-12-07-podcast-widgets/widget-expanded.png) ·
+[Resized 4×2](2026-12-07-podcast-widgets/widget-resized.png) ·
+[Dashboard restored](2026-12-07-podcast-widgets/dashboard-restored.png) ·
+[Test tile removed](2026-12-07-podcast-widgets/widget-removed.png)
+
+TV feed attempts J‑b7905e526b59, J‑0c869c0e765a and J‑d3fb852a2c88 reached feed or
+episode screens but did not establish subscription/playback with the tested D-pad
+paths. This does not prove all remote paths fail. A populated episode in the
+hosted widget, actual widget play/pause/skip, asynchronous updates and offline
+recovery remain open. The empty state is a rendering pass only.
+
+## Job completion and retained evidence
+
+[Job summary](2026-12-07-podcast-widgets/job-summary.json) records terminal reasons,
+health, cleanup and unrestored journal counts. Deliberately stopped Remote jobs
+report `owner-cancelled`; this is the normal explicit stop outcome, not an input
+or rendering failure. The first configuration session ended on idle timeout.
+All listed device receipts have safe restoration and no unrestored journal
+entries. AntennaPod remains installed on both devices; tablet playback is paused.
+
+Full receipts, configuration and touch evidence, source APKs and signature logs
+remain in ignored `artifacts/podcast-widgets-2026-12-07/`; selected screenshots
+and public metadata are retained alongside this report. No Pocket Casts install
+job was created: registration rejected its oversized mobile artifact. Its upload
+policy request is linked from the [plan](../plans/2026-12-07-podcast-widget-compatibility.md).
+
+## Tablet Homeboard widget playback follow-up — pending
+
+J‑2a393fd29d84 opened the registered Homeboard build without replacing it
+(catalog APK SHA-256 `355cc3914b26a25c8fb1175098411ce3f334938e7b158dd09688d9f2a4c1c899`).
+Frame-bound touches navigated Settings → Widgets & restore → Add widget → Android
+app widgets. The actual tablet picker showed AntennaPod. All eight navigation
+touch edges verified; owner Finish completed safely and restored original settings.
+
+The installed 0.1.361 client could not reuse a staged APK digest via its scalar
+CLI, so submission used its authenticated `Client.call("submit", request)` API.
+Service-side APK identity, ownership, admission and cleanup remained enforced.
+No catalog replacement, raw device access or guard change was made.
+
+A proposed `foreground: observe` key check for native binding consent was refused
+before job creation: **Owned timed input requires a TV profile with held-key
+support**. The tablet's normal touch session remains app-guarded. This route does
+not establish a supported automatic cross-app tablet setup; Will was asked to
+complete normal Android consent and AntennaPod configuration on the tablet.
+Playback through the Homeboard widget is still pending that setup and its actual
+test. Earlier audible application playback remains a separate pass.
+
+### Setup recovery prompt captured
+
+At Will's request, passive capture J‑0db022838e2b saved the tablet's **Finish
+widget setup** screen: “Setup was interrupted. Retry setup or cancel without
+changing your dashboard.” Try again and Cancel are visible. The unedited capture
+also contains Android's wireless-debugging connection notification. This is
+Homeboard's recovery prompt, **not** Android's binding-consent dialog. The latter
+still needs a screenshot when displayed during the redo.
+
+![Actual tablet setup recovery prompt](2026-12-07-podcast-widgets/tablet-setup-interrupted.png)
+
+### AntennaPod configuration captured
+
+Passive capture J‑a38726d3d139 saved the actual tablet **Widget settings** screen.
+It shows the provider preview, opacity, optional Playback speed/Rewind/Fast-forward/
+Skip episode/Cover as background checkboxes and **Create widget**. All optional
+checkboxes were unchecked in this capture. The screenshot is unedited and includes
+the wireless-debugging connection notification. This is AntennaPod configuration,
+not Android binding consent; adding to Home and playback verification remain pending.
+
+![AntennaPod tablet widget settings](2026-12-07-podcast-widgets/tablet-antennapod-widget-settings.png)

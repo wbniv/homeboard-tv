@@ -1,0 +1,147 @@
+{
+  "dashboard": {
+    "job": "J-34abb108021a",
+    "status": "succeeded",
+    "reason": "completed",
+    "health": "ready",
+    "cleanup": {
+      "observations": {
+        "J-34abb108021a:foreground": {
+          "component": "com.tblenovo.launcher/com.android.searchlauncher.SearchLauncher",
+          "foreground": [
+            "    mResumedActivity: ActivityRecord{3051337 u0 com.tblenovo.launcher/com.android.searchlauncher.SearchLauncher t251}",
+            "    Resumed: ActivityRecord{3051337 u0 com.tblenovo.launcher/com.android.searchlauncher.SearchLauncher t251}",
+            "  ResumedActivity: ActivityRecord{3051337 u0 com.tblenovo.launcher/com.android.searchlauncher.SearchLauncher t251}"
+          ],
+          "profile": "tablet"
+        },
+        "J-34abb108021a:setting:global:stay_on_while_plugged_in": {
+          "key": "stay_on_while_plugged_in",
+          "namespace": "global",
+          "restored_state": "set",
+          "restored_value": "3"
+        },
+        "J-34abb108021a:setting:system:screen_off_timeout": {
+          "key": "screen_off_timeout",
+          "namespace": "system",
+          "restored_state": "set",
+          "restored_value": "600000"
+        }
+      },
+      "reason": "restored",
+      "recovery_state": null,
+      "restoration": "safe"
+    }
+  },
+  "tester-install": {
+    "job": "J-2da073b0f66c",
+    "status": "succeeded",
+    "reason": "completed",
+    "health": "ready",
+    "cleanup": {
+      "observations": {
+        "J-2da073b0f66c:foreground": {
+          "component": "com.tblenovo.launcher/com.android.searchlauncher.SearchLauncher",
+          "foreground": [
+            "    mResumedActivity: ActivityRecord{3051337 u0 com.tblenovo.launcher/com.android.searchlauncher.SearchLauncher t251}",
+            "    Resumed: ActivityRecord{3051337 u0 com.tblenovo.launcher/com.android.searchlauncher.SearchLauncher t251}",
+            "  ResumedActivity: ActivityRecord{3051337 u0 com.tblenovo.launcher/com.android.searchlauncher.SearchLauncher t251}"
+          ],
+          "profile": "tablet"
+        },
+        "J-2da073b0f66c:setting:global:stay_on_while_plugged_in": {
+          "key": "stay_on_while_plugged_in",
+          "namespace": "global",
+          "restored_state": "set",
+          "restored_value": "3"
+        },
+        "J-2da073b0f66c:setting:system:screen_off_timeout": {
+          "key": "screen_off_timeout",
+          "namespace": "system",
+          "restored_state": "set",
+          "restored_value": "600000"
+        }
+      },
+      "reason": "restored",
+      "recovery_state": null,
+      "restoration": "safe"
+    }
+  },
+  "widget-lifecycle": {
+    "job": "J-fe4e890a8871",
+    "status": "failed",
+    "reason": "target-left-foreground",
+    "health": "ready",
+    "cleanup": {
+      "observations": {
+        "J-fe4e890a8871:foreground": {
+          "component": "com.tblenovo.launcher/com.android.searchlauncher.SearchLauncher",
+          "foreground": [
+            "    mResumedActivity: ActivityRecord{3051337 u0 com.tblenovo.launcher/com.android.searchlauncher.SearchLauncher t251}",
+            "    Resumed: ActivityRecord{3051337 u0 com.tblenovo.launcher/com.android.searchlauncher.SearchLauncher t251}",
+            "  ResumedActivity: ActivityRecord{3051337 u0 com.tblenovo.launcher/com.android.searchlauncher.SearchLauncher t251}"
+          ],
+          "profile": "tablet"
+        },
+        "J-fe4e890a8871:setting:global:stay_on_while_plugged_in": {
+          "key": "stay_on_while_plugged_in",
+          "namespace": "global",
+          "restored_state": "set",
+          "restored_value": "3"
+        },
+        "J-fe4e890a8871:setting:system:screen_off_timeout": {
+          "key": "screen_off_timeout",
+          "namespace": "system",
+          "restored_state": "set",
+          "restored_value": "600000"
+        }
+      },
+      "reason": "restored",
+      "recovery_state": null,
+      "restoration": "safe"
+    }
+  },
+  "tester-matrix": {
+    "job": "J-457c5c55ac0f",
+    "status": "succeeded",
+    "reason": "completed",
+    "health": "ready",
+    "cleanup": {
+      "observations": {
+        "J-457c5c55ac0f:foreground": {
+          "component": "com.tblenovo.launcher/com.android.searchlauncher.SearchLauncher",
+          "foreground": [
+            "    mResumedActivity: ActivityRecord{3051337 u0 com.tblenovo.launcher/com.android.searchlauncher.SearchLauncher t251}",
+            "    Resumed: ActivityRecord{3051337 u0 com.tblenovo.launcher/com.android.searchlauncher.SearchLauncher t251}",
+            "  ResumedActivity: ActivityRecord{3051337 u0 com.tblenovo.launcher/com.android.searchlauncher.SearchLauncher t251}"
+          ],
+          "profile": "tablet"
+        },
+        "J-457c5c55ac0f:remote:/data/local/tmp/wf-J-457c5c55ac0f-touch-log.csv": {
+          "removed": "/data/local/tmp/wf-J-457c5c55ac0f-touch-log.csv"
+        },
+        "J-457c5c55ac0f:remote:/data/local/tmp/wf-J-457c5c55ac0f-touch.csv": {
+          "removed": "/data/local/tmp/wf-J-457c5c55ac0f-touch.csv"
+        },
+        "J-457c5c55ac0f:remote:/data/local/tmp/wf-J-457c5c55ac0f-touch.jar": {
+          "removed": "/data/local/tmp/wf-J-457c5c55ac0f-touch.jar"
+        },
+        "J-457c5c55ac0f:setting:global:stay_on_while_plugged_in": {
+          "key": "stay_on_while_plugged_in",
+          "namespace": "global",
+          "restored_state": "set",
+          "restored_value": "3"
+        },
+        "J-457c5c55ac0f:setting:system:screen_off_timeout": {
+          "key": "screen_off_timeout",
+          "namespace": "system",
+          "restored_state": "set",
+          "restored_value": "600000"
+        }
+      },
+      "reason": "restored",
+      "recovery_state": null,
+      "restoration": "safe"
+    }
+  }
+}

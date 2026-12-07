@@ -31,7 +31,18 @@ recipe in its evidence. It changes no default Home selection or widget IDs.
 
 ## Use, arrange and recover
 
-- **Press OK / tap** the tile to open the provider widget plus app/version and
+**Touch correction in 0.1.202:** live provider controls receive ordinary touch on
+Home; tap the title/expand glyph for full screen or long-press the title for the
+widget menu. Inert/disabled provider content does not zoom. Remote short/held OK
+retain their meanings. Earlier builds intercept provider touches and expand;
+update before expecting direct dashboard controls. The
+[shared-host plan](../plans/2026-12-07-android-widget-touch-controls.md) records
+container verification and pending cross-provider, geometry/accessibility and
+physical acceptance. Cast1 installation and remote expansion/Back/menu acceptance passed on 0.1.202;
+Pixel APK installation completed but launch verification stopped at the lock
+screen; tablet installation remains queued behind coordinator recovery.
+
+- **Press OK / tap the host title** to open the provider widget plus app/version and
   saved-size details. **Interact with widget** enters the provider controls.
   Some providers support touch only; Homeboard does not simulate touch with a
   remote. Back exits controls, then restores Home. **Restore dashboard** is
@@ -69,3 +80,7 @@ Fossify Calendar 1.12.2 event-list setup, empty-state rendering, expansion and
 restoration also passed on Cast2 in 0.1.97 using only the remote. Populated event
 data remains unverified. Pixel's provider/consent census passed; local hosting and tablet acceptance remain
 pending. Compatibility is per provider and device, especially for remote input.
+
+For podcast-specific setup and current acceptance limits, see the
+[podcast widget guide](podcast-widgets.md) and
+[AntennaPod/Pocket Casts test record](../testing/2026-12-07-podcast-widgets.md).

@@ -1036,6 +1036,12 @@ holds four live widgets, for use once no exposure run is open.
 
 ## Pixel 8 Pro and Lenovo tablet · 28 November · partial
 
+**Tablet update, 7 December:** local dashboard capture/insets passed. The lifecycle
+probe now runs through the coordinator but stops at Android's widget-binding
+consent activity (`target-left-foreground`); lifecycle, resource and widget-touch
+acceptance remain open. See the [current tablet record](2026-12-07-tablet.md).
+The enrollment and connection limitations described below are historical.
+
 Pixel 8 Pro (`phone-pixel-8-pro`, Android 17, Will's daily phone): Homeboard and fixture
 installs only. Homeboard was never made the default Home app. Lenovo Tab P11 Pro
 (`tablet-lenovo-tab-p11-pro-19a57145`, Android 11): came back at about 21:05 (readd

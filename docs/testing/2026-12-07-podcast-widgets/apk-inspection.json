@@ -1,0 +1,45 @@
+[
+  {
+    "file": "antennapod-3.13.0-fdroid.apk",
+    "sha256": "61ebc5e7fba80c671e227363dd43b62ee0a1b572a5dcb66593877a9131765b95",
+    "bytes": 16592245,
+    "identity": "package: name='de.danoeh.antennapod' versionCode='3130095' versionName='3.13.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'",
+    "launchers": [
+      "launchable-activity: name='de.danoeh.antennapod.activity.SplashActivity'  label='' icon=''"
+    ],
+    "sdk": [
+      "sdkVersion:'23'",
+      "targetSdkVersion:'36'"
+    ],
+    "appwidget_receivers": 2,
+    "appwidget_metadata": 2
+  },
+  {
+    "file": "pocketcasts-8.26.3.apk",
+    "sha256": "a0159a347ba3a7411b36e08e4869f1c2b9374c07a2f9b8b62a45ec04a705e97a",
+    "bytes": 41664267,
+    "identity": "package: name='au.com.shiftyjelly.pocketcasts' versionCode='9475' versionName='8.26.3' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'",
+    "launchers": [],
+    "sdk": [
+      "sdkVersion:'24'",
+      "targetSdkVersion:'36'"
+    ],
+    "appwidget_receivers": 8,
+    "appwidget_metadata": 8
+  },
+  {
+    "file": "pocketcasts-tv-8.26.3.apk",
+    "sha256": "4e56f8f06b62c57c6de3b0948f0cdbff8a2fcc23074a47401772c3350241c352",
+    "bytes": 21268234,
+    "identity": "package: name='au.com.shiftyjelly.pocketcasts' versionCode='159475' versionName='8.26.3t' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'",
+    "launchers": [
+      "leanback-launchable-activity: name='au.com.shiftyjelly.pocketcasts.TvActivity'  label='' icon='' banner=''"
+    ],
+    "sdk": [
+      "sdkVersion:'28'",
+      "targetSdkVersion:'36'"
+    ],
+    "appwidget_receivers": 0,
+    "appwidget_metadata": 0
+  }
+]

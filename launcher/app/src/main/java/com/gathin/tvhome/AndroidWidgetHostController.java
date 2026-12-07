@@ -209,10 +209,10 @@ final class AndroidWidgetHostController {
     }
     View tile(String key,boolean preview){
         AndroidWidgetSpec s=ui.layout().androidWidget(key);
-        LinearLayout wrapper=new LinearLayout(activity){@Override public boolean onInterceptTouchEvent(android.view.MotionEvent e){return true;}};
+        LinearLayout wrapper=preview?new LinearLayout(activity):new AndroidWidgetTile(activity);
         wrapper.setOrientation(LinearLayout.VERTICAL);wrapper.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         wrapper.setClipChildren(true);wrapper.setContentDescription(s==null?text(R.string.hb_aw_unavailable):s.label);
-        TextView label=new TextView(activity);label.setText(s==null?text(R.string.hb_aw_unavailable):s.label);label.setTextColor(-1);label.setTextSize(13);label.setMaxLines(1);label.setEllipsize(android.text.TextUtils.TruncateAt.END);wrapper.addView(label,new LinearLayout.LayoutParams(-1,dp(26)));
+        TextView label=new TextView(activity);label.setText((s==null?text(R.string.hb_aw_unavailable):s.label)+"  ↗");label.setTextColor(-1);label.setTextSize(13);label.setMaxLines(1);label.setEllipsize(android.text.TextUtils.TruncateAt.END);label.setGravity(Gravity.CENTER_VERTICAL);label.setOnClickListener(v->wrapper.performClick());label.setOnLongClickListener(v->wrapper.performLongClick());label.setFocusable(false);wrapper.addView(label,new LinearLayout.LayoutParams(-1,dp(48)));
         HomeLayout.PanelSpan span=s==null?null:ui.layout().panelSpan(key);
         AndroidWidgetGeometry.Presentation fit=span==null?AndroidWidgetGeometry.Presentation.LIVE:AndroidWidgetGeometry.presentation(s,contentWidth(s,span.width),contentHeight(s,span.height));
         if(s==null||info(s)==null)placeholder(wrapper,text(R.string.hb_aw_unavailable));
@@ -220,7 +220,7 @@ final class AndroidWidgetHostController {
         else if(fit==AndroidWidgetGeometry.Presentation.TOO_SMALL_IN_LABEL){label.setText(text(R.string.hb_aw_too_small));wrapper.setContentDescription(s.label+". "+text(R.string.hb_aw_too_small));}
         else if(fit==AndroidWidgetGeometry.Presentation.TOO_SMALL)placeholder(wrapper,text(R.string.hb_aw_too_small));
         else if(preview||key.equals(expandedKey)||shown.size()>=4)placeholder(wrapper,text(R.string.hb_aw_open));
-        else{shown.add(key);SizedView view=view(key,s);detach(view);wrapper.addView(view,new LinearLayout.LayoutParams(-1,0,1));}
+        else{shown.add(key);SizedView view=view(key,s);detach(view);wrapper.addView(view,new LinearLayout.LayoutParams(-1,0,1));((AndroidWidgetTile)wrapper).providerLive=true;}
         return wrapper;
     }
     private void placeholder(LinearLayout parent,String text){TextView v=new TextView(activity);v.setText(text);v.setTextColor(-1);v.setGravity(Gravity.CENTER);v.setTextSize(16);parent.addView(v,new LinearLayout.LayoutParams(-1,0,1));}

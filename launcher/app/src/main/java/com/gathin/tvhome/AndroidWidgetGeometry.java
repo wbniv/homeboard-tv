@@ -6,8 +6,8 @@ package com.gathin.tvhome;
  */
 final class AndroidWidgetGeometry {
     private AndroidWidgetGeometry() { }
-    /** Tile chrome around the provider view: 16 dp side padding each way; label row 26 dp plus 12 dp top and bottom padding. */
-    static final int CHROME_WIDTH = 32, CHROME_HEIGHT = 50;
+    /** Tile chrome around the provider view: 16 dp side padding each way; label row 48 dp plus 12 dp top and bottom padding. */
+    static final int CHROME_WIDTH = 32, CHROME_HEIGHT = 72;
 
     enum Presentation { LIVE, TOO_SMALL, TOO_SMALL_IN_LABEL }
 

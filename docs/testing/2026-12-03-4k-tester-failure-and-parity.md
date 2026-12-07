@@ -92,6 +92,11 @@ Evidence: `artifacts/deployments/0.1.201/chromecast-test-01/evidence` and
 
 ### Remaining deployment work, 20:42 Bangkok
 
+**Tablet update, 7 December:** 0.1.201 installed/hash-verified and launch-verified;
+the matrix/details/exact-API touch round trip passed. See the
+[tablet acceptance record](2026-12-07-tablet.md). The table below records the
+original 3 December state.
+
 | Target | Frozen 0.1.201 install | Observed state |
 |---|---|---|
 | Cast1 | J‑3fa6ade47a68 | Installed/hash-verified and launch-verified; navigation check passed. |

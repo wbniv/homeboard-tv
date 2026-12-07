@@ -31,7 +31,7 @@ final class AndroidWidgetExpanded implements WidgetExpansion.Content {
         }
         interact=shell.button(R.string.hb_aw_interact,()->{
             interacting=true;controller.interact(key,true);
-            if(!controller.hasControls(key)){interacting=false;controller.interact(key,false);shell.details(label,controller.text(R.string.hb_aw_display_only));}
+            // Keyboard focusability does not determine whether provider touch actions exist.
         });root.addView(interact,new LinearLayout.LayoutParams(-1,shell.dp(48)));
         root.addView(shell.text(controller.text(R.string.hb_aw_interact_hint),14));
     }
