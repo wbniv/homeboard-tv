@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-03](https://github.com/wbniv/homeboard-tv/commit/7c3195a) | Verify tester parity and preserve page after presentation failure |
 | [2026-12-03](https://github.com/wbniv/homeboard-tv/commit/fe11788) | Preserve tester page across activity recreation and verify edge cases |
 | [2026-12-03](https://github.com/wbniv/homeboard-tv/commit/c252ef2) | Compare display modes in the 4K tester |
 | [2026-12-03](https://github.com/wbniv/homeboard-tv/commit/4e7e632) | Deploy 4K tester 0.1.192 and record fleet status |
@@ -63,6 +64,10 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+7c3195a	author	Will Norris
+7c3195a	added	1
+7c3195a	deleted	1
+7c3195a	files	1
 fe11788	author	Will Norris
 fe11788	added	1
 fe11788	deleted	1
