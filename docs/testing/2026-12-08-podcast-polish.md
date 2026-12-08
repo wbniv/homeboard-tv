@@ -68,3 +68,12 @@ this build's new layouts, search, phone entry or memory on hardware.
 Broader remaining acceptance: final cold-seek/refresh fixes on hardware, audio
 focus/interruptions, offline recovery, rotation, portrait geometry, system media
 controls and multiple cards. No retired podcast provider app is reinstalled.
+
+
+## December 8 touch review
+
+The newer 0.1.211 installed and launch-verified on Pixel and tablet. The requested
+live polish checks were paused when Will rejected the surrounding touch UI and
+requested a comprehensive [second design pass](../plans/2026-12-08-touch-interface-second-pass.md).
+No live discovery, paired-browser feed subscription or browsing-memory pass is
+inferred. Those hardware checks remain required after the touch revision.

@@ -1,34 +1,47 @@
 # Homeboard on a phone or tablet
 
-Use the visible **Home**, **All Apps** and **Settings** buttons at the bottom.
-Home remembers its page; All Apps remembers its search and scrolling position
-while you switch destinations. Search filters installed apps on this device.
-TVs keep their remote interface, including when a pointer is attached.
+Use **Home** and **All Apps** at the bottom. Wide windows use a navigation rail.
+Open **Settings** from the toolbar gear or the rail. These destinations retain
+Home's page and the Apps filter/scroll; attaching a keyboard does not switch to
+TV menus. Android Back dismisses text entry before leaving a section.
 
-On Home, **Previous** and **Next** change pages without wrapping into All Apps.
-You can also swipe horizontally on the page band or empty dashboard background.
-Touches and swipes starting inside a widget stay with that widget.
+**Swipe horizontally over ordinary native card content to change Home pages.**
+Each page scrolls vertically when its cards need more room. Sliders, text fields,
+horizontal collections and Android provider widgets keep their own gestures.
+Use the labeled page dots to select a page directly; they hide on a one-page
+Home. For many pages, the page indicator opens a chooser. Swipe left past the
+last Home page to open All Apps; swipe right across its grid to restore Home.
+There are no Previous/Next buttons. This correction is in 0.1.215, currently
+under deployment checks.
 
-Tap **Widgets** in the page band to choose a widget's actions or add another.
-A long press remains a shortcut. Move and Resize show visible direction buttons
-and **Done / Cancel**; Cancel and Android Back discard the preview. The richer
-widget view has a persistent **Restore dashboard** action. Provider controls work
-directly; no Interact step is needed on touch devices.
+Touch cards reflow and keep readable heights, independently of the TV grid. Open
+a card's title for its richer view; direct controls retain their own action. The
+card's **⋮** menu offers Configure, Arrange and Remove. A provider that cannot fit
+shows the limitation rather than cropping its controls. Its full view remains
+available from the card title.
 
-Settings uses scrolling native lists on phones and categories beside a section
-on wider windows. **Back** returns to the parent section. **Close settings** exits
-directly to your originating Home page or Apps position. Custom editors retain
-their own content inside the same visible exit shell. Android device settings and
-another app's setup screens have their own Back behavior.
+**Arrange widgets** opens a draft: drag by the handle, choose Small/Regular/Wide,
+or choose a destination page. A resize target offers the same size steps by
+horizontal dragging. The handle/menu also offers Move before/after without
+requiring a drag. Unsupported provider sizes are disabled. **Done** saves the
+touch arrangement with Undo; **Cancel** or Back offers Keep editing/Discard if
+needed. This does not rewrite the saved TV grid. Rotation/recreation retains the
+draft. Add widget has a searchable native picker and a separate Add confirmation;
+Android binding/setup retains its own review and cancellation boundaries.
 
-Ordinary settings keep their existing immediate-save and Undo behavior. Opacity,
-grid and dashboard-scale previews require **Done / Save**; Cancel, Back or Close
-discard the uncommitted preview. Rotation keeps the current section and in-memory
-state. After process recreation, Homeboard reopens a safe top-level category,
-without replaying nested commands, permissions or pairing requests.
+Settings uses categories organized around Dashboard, Appearance, Display & idle,
+Language, Connected devices, System and About. Phones show scrolling lists; wide
+windows retain the category pane. Back goes to the parent; the close icon returns
+to the originating Home/Apps location. Ordinary values retain immediate-save/Undo.
+Preview editors offer Save/Done and Cancel; closing never silently commits them.
+TV grid scale is labeled separately from touch card sizes.
 
-The whole-dashboard drag editor and provider-picker search in the design mockups
-remain future work. These touch navigation controls do not silently rewrite saved
-widget positions or install another podcast app.
+Every widget still has a richer full-screen presentation and a persistent
+**Restore dashboard** action returning to its page, focus and size. Podcasts open
+on the library; Add podcast separates discovery and known-feed entry from
+listening. Browsing keeps playing audio unchanged. The paired-browser editor also
+has separate Discover/Feed address tabs and identifies the receiving device.
 
-[Design and acceptance](../plans/2026-12-07-touch-device-ux.md).
+[Current design and acceptance](../plans/2026-12-08-touch-interface-second-pass.md).
+Hardware rotation, TalkBack and mixed-input results are tracked separately from
+container and browser checks.

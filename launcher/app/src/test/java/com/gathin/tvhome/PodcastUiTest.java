@@ -25,6 +25,7 @@ public class PodcastUiTest {
         content=new PodcastExpanded(host,new Bundle());
     }
     @After public void close(){if(content!=null)content.close();if(activity!=null)activity.destroy();}
+    @Test public void wideLibraryAndEpisodesScrollIndependently(){LinearLayout panels=ReflectionHelpers.getField(content,"libraryPanels");assertTrue(panels.getChildAt(0) instanceof ScrollView);assertTrue(panels.getChildAt(1) instanceof ScrollView);assertNotSame(panels.getChildAt(0),panels.getChildAt(1));}
     @Test public void unchangedStateDoesNotRewriteAccessibleText(){
         TextView now=ReflectionHelpers.getField(content,"now");int[] writes={0};
         now.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){writes[0]++;}public void afterTextChanged(Editable e){}});
@@ -33,8 +34,8 @@ public class PodcastUiTest {
     }
     @Test public void wideLibraryStartsAtTopAndDoesNotInitiallyFocusFeedEntry(){
         EditText address=ReflectionHelpers.getField(content,"address");
-        LinearLayout panels=(LinearLayout)((View)address.getParent()).getParent();
-        assertEquals(Gravity.TOP,panels.getGravity()&Gravity.VERTICAL_GRAVITY_MASK);
+        LinearLayout setup=ReflectionHelpers.getField(content,"setup");assertEquals(View.GONE,setup.getVisibility());
+        assertTrue(content.back()==false);
         assertFalse(address.hasFocus());
     }
 }

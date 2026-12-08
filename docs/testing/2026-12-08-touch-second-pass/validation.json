@@ -1,0 +1,108 @@
+{
+  "tests": 822,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "version": "0.1.214",
+  "androidUnitTestsComplete": true,
+  "suites": 113,
+  "lint": {
+    "errors": 0,
+    "warnings": 478
+  },
+  "physicalAcceptance": "pending",
+  "browserEngines": [
+    "Chromium",
+    "WebKit"
+  ],
+  "scopedCases": {
+    "com.gathin.tvhome.TouchNavigationTest": [
+      "swipeCommitsOnePageAndCancelsNativeButtonPress",
+      "providerAndSliderGesturesDoNotPage",
+      "wideSettingsRetainCategoriesBesideTheSection",
+      "arrangementCancelDoesNotRewriteTvGridAndDoneHasUndo",
+      "televisionKeepsItsRemotePie",
+      "backgroundKeepsUncommittedTouchPreviewUntilExplicitCancel",
+      "largeTextKeepsVisibleCloseAndNavigationTargets",
+      "closingAdjustmentCancelsPreviewAndDoesNotCommit",
+      "settingsHaveAllRootRowsAndBackDoesNotCycleOptionPages",
+      "leavingSettingsWithBackDoesNotAttachLaterWidgetMenus",
+      "visibleDestinationsAndPageControlsRestoreHome",
+      "backgroundAndResumeKeepTheSettingsSection",
+      "settingsCloseRestoresAppsAndSystemBackUsesTheSameParent",
+      "scaleCloseCancelsAndGridBackLeavesNoSelector",
+      "renderedTouchSurfacesKeepReadableCardsAndExitTargets",
+      "systemBackCancelsResizeWithoutSaving",
+      "assistivePagingWorksWithoutGesture",
+      "readOnlyDashboardCannotBeChangedThroughTouchShortcuts",
+      "recreationRestoresTheSemanticCategory",
+      "smallWindowEditorKeepsExitOutsideItsScrollableContent"
+    ],
+    "com.gathin.tvhome.PodcastUiTest": [
+      "wideLibraryStartsAtTopAndDoesNotInitiallyFocusFeedEntry",
+      "unchangedStateDoesNotRewriteAccessibleText",
+      "wideLibraryAndEpisodesScrollIndependently"
+    ],
+    "com.gathin.tvhome.TouchLayoutTest": [
+      "invalidStateIsRefusedInsteadOfSilentlyOverwritten",
+      "draftHasNoEffectUntilSerializedAndNeverChangesBase",
+      "baseRowOrderIsStableWithoutMutatingTheTvCells",
+      "deletedWidgetsArePrunedAndNewWidgetsFollowSavedPage"
+    ]
+  },
+  "releaseBundle": {
+    "result": "passed",
+    "containerTask": "task bundle",
+    "version": "0.1.214",
+    "elapsed": "6m 25s",
+    "sha256": "4a1e610fcfe50829444511b2698a39873a55b30f340ab21b0b2766b2d5e50b9c"
+  },
+  "debugApk": {
+    "result": "built",
+    "sha256": "d516a4e33c4d658f4bfa19e7e6cc1df51acf9897b23f2a0d8b84307d60a10ac2",
+    "frozenInputs": 675,
+    "inputsMatch": true
+  },
+  "deployments": [
+    {
+      "device": "chromecast-test-01",
+      "job": "J-f9ec5b17a81b",
+      "state": "queued",
+      "reason": "waiting for connection"
+    },
+    {
+      "device": "phone-pixel-8-pro",
+      "job": "J-f70a6dc25dfb",
+      "state": "failed",
+      "reason": "install-foreground-changed",
+      "installationVerified": true,
+      "installedVersion": "0.1.214",
+      "cleanup": "safe; no unresolved effects"
+    },
+    {
+      "device": "tablet-lenovo-tab-p11-pro-19a57145",
+      "job": "J-46ea912e6a90",
+      "state": "queued",
+      "reason": "recovery-required / cleanup-unverified J-9774bdbd3644"
+    }
+  ],
+  "swipeCorrection": {
+    "version": "0.1.215",
+    "tests": 825,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "lintErrors": 0,
+    "lintWarnings": 478,
+    "physicalAcceptance": "pending",
+    "deployment": "packaging/submission in progress"
+  },
+  "attendedPixel214": {
+    "job": "J-44ec0db61c57",
+    "state": "completed",
+    "cleanup": "safe; settings restored and read back",
+    "injectedTouchScripts": false,
+    "settingsOpenAndBackClose": "passed by Will",
+    "swiping": "failed; corrected in 0.1.215"
+  }
+}

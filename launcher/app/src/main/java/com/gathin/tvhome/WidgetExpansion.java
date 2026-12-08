@@ -59,7 +59,7 @@ final class WidgetExpansion extends DashboardDialog {
         header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
         configureButton=settingsButton(()->configure(configure));
         configureButton.setEnabled(false);header.addView(configureButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        if(!TouchUi.television(activity)){View restore=header.getChildAt(0);header.removeView(restore);root.addView(restore,new LinearLayout.LayoutParams(-1,-2));heading.setMaxLines(2);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);}
+        if(!TouchUi.television(activity)){heading.setMaxLines(2);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);View restore=header.getChildAt(0);header.removeView(restore);header.addView(restore);}
         root.addView(header,new LinearLayout.LayoutParams(-1,TouchUi.television(activity)?dp(48):-2));
         body=new FrameLayout(activity);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
         hint=text(activity.getString(R.string.hb_fs_hint),13);root.addView(hint);if(!TouchUi.television(activity))hint.setVisibility(View.GONE);
@@ -121,7 +121,7 @@ final class WidgetExpansion extends DashboardDialog {
     private void back(){
         if(!stack.isEmpty()){
             View[] prior=stack.pop();body.removeAllViews();body.addView(prior[0],new FrameLayout.LayoutParams(-1,-1));
-            hint.setVisibility(prior[0] instanceof CalendarSourcePanel?View.GONE:View.VISIBLE);
+            hint.setVisibility(!TouchUi.television(activity)||prior[0] instanceof CalendarSourcePanel?View.GONE:View.VISIBLE);
             if(prior[1]!=null)prior[1].requestFocus();else prior[0].requestFocus();
             if(stack.isEmpty()&&content!=null)content.detailsClosed();
         }else if(content==null||!content.back())dismiss();
@@ -165,7 +165,7 @@ final class WidgetExpansion extends DashboardDialog {
         button.setOnClickListener(v->run.run());
         return button;
     }
-    Button button(String label,Runnable run){Button b=new Button(activity);b.setText(label);b.setTextSize(14);b.setTextColor(palette.text);b.setAllCaps(false);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(10),0,dp(10),0);b.setBackground(background(false));b.setOnFocusChangeListener((v,f)->b.setBackground(background(f)));b.setOnClickListener(v->run.run());return b;}
+    Button button(String label,Runnable run){Button b=new Button(activity);b.setText(label);b.setTextSize(14);b.setTextColor(palette.text);b.setAllCaps(false);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(dp(48));b.setPadding(dp(10),0,dp(10),0);b.setBackground(background(false));b.setOnFocusChangeListener((v,f)->b.setBackground(background(f)));b.setOnClickListener(v->run.run());return b;}
     android.graphics.drawable.Drawable background(boolean focused){UiBackgroundDrawable bg=new UiBackgroundDrawable(palette.raised);bg.setFillOpacity(opacity);bg.setCornerRadius(dp(6));bg.setStroke(dp(focused?2:1),focused?palette.text:palette.edge);return bg;}
     TextView detailPane(LinearLayout row,float weight){ScrollView scroll=new ScrollView(activity);TextView detail=text("",16);detail.setTextIsSelectable(true);scroll.addView(detail);row.addView(scroll,new LinearLayout.LayoutParams(0,-1,weight));return detail;}
 }

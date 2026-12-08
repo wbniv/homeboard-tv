@@ -371,3 +371,6 @@ Object.assign(window.PhoneStrings.th,{"pcTarget": "พอดแคสต์บ�
 
 Object.assign(window.PhoneStrings.en,{pcCancel:'Cancel'});
 Object.assign(window.PhoneStrings.th,{pcCancel:'ยกเลิก'});
+
+Object.assign(window.PhoneStrings.en,{pcDiscover:'Discover',pcFeed:'Feed address'});
+Object.assign(window.PhoneStrings.th,{pcDiscover:'ค้นพบ',pcFeed:'ที่อยู่ฟีด'});

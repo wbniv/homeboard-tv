@@ -136,3 +136,5 @@ missing rows on commit.*
 - [Touch navigation and settings implementation](../testing/2026-12-08-touch-navigation.md):
   production phone/tablet navigation, adaptive settings and preview controls; TV
   menus preserved; updated mockups and explicit hardware acceptance limits.
+
+| [Touch interface: second design pass](2026-12-08-touch-interface-second-pass.md) | Replaces the rejected button-led touch design with swipe paging, readable cards, contextual editing/settings and podcast flows, with interactive phone/tablet mockups. | Implemented; numbered checks/hardware acceptance in progress | Feature |

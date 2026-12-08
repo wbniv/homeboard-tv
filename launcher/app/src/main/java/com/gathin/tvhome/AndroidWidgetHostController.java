@@ -223,6 +223,12 @@ final class AndroidWidgetHostController {
         else{shown.add(key);SizedView view=view(key,s);detach(view);wrapper.addView(view,new LinearLayout.LayoutParams(-1,0,1));((AndroidWidgetTile)wrapper).providerLive=true;}
         return wrapper;
     }
+    View touchTile(String key){
+        AndroidWidgetSpec s=ui.layout().androidWidget(key);LinearLayout wrapper=new LinearLayout(activity);wrapper.setOrientation(LinearLayout.VERTICAL);TouchUi.ownGesture(wrapper);
+        if(s==null||info(s)==null){placeholder(wrapper,text(R.string.hb_aw_unavailable));return wrapper;}
+        if(key.equals(expandedKey)||shown.size()>=4){placeholder(wrapper,text(R.string.hb_aw_open));return wrapper;}
+        shown.add(key);SizedView v=view(key,s);detach(v);v.interaction=true;v.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);wrapper.addView(v,new LinearLayout.LayoutParams(-1,-1));return wrapper;
+    }
     private void placeholder(LinearLayout parent,String text){TextView v=new TextView(activity);v.setText(text);v.setTextColor(-1);v.setGravity(Gravity.CENTER);v.setTextSize(16);parent.addView(v,new LinearLayout.LayoutParams(-1,0,1));}
     private SizedView view(String key,AndroidWidgetSpec s){
         SizedView v=views.get(key);if(v==null||v.id!=s.id){views.remove(key);v=(SizedView)host.createView(activity,s.id,info(s));views.put(key,v);}return v;
@@ -255,7 +261,7 @@ final class AndroidWidgetHostController {
             AndroidWidgetSpec s=spec(id,provider);
             trace("size id="+id+" px="+width+"x"+height+" density="+activity.getResources().getDisplayMetrics().density+" viewDensity="+getResources().getDisplayMetrics().density+" pad="+pad.toShortString()+" reportDp="+dip(width)+"x"+dip(height)+" min="+s.minWidth+"x"+s.minHeight);
             boolean bad=!s.fits((int)Math.floor((width-pad.left-pad.right)/activity.getResources().getDisplayMetrics().density),(int)Math.floor((height-pad.top-pad.bottom)/activity.getResources().getDisplayMetrics().density));
-            if(bad){if(!tooSmall){tooSmall=true;super.updateAppWidget(null);TextView message=new TextView(activity);message.setText(text(R.string.hb_aw_too_small));message.setTextSize(16);message.setTextColor(-1);message.setGravity(Gravity.CENTER);message.setBackgroundColor(0xff182332);addView(message,new LayoutParams(-1,-1));error=message;}return;}
+            if(bad){if(!tooSmall){tooSmall=true;super.updateAppWidget(null);TextView message=new TextView(activity);message.setText(text(TouchUi.television(activity)?R.string.hb_aw_too_small:R.string.hb_touch_provider_fit));message.setTextSize(16);message.setTextColor(-1);message.setGravity(Gravity.CENTER);message.setBackgroundColor(0xff182332);addView(message,new LayoutParams(-1,-1));error=message;}return;}
             if(tooSmall){tooSmall=false;if(error!=null){removeView(error);error=null;}// Re-registering obtains the actual provider view, not invented content.
                 host.createView(activity,id,provider);
             }

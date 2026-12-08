@@ -1,8 +1,13 @@
 | Date | Change |
 |------|--------|
+| [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/9d4f891) | Add touch navigation and adaptive phone and tablet settings |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/ab4dfe2) | Add native podcast player and retire external podcast experiments |
 
 <!--history-meta v1
+9d4f891	author	Will Norris
+9d4f891	added	62
+9d4f891	deleted	10
+9d4f891	files	1
 ab4dfe2	author	Will Norris
 ab4dfe2	added	249
 ab4dfe2	deleted	0

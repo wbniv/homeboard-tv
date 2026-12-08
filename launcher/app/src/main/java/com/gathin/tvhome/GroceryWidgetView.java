@@ -14,7 +14,7 @@ final class GroceryWidgetView extends LinearLayout {
         UiBackgroundDrawable bg=new UiBackgroundDrawable(palette.surface);bg.setFillOpacity(opacity);bg.setCornerRadius(pad);setBackground(bg);
         setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         String title=list==null?c.getString(R.string.hb_grocery_unavailable):list.optString("title");if(title.isEmpty())title=c.getString(R.string.hb_grocery_title);
-        TextView heading=new TextView(c);heading.setText(title);heading.setTextColor(palette.text);heading.setTextSize(20);heading.setSingleLine(true);addView(heading);
+        TextView heading=new TextView(c);heading.setText(title);heading.setTextColor(palette.text);heading.setTextSize(20);heading.setSingleLine(true);addView(heading);if(!TouchUi.television(c))heading.setVisibility(View.GONE);
         content=new TextView(c);content.setTextColor(palette.text);content.setTextSize(17);
         JSONArray items=list==null?new JSONArray():list.optJSONArray("items");StringBuilder text=new StringBuilder();
         if(list==null)text.append(c.getString(R.string.hb_grocery_unavailable));

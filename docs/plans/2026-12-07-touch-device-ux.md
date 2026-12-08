@@ -1,6 +1,12 @@
 # Homeboard on phones and tablets: touch UX redesign
 
-**Status: navigation/settings implemented, 8 December 2026; hardware acceptance pending.** Will requested a substantial
+**Superseded interaction design, 8 December 2026:** Will rejected the implemented
+Previous/Next controls and requested a pass over the entire touch interface.
+Use the [second design pass and interactive review](2026-12-08-touch-interface-second-pass.md)
+for current decisions. The implementation/history below describes 0.1.211 and is
+not the accepted touch design. Hardware acceptance remains open.
+
+**Earlier scope:** Will requested a substantial
 touch redesign on 7 December 2026. Two reported blockers define the first gate:
 **cannot change screens by swiping or any other means**, and **cannot exit settings**.
 Settings must have a different presentation on phones/tablets from a TV remote menu.

@@ -78,3 +78,12 @@ Release App Bundle packaging passed on the final touch UI source (before the
 0.1.211 version increment). A simultaneous earlier lint run saw stale offsets
 while source was changing; the final 0.1.211 run uses unchanged inputs. No lint
 baseline or suppression was added.
+
+
+## Design review supersedes acceptance target
+
+Will rejected Previous/Next and requested another pass over the entire touch UI
+on 8 December. The [hardware review](2026-12-08-touch-review.md) records actual
+Pixel/tablet observations and the failed tablet helper/recovery. The
+[second design pass](../plans/2026-12-08-touch-interface-second-pass.md) is current;
+812 passing tests do not establish acceptance of the rejected design.

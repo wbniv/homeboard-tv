@@ -1,0 +1,18 @@
+{
+  "kind": "browser design prototype; not Android acceptance",
+  "checks": [
+    "native-card pointer swipe",
+    "accessible page selection",
+    "app filter and origin restoration",
+    "draft discard/keep editing",
+    "drag reorder and explicit commit",
+    "remembered browsing without autoplay",
+    "search-preview-subscribe boundary",
+    "provider action ownership",
+    "paired-browser target",
+    "four orientation layouts",
+    "larger-text close targets"
+  ],
+  "screenshots": 15,
+  "pageErrors": []
+}
