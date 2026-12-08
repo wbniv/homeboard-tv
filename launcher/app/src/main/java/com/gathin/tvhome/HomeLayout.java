@@ -20,6 +20,8 @@ final class HomeLayout {
     AndroidWidgetSpec androidWidget(String key){try{return AndroidWidgetSpec.parse(androidWidgets.getJSONObject(key));}catch(Exception invalid){return null;}}
     static final String AIR = "widget:air";
     static final String RAIN = "widget:rain";
+    static boolean isPodcastWidget(String key){return key!=null&&(key.equals(PODCAST)||key.startsWith(PODCAST+":"));}
+    static final String PODCAST = "widget:podcast";
     static final String TIMER = "widget:timer";
     static final String TRELLO = "widget:trello";
     static final String GROCERY = "widget:grocery";
@@ -278,6 +280,7 @@ final class HomeLayout {
         if (!key.startsWith("widget:")) throw new IllegalArgumentException("Panel keys must start with widget:");
         favorite(key);
         panelSizes.putIfAbsent(key, defaultPanelSize);
+        if(isPodcastWidget(key))panelSpans.putIfAbsent(key,new PanelSpan(2,1));
         if(TIMER.equals(key))panelSpans.putIfAbsent(key,new PanelSpan(2,1));
         if(TRELLO.equals(key))panelSpans.putIfAbsent(key,new PanelSpan(3,2));
         if(isGroceryWidget(key)){groceryLists.putIfAbsent(key,GroceryData.DEFAULT);panelSpans.putIfAbsent(key,new PanelSpan(4,2));}

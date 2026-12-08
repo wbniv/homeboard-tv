@@ -1,0 +1,11 @@
+{
+  "job": "J-60ae661443b1",
+  "coordinator": "0.1.373",
+  "status": "succeeded",
+  "health": "ready",
+  "origin": "J-24c12d948b28",
+  "newAddress": "192.168.4.56:39311",
+  "cleanupComplete": true,
+  "unresolvedEffects": [],
+  "fences": 0
+}

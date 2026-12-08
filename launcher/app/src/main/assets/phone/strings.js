@@ -361,3 +361,6 @@ Object.assign(window.PhoneStrings.th,{"timer": "ตัวจับเวลา�
 
 Object.assign(window.PhoneStrings.en,{trello:"Trello board",trelloSetupHint:"On the TV, hold OK on this widget and choose Configure to connect your board from your phone."});
 Object.assign(window.PhoneStrings.th,{trello:"บอร์ด Trello",trelloSetupHint:"บนทีวี กด OK ค้างที่วิดเจ็ตนี้แล้วเลือกตั้งค่าเพื่อเชื่อมต่อบอร์ดจากโทรศัพท์"});
+
+Object.assign(window.PhoneStrings.en,{podcast:'Podcasts'});
+Object.assign(window.PhoneStrings.th,{podcast:'พอดแคสต์'});

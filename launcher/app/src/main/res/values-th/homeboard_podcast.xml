@@ -1,0 +1,30 @@
+<resources>
+    <string name="hb_pc_title">พอดแคสต์</string>
+    <string name="hb_pc_address">ที่อยู่ฟีด HTTPS สาธารณะ</string>
+    <string name="hb_pc_preview">ดูตัวอย่างฟีด</string>
+    <string name="hb_pc_subscribe">ติดตาม</string>
+    <string name="hb_pc_library">คลัง · เลือกรายการ</string>
+    <string name="hb_pc_queue">รายการถัดไป</string>
+    <string name="hb_pc_empty">เพิ่มพอดแคสต์ด้วยที่อยู่ฟีดด้านบน</string>
+    <string name="hb_pc_play">เล่น / เล่นต่อ</string>
+    <string name="hb_pc_pause">หยุดชั่วคราว</string>
+    <string name="hb_pc_toggle">เล่น / หยุด / ลองอีกครั้ง</string>
+    <string name="hb_pc_refresh">รีเฟรชตอน</string>
+    <string name="hb_pc_unsubscribe">เลิกติดตาม · ไม่หยุดตอนที่เล่นอยู่</string>
+    <string name="hb_pc_unsubscribed">เลิกติดตามแล้ว</string>
+    <string name="hb_pc_undo">เลิกทำการเลิกติดตาม</string>
+    <string name="hb_pc_back15">−15 วินาที</string>
+    <string name="hb_pc_forward30">+30 วินาที</string>
+    <string name="hb_pc_speed">ความเร็ว · เปลี่ยน 1–2×</string>
+    <string name="hb_pc_enqueue">เพิ่มในคิว</string>
+    <string name="hb_pc_remove">นำออกจากคิว</string>
+    <string name="hb_pc_details">รายละเอียดตอน</string>
+    <string name="hb_pc_connecting">กำลังเชื่อมต่อเครื่องเล่น</string>
+    <string name="hb_pc_loading">กำลังโหลดตอน…</string>
+    <string name="hb_pc_fetch_error">โหลดฟีดไม่ได้ ตรวจสอบที่อยู่แล้วลองอีกครั้ง</string>
+    <string name="hb_pc_error">เล่นไม่ได้ · กดลองอีกครั้ง</string>
+    <string name="hb_pc_buffering">กำลังบัฟเฟอร์</string>
+    <string name="hb_pc_playing">กำลังเล่น</string>
+    <string name="hb_pc_paused">หยุดชั่วคราว</string>
+    <string name="hb_pc_added">เพิ่มวิดเจ็ตพอดแคสต์แล้ว</string>
+</resources>

@@ -1,0 +1,21 @@
+{
+  "reason": "Will explicitly retired external podcast apps, data and cruft; original source/inspection and test evidence retained",
+  "files": [
+    {
+      "path": "artifacts/podcast-widgets-2026-12-07/apks/antennapod-3.13.0-fdroid.apk",
+      "bytes": 16592245,
+      "sha256": "61ebc5e7fba80c671e227363dd43b62ee0a1b572a5dcb66593877a9131765b95"
+    },
+    {
+      "path": "artifacts/podcast-widgets-2026-12-07/apks/pocketcasts-8.26.3.apk",
+      "bytes": 41664267,
+      "sha256": "a0159a347ba3a7411b36e08e4869f1c2b9374c07a2f9b8b62a45ec04a705e97a"
+    },
+    {
+      "path": "artifacts/podcast-widgets-2026-12-07/apks/pocketcasts-tv-8.26.3.apk",
+      "bytes": 21268234,
+      "sha256": "4e56f8f06b62c57c6de3b0948f0cdbff8a2fcc23074a47401772c3350241c352"
+    }
+  ],
+  "totalBytes": 79524746
+}

@@ -1,0 +1,14 @@
+{
+  "status": "pass",
+  "packages": [
+    "de.danoeh.antennapod",
+    "au.com.shiftyjelly.pocketcasts"
+  ],
+  "storesChanged": 1,
+  "undoEntriesRemoved": 2,
+  "widgetIdsReleased": [
+    7
+  ],
+  "job": "J-89b0976726bf",
+  "version": "0.1.203"
+}

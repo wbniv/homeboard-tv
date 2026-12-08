@@ -1,0 +1,24 @@
+{
+  "scope": "debug configuration retirement; native podcast player remains proposed",
+  "version": "0.1.203",
+  "junit": {
+    "tests": 779,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "retirementCases": 6,
+  "lintDebug": "passed",
+  "containerCommand": "task run -- ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug",
+  "source": {
+    "launcher/app/src/debug/java/com/gathin/tvhome/AppConfigurationRetirement.java": "3dd745b96d2ab33e3e3f383bc4068c35ea0da2f7c1ada3360f77e2a17e298518",
+    "launcher/app/src/debug/java/com/gathin/tvhome/RetireAppConfigurationActivity.java": "7cf038c327883c58ce4dd1a1d2daf9792cbc81db8c09f186371ebf34a2149e3d"
+  },
+  "bundleRelease": "passed",
+  "releaseExclusion": {
+    "mergedReleaseManifestContainsRetirementActivity": false,
+    "releaseRetirementClasses": []
+  },
+  "frozenApkSha256": "d847970daaa402603b979ce9bc40d8d5d93b1aa378761f334e58a9ac8232d1d9",
+  "frozenSourceMatchesTestedSource": true
+}

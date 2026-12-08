@@ -1,0 +1,10 @@
+{
+  "job": "J-4f8f5816cc97",
+  "status": "succeeded",
+  "reason": "completed",
+  "health": "ready",
+  "all_effects_restored": true,
+  "survivors": [],
+  "version": "0.1.206",
+  "sha256": "58d258eb558f532ce93469bfc762e78ca94a0db0e110e8b90cb2faffcef87304"
+}

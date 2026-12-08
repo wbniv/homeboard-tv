@@ -1,0 +1,55 @@
+{
+  "method": "Count receiver elements carrying APPWIDGET_UPDATE and appwidget.provider metadata, once per element. The aapt dump repeats string values in a Raw field; substring counts double-count those values.",
+  "supersedes_counts_in": "apk-inspection.json; signatures, identities, sizes and APK hashes unchanged",
+  "artifacts": [
+    {
+      "file": "antennapod-3.13.0-fdroid.apk",
+      "apk_sha256": "61ebc5e7fba80c671e227363dd43b62ee0a1b572a5dcb66593877a9131765b95",
+      "manifest_dump_sha256": "f2b3194f09f25d44afe91e17a7af45cce8448cfa8662645fd96df54e9d96535e",
+      "appwidget_provider_count": 1,
+      "providers": [
+        {
+          "component": "de.danoeh.antennapod.ui.widget.PlayerWidget",
+          "exported": "true",
+          "label": "AntennaPod"
+        }
+      ]
+    },
+    {
+      "file": "pocketcasts-8.26.3.apk",
+      "apk_sha256": "a0159a347ba3a7411b36e08e4869f1c2b9374c07a2f9b8b62a45ec04a705e97a",
+      "manifest_dump_sha256": "a760c68fb2e28c3b4177c8bcbb1514d704b674c09035caf494abbf10bc1bca74",
+      "appwidget_provider_count": 4,
+      "providers": [
+        {
+          "component": "au.com.shiftyjelly.pocketcasts.widget.SmallPlayerWidgetReceiver",
+          "exported": "false",
+          "label": "Podcast Play Button"
+        },
+        {
+          "component": "au.com.shiftyjelly.pocketcasts.widget.MediumPlayerWidgetReceiver",
+          "exported": "false",
+          "label": "Podcast Playback Controls"
+        },
+        {
+          "component": "au.com.shiftyjelly.pocketcasts.widget.LargePlayerWidgetReceiver",
+          "exported": "false",
+          "label": "Podcast Controls & Up Next Queue"
+        },
+        {
+          "component": "au.com.shiftyjelly.pocketcasts.core.ui.widget.PodcastWidget",
+          "exported": "true",
+          "label": "Podcast Playback Controls (Classic)"
+        }
+      ]
+    },
+    {
+      "file": "pocketcasts-tv-8.26.3.apk",
+      "apk_sha256": "4e56f8f06b62c57c6de3b0948f0cdbff8a2fcc23074a47401772c3350241c352",
+      "manifest_dump_sha256": "1f1761818f4233b1abeccdd49dd3155a5c8ef619843379443c7860e9e8b2cfd0",
+      "appwidget_provider_count": 0,
+      "providers": []
+    }
+  ],
+  "label_verification": "Pocket Casts default labels resolved from its APK resource table with aapt2 inside the Android build container."
+}

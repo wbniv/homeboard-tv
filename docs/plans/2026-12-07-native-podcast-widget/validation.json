@@ -1,0 +1,32 @@
+{
+  "status": "passed",
+  "scope": "Design prototype only; no Android/feed/audio acceptance",
+  "layoutChecks": 54,
+  "viewportWidths": [
+    1440,
+    768,
+    390
+  ],
+  "formFactors": [
+    "tv",
+    "tablet",
+    "phone"
+  ],
+  "scenarios": 6,
+  "flows": [
+    "direct transport without expansion",
+    "feed validation retains input",
+    "preview and explicit subscribe",
+    "selected-show player identity",
+    "dashboard restore",
+    "network retry",
+    "queue remove and undo"
+  ],
+  "externalRequests": 0,
+  "pageErrors": [],
+  "captures": [
+    "dashboard.png",
+    "library.png",
+    "subscribe-phone.png"
+  ]
+}

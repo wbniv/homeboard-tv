@@ -46,7 +46,7 @@ final class PhoneConfiguration {
             if(!seen.add(key))throw new Invalid("widgets","Duplicate widget instance");
             if(kind==WidgetKind.ANDROID){if(!before.widgets.contains(key)||before.androidWidget(key)==null||!"android".equals(type))throw new Invalid("widgets","Android widgets must be added on the host device");}
             else if(kind==null) {if(!before.widgets.contains(key)||!(key.startsWith("app:")&&"app".equals(type)||key.startsWith("widget:")&&"unsupported".equals(type)))throw new Invalid("widgets","Unknown widget");}
-            else if(!kind.name().toLowerCase(Locale.ROOT).equals(type)||!key.matches("widget:(air|rain|calendar|favorites|world_clock|grocery|timer|trello)(:[1-9][0-9]{0,5})?"))throw new Invalid("widgets","Invalid widget identity");
+            else if(!kind.name().toLowerCase(Locale.ROOT).equals(type)||!key.matches("widget:(air|rain|calendar|favorites|world_clock|grocery|podcast|timer|trello)(:[1-9][0-9]{0,5})?"))throw new Invalid("widgets","Invalid widget identity");
             if(kind==WidgetKind.TRELLO&&!HomeLayout.TRELLO.equals(key)||kind==WidgetKind.TIMER&&!HomeLayout.TIMER.equals(key)||kind==WidgetKind.CALENDAR&&!HomeLayout.CALENDAR.equals(key)||kind==WidgetKind.FAVORITES&&!HomeLayout.FAVORITES.equals(key))throw new Invalid("widgets","This widget has one instance");
             int page=integer(w,"page",0,15),x=integer(w,"column",0,columns-1),y=integer(w,"row",0,rows-1),width=integer(w,"width",1,columns),height=integer(w,"height",1,rows);
             if(kind==WidgetKind.ANDROID){HomeLayout.PanelSpan span=before.panelSpan(key);if(span!=null&&!before.androidWidget(key).legalResize(span.width,span.height,width,height))throw new Invalid(key,"Provider does not support resizing in that direction");}

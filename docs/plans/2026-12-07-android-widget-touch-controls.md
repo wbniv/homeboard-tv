@@ -350,7 +350,12 @@ or fencing. Source and acceptance ledger:
 Corrected frozen candidate `d80d54cb` passed all 80 combined capability-inventory
 and touch-recovery cases (container `20261207-185819-2447460`). Earlier focused
 results and generated-inventory failures are retained separately. Its complete
-two-shard validation and pinned runtime build are serialized behind the original
-live full run; queue receipt `/tmp/reviewed-touch-validation-queue.json`.
+two-shard validation originally waited behind the original live full run. That
+waiter exited 143 before starting the corrected run; its old receipt is not a
+current liveness signal. The original full run completed all 10,538 primary cases
+with 10,532 passes, five justified role skips and the single inventory failure;
+all five supplemental replacements passed. The corrected full run was started
+directly as `20261207-200013-2583755` (still running at this checkpoint). Its pinned
+runtime build `20261207-200031-2584638` passed packaging and runtime imports.
 Neither coordinator deployment nor physical tablet recovery is complete. Existing
 queued installs remain unchanged; a reboot has not been performed.

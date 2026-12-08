@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-07](https://github.com/wbniv/homeboard-tv/commit/3b19bb8) | Let Android widget controls receive dashboard touches |
 | [2026-11-28](https://github.com/wbniv/homeboard-tv/commit/c818392) | test: Android widgets on the Pixel: local launch passes; lifecycle probe places tiles side by side on short screens |
 | [2026-11-28](https://github.com/wbniv/homeboard-tv/commit/3f7b881) | test: HB_WIDGET_STATS confirmed on Cast2 (0.1.186); Breezy result list not remote-focusable; Pixel unreachability was a flat battery |
 | [2026-11-28](https://github.com/wbniv/homeboard-tv/commit/06b7d1f) | test: real Fossify event renders as a widget row on Cast2 and clears on deletion; Android app widget hosting done |
@@ -11,6 +12,10 @@
 | [2026-11-19](https://github.com/wbniv/homeboard-tv/commit/e44944d) | Host Android app widgets with TV setup, full-screen controls and Undo |
 
 <!--history-meta v1
+3b19bb8	author	Will Norris
+3b19bb8	added	25
+3b19bb8	deleted	12
+3b19bb8	files	1
 c818392	author	Will Norris
 c818392	added	10
 c818392	deleted	0

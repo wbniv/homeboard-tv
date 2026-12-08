@@ -1,0 +1,130 @@
+# Retire the external podcast-widget experiment
+
+7 December 2026. Will explicitly requested retirement of AntennaPod and Pocket
+Casts, their configurations, saved data and cruft. This supersedes the earlier
+decision to preserve the installed apps. Native podcast development remains
+[proposed separately](../plans/2026-12-07-native-podcast-widget.md).
+
+## Execution
+
+| Target | Action | Evidence / status |
+| --- | --- | --- |
+| Cast1 · AntennaPod | Uninstall package/data for all Android users | **Verified removed**, J‑2f7078f125cf; users 0 and 10, independent package/path absence checks |
+| Cast1 · Pocket Casts | Uninstall package/data for all Android users | **Verified removed**, J‑95870ed80890; users 0 and 10, independent package/path absence checks |
+| Cast1 · Homeboard tiles | Remove leftover AntennaPod and Podcast Play Button through their native Delete widget actions | J‑8c6e4f694502, frames 4–11; page count fell from 3 to 2, original three fixture widgets and VLC retained |
+| Cast1 · Retained configuration | Purge retired references in the maintenance-capable Homeboard 0.1.203 | **Passed**, J‑0151811ba458: one store changed, 14 Undo entries removed, seven old widget IDs released; [report](2026-12-07-retire-podcast-apps/cast1-purge.json) |
+| Cast1 · Repeat purge | Verify idempotence | **Passed**, J‑607f311269de: zero store/Undo/ID changes; [report](2026-12-07-retire-podcast-apps/cast1-purge-repeat.json) |
+| Cast1 · Widget picker | Inspect all three picker pages after purge | **Passed**, J‑c09f1a37450d: neither retired app appears; [review](2026-12-07-retire-podcast-apps/cast1-picker-validation.json) |
+| Tablet · AntennaPod | Uninstall package/data | **Verified removed**, J‑5fca57a460e1, user 0; admitted after supported 0.1.373 recovery |
+| Tablet · Pocket Casts | Cancel obsolete installation; remove/verify absence | Install J‑77224921bdb6 was canceled; **already absent**, verified by J‑99ee8b9e0e65 |
+| Tablet · Host configuration | Run confirmed retirement maintenance after install/removals | **Passed**, J‑89b0976726bf: one store changed, two Undo entries removed, widget ID 7 released; [report](2026-12-07-retire-podcast-apps/tablet-purge.json). Earlier J‑7a5a9f2aba60 refused launch-target-not-found before the install; no fence |
+| Pixel · Both apps | Remove/verify absence even though no experiment install was recorded there | **Queued**, AntennaPod J‑dc2c6d8f7584 and Pocket Casts J‑516e209660b2; waiting for coordinator connection |
+| Pixel · Host configuration | Run confirmed retirement maintenance | **Queued**, J‑4e3f5877d009; waiting for coordinator connection |
+| Other fleet devices | Third-party installation evidence | No completed experiment installation recorded on Cast2 or Nest; Cast2 remains outside the general test list, Nest cannot host these APKs |
+| Coordinator registrations | Retire both aliases | Source **42c5dce5 / 0.1.374** committed by coordinator owner; staged for its next source batch, **not deployed** |
+| Local downloaded APKs | Delete all three experiment APK files, including uninstalled TV variant | **Removed 79,524,746 bytes** (75.84 MiB); [paths, sizes and checksums](2026-12-07-retire-podcast-apps/removed-local-apks.json) |
+| Documentation | Remove old setup guide from how-to navigation; retain archival procedures/evidence | [Historical procedure record](../investigations/2026-12-07-podcast-widget-procedures.md); native plan and TODO require full removal |
+
+Homeboard **0.1.203**, APK SHA-256
+`d847970daaa402603b979ce9bc40d8d5d93b1aa378761f334e58a9ac8232d1d9`,
+passed Cast1 install and launcher verification in J‑f70c07562cce. The normal fleet
+deployment submitted the same frozen bytes to Pixel J‑76ed38a1b72a (still waiting
+for connection) and tablet J‑62996c8550ce. After recovery, the first tablet attempt
+refused install-over-foreground without installing. Will cleared the foreground;
+retry **J‑0aa63a249675 installed and verified launch successfully**, health ready.
+[Tablet install receipt](2026-12-07-retire-podcast-apps/tablet-install203.json).
+The newer tablet deployment supersedes old 0.1.202 J‑0f8a1b505c07 through normal coalescing.
+Frozen maintenance source hashes match the source tested in the build container.
+
+Coordinator **0.1.373** cleared the previous tablet blocker through owned readd
+**J‑60ae661443b1**, using Will's supplied `192.168.4.56:39311` address and verified
+identity. Origin J‑24c12d948b28 now has no unresolved effects or fences; the
+recovery job reports cleanup complete and health ready. No reboot or manual fence
+clear was used. [Recovery receipt](2026-12-07-retire-podcast-apps/tablet-recovery.json).
+
+Will also requested deployment to Cast2. Additional target **J‑428841aa1faa**
+uses the identical frozen APK and waits for its debugging connection. Passive
+check J‑31d4c92a8124 is queued; Personal use remains preserved. Cast2 is not
+reported installed. Its additional-target record is separate from the original
+three-device deployment manifest.
+
+Coordinator staging has **not** been garbage-collected. The owner reports no
+live unregister or reference-aware staged-APK GC API; old persisted registrations,
+job/evidence and recovery references must be reconciled before a supported
+deletion. No SQLite rows or staged blobs were deleted behind the service.
+Retirement source blocks future active registration/submission when deployed;
+its deployment remains separate from the completed Cast1 removal.
+
+The two Cast1 uninstall receipts report `status: verified`, `listed: false`,
+`present_users: []`, `absent_users: [0,10]`, `outcome: removed` and no reinstall.
+Both jobs completed with health ready. Their exact packages are
+`de.danoeh.antennapod` and `au.com.shiftyjelly.pocketcasts`.
+
+The cleanup Remote ended on its normal 120-second idle limit; its terminal job
+and receipt report completed/ready with restored effects. No Remote remains
+owned by this retirement session. The last saved "widget-picker" image was taken
+before the intended picker navigation completed, so it is **not** picker absence
+evidence. A later inspection must use fresh captures.
+That later check is J‑c09f1a37450d: all three provider pages were reviewed.
+Its fourth capture reached Add to Home after Back navigation, despite its original
+"restored-dashboard" label; only the three picker captures establish absence.
+The job's cleanup restored the original Google TV foreground with health ready.
+
+![Widget picker page 1 after retirement](2026-12-07-retire-podcast-apps/cast1-picker-page-1.png)
+![Widget picker page 2 after retirement](2026-12-07-retire-podcast-apps/cast1-picker-page-2.png)
+![Widget picker page 3 after retirement](2026-12-07-retire-podcast-apps/cast1-picker-page-3.png)
+
+Raw receipts/commands are under
+`docs/diagnostics/2026-12-07-retire-podcast-apps/`: `cast1-antennapod`,
+`cast1-pocketcasts` and `cast1-configuration-cleanup`. Keep historical test evidence
+and backend source/license research. Removing installed APKs is separate from
+erasing the lessons that informed the native design.
+
+## Saved Homeboard configuration: explicit purge
+
+Deleting tiles normally records Undo snapshots. Those retained snapshots can
+contain old provider IDs, geometry and app shortcuts, so visible deletion alone
+does not satisfy full retirement. The debug-only maintenance activity
+`RetireAppConfigurationActivity` provides a narrow owned cleanup route:
+
+- Explicit `packages` and identical `confirm` extras; targets must already be
+  uninstalled. No default package list, launch-menu entry or automatic migration.
+- Prepare changes before saving: remove exact target-package tiles, favorites,
+  order/hidden entries, geometry, matching pending setup, navigation focus,
+  instance-generation entries and cached phone results. Similar package prefixes
+  are unrelated and remain intact.
+- Remove Undo entries that retain the retired provider/app references. Preserve
+  unrelated Undo entries, dashboard settings, native widgets and other providers.
+  Inspect the normal and isolated `*widget-home` preference stores.
+- Malformed or newer retained state refuses cleanup before any planned mutation.
+  Failed writes trigger restoration of touched preference keys; owned widget IDs
+  are released only after successful preference writes and verification.
+- Emit a compact `wf.log` receipt with counts and IDs, without copying household
+  configuration into documentation. The activity is debug-only and does not add
+  a podcast blacklist or a backwards-compatibility layer to the launcher.
+
+[Reviewed coordinator recipe](../../dev/device/retire-podcast-configuration.json).
+Run it only after the new maintenance-capable APK is installed and both third-party
+packages are absent. Use a complete coordinator check, then inspect the actual
+receipt; a successfully executed job alone does not prove the purge passed.
+
+Cooper scope: this is operator maintenance for Will's explicit retirement goal,
+using the existing coordinator job/confirmation boundary. It adds no consumer
+setup flow. Target/scope are explicit, pending/error/completion are distinct, and
+unrelated saved work is protected. The native listening mockups remain the product
+UI baseline.
+
+## Remaining acceptance
+
+- [x] Container validation: **779 Android tests**, including six retirement cases,
+      passed; debug lint/APK and release bundle passed. The release merged manifest
+      and compiled classes exclude the maintenance activity/helper. [Validation](2026-12-07-retire-podcast-apps/container-validation.json).
+- [x] Freeze 0.1.203, submit the identical APK to the normal fleet; Cast1 installed.
+- [x] Run Cast1 configuration purge; inspect its emitted report and rerun for idempotence.
+- [x] Fresh Cast1 picker check: all three pages exclude both providers; no retired setup retry.
+- [ ] Coordinator registration/staging retirement confirmation.
+- [x] Complete existing tablet recovery, install/verify 0.1.203 and remove/verify both retired apps.
+- [x] Inspect the tablet host-purge retry report (J‑89b0976726bf): status pass; restored test-session settings, no unresolved effects.
+- [ ] Pixel connection, queued installs/uninstalls and host purge.
+
+Do not report the entire retirement complete while these items remain open.

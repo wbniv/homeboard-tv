@@ -1,0 +1,33 @@
+{
+  "kind": "design-prototype-only",
+  "checks": "passed",
+  "viewport_widths": [
+    1440,
+    768,
+    390
+  ],
+  "scenarios": [
+    "dashboard",
+    "apps",
+    "settings",
+    "appearance",
+    "widget-detail",
+    "arrangement"
+  ],
+  "flows": [
+    "page-next",
+    "settings-parent-back",
+    "close-settings-restores-origin-page",
+    "widget-restore-origin-page",
+    "apps-filter"
+  ],
+  "captures": [
+    "dashboard.png",
+    "settings.png",
+    "widget.png",
+    "arrange.png"
+  ],
+  "external_assets": false,
+  "android_implementation_verified": false,
+  "physical_device_acceptance": false
+}

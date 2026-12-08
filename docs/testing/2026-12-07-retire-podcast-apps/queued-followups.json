@@ -1,0 +1,178 @@
+{
+  "scope": "Historical queue snapshot before 0.1.373 recovery; tablet-recovery.json, tablet-install203.json and tablet-purge.json contain later verified outcomes.",
+  "jobs": [
+    {
+      "id": "J-5fca57a460e1",
+      "state": "queued",
+      "phase": "queued",
+      "request": {
+        "device": "tablet-lenovo-tab-p11-pro-19a57145",
+        "workflow": "uninstall-package",
+        "app": "podcast-antennapod"
+      },
+      "hold": {
+        "code": "needs-administrator",
+        "job": "J-b6e9594105cd",
+        "outcome": "cleanup-unverified",
+        "origins": [
+          "J-24c12d948b28"
+        ],
+        "fenced": true,
+        "reasons": [
+          "cleanup-unverified"
+        ],
+        "text": "device recovery-required: automatic readd J-b6e9594105cd cleanup-unverified; cleanup failed on the device; inspect the evidence before another readd"
+      }
+    },
+    {
+      "id": "J-76ed38a1b72a",
+      "state": "queued",
+      "phase": "queued",
+      "request": {
+        "device": "phone-pixel-8-pro",
+        "app": "homeboard-tv",
+        "apk": "d847970daaa402603b979ce9bc40d8d5d93b1aa378761f334e58a9ac8232d1d9.apk",
+        "workflow": "install"
+      },
+      "hold": {
+        "code": "not-ready",
+        "health": "needs-local-setup",
+        "text": "coordinator control unavailable; waiting for connection"
+      }
+    },
+    {
+      "id": "J-62996c8550ce",
+      "state": "queued",
+      "phase": "queued",
+      "request": {
+        "device": "tablet-lenovo-tab-p11-pro-19a57145",
+        "app": "homeboard-tv",
+        "apk": "d847970daaa402603b979ce9bc40d8d5d93b1aa378761f334e58a9ac8232d1d9.apk",
+        "workflow": "install"
+      },
+      "hold": {
+        "code": "needs-administrator",
+        "job": "J-b6e9594105cd",
+        "outcome": "cleanup-unverified",
+        "origins": [
+          "J-24c12d948b28"
+        ],
+        "fenced": true,
+        "reasons": [
+          "cleanup-unverified"
+        ],
+        "text": "device recovery-required: automatic readd J-b6e9594105cd cleanup-unverified; cleanup failed on the device; inspect the evidence before another readd"
+      }
+    },
+    {
+      "id": "J-dc2c6d8f7584",
+      "state": "queued",
+      "phase": "queued",
+      "request": {
+        "device": "phone-pixel-8-pro",
+        "workflow": "uninstall-package",
+        "app": "podcast-antennapod"
+      },
+      "hold": {
+        "code": "not-ready",
+        "health": "needs-local-setup",
+        "text": "coordinator control unavailable; waiting for connection"
+      }
+    },
+    {
+      "id": "J-516e209660b2",
+      "state": "queued",
+      "phase": "queued",
+      "request": {
+        "device": "phone-pixel-8-pro",
+        "workflow": "uninstall-package",
+        "app": "podcast-pocketcasts"
+      },
+      "hold": {
+        "code": "not-ready",
+        "health": "needs-local-setup",
+        "text": "coordinator control unavailable; waiting for connection"
+      }
+    },
+    {
+      "id": "J-99ee8b9e0e65",
+      "state": "queued",
+      "phase": "queued",
+      "request": {
+        "device": "tablet-lenovo-tab-p11-pro-19a57145",
+        "workflow": "uninstall-package",
+        "app": "podcast-pocketcasts"
+      },
+      "hold": {
+        "code": "needs-administrator",
+        "job": "J-b6e9594105cd",
+        "outcome": "cleanup-unverified",
+        "origins": [
+          "J-24c12d948b28"
+        ],
+        "fenced": true,
+        "reasons": [
+          "cleanup-unverified"
+        ],
+        "text": "device recovery-required: automatic readd J-b6e9594105cd cleanup-unverified; cleanup failed on the device; inspect the evidence before another readd"
+      }
+    },
+    {
+      "id": "J-4e3f5877d009",
+      "state": "queued",
+      "phase": "queued",
+      "request": {
+        "device": "phone-pixel-8-pro",
+        "app": "homeboard-tv",
+        "workflow": "check",
+        "activity": "com.gathin.tvhome.RetireAppConfigurationActivity",
+        "intent": {
+          "extras": {
+            "packages": "de.danoeh.antennapod,au.com.shiftyjelly.pocketcasts",
+            "confirm": "de.danoeh.antennapod,au.com.shiftyjelly.pocketcasts"
+          }
+        },
+        "duration": 5,
+        "panel": "require-hidden"
+      },
+      "hold": {
+        "code": "not-ready",
+        "health": "needs-local-setup",
+        "text": "coordinator control unavailable; waiting for connection"
+      }
+    },
+    {
+      "id": "J-7a5a9f2aba60",
+      "state": "queued",
+      "phase": "queued",
+      "request": {
+        "device": "tablet-lenovo-tab-p11-pro-19a57145",
+        "app": "homeboard-tv",
+        "workflow": "check",
+        "activity": "com.gathin.tvhome.RetireAppConfigurationActivity",
+        "intent": {
+          "extras": {
+            "packages": "de.danoeh.antennapod,au.com.shiftyjelly.pocketcasts",
+            "confirm": "de.danoeh.antennapod,au.com.shiftyjelly.pocketcasts"
+          }
+        },
+        "duration": 5,
+        "panel": "require-hidden"
+      },
+      "hold": {
+        "code": "needs-administrator",
+        "job": "J-b6e9594105cd",
+        "outcome": "cleanup-unverified",
+        "origins": [
+          "J-24c12d948b28"
+        ],
+        "fenced": true,
+        "reasons": [
+          "cleanup-unverified"
+        ],
+        "text": "device recovery-required: automatic readd J-b6e9594105cd cleanup-unverified; cleanup failed on the device; inspect the evidence before another readd"
+      }
+    }
+  ],
+  "notInQueueSnapshot": []
+}

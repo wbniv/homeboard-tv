@@ -1,0 +1,13 @@
+{
+  "workflow": "check",
+  "app": "homeboard-tv",
+  "activity": "com.gathin.tvhome.RetireAppConfigurationActivity",
+  "intent": {
+    "extras": {
+      "packages": "de.danoeh.antennapod,au.com.shiftyjelly.pocketcasts",
+      "confirm": "de.danoeh.antennapod,au.com.shiftyjelly.pocketcasts"
+    }
+  },
+  "duration": 5,
+  "panel": "require-hidden"
+}

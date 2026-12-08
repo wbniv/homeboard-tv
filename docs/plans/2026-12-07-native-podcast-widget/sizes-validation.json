@@ -1,0 +1,46 @@
+{
+  "status": "passed",
+  "scope": "HTML design only; no Android size/input/playback acceptance",
+  "spanRange": "1x1 through 24x24",
+  "spanCount": 576,
+  "densities": [
+    "160x144",
+    "96x80"
+  ],
+  "states": [
+    "paused",
+    "playing",
+    "error",
+    "empty"
+  ],
+  "longTitle": "English/Thai fixture in every size/state/density check",
+  "checks": 4608,
+  "modes": [
+    "Mini player",
+    "Horizontal player",
+    "Vertical player",
+    "Standard player",
+    "Player with upcoming episodes",
+    "Glance"
+  ],
+  "failures": [],
+  "failureCount": 0,
+  "flows": [
+    "direct transport without expansion",
+    "expand and restore same size",
+    "all 576 matrix choices"
+  ],
+  "viewportWidths": [
+    1440,
+    768,
+    390
+  ],
+  "externalRequests": 0,
+  "pageErrors": [],
+  "captures": [
+    "sizes-row-1.png",
+    "sizes-row-2.png",
+    "sizes-row-3.png",
+    "sizes-row-4.png"
+  ]
+}

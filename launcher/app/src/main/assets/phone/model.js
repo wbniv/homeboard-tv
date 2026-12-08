@@ -83,7 +83,7 @@ window.PhoneModel = (() => {
     if(type==='grocery'){draft.groceries??=window.PhoneGrocery.defaults();if(!draft.groceries.groceries)draft.groceries.groceries=window.PhoneGrocery.emptyList("groceries");}
     if(['calendar','favorites','timer'].includes(type)){const existing=draft.widgets.find(w=>w.type===type);if(existing)return existing;}
     const key=['calendar','favorites','timer'].includes(type)?'widget:'+type:newKey(type,draft.widgets,instances);
-    const size=type==='timer'?{width:2,height:1}:type==='grocery'?{width:4,height:2}:type==='world_clock'?window.PhoneClock.defaultSize():{width:type==='calendar'?2:1,height:1};
+    const size=(type==='timer'||type==='podcast')?{width:2,height:1}:type==='grocery'?{width:4,height:2}:type==='world_clock'?window.PhoneClock.defaultSize():{width:type==='calendar'?2:1,height:1};
     const w=freePosition(draft,{key,type,width:Math.min(draft.columns,size.width),height:Math.min(draft.rows,size.height),settings:defaults(type)});draft.widgets.push(w);return w;
   }
   function recommended(draft,instances={},chosen={}) {

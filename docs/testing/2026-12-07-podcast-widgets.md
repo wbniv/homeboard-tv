@@ -1,5 +1,20 @@
 # Podcast widget compatibility — 7 December 2026
 
+**Retirement supersedes the installed/setup states below.** Will explicitly
+requested uninstalling both test apps, deleting their saved configuration/data
+and removing installation cruft. See the [current retirement record](2026-12-07-retire-podcast-apps.md).
+The observations below describe the historical experiment, not the current
+device inventory or a queue of testing to resume.
+
+**Investigation stopped at Will's direction.** Embedded podcast controllers are
+not accepted as a usable TV listening flow. The architectural objection is the
+ongoing need to adapt individual providers; reliable controls alone would not
+resolve it. The implemented host touch fix remains generic. Will reports that AntennaPod can
+reach shows/episodes but Subscribe cannot be activated; the exact device/input
+and cause are unconfirmed. Keep the display/return and earlier tablet app-audio
+results within their recorded scope. Further podcast-widget testing stops;
+restoration of the tablet's unfinished coordinator session remains required.
+
 AntennaPod works with Homeboard's existing Android widget host on Cast1 for
 setup, genuine empty-state rendering, expansion, restoration and resizing.
 Playback through the hosted widget remains unverified. Pocket Casts mobile is now
@@ -12,16 +27,19 @@ physical touch acceptance still open.
 
 All three APK signatures passed `apksigner verify` inside the build container.
 [Inspection metadata](2026-12-07-podcast-widgets/apk-inspection.json) retains exact
-hashes, byte sizes, identities, SDK levels and manifest provider counts.
+hashes, byte sizes, identities and SDK levels. Its original provider substring
+counts were doubled by aapt's repeated Raw fields; use the corrected
+[receiver-element census](2026-12-07-podcast-widgets/provider-census.json) below.
 
 | Artifact | Source | Bytes | Minimum Android API | Widget receiver declarations |
 | --- | --- | ---: | ---: | ---: |
-| AntennaPod 3.13.0 / 3130095 | [Signed F-Droid APK](https://f-droid.org/repo/de.danoeh.antennapod_3130095.apk) | 16,592,245 | 23 | 2 |
-| Pocket Casts 8.26.3 / 9475 | [Publisher mobile APK](https://github.com/Automattic/pocket-casts-android/releases/download/8.26.3/app-8.26.3.apk) | 41,664,267 | 24 | 8 |
+| AntennaPod 3.13.0 / 3130095 | [Signed F-Droid APK](https://f-droid.org/repo/de.danoeh.antennapod_3130095.apk) | 16,592,245 | 23 | 1 |
+| Pocket Casts 8.26.3 / 9475 | [Publisher mobile APK](https://github.com/Automattic/pocket-casts-android/releases/download/8.26.3/app-8.26.3.apk) | 41,664,267 | 24 | 4 |
 | Pocket Casts TV 8.26.3t / 159475 | [Publisher TV APK](https://github.com/Automattic/pocket-casts-android/releases/download/8.26.3/tv-8.26.3.apk) | 21,268,234 | 28 | 0 |
 
 Pocket Casts hashes match the publisher's release asset digests. Declaration
-counts include variants and do not establish distinct visible widget choices.
+counts are one per receiver element with widget-update/provider metadata. The
+original inspection is preserved, with its counting error recorded explicitly.
 The mobile and TV Pocket Casts builds share a package; the smaller TV APK was
 not installed. AntennaPod testing used F-Droid, so it does not prove equivalence
 with a Play-distributed binary.
@@ -199,4 +217,57 @@ Evidence export verified **28 artifacts** under
 Remaining: choose a real episode and verify populated hosted play/pause, skip,
 queue selection and asynchronous updates. Audible playback uses the tablet once
 its existing coordinator recovery and queued installs complete. This run does
-not establish those outcomes or compatibility of all eight receiver declarations.
+not establish those outcomes or compatibility of every provider. The earlier
+eight-receiver statement was a doubled substring count; the corrected census
+above records four Pocket Casts providers.
+
+### Pocket Casts public-show entry follow-up
+
+Owned Remote **J‑30e5b31fd562** launched the registered Pocket Casts mobile app
+with `android.intent.action.VIEW` and `https://pca.st/lrwvunt4`. The initial
+onboarding was dismissed with Back; delivering the same intent to the running
+instance then opened the correct **NPR News Now** show with its visible Follow
+action. Tested Down/OK sequences returned to Discover rather than following;
+no subscription or episode playback pass is claimed. This is a successful
+public-link entry plus a bounded remote-navigation limitation, not a host defect
+or proof that every remote route fails.
+
+[Actual NPR show](2026-12-07-podcast-widgets/pocketcasts-cast1-npr-show.png).
+Owner Stop completed cleanup with no unresolved effects or fences and health
+ready. Evidence export verified **16 artifacts** under
+`artifacts/podcast-widgets-2026-12-07/pocketcasts-cast1-npr-deeplink/`. Continue
+subscription/playback on the tablet once recovery and queued installs complete.
+
+## Pocket Casts provider variants — Cast1 display checks
+
+Owned Remote **J‑1d5cdb98d8d8** used Homeboard 0.1.202 and the same installed
+Pocket Casts 8.26.3 mobile APK. Receiver names and default English labels are
+resolved in the corrected census; the resource labels were inspected inside the
+Android build container. No provider APK was modified.
+
+| Widget choice | Homeboard minimum reviewed | Actual display result | Return/cleanup result |
+| --- | --- | --- | --- |
+| Podcast Play Button (SmallPlayerWidgetReceiver) | 1×2 | Added as fifth widget on Home 2; host four-live-view cap showed its full-screen placeholder. Expanded view rendered the provider icon. A 4×3 resize attempt was refused and the original 1×2 retained. Live dashboard controls remain untested. | Visible Restore returned to Home 2 and the same tile; temporary tile removed. |
+| Podcast Playback Controls (MediumPlayerWidgetReceiver) | 3×2 | Added on Home 3; provider showed its genuine No episode playing state; expanded view showed provider/version and saved 3×2. | Visible Restore returned to its dashboard; temporary tile removed. |
+| Podcast Playback Controls (Classic) (core.ui.widget.PodcastWidget) | 4×2 | Added on Home 3; provider rendered its empty logo bar both on the dashboard and in detail. | Back returned to the dashboard; temporary tile removed. |
+| Podcast Controls & Up Next Queue (LargePlayerWidgetReceiver) | 4×3 | Earlier J‑66933318427a rendered No episode playing / Nothing in Up Next, expanded and opened the app. | Earlier Back restoration and test-tile removal passed. |
+
+These are **display and return checks**, not successful podcast play/pause,
+queue actions, populated resizing, offline recovery or tablet navigation tests.
+The first tested Controls & Up Next Queue choice is the Large receiver, not
+the separately labeled Classic provider.
+
+Selected captures:
+[Small host-cap placeholder](2026-12-07-podcast-widgets/pocketcasts-modern-added.png) ·
+[Small detail](2026-12-07-podcast-widgets/pocketcasts-modern-expanded.png) ·
+[Small restored](2026-12-07-podcast-widgets/pocketcasts-modern-visible-restore.png) ·
+[Classic dashboard](2026-12-07-podcast-widgets/pocketcasts-modern-large-added.png) ·
+[Classic detail](2026-12-07-podcast-widgets/pocketcasts-classic-expanded.png) ·
+[Current controls dashboard](2026-12-07-podcast-widgets/pocketcasts-medium-added.png) ·
+[Current controls detail](2026-12-07-podcast-widgets/pocketcasts-medium-expanded.png) ·
+[Original Home restored](2026-12-07-podcast-widgets/pocketcasts-modern-final-restored.png).
+
+Final Home returned to 2/2 with the original four fixtures/VLC tiles. Owner Stop
+completed cleanup with no unresolved effects or fences and device health ready.
+Full private evidence is under
+`artifacts/podcast-widgets-2026-12-07/pocketcasts-cast1-provider-variants/`.

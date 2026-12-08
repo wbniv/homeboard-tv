@@ -1,5 +1,40 @@
 # AntennaPod and Pocket Casts widget compatibility
 
+[Adoption lessons and the generic-host boundary](../investigations/2026-12-07-android-widget-adoption-lessons.md).
+
+**Disposition: stop pursuing embedded podcast controllers.** Will, 7 December
+2026: “I think pursuing these embedded podcast controllers is futile.” This is
+not a successful playback acceptance. **The primary objection is architectural:**
+even reliable controls would not justify adapting every external widget
+individually to create a consistent Homeboard experience. That would become an
+ongoing set of provider-specific integrations. Widget rendering alone does not
+provide a uniform podcast library, subscription or playback API.
+
+Homeboard's generic host contract covers ordinary Android input dispatch, legal
+sizing, lifecycle and predictable host navigation. The existing touch-dispatch
+fix is generic; this investigation has added no AntennaPod/Pocket Casts control
+adapter. Keep provider setup and internal actions with the provider. Shared-host
+defects warrant shared fixes; do not add per-provider gesture remapping, scraped
+view coordinates or custom subscription/playback bridges to normalize arbitrary
+widgets. Compatibility observations remain evidence of limits, not a commitment
+to repair each provider. Any future Homeboard-owned podcast experience needs its
+own deliberate product/API design rather than individual widget adaptation.
+
+Display/return checks remain useful evidence. Subscription and actual hosted
+controls are not reliably usable with the TV remote. Will also reports reaching shows/episodes but being unable
+to activate AntennaPod's Subscribe button; device/input and precise cause are
+unconfirmed. Do not infer a touchscreen failure or an upstream root cause from
+that report alone.
+
+No further podcast-widget setup, playback or compatibility expansion is planned
+under this investigation. The owned queued Pocket Casts tablet install
+J‑77224921bdb6 was canceled. Will subsequently authorized removing both test apps,
+their saved data and all experiment-created configuration. The earlier preservation
+disposition is superseded; see the [retirement record](../testing/2026-12-07-retire-podcast-apps.md). The generic host touch correction and touch-device UX review are separate
+work. Tablet recovery from J‑24c12d948b28 remains necessary to restore original
+settings and clear its unfinished cleanup, even though this investigation stops.
+The remaining-work sections below record unverified outcomes, not a work queue.
+
 Will requested testing both existing podcast widgets on 7 December 2026.
 Use Homeboard's existing Android widget host; no new player or UI workflow is
 required for this compatibility investigation.
@@ -112,8 +147,19 @@ behind recovery. Do not substitute the TV build.
 | Tablet widget binding and controls | Attended consent/configuration and populated 3×1 rendering passed; direct hosted controls pending recovery | Pending installation |
 | TV build widget exposure | Not applicable | TV 8.26.3t declares no providers; not installed |
 
+The corrected manifest census is **one** AntennaPod provider and **four** Pocket
+Casts providers. Original substring counts doubled aapt's repeated Raw values;
+the original inspection remains preserved with that error recorded. Pocket Casts'
+four choices now have separate Cast1 display observations: Play Button 1×2
+(expanded icon; dashboard hit the four-live-view cap), Playback Controls 3×2,
+Playback Controls (Classic) 4×2, and Controls & Up Next Queue 4×3. Small's fixed-size
+resize refusal preserved its original size. Temporary test tiles were removed
+and cleanup passed. These observations establish neither populated controls nor
+tablet touch behavior. See the [corrected census](../testing/2026-12-07-podcast-widgets/provider-census.json)
+and [variant results](../testing/2026-12-07-podcast-widgets.md#pocket-casts-provider-variants--cast1-display-checks).
+
 The [test report](../testing/2026-12-07-podcast-widgets.md) records individual jobs,
-selected screenshots, artifact identities and limits. The [usage guide](../how-to/podcast-widgets.md)
+selected screenshots, artifact identities and limits. The [archived procedure record](../investigations/2026-12-07-podcast-widget-procedures.md)
 documents the existing host flow. Initial compatibility testing needed no source
 change; the shared touch-host correction subsequently shipped in 0.1.202.
 The Task wrapper now exposes coordinator-owned `input-touch`, verified

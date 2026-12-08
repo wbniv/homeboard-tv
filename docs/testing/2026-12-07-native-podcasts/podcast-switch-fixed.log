@@ -1,0 +1,91 @@
+time="2026-12-08T00:28:27+07:00" level=warning msg="volume \"homeboard-tv_gradle-cache\" already exists but was created for project \"timers-stage1\" (expected \"homeboard-tv\"). Use `external: true` to use an existing volume"
+Picked up JAVA_TOOL_OPTIONS: -Duser.home=/cache/gradle
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :projectivy-api:preBuild UP-TO-DATE
+> Task :projectivy-api:preDebugBuild UP-TO-DATE
+> Task :projectivy-api:writeDebugAarMetadata UP-TO-DATE
+> Task :wallpaper-fixture:preBuild UP-TO-DATE
+> Task :wallpaper-fixture:preDebugBuild UP-TO-DATE
+> Task :wallpaper-fixture:writeDebugAarMetadata UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :projectivy-api:generateDebugResValues UP-TO-DATE
+> Task :projectivy-api:generateDebugResources UP-TO-DATE
+> Task :projectivy-api:packageDebugResources UP-TO-DATE
+> Task :wallpaper-fixture:generateDebugResValues UP-TO-DATE
+> Task :wallpaper-fixture:generateDebugResources UP-TO-DATE
+> Task :wallpaper-fixture:packageDebugResources UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :projectivy-api:extractDeepLinksDebug UP-TO-DATE
+> Task :projectivy-api:processDebugManifest UP-TO-DATE
+> Task :wallpaper-fixture:extractDeepLinksDebug UP-TO-DATE
+> Task :wallpaper-fixture:processDebugManifest UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :projectivy-api:compileDebugLibraryResources UP-TO-DATE
+> Task :projectivy-api:parseDebugLocalResources UP-TO-DATE
+> Task :projectivy-api:generateDebugRFile UP-TO-DATE
+> Task :wallpaper-fixture:compileDebugLibraryResources UP-TO-DATE
+> Task :wallpaper-fixture:parseDebugLocalResources UP-TO-DATE
+> Task :wallpaper-fixture:generateDebugRFile UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :projectivy-api:compileDebugAidl UP-TO-DATE
+> Task :projectivy-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :projectivy-api:compileDebugKotlin UP-TO-DATE
+> Task :projectivy-api:javaPreCompileDebug UP-TO-DATE
+> Task :projectivy-api:compileDebugJavaWithJavac UP-TO-DATE
+> Task :projectivy-api:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :wallpaper-fixture:javaPreCompileDebug UP-TO-DATE
+> Task :wallpaper-fixture:compileDebugJavaWithJavac UP-TO-DATE
+> Task :wallpaper-fixture:bundleLibCompileToJarDebug UP-TO-DATE
+
+> Task :app:compileDebugJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:bundleDebugClassesToRuntimeJar
+
+> Task :app:checkTranslations
+Validated 969 English/Thai Homeboard resources
+
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :app:mergeDebugShaders UP-TO-DATE
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :projectivy-api:mergeDebugShaders UP-TO-DATE
+> Task :projectivy-api:compileDebugShaders NO-SOURCE
+> Task :projectivy-api:generateDebugAssets UP-TO-DATE
+> Task :projectivy-api:packageDebugAssets UP-TO-DATE
+> Task :wallpaper-fixture:mergeDebugShaders UP-TO-DATE
+> Task :wallpaper-fixture:compileDebugShaders NO-SOURCE
+> Task :wallpaper-fixture:generateDebugAssets UP-TO-DATE
+> Task :wallpaper-fixture:packageDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:packageDebugUnitTestForUnitTest UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:generateDebugUnitTestConfig UP-TO-DATE
+> Task :app:compileDebugUnitTestJavaWithJavac
+> Task :app:processDebugJavaRes NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes UP-TO-DATE
+> Task :projectivy-api:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :projectivy-api:processDebugJavaRes UP-TO-DATE
+> Task :wallpaper-fixture:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :wallpaper-fixture:processDebugJavaRes NO-SOURCE
+
+> Task :app:testDebugUnitTest
+Picked up JAVA_TOOL_OPTIONS: -Duser.home=/cache/gradle
+
+BUILD SUCCESSFUL in 1m 43s
+59 actionable tasks: 6 executed, 53 up-to-date

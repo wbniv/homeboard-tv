@@ -1,0 +1,10 @@
+{
+  "version": "0.1.208",
+  "apk_sha256": "b6c51d7df509017218ea1dbe08cd01189039aaa14861b5a9246ba7700e73b8d9",
+  "apk_bytes": 9245406,
+  "tests": 792,
+  "failures": 0,
+  "debug_lint": "passed",
+  "debug_packaging": "passed",
+  "release_bundle_baseline": "0.1.204 passed"
+}

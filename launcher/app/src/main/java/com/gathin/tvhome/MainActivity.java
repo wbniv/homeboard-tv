@@ -532,6 +532,7 @@ public class MainActivity extends NativeDashboardActivity {
     }
     private void handleIntent(Intent intent) {
         if (intent == null) return;
+        if ("homeboard.OPEN_PODCAST".equals(intent.getAction())) { expandWidget(HomeLayout.PODCAST,null); return; }
         if (ScreensaverActivity.ACTION_OPEN_TIMERS.equals(intent.getAction())) { expandWidget(HomeLayout.TIMER,null); return; }
         if (ACTION_PLAY_SCREENSAVER.equals(intent.getAction())) {
             setIntent(new Intent());   // played once, not again when the activity is recreated
@@ -1351,6 +1352,7 @@ public class MainActivity extends NativeDashboardActivity {
                     : AndroidWidgetSpec.key(cell.key) ? androidWidgets.tile(cell.key,moving||resizing||phonePreviewBefore!=null)
                     : HomeLayout.isRainWidget(cell.key) ? rainTile(cell.key)
                     : HomeLayout.TRELLO.equals(cell.key) ? (trelloTile=new TrelloWidgetView(this,trello.board(),trelloStatus(),paletteColors,uiBackgroundOpacity))
+                    : HomeLayout.isPodcastWidget(cell.key) ? new PodcastWidgetView(this,paletteColors,uiBackgroundOpacity,()->expandWidget(cell.key,null))
                     : HomeLayout.TIMER.equals(cell.key) ? new KitchenTimerWidgetView(this,paletteColors,uiBackgroundOpacity)
                     : HomeLayout.isGroceryWidget(cell.key) ? groceryTile(cell.key)
                     : HomeLayout.isWorldClockWidget(cell.key) ? clockTile(cell.key)
@@ -2171,7 +2173,7 @@ public class MainActivity extends NativeDashboardActivity {
         if (HOME_SETTINGS.equals(key)) { homeSettings(); return; }
         if(AndroidWidgetSpec.key(key)){expandWidget(key,null);return;}
         if(HomeLayout.FAVORITES.equals(key)){activateFavorite();return;}
-        if (HomeLayout.TRELLO.equals(key)||HomeLayout.TIMER.equals(key)||HomeLayout.isRainWidget(key)||HomeLayout.isCalendarWidget(key)||isAirWidgetKey(key)||HomeLayout.isWorldClockWidget(key)||HomeLayout.isGroceryWidget(key)) { expandWidget(key,null); return; }
+        if (HomeLayout.isPodcastWidget(key)||HomeLayout.TRELLO.equals(key)||HomeLayout.TIMER.equals(key)||HomeLayout.isRainWidget(key)||HomeLayout.isCalendarWidget(key)||isAirWidgetKey(key)||HomeLayout.isWorldClockWidget(key)||HomeLayout.isGroceryWidget(key)) { expandWidget(key,null); return; }
         App app = apps.get(key);
         if (app == null) { if (!key.isEmpty()) toast(getString(R.string.hb_app_unavailable_hold_ok_to_remove_this_tile)); return; }
         open(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.component)
@@ -2180,7 +2182,7 @@ public class MainActivity extends NativeDashboardActivity {
     private int widgetTitle(WidgetKind kind){return switch(kind){
         case ANDROID -> R.string.hb_aw_title;case AIR -> R.string.hb_air_quality_widget;case CALENDAR -> R.string.hb_cal_calendar;
         case RAIN -> R.string.hb_rain_rain;case FAVORITES -> R.string.hb_fav_title;
-        case TRELLO -> R.string.hb_trello_title;case TIMER -> R.string.hb_timer_title;case GROCERY -> R.string.hb_grocery_title;case WORLD_CLOCK -> R.string.hb_wc_title;
+        case PODCAST -> R.string.hb_pc_title;case TRELLO -> R.string.hb_trello_title;case TIMER -> R.string.hb_timer_title;case GROCERY -> R.string.hb_grocery_title;case WORLD_CLOCK -> R.string.hb_wc_title;
     };}
     private void expandWidget(String key,Bundle saved){
         if(closed)return;WidgetKind kind=PhoneConfiguration.kind(key);if(kind==null)return;cancelOk();consumeOkUp=false;
@@ -2195,6 +2197,7 @@ public class MainActivity extends NativeDashboardActivity {
             case RAIN -> new RainExpanded(host,rainFor(key),state);
             case AIR -> new AirExpanded(host,airFor(key),this::requestAirLocation,state);
             case TRELLO -> (trelloExpanded=new TrelloExpanded(host,trello.board(),trelloStatus(),trello::refresh,state));
+            case PODCAST -> new PodcastExpanded(host,state);
             case TIMER -> new KitchenTimerExpanded(host,()->{expandedWidget.dismiss();if(phoneEditor==null)phoneEditor=new PhoneEditor(this);phoneEditor.open();},state);
             case GROCERY -> new GroceryExpanded(host,()->layout.grocery(key),()->expandedWidget.configure(()->configureGroceries(key)),()->{expandedWidget.dismiss();if(phoneEditor==null)phoneEditor=new PhoneEditor(this);phoneEditor.open();},state);
             case WORLD_CLOCK -> new WorldClockExpanded(host,layout.clock(key),state);
@@ -2208,7 +2211,7 @@ public class MainActivity extends NativeDashboardActivity {
         if(kind==WidgetKind.ANDROID&&layout.androidWidget(key)!=null)expandedTitle=layout.androidWidget(key).label;
         if(kind==WidgetKind.WORLD_CLOCK&&!layout.clock(key).title.isEmpty())expandedTitle=layout.clock(key).title;
         expandedWidget=new WidgetExpansion(this,key,expandedTitle,paletteColors,uiBackgroundOpacity,origin,saved,factory,
-            ()->{switch(kind){case ANDROID:androidWidgets.configure(key);break;case TRELLO:configureTrello();break;case TIMER:KitchenTimerUi.access(this);expandedWidget.resumeAfterConfiguration();break;case GROCERY:configureGroceries(key);break;case CALENDAR:configureCalendar(key);break;case RAIN:rainFor(key).configure();break;case AIR:AirQualityCard air=airFor(key);air.configureWidget();if(!air.ready())expandedWidget.resumeAfterConfiguration();break;case FAVORITES:favoritesActions();break;case WORLD_CLOCK:configureClock(key);break;}},
+            ()->{switch(kind){case PODCAST:expandedWidget.resumeAfterConfiguration();break;case ANDROID:androidWidgets.configure(key);break;case TRELLO:configureTrello();break;case TIMER:KitchenTimerUi.access(this);expandedWidget.resumeAfterConfiguration();break;case GROCERY:configureGroceries(key);break;case CALENDAR:configureCalendar(key);break;case RAIN:rainFor(key).configure();break;case AIR:AirQualityCard air=airFor(key);air.configureWidget();if(!air.ready())expandedWidget.resumeAfterConfiguration();break;case FAVORITES:favoritesActions();break;case WORLD_CLOCK:configureClock(key);break;}},
             ()->{expandedWidget=null;trelloExpanded=null;allApps=originApps;homePage=origin;focused=HomeLayout.HEADER_CLOCK.equals(key)||layout.widgets.contains(key)?key:"";if(allApps)appsFocus=focused;else homeFocus=focused;render(0);});
         expandedWidget.open(saved==null||saved.getBoolean("fresh",false)?tiles.get(key):null,(saved==null||saved.getBoolean("fresh",false))&&!reducedMotion());
     }
@@ -2226,7 +2229,7 @@ public class MainActivity extends NativeDashboardActivity {
             menu(widget==null?getString(R.string.hb_aw_title):widget.label,labels.toArray(new String[0]),i->{if(i==0)startMove(key);else if(i==1)startResize(key);else if(i==2)deleteTile(key);else if(i==3)androidWidgets.repair(key);else androidWidgets.configure(key);});return;
         }
         if(HomeLayout.TRELLO.equals(key)){menu(getString(R.string.hb_trello_title),new String[]{getString(R.string.hb_fs_configure),getString(R.string.hb_move),getString(R.string.hb_resize),getString(R.string.hb_delete_widget)},i->{if(i==0)configureTrello();else if(i==1)startMove(key);else if(i==2)startResize(key);else deleteTile(key);});return;}
-        if(HomeLayout.TIMER.equals(key)){menu(getString(R.string.hb_timer_title),new String[]{getString(R.string.hb_fs_configure),getString(R.string.hb_move),getString(R.string.hb_resize),getString(R.string.hb_delete_widget)},i->{if(i==0)expandWidget(key,null);else if(i==1)startMove(key);else if(i==2)startResize(key);else deleteTile(key);});return;}
+        if(HomeLayout.isPodcastWidget(key)||HomeLayout.TIMER.equals(key)){menu(getString(HomeLayout.isPodcastWidget(key)?R.string.hb_pc_title:R.string.hb_timer_title),new String[]{getString(R.string.hb_fs_configure),getString(R.string.hb_move),getString(R.string.hb_resize),getString(R.string.hb_delete_widget)},i->{if(i==0)expandWidget(key,null);else if(i==1)startMove(key);else if(i==2)startResize(key);else deleteTile(key);});return;}
         if(HomeLayout.isGroceryWidget(key)){menu(getString(R.string.hb_grocery_title),new String[]{getString(R.string.hb_fs_configure),getString(R.string.hb_move),getString(R.string.hb_resize),getString(R.string.hb_delete_widget)},i->{if(i==0)configureGroceries(key);else if(i==1)startMove(key);else if(i==2)startResize(key);else deleteTile(key);});return;}
         if(HomeLayout.isWorldClockWidget(key)) {
             menu(getString(R.string.hb_wc_title),new String[]{getString(R.string.hb_wc_configure),getString(R.string.hb_move),getString(R.string.hb_resize),getString(R.string.hb_delete_widget)},i->{
@@ -2287,7 +2290,7 @@ public class MainActivity extends NativeDashboardActivity {
     private void deleteTile(String key) {
         boolean dashboard = !allApps;
         App app = apps.get(key);
-        String label = HomeLayout.TRELLO.equals(key) ? getString(R.string.hb_trello_title) : HomeLayout.TIMER.equals(key) ? getString(R.string.hb_timer_title) : HomeLayout.FAVORITES.equals(key) ? getString(R.string.hb_fav_title) : HomeLayout.isRainWidget(key) ? getString(R.string.hb_rain_rain) : HomeLayout.isCalendarWidget(key) ? getString(R.string.hb_calendar_widget) : AndroidWidgetSpec.key(key) ? AndroidWidgetSpec.removalLabel(layout,key,getString(R.string.hb_aw_widget)) : isAirWidgetKey(key) ? getString(R.string.hb_air_quality_panel) : HomeLayout.isWorldClockWidget(key) ? getString(R.string.hb_wc_title) : HomeLayout.isGroceryWidget(key) ? getString(R.string.hb_grocery_title) : app == null ? getString(R.string.hb_app_shortcut) : app.label;
+        String label = HomeLayout.isPodcastWidget(key) ? getString(R.string.hb_pc_title) : HomeLayout.TRELLO.equals(key) ? getString(R.string.hb_trello_title) : HomeLayout.TIMER.equals(key) ? getString(R.string.hb_timer_title) : HomeLayout.FAVORITES.equals(key) ? getString(R.string.hb_fav_title) : HomeLayout.isRainWidget(key) ? getString(R.string.hb_rain_rain) : HomeLayout.isCalendarWidget(key) ? getString(R.string.hb_calendar_widget) : AndroidWidgetSpec.key(key) ? AndroidWidgetSpec.removalLabel(layout,key,getString(R.string.hb_aw_widget)) : isAirWidgetKey(key) ? getString(R.string.hb_air_quality_panel) : HomeLayout.isWorldClockWidget(key) ? getString(R.string.hb_wc_title) : HomeLayout.isGroceryWidget(key) ? getString(R.string.hb_grocery_title) : app == null ? getString(R.string.hb_app_shortcut) : app.label;
         layout.delete(key, dashboard);
         save(dashboard ? getString(R.string.hb_hint_removed) + label + getString(R.string.hb_hint_from_home) : getString(R.string.hb_hint_hid) + label + getString(R.string.hb_hint_from_all_apps));
         if (dashboard && !layout.widgets.isEmpty()) {
@@ -2663,7 +2666,7 @@ public class MainActivity extends NativeDashboardActivity {
         if (screensaverPicker.fromHomeSettings) homeSettings();
         invokingMenuAction = true;
         try {
-            if (entry != null) screensaverPicker.browsed = entry;
+            if (entry != null) { screensaverPicker.browsed = entry; }
             screensaverPicker.returning = screensaverPicker.action != null;
             openScreensaverMenu();
             if (options) openScreensaverOptions(entry, "opt:preview");
@@ -3124,7 +3127,7 @@ public class MainActivity extends NativeDashboardActivity {
                         case HEADER: {
                             View retry = overlay == null ? null : overlay.findViewWithTag("fail:retry");
                             View back = overlay == null ? null : overlay.findViewWithTag("back");
-                            if (retry != null) retry.requestFocus(); else if (back != null) back.requestFocus();
+                            if (retry != null) { retry.requestFocus(); } else if (back != null) { back.requestFocus(); }
                             break;
                         }
                         case ROW: focusScreensaverRow(ScreensaverPicker.target(at, entries.size(), delta)); break;
@@ -3622,13 +3625,13 @@ public class MainActivity extends NativeDashboardActivity {
     }
 
     private void addWidgetMenu(){
-        WidgetKind[] kinds={WidgetKind.ANDROID,WidgetKind.AIR,WidgetKind.CALENDAR,WidgetKind.RAIN,WidgetKind.FAVORITES,WidgetKind.GROCERY,WidgetKind.TIMER,WidgetKind.TRELLO};String[] labels=new String[kinds.length+1];
+        WidgetKind[] kinds={WidgetKind.PODCAST,WidgetKind.ANDROID,WidgetKind.AIR,WidgetKind.CALENDAR,WidgetKind.RAIN,WidgetKind.FAVORITES,WidgetKind.GROCERY,WidgetKind.TIMER,WidgetKind.TRELLO};String[] labels=new String[kinds.length+1];
         for(int i=0;i<kinds.length;i++)labels[i]=getString(widgetTitle(kinds[i]));
         labels[kinds.length]=getString(R.string.hb_favorite_an_app_from_all_apps);
         menu(getString(R.string.hb_add_to_home),getString(R.string.hb_choose_a_tile_to_add),labels,add->{
             if(add==kinds.length){allApps=false;showApps();return;}
-            WidgetKind kind=kinds[add];if(kind==WidgetKind.ANDROID){androidWidgets.picker();return;}String key=kind==WidgetKind.GROCERY||kind==WidgetKind.AIR||kind==WidgetKind.RAIN||kind==WidgetKind.WORLD_CLOCK?newWidgetKey(kind.key):kind.key;
-            if(!layout.widgets.contains(key)){layout.addPanel(key);if(kind==WidgetKind.TRELLO)trello.start();if(kind==WidgetKind.RAIN)layout.setPanelSpan(key,Math.min(4,homeGridColumns()),Math.min(3,homeGridRows()));save(getString(kind==WidgetKind.TRELLO?R.string.hb_trello_added:R.string.hb_cal_added));}
+            WidgetKind kind=kinds[add];if(kind==WidgetKind.ANDROID){androidWidgets.picker();return;}String key=kind==WidgetKind.PODCAST||kind==WidgetKind.GROCERY||kind==WidgetKind.AIR||kind==WidgetKind.RAIN||kind==WidgetKind.WORLD_CLOCK?newWidgetKey(kind.key):kind.key;
+            if(!layout.widgets.contains(key)){layout.addPanel(key);if(kind==WidgetKind.TRELLO)trello.start();if(kind==WidgetKind.RAIN)layout.setPanelSpan(key,Math.min(4,homeGridColumns()),Math.min(3,homeGridRows()));save(getString(kind==WidgetKind.PODCAST?R.string.hb_pc_added:kind==WidgetKind.TRELLO?R.string.hb_trello_added:R.string.hb_cal_added));}
             allApps=false;focused=key;homePage=homePageOf(key,layout.widgets);render(0);
         });
     }

@@ -1,0 +1,9 @@
+{
+  "job": "J-c09f1a37450d",
+  "version": "0.1.203",
+  "jobStatus": "succeeded",
+  "health": "ready",
+  "pickerPages": 3,
+  "review": "All three visible picker pages inspected; Homeboard fixtures, Symfonium, VLC and generic permission setup remain. Neither AntennaPod nor Pocket Casts appears.",
+  "capture4": "Back navigation reached Add to Home, not dashboard; do not use its original capture label as an assertion. Job cleanup restored original foreground."
+}

@@ -1,5 +1,10 @@
 # Android app widgets on Homeboard
 
+**Adoption review, 7 December:** the host's historical implementation acceptance
+does not establish arbitrary apps as complete Homeboard integrations. Retain
+optional generic hosting; avoid per-provider adaptations. See
+[lessons and the adoption boundary](../investigations/2026-12-07-android-widget-adoption-lessons.md).
+
 Status: **done**, November 28, 2026: host accepted on Cast1 and Cast2's native 4K renderer (0.1.183), including a real Fossify Calendar event as a list row. 24-hour exposure and Pixel/tablet hosting continue as their own TODO items. See the [Close-out](#close-out--november-27) and the [testing record](../testing/2026-11-19-android-app-widgets.md).
 
 **Interaction correction open, 7 December:** the historical completion above
@@ -7,7 +12,8 @@ covered the original interaction design. Will's tablet test exposed that its
 blanket dashboard interception redirects provider controls to expansion. The
 [shared widget-host interaction plan](2026-12-07-android-widget-touch-controls.md)
 supersedes that touch decision and defines new acceptance across providers,
-gestures, focus and accessibility. Its fix is not implemented. The original
+gestures, focus and accessibility. The generic fix is implemented in 0.1.202;
+physical tablet touch and broader acceptance remain open. The original
 mockups below describe the earlier design; use the new plan's mockups for this
 correction. Rendering/binding acceptance does not establish interactive hosting.
 

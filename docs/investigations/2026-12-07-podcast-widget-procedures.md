@@ -1,8 +1,18 @@
-# Podcast widgets
+# Archived experiment: external podcast widgets
 
-Homeboard uses Android widgets from separately installed podcast apps. Set up
-subscriptions and choose an episode in the podcast app; Homeboard hosts its
-widget without maintaining a second podcast library.
+The planned replacement is the [native podcast widget](../plans/2026-12-07-native-podcast-widget.md),
+including retirement of experiment-created tiles/setup state. The procedures
+below are retained as a historical record, not the current listening setup path.
+
+**Exploration stopped, 7 December 2026.** This guide preserves tested setup and
+limits; it is not a recommendation for Homeboard's TV dashboard. Will chose to
+stop pursuing embedded podcast controllers because adapting individual providers
+is an unsuitable integration strategy, even if their controls could be reliable.
+Hosted playback remains unverified. Will subsequently requested full retirement, including uninstalling both test apps and deleting their saved data/configuration. See the [retirement record](../testing/2026-12-07-retire-podcast-apps.md).
+
+The experiment used Android widgets from separately installed podcast apps.
+Subscriptions and episode selection lived in those apps; Homeboard hosted their
+widgets without maintaining a second podcast library.
 
 ## Add and use AntennaPod
 
@@ -11,7 +21,7 @@ widget without maintaining a second podcast library.
 2. Open Homeboard's **Home settings → Widgets / Restore → Add widget → Android
    app widgets → AntennaPod**. Complete Android consent if offered. Shared test
    devices must use the coordinator for any required permission setup; see the
-   [Android widget guide](android-app-widgets.md).
+   [Android widget guide](../how-to/android-app-widgets.md).
 3. Choose the provider's options, scroll to **Create widget**, then review and
    choose **Add to Home**. On Cast1, eight Down presses reached Create widget from
    the initial configuration focus. This is a tested observation, not a fixed
@@ -42,7 +52,7 @@ TV subscription and populated widget were not obtained.
 Pocket Casts mobile **8.26.3** is installed on Cast1 after the coordinator upload
 limit increased to 64 MiB. Its **Podcast Controls & Up Next Queue** widget passed
 discovery, adding at **4×3**, empty-state rendering, expansion, Open and Back.
-Its tablet installation remains queued behind device recovery; playback and
+Its queued tablet installation was canceled when the investigation stopped; playback and
 queue control have not passed. Its smaller TV APK declares no widget providers
 and is not a substitute. See the
 [compatibility plan](../plans/2026-12-07-podcast-widget-compatibility.md) and
@@ -66,3 +76,12 @@ or paste its RSS address, subscribe and choose an episode. See the
 The widget reflects the provider's current episode; it has no separate channel
 selector. Selecting a new episode in the app does not require adding the widget
 again. This is distinct from fixing the dashboard's interception of control taps.
+
+For Pocket Casts, open **Discover → Search podcasts or add RSS URL**, enter the
+show name or RSS address, open the result, choose **Follow** and select an
+episode. [Pocket Casts' search guide](https://support.pocketcasts.com/knowledge-base/podcast-search/)
+documents feed-URL search. Homeboard uses that app's current playback/Up Next
+state; its widget is not a second subscription selector. The public NPR share
+link opened the correct show on Cast1, but the tested remote sequences did not
+activate Follow. Complete and verify this setup on the tablet before counting
+Pocket Casts populated playback as working.

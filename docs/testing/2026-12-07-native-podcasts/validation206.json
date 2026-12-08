@@ -1,0 +1,15 @@
+{
+  "version": "0.1.206",
+  "apk_sha256": "58d258eb558f532ce93469bfc762e78ca94a0db0e110e8b90cb2faffcef87304",
+  "apk_bytes": 9244826,
+  "tests": 790,
+  "failures": 0,
+  "debug_lint": "passed",
+  "debug_packaging": "passed",
+  "release_bundle_baseline": "0.1.204 passed",
+  "new_regressions": [
+    "unchanged UI text does not notify repeatedly",
+    "wide library alignment and initial focus",
+    "switching episode retains old position with real ExoPlayer"
+  ]
+}

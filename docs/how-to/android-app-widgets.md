@@ -2,6 +2,12 @@
 
 Requires Homeboard **0.1.95 or newer**.
 
+**Adoption guidance, 7 December:** hosting is an optional compatibility feature.
+It does not provide a common setup/control API for arbitrary apps. We have stopped
+pursuing embedded podcast controllers and individual provider adaptations. See
+[what we learned](../investigations/2026-12-07-android-widget-adoption-lessons.md)
+for the evidence, useful cases and limits.
+
 Homeboard can host widgets supplied by other apps installed on the same Android
 device. Install the provider app first, then open **Home settings → Widgets /
 Restore → Add widget → Android app widgets**. Choose the app/widget, approve
@@ -81,6 +87,9 @@ restoration also passed on Cast2 in 0.1.97 using only the remote. Populated even
 data remains unverified. Pixel's provider/consent census passed; local hosting and tablet acceptance remain
 pending. Compatibility is per provider and device, especially for remote input.
 
-For podcast-specific setup and current acceptance limits, see the
-[podcast widget guide](podcast-widgets.md) and
-[AntennaPod/Pocket Casts test record](../testing/2026-12-07-podcast-widgets.md).
+The AntennaPod/Pocket Casts integration experiment is retired; follow the
+[removal record](../testing/2026-12-07-retire-podcast-apps.md), not its old setup
+procedure. A [native podcast widget](../plans/2026-12-07-native-podcast-widget.md)
+is planned. Historical findings remain in the
+[archived procedures](../investigations/2026-12-07-podcast-widget-procedures.md) and
+[test record](../testing/2026-12-07-podcast-widgets.md).

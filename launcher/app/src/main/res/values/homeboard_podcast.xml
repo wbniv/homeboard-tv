@@ -1,0 +1,30 @@
+<resources>
+    <string name="hb_pc_title">Podcasts</string>
+    <string name="hb_pc_address">Public HTTPS feed address</string>
+    <string name="hb_pc_preview">Preview feed</string>
+    <string name="hb_pc_subscribe">Subscribe</string>
+    <string name="hb_pc_library">Library · choose a show</string>
+    <string name="hb_pc_queue">Up next</string>
+    <string name="hb_pc_empty">Add a podcast by feed address above</string>
+    <string name="hb_pc_play">Play / Resume</string>
+    <string name="hb_pc_pause">Pause</string>
+    <string name="hb_pc_toggle">Play / Pause / Retry</string>
+    <string name="hb_pc_refresh">Refresh episodes</string>
+    <string name="hb_pc_unsubscribe">Unsubscribe · keeps current playback</string>
+    <string name="hb_pc_unsubscribed">Unsubscribed</string>
+    <string name="hb_pc_undo">Undo unsubscribe</string>
+    <string name="hb_pc_back15">−15 s</string>
+    <string name="hb_pc_forward30">+30 s</string>
+    <string name="hb_pc_speed">Playback speed · cycle 1–2×</string>
+    <string name="hb_pc_enqueue">Add to queue</string>
+    <string name="hb_pc_remove">Remove from queue</string>
+    <string name="hb_pc_details">Episode details</string>
+    <string name="hb_pc_connecting">Connecting player</string>
+    <string name="hb_pc_loading">Loading episodes…</string>
+    <string name="hb_pc_fetch_error">Could not load feed. Check the address and retry</string>
+    <string name="hb_pc_error">Playback failed · press Retry</string>
+    <string name="hb_pc_buffering">Buffering</string>
+    <string name="hb_pc_playing">Playing</string>
+    <string name="hb_pc_paused">Paused</string>
+    <string name="hb_pc_added">Added Podcasts widget</string>
+</resources>

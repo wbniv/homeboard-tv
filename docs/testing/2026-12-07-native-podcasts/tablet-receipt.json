@@ -1,0 +1,16 @@
+{
+  "job": "J-323e0f2dd8a6",
+  "status": "succeeded",
+  "health": "ready",
+  "reason": "completed",
+  "all_effects_restored": true,
+  "survivors": [],
+  "version": "0.1.204",
+  "sha256": "1cc04b796ca8f29467bf4de3870b15d95489becabeb612f2a6dbd69cf750aaf8",
+  "attended_confirmations": [
+    "Yes, I hear NPR",
+    "play/resume works, too",
+    "back on home",
+    "pause, play/resume button works on home"
+  ]
+}

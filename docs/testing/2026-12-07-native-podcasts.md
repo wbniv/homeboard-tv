@@ -1,0 +1,181 @@
+# Native podcast implementation and acceptance
+
+7 December 2026. The native player is implemented independently of retired Android
+podcast providers. AntennaPod/Pocket Casts are not required or reinstalled.
+
+## Container validation
+
+`task check` passed on the implementation, then passed again as part of the
+numbered `task deploy` workflow for **0.1.204**. All **787 Android tests** passed,
+including eight new podcast cases. Debug lint passed with no errors. The new cases
+cover RSS/Atom, Thai text/entities, enclosure URL resolution and duplicate GUIDs,
+invalid schemes/external entities/size limits, once-only NPR seeding, persistent
+unsubscribe, refresh preserving progress/queue, native layout persistence,
+all 576 span measurements, and service recreation restoring a saved item paused.
+These are software assertions, not proof of audible playback or all device layouts.
+
+An initial lint pass caught `Context.getMainExecutor()` requiring Android 9; the
+controller now posts its completion through a main-looper Handler for minimum
+Android 8 support. The initial seven podcast cases passed before the additional
+576-span test was added. One shell-attached run was terminated while its build
+container continued; that container finished before the final serialized run.
+A premature focused retry refused the occupied Gradle cache; no cache locks were
+removed and no active build container was killed.
+
+## Architecture and UI
+
+- `PodcastFeed`: bounded HTTPS RSS/Atom fetch and parser; metadata only, no HTML
+  execution or automatic audio downloads.
+- `PodcastStore`: transactional SQLite subscriptions, metadata, positions, speed,
+  current item and explicit queue. NPR News Now seed plus initialized marker are
+  committed together. Refresh updates metadata without replacing saved positions.
+- `PodcastService`: one Media3 ExoPlayer and MediaSessionService; media notification,
+  audio focus/noisy-output handling, five-second checkpoints, explicit queued-next
+  playback. Activity/card controllers do not own audio lifetime.
+- `PodcastExpanded`: visible shared Restore/Back, feed preview and Subscribe,
+  library, episode descriptions and queue. Wide screens use two panes; phones stack
+  content, with transport above the scrolling library.
+- `PodcastWidgetView`: measured direct transport with a smaller-card expansion
+  fallback. Multiple cards share the library and player.
+- Phone layout editor recognizes Podcasts and supports adding, arranging and sizing
+  cards. Feed subscription from that browser is a follow-up, not implemented here.
+
+No AntennaPod/Pocket Casts source was extracted. Their dependency graphs and license
+maintenance were not justified for this bounded implementation. Media3 ExoPlayer
+and session 1.4.1 are pinned for the current compile-SDK-34 toolchain.
+
+## Hardware acceptance
+
+**Passed the attended main listening path on 0.1.204**, owned session
+J‑323e0f2dd8a6. It installed the frozen APK, added the native card on Home 2/2,
+opened the library and fetched real NPR episodes without autoplay. Will physically
+tapped the episode and confirmed audible NPR, Play/Resume, Restore dashboard and
+direct Home-card Pause/Play. The playing capture reports 0:17 / 5:04 with actual
+Media3 Playing state. Returned Home retains the new card and its 2×1 size.
+This is attended confirmation, not an automated tap claim or saved-focus proof.
+
+The library's per-second updates prevented UIAutomator from obtaining idle touch
+geometry. No stale geometry was injected. Will supplied those physical touches;
+Home geometry became available again after restoration. The session was explicitly
+finished, completed ready, all journal effects restored and no survivors.
+[Portable receipt and confirmations](2026-12-07-native-podcasts/tablet-receipt.json).
+Raw 59-artifact export: `docs/diagnostics/2026-12-07-native-podcast204-tablet/`.
+
+Build SHA-256: `1cc04b796ca8f29467bf4de3870b15d95489becabeb612f2a6dbd69cf750aaf8`.
+Debug APK is 9,244,486 bytes; 0.1.203 was approximately 5.7 MiB. Release bundle
+packaging also passed. Cast1 and Pixel 0.1.204 install/launch receipts passed;
+the separately submitted tablet install J‑2a0d24062c62 also completed install/launch verification after the attended session. All three normal fleet targets now have successful 0.1.204 receipts.
+
+The hardware review identified follow-up fixes: align the library pane to the top,
+update labels only when their values change, avoid initial feed-field cursor
+focus, and label the add-widget Undo notification Podcasts instead of Calendar.
+Those source fixes are entering the next numbered deployment; they are not in 0.1.204.
+
+![Native NPR playing](2026-12-07-native-podcasts/playing.png)
+![Dashboard card after restoration](2026-12-07-native-podcasts/home-playing.png)
+
+Tablet reconnect Tablet reconnect
+J‑ade9b419ec91 completed with health ready before deployment. Do not count old
+0.1.203 timer/navigation checks as native podcast acceptance.
+
+Still to assess separately: audible interruption/recovery and process death on
+hardware, portrait/large-font accessibility, two cards controlling one player,
+remote acceptance on Cast1, paired-phone feed entry, and a directory provider for
+name/topic discovery. Current launcher-wide touch paging and TV pie issues remain
+in the separate touch UX plan.
+
+[Plan and mockups](../plans/2026-12-07-native-podcast-widget.md) ·
+[Listening guide](../how-to/podcasts.md)
+
+## Follow-up validation on 8 December
+
+0.1.205 passed 789 Android tests and lint and installed/launch-verified on Cast1
+and tablet. Pixel installation was independently hash-verified, but its launch
+continuation stopped at `device-locked`; no bypass. Tablet session
+J‑a8bf6d8fa984 captured the retained paused Home card and ended normally on its
+idle limit, health ready with restored settings. It did not complete the planned
+expanded-layout inspection.
+
+An additional real-ExoPlayer regression caught an episode-switch bug: after A at
+45 seconds was replaced by B at 10 seconds, A incorrectly retained 10 seconds.
+The discontinuity callback now saves each PositionInfo against its own media ID,
+rather than checkpointing a new position under the old current ID. Checkpointing
+also derives the current item directly from the player. Completed items retain
+their zero restart position; Play after End seeks to the start and does not show
+a misleading Pause action. The focused nine-case podcast suite passed after the
+fix. Full validation/deployment is running for 0.1.206.
+
+UI fixes in 0.1.205: top-aligned library, conditional text updates, initial focus
+outside the feed editor, and correct Podcasts add/Undo label. Two regression UI
+tests cover unchanged text notifications and wide-pane alignment/focus. Actual
+full-screen geometry and restoration still need the final tablet check.
+
+## Final tablet follow-up and cold seeking
+
+0.1.206 passed all **790 tests**, lint and APK packaging; installed/hash-verified
+on Cast1, Pixel and tablet. Cast1/tablet launch verification passed. Pixel launch
+remains blocked by its lock screen, separately from its verified installation.
+
+Tablet J‑4f8f5816cc97 opened the native card with verified touch edges and captured
+the corrected top-aligned library. NPR restored **paused at 1:30**, with no
+autoplay. The library now returned fresh touch geometry successfully; the earlier
+paused text-update/idle failure did not recur.
+
+An injected +30-second tap had no effect while the restored player was unprepared:
+the controller did not expose ordinary seek in that state. The later backwards
+test did not execute because the owned session had already ended. **No seek pass
+is claimed for this run.** Its terminal receipt is completed/ready, all effects
+restored, no survivors.
+
+The cold-seek correction uses setMediaItem with the requested start position while
+idle, without prepare/play/network buffering, and ordinary seek for a prepared
+player. A new real-ExoPlayer regression asserts position/storage changes and no
+autoplay/preparation. It is entering numbered deployment 0.1.207; hardware
+confirmation of that correction remains separate.
+
+![Corrected library, restored paused position](2026-12-07-native-podcasts/library206.png)
+
+The initial card implementation supplies title and measured Play/Pause/expansion
+fallback. The mockups' richer large-card progress/artwork/upcoming presentations,
+paired-phone feed entry, persisted per-card browsing selection, directory search
+and broader platform/rotation/audio-focus tests remain follow-ups. Full-screen
+episodes, descriptions and queue are implemented; prototype validation is not
+represented as production parity for every gallery detail.
+
+## Feed refresh completion
+
+The final metadata changes keep requested subscription identity stable across
+redirects, refresh on opening the library while retaining cached content, place
+new incoming episodes before retained history, and apply refresh only to a still
+subscribed show inside the database transaction. A refresh finishing after
+Unsubscribe therefore cannot recreate the subscription. Explicit Undo preserves
+the cached episode order and progress. The regression retains a queued older
+episode and its 42-second progress while a newly published episode sorts first,
+then verifies rejected refresh after unsubscribe and explicit restoration.
+These changes are entering numbered deployment 0.1.208.
+
+## Delivery status
+
+**0.1.208**: all **792 Android tests**, debug lint and debug APK packaging passed.
+The frozen APK SHA-256 is
+`b6c51d7df509017218ea1dbe08cd01189039aaa14861b5a9246ba7700e73b8d9`
+(9,245,406 bytes). Twelve relevant source files match their frozen source hashes.
+[Validation receipt](2026-12-07-native-podcasts/validation208.json).
+
+- **Tablet installed and launch-verified**, J‑762715400890; health ready, test
+  settings restored/read back. [Portable receipt](2026-12-07-native-podcasts/tablet208-install.json).
+  Normal reconnect J‑510224812fa7 also completed ready.
+- **Cast1 update queued**, J‑6af5ded4f98e, waiting for its debugging connection.
+  Reconnect J‑3a10d96e9862 failed `device-not-found-on-network`; Wireless debugging
+  is not advertised. The queued install remains for normal coordinator admission.
+- **Pixel update not installed**, J‑77a0d0041b71 failed `transport-unavailable`
+  before installation. Reconnect J‑fb48e3cce4e3 failed the same way. Battery is
+  92% and charging; this is a connection blocker, not a battery wait or lock-screen
+  verification result. Retry the identical frozen APK after connection recovery.
+
+No direct transport, ownership/Personal-use changes or repeated unchanged recovery
+attempts were used. Full 0.1.208 install/launch evidence is stored in the deployment
+artifact directories; the driver's Cast1 wait can outlive completion on other targets.
+The attended audible results above remain scoped to the actual 0.1.204 run; the
+later episode-switch, cold-seek and refresh fixes have software regression coverage.
+Cold seeking after the final correction has not been rechecked on physical hardware.

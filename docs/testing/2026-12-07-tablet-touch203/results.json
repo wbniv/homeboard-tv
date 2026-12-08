@@ -1,0 +1,47 @@
+{
+  "version": "0.1.203",
+  "apk_sha256": "d847970daaa402603b979ce9bc40d8d5d93b1aa378761f334e58a9ac8232d1d9",
+  "coordinator": "0.1.373",
+  "jobs": [
+    {
+      "job": "J-631cab41fe3a",
+      "status": "failed",
+      "reason": "touch-content-unavailable",
+      "health": "ready",
+      "all_journal_effects_restored": true,
+      "survivors": [],
+      "touch_recovery": [
+        {
+          "edges_verified": 2,
+          "final_sha256": "d3865609d0400c99e5473e4b8835727bf3b7480b6b2ba31279f73643e5e13979"
+        },
+        {
+          "helper_stopped": true,
+          "touch_contact_state": "aborted-and-released"
+        }
+      ]
+    },
+    {
+      "job": "J-96230cb91e87",
+      "status": "succeeded",
+      "reason": "completed",
+      "health": "ready",
+      "all_journal_effects_restored": true,
+      "survivors": [],
+      "touch_recovery": [
+        {
+          "edges_verified": 6,
+          "final_sha256": "a5eb9679f0afdfdff70f6bb426c510aa7341f09a00c79afcedc509841a1b2df2"
+        },
+        {
+          "edges_verified": 2,
+          "final_sha256": "3ce8dfc1b95d26863d3b70f4abe3ad73ab267d2dd09cd6bb3daa6a423ea77d5b"
+        },
+        {
+          "edges_verified": 2,
+          "final_sha256": "3ce8dfc1b95d26863d3b70f4abe3ad73ab267d2dd09cd6bb3daa6a423ea77d5b"
+        }
+      ]
+    }
+  ]
+}

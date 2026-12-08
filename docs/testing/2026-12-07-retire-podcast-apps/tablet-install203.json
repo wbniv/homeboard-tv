@@ -1,0 +1,13 @@
+{
+  "version": "0.1.203",
+  "job": "J-0aa63a249675",
+  "status": "succeeded",
+  "health": "ready",
+  "sha256": "d847970daaa402603b979ce9bc40d8d5d93b1aa378761f334e58a9ac8232d1d9",
+  "previousAttempt": {
+    "job": "J-62996c8550ce",
+    "status": "failed",
+    "reason": "install-over-foreground"
+  },
+  "userClearedForeground": true
+}
