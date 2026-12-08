@@ -1,0 +1,52 @@
+{
+  "state": "registry-retirement-installed-and-scoped-frontend-acceptance-verified",
+  "version": "0.1.382",
+  "revision": "a58064f11dbf6f83bdfb2982b0afa493b70d1524",
+  "installation": {
+    "state": "installed382-files-service-and-preservation-verified",
+    "observed_at": 1796702129.4607506,
+    "service": {
+      "version": "0.1.382",
+      "revision": "a58064f11dbf6f83bdfb2982b0afa493b70d1524"
+    },
+    "installed_hashes_verified": 1463,
+    "identity_preserved": true,
+    "holds_preserved": true,
+    "prior_jobs_preserved": 26,
+    "job_state_transitions": [
+      {
+        "job": "J-31d4c92a8124",
+        "before": "queued",
+        "after": "failed"
+      }
+    ],
+    "maintenance": null,
+    "scope": "Installation prerequisite only. Does not accept protected-result GUI, retirement frontend or physical capability outcomes."
+  },
+  "service_cli_mcp_receipt": "installed-retirement-1796702140292343635.json",
+  "reregistration_refusal": "registration-refusal.json",
+  "native_functional_receipt": "native-retirement-lines-1796702843323885356.json",
+  "native_visual_disposition": {
+    "method": "Manual inspection of both original captured900px Wayland images plus installed _plain() wrap behavior; complete package/date/reason/users/protects/destructive-preview text is visibly present.",
+    "images": [
+      {
+        "path": "native-retirement-1796702843323885356-podcast-antennapod.png",
+        "sha256": "6b9871687e70d13f9bff79cfc66c6df0bfa76292f491aaeda4359761afc0e630"
+      },
+      {
+        "path": "native-retirement-1796702843323885356-podcast-pocketcasts.png",
+        "sha256": "696398296e51fa9a478158284643515de54ce590d9edd4da9e9ed027b7ddbfb6"
+      }
+    ],
+    "original_commands": "Both native probes remain failed: first measured multiline QLabel as a single line; second required wrapped text to fit without wrapping. No geometry pass is fabricated.",
+    "actual_rendering": "Reason wraps to the next line; final word target and complete preview remain visible. Source _plain() sets wordWrap True.",
+    "limits": "One usable900px normal-font installed smoke, not a new compact/large-font matrix or a positive uninstall."
+  },
+  "owned_jobs_added": 0,
+  "device_uninstalls": 0,
+  "live_db_or_blob_deletions": 0,
+  "staging_gc": "No supported reference-aware GC API; retained references/blobs preserved.",
+  "catalogue_credit": 0,
+  "counts": "67/138;80/571;56/139",
+  "original_source_full_and_package": "382 complete gates retain original independent manifests;383 remains separately live."
+}

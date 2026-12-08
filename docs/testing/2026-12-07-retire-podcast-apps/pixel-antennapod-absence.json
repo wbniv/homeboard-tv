@@ -1,0 +1,24 @@
+{
+  "app": "podcast-antennapod",
+  "package": "de.danoeh.antennapod",
+  "retired": "2026-12-07",
+  "reason": "retired at Will's request; podcast-controller integration discontinued; retained only as an owned uninstall target",
+  "registered": false,
+  "override": false,
+  "requested_user": null,
+  "action": "none",
+  "status": "already-absent",
+  "start": 1796704073.097661,
+  "users": [
+    0
+  ],
+  "before_states": {
+    "0": [
+      "absent",
+      null
+    ]
+  },
+  "listed": false,
+  "holders": [],
+  "end": 1796704074.0130494
+}

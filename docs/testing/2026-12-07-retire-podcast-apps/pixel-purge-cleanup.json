@@ -1,0 +1,46 @@
+{
+  "job": "J-160d00bf6760",
+  "device": "phone-pixel-8-pro",
+  "status": "succeeded",
+  "health": "ready",
+  "purge": {
+    "status": "pass",
+    "packages": [
+      "de.danoeh.antennapod",
+      "au.com.shiftyjelly.pocketcasts"
+    ],
+    "storesChanged": 0,
+    "undoEntriesRemoved": 0,
+    "widgetIdsReleased": [],
+    "job": "J-160d00bf6760",
+    "version": "0.1.211"
+  },
+  "cleanup": {
+    "observations": {
+      "J-160d00bf6760:foreground": {
+        "component": "com.google.android.apps.nexuslauncher/.NexusLauncherActivity",
+        "foreground": [
+          "      topResumedActivity=ActivityRecord{238162679 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}",
+          "    Resumed: ActivityRecord{238162679 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}",
+          "  ResumedActivity: ActivityRecord{238162679 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}"
+        ],
+        "profile": "phone"
+      },
+      "J-160d00bf6760:setting:global:stay_on_while_plugged_in": {
+        "key": "stay_on_while_plugged_in",
+        "namespace": "global",
+        "restored_state": "set",
+        "restored_value": "0"
+      },
+      "J-160d00bf6760:setting:system:screen_off_timeout": {
+        "key": "screen_off_timeout",
+        "namespace": "system",
+        "restored_state": "set",
+        "restored_value": "1800000"
+      }
+    },
+    "reason": "restored",
+    "recovery_state": null,
+    "restoration": "safe"
+  }
+}

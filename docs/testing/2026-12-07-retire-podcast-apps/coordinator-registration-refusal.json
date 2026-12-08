@@ -1,0 +1,28 @@
+{
+  "state": "passed",
+  "calls": [
+    {
+      "args": {
+        "app": "retirement-refusal-podcast-antennapod-1796702365730986149",
+        "apk": "61ebc5e7fba80c671e227363dd43b62ee0a1b572a5dcb66593877a9131765b95.apk",
+        "activity": "de.danoeh.antennapod/de.danoeh.antennapod.activity.SplashActivity",
+        "replace": false
+      },
+      "refusal": "APK package is retired in the registry as podcast-antennapod; it cannot be registered"
+    },
+    {
+      "args": {
+        "app": "retirement-refusal-podcast-pocketcasts-1796702366732865501",
+        "apk": "a0159a347ba3a7411b36e08e4869f1c2b9374c07a2f9b8b62a45ec04a705e97a.apk",
+        "activity": "au.com.shiftyjelly.pocketcasts/au.com.shiftyjelly.pocketcasts.ui.MainActivity",
+        "replace": false
+      },
+      "refusal": "APK package is retired in the registry as podcast-pocketcasts; it cannot be registered"
+    }
+  ],
+  "probe_sha256": "f66395ba8ffa7d7595e6a9679d2f190f9a4fe61b320a914b35ec1a30c1bc849b",
+  "scope": "Only expected registration refusals using existing immutable staged APKs; no upload, device job, successful registration or cleanup mutation authorized.",
+  "identity_preserved": true,
+  "holds_preserved": true,
+  "no_new_owned_jobs": true
+}
