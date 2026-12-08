@@ -1,0 +1,58 @@
+{
+  "id": "J-57ccf95fdd38",
+  "state": "queued",
+  "phase": "queued",
+  "error": null,
+  "cleanup_complete": false,
+  "device_wait": null,
+  "connection_diagnosis": {
+    "actions": [],
+    "advertisement": "advertisement-missing-endpoint-reachable",
+    "battery": {
+      "state": "no-battery"
+    },
+    "boot_after": null,
+    "boot_before": "251e6661-65fa-464e-b2e0-5a6a56aa8186",
+    "cause": "wireless-debugging-not-advertised",
+    "connect_timing": null,
+    "connectivity": {
+      "adb": {
+        "at": 1796673020.6082048,
+        "state": "unavailable"
+      },
+      "cast": {
+        "at": 1796723373.7997923,
+        "state": "up"
+      },
+      "discovery": {
+        "at": 1796673020.6082048,
+        "state": "not-advertised"
+      },
+      "host": {
+        "at": 1796723375.285035,
+        "state": "healthy"
+      }
+    },
+    "coverage": "awaiting-device-evidence",
+    "device": "chromecast-test-01",
+    "evidence": [],
+    "explanation": "Wireless debugging is not advertising, but the device answered at its enrolled address. Its setting is unknown. If Wireless debugging already shows on, switch it off and on again, then run task chromecast:readd DEVICE=chromecast-test-01.",
+    "host_transport": "healthy",
+    "id": "INC-41050b88c7f83e57",
+    "last_enabled_at": 1796672994.6789782,
+    "next_action": "The coordinator retries automatically. The device is on the network; if control stays unavailable, check Wireless debugging on it.",
+    "opened": 1796673020.6082048,
+    "origin_job": "J-3c6a1e09f029",
+    "parser_version": 1,
+    "phase": "connect",
+    "recovered_at": null,
+    "setting": null,
+    "setting_at": null,
+    "state": "open",
+    "strength": "unknown",
+    "transport": "tls",
+    "updated": 1796723375.285035,
+    "version": 1
+  },
+  "device": "chromecast-test-01"
+}

@@ -170,3 +170,5 @@ errors or skips; lint passed with zero errors and 478 warnings. This includes
 blank-surface gestures, touch pages beyond the TV grid and final-Home-to-Apps
 return. APK packaging/fleet submission follows; physical swipe acceptance on
 the corrected APK remains pending.
+
+0.1.219 touch resize correction passed 843 Android tests and lint, built and froze its APK, and verified matching source inputs. Cast1 J‑96659e107fe3 and tablet J‑711eab404f63 installed successfully; Pixel J‑59235fa474fc failed (see deployment receipt). The touch fix is installed on the tablet; its attended resize retest remains pending. [Machine-readable results](../testing/2026-12-08-touch-second-pass/resize-219.json).

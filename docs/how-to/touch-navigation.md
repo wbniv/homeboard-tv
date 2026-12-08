@@ -11,8 +11,7 @@ horizontal collections and Android provider widgets keep their own gestures.
 Use the labeled page dots to select a page directly; they hide on a one-page
 Home. For many pages, the page indicator opens a chooser. Swipe left past the
 last Home page to open All Apps; swipe right across its grid to restore Home.
-There are no Previous/Next buttons. This correction is in 0.1.215, currently
-under deployment checks.
+There are no Previous/Next buttons. This behavior was introduced in 0.1.215.
 
 Touch cards reflow and keep readable heights, independently of the TV grid. Open
 a card's title for its richer view; direct controls retain their own action. The
@@ -25,7 +24,7 @@ or choose a destination page. A resize target offers the same size steps by
 horizontal dragging. The handle/menu also offers Move before/after without
 requiring a drag. Unsupported provider sizes are disabled. **Done** saves the
 touch arrangement with Undo; **Cancel** or Back offers Keep editing/Discard if
-needed. This does not rewrite the saved TV grid. Rotation/recreation retains the
+needed. This does not rewrite the saved TV grid. Starting in the 0.1.219 correction, widget Size actions also open this touch editor; directional resizing is used on TV. Rotation/recreation retains the
 draft. Add widget has a searchable native picker and a separate Add confirmation;
 Android binding/setup retains its own review and cancellation boundaries.
 

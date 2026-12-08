@@ -15,21 +15,22 @@ final class PhoneConfiguration {
         JSONArray widgets=new JSONArray();
         for(HomeLayout.Cell cell:layout.cells(layout.widgets,columns,rows)) {
             String key=cell.key;WidgetKind kind=kind(key);
-            JSONObject settings=kind==WidgetKind.GROCERY?new JSONObject().put("listId",layout.groceryLists.getOrDefault(key,GroceryData.DEFAULT)):kind==WidgetKind.RAIN?layout.rainSettings.get(key).json():kind==WidgetKind.CALENDAR?layout.calendarSettings.get(key).json():kind==WidgetKind.WORLD_CLOCK?layout.clockSettings.get(key).json():kind==WidgetKind.AIR?air.optJSONObject(key):new JSONObject();
+            JSONObject settings=kind==WidgetKind.NOTICE?new JSONObject().put("boardId",layout.noticeBoardIds.getOrDefault(key,NoticeData.DEFAULT)):kind==WidgetKind.TRELLO?new JSONObject().put("listId",layout.trelloList):kind==WidgetKind.GROCERY?new JSONObject().put("listId",layout.groceryLists.getOrDefault(key,GroceryData.DEFAULT)):kind==WidgetKind.RAIN?layout.rainSettings.get(key).json():kind==WidgetKind.CALENDAR?layout.calendarSettings.get(key).json():kind==WidgetKind.WORLD_CLOCK?layout.clockSettings.get(key).json():kind==WidgetKind.AIR?air.optJSONObject(key):new JSONObject();
             if(settings==null)settings=defaultAir();
             widgets.put(new JSONObject().put("key",key).put("type",kind==null?(key.startsWith("widget:")?"unsupported":"app"):kind.name().toLowerCase(Locale.ROOT))
-                    .put("page",cell.page).put("column",cell.column).put("row",cell.row).put("width",cell.width).put("height",cell.height).put("settings",settings));
+                    .put("page",cell.page).put("column",cell.column).put("row",cell.row).put("width",cell.width).put("height",cell.height).put("appearance",layout.appearance(key).json()).put("settings",settings));
         }
         return new JSONObject().put("widgets",widgets).put("favorites",new JSONArray(layout.favorites))
-                .put("groceries",GroceryData.copy(layout.groceries)).put("headerClock",layout.headerClock.json()).put("columns",columns).put("rows",rows).put("artwork",layout.homeAppSize);
+                .put("noticeboards",new JSONObject(layout.noticeboards.toString())).put("headerAppearance",layout.appearance(HomeLayout.HEADER_CLOCK).json()).put("groceries",GroceryData.copy(layout.groceries)).put("headerClock",layout.headerClock.json()).put("columns",columns).put("rows",rows).put("artwork",layout.homeAppSize);
     }
     static JSONObject defaultAir()throws JSONException{return new JSONObject().put("source","model").put("location-mode","auto").put("location-name","").put("station","114");}
     static final class Result {final HomeLayout layout;final JSONObject air;Result(HomeLayout l,JSONObject a){layout=l;air=a;}}
     static Result validate(JSONObject draft,HomeLayout before,JSONObject beforeAir,Set<String> available)throws JSONException {
-        keys(draft,"draft","widgets","favorites","columns","rows","artwork","headerClock","groceries");
+        keys(draft,"draft","widgets","favorites","columns","rows","artwork","headerClock","groceries","noticeboards","headerAppearance");
         int columns=integer(draft,"columns",4,24),rows=integer(draft,"rows",2,24);
         String artwork=choice(draft,"artwork","small","banner");
         HomeLayout result=HomeLayout.parse(before.encode());
+        NoticeData.validate(draft.getJSONObject("noticeboards"));result.noticeboards=new JSONObject(draft.getJSONObject("noticeboards").toString());result.appearances.put(HomeLayout.HEADER_CLOCK,WidgetAppearance.parse(draft.getJSONObject("headerAppearance")));
         GroceryData.validate(draft.getJSONObject("groceries"));
         result.groceries=GroceryData.copy(draft.getJSONObject("groceries"));
         WorldClockSettings.validate(draft.getJSONObject("headerClock"));
@@ -40,13 +41,13 @@ final class PhoneConfiguration {
         JSONArray widgets=draft.getJSONArray("widgets");if(widgets.length()>32)throw new Invalid("widgets","At most 32 widgets");
         Set<String> seen=new HashSet<>(),occupied=new HashSet<>();
         for(int i=0;i<widgets.length();i++) {
-            JSONObject w=widgets.getJSONObject(i);keys(w,"widgets","key","type","page","column","row","width","height","settings","presentation");
+            JSONObject w=widgets.getJSONObject(i);keys(w,"widgets","key","type","page","column","row","width","height","settings","presentation","appearance");
             String key=bounded(w,"key",180),type=w.getString("type");
             WidgetKind kind=kind(key);
             if(!seen.add(key))throw new Invalid("widgets","Duplicate widget instance");
             if(kind==WidgetKind.ANDROID){if(!before.widgets.contains(key)||before.androidWidget(key)==null||!"android".equals(type))throw new Invalid("widgets","Android widgets must be added on the host device");}
             else if(kind==null) {if(!before.widgets.contains(key)||!(key.startsWith("app:")&&"app".equals(type)||key.startsWith("widget:")&&"unsupported".equals(type)))throw new Invalid("widgets","Unknown widget");}
-            else if(!kind.name().toLowerCase(Locale.ROOT).equals(type)||!key.matches("widget:(air|rain|calendar|favorites|world_clock|grocery|podcast|timer|trello)(:[1-9][0-9]{0,5})?"))throw new Invalid("widgets","Invalid widget identity");
+            else if(!kind.name().toLowerCase(Locale.ROOT).equals(type)||!key.matches("widget:(notice|air|rain|calendar|favorites|world_clock|grocery|podcast|timer|trello)(:[1-9][0-9]{0,5})?"))throw new Invalid("widgets","Invalid widget identity");
             if(kind==WidgetKind.TRELLO&&!HomeLayout.TRELLO.equals(key)||kind==WidgetKind.TIMER&&!HomeLayout.TIMER.equals(key)||kind==WidgetKind.CALENDAR&&!HomeLayout.CALENDAR.equals(key)||kind==WidgetKind.FAVORITES&&!HomeLayout.FAVORITES.equals(key))throw new Invalid("widgets","This widget has one instance");
             int page=integer(w,"page",0,15),x=integer(w,"column",0,columns-1),y=integer(w,"row",0,rows-1),width=integer(w,"width",1,columns),height=integer(w,"height",1,rows);
             if(kind==WidgetKind.ANDROID){HomeLayout.PanelSpan span=before.panelSpan(key);if(span!=null&&!before.androidWidget(key).legalResize(span.width,span.height,width,height))throw new Invalid(key,"Provider does not support resizing in that direction");}
@@ -55,7 +56,12 @@ final class PhoneConfiguration {
             if(x+width>columns||y+height>rows)throw new Invalid(key,"Widget extends outside the grid");
             for(int yy=y;yy<y+height;yy++)for(int xx=x;xx<x+width;xx++)if(!occupied.add(page+":"+xx+":"+yy))throw new Invalid(key,"Widgets overlap; adjust position or size");
             JSONObject settings=w.getJSONObject("settings");
-            if(kind==WidgetKind.GROCERY){keys(settings,"groceries","listId");String listId=bounded(settings,"listId",100);if(!result.groceries.has(listId))throw new Invalid("groceries","List unavailable");result.groceryLists.put(key,listId);}
+            WidgetAppearance appearance=WidgetAppearance.parse(w.getJSONObject("appearance"));
+            if(kind==null&&(!appearance.icon.equals("auto")||appearance.color!=null||appearance.opacity!=null))throw new Invalid("appearance","Only widgets have appearance settings");
+            if(kind!=null)result.appearances.put(key,appearance);
+            if(kind==WidgetKind.NOTICE){keys(settings,"notice","boardId");String id=bounded(settings,"boardId",100);if(!result.noticeboards.has(id))throw new Invalid("notice","Noticeboard unavailable");result.noticeBoardIds.put(key,id);}
+            else if(kind==WidgetKind.TRELLO){keys(settings,"trello","listId");result.trelloList=bounded(settings,"listId",100);}
+            else if(kind==WidgetKind.GROCERY){keys(settings,"groceries","listId");String listId=bounded(settings,"listId",100);if(!result.groceries.has(listId))throw new Invalid("groceries","List unavailable");result.groceryLists.put(key,listId);}
             else if(kind==WidgetKind.RAIN){validateRain(settings);result.rainSettings.put(key,RainSettings.parse(settings));}
             else if(kind==WidgetKind.CALENDAR){validateCalendar(settings);result.calendarSettings.put(key,CalendarWidgetSettings.parse(settings));}
             else if(kind==WidgetKind.AIR){validateAir(settings);air.put(key,settings);}
@@ -64,7 +70,7 @@ final class PhoneConfiguration {
             result.widgets.add(key);result.setPanelSpan(key,width,height);result.homePositions.put(key,new HomeLayout.HomePosition(page,y,x));
         }
         result.rainSettings.keySet().retainAll(seen);result.calendarSettings.keySet().retainAll(seen);
-        result.clockSettings.keySet().retainAll(seen);
+        result.clockSettings.keySet().retainAll(seen);result.noticeBoardIds.keySet().retainAll(seen);Set<String> styleKeys=new HashSet<>(seen);styleKeys.add(HomeLayout.HEADER_CLOCK);result.appearances.keySet().retainAll(styleKeys);
         for(Iterator<String> i=result.androidWidgets.keys();i.hasNext();){String key=i.next();if(!seen.contains(key))i.remove();}
         JSONArray favorites=draft.getJSONArray("favorites");if(favorites.length()>256)throw new Invalid("favorites","Too many favorites");
         result.favorites.clear();

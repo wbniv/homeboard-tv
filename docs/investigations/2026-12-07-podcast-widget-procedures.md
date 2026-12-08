@@ -1,6 +1,6 @@
 # Archived experiment: external podcast widgets
 
-The planned replacement is the [native podcast widget](../plans/2026-12-07-native-podcast-widget.md),
+The implemented replacement is the [native podcast widget](../plans/2026-12-07-native-podcast-widget.md),
 including retirement of experiment-created tiles/setup state. The procedures
 below are retained as a historical record, not the current listening setup path.
 

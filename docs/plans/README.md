@@ -138,3 +138,5 @@ missing rows on commit.*
   menus preserved; updated mockups and explicit hardware acceptance limits.
 
 | [Touch interface: second design pass](2026-12-08-touch-interface-second-pass.md) | Replaces the rejected button-led touch design with swipe paging, readable cards, contextual editing/settings and podcast flows, with interactive phone/tablet mockups. | Implemented; numbered checks/hardware acceptance in progress | Feature |
+| [Noticeboard and widget appearance](2026-12-08-noticeboard-and-widget-appearance.md) | Implements local messages, per-widget appearance, Trello list selection and remote movement across dashboard edges. | Working tree; physical acceptance pending | Feature |
+| [Stereo oscilloscope](2026-12-08-stereo-oscilloscope.md) | Plans shared stereo audio acquisition, responsive waveform views, source capability probes and consent/recovery with visual mockups. | Design only; implementation and hardware probes pending | Feature |

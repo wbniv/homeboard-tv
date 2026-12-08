@@ -1,0 +1,40 @@
+<resources>
+    <string name="hb_notice_title">Household noticeboard</string>
+    <string name="hb_notice_board">Noticeboard</string>
+    <string name="hb_notice_boards">Choose noticeboard</string>
+    <string name="hb_notice_new_board">New noticeboard</string>
+    <string name="hb_notice_add">Add message</string>
+    <string name="hb_notice_message">Message</string>
+    <string name="hb_notice_pinned">Pinned</string>
+    <string name="hb_notice_archive">Archive</string>
+    <string name="hb_notice_archived">Archived messages</string>
+    <string name="hb_notice_restore">Restore message</string>
+    <string name="hb_notice_empty">No messages yet</string>
+    <string name="hb_notice_local">Local messages · no account needed</string>
+    <string name="hb_notice_up">Move earlier</string>
+    <string name="hb_notice_down">Move later</string>
+    <string name="hb_notice_edit">Edit message</string>
+    <string name="hb_notice_board_name">Noticeboard name</string>
+    <string name="hb_notice_unavailable">Noticeboard unavailable</string>
+    <string name="hb_notice_appearance">Widget appearance</string>
+    <string name="hb_notice_icon">Header icon</string>
+    <string name="hb_notice_automatic">Automatic</string>
+    <string name="hb_notice_none">None</string>
+    <string name="hb_notice_pin">Pin</string>
+    <string name="hb_notice_home">House</string>
+    <string name="hb_notice_cup">Mug</string>
+    <string name="hb_notice_star">Star</string>
+    <string name="hb_notice_list">List</string>
+    <string name="hb_notice_color">Background color · #RRGGBB</string>
+    <string name="hb_notice_inherit_color">Use dashboard color</string>
+    <string name="hb_notice_inherit_opacity">Use dashboard opacity</string>
+    <string name="hb_notice_opacity">Background opacity</string>
+    <string name="hb_notice_defaults">Use defaults</string>
+    <string name="hb_notice_provider_limit">Provider content controls its own colors</string>
+    <string name="hb_notice_preview">Background and text preview</string>
+    <string name="hb_notice_conflict">Configuration changed. Cancel and reopen to use the latest version.</string>
+    <string name="hb_notice_trello_view">Trello display</string>
+    <string name="hb_notice_all_lists">All lists</string>
+    <string name="hb_notice_list_missing">Selected list unavailable · choose a list in Configure</string>
+    <plurals name="hb_notice_count"><item quantity="one">%1$d message</item><item quantity="other">%1$d messages</item></plurals>
+</resources>

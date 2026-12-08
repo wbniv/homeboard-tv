@@ -40,6 +40,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.json.JSONException;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -210,6 +211,7 @@ public class MainActivity extends NativeDashboardActivity {
     private boolean layoutPreviewApps;
     private List<String> preview;
     private Map<String, HomeLayout.HomePosition> previewHomePositions;
+    private boolean moveCrossedDuringPress;
     private String movingKey;
     private int background;
     private PaletteColors paletteColors = PaletteColors.from(0xff101010);
@@ -410,6 +412,7 @@ public class MainActivity extends NativeDashboardActivity {
             Bundle expanded=savedInstanceState.getBundle("expandedWidget");
             root.post(()->{String key=expanded.getString("key","");if(HomeLayout.HEADER_CLOCK.equals(key)||layout.widgets.contains(key))expandWidget(key,expanded);});
         }
+        if(savedInstanceState!=null){Bundle notice=savedInstanceState.getBundle("noticeEditor"),appearance=savedInstanceState.getBundle("appearanceEditor");if(notice!=null){String key=savedInstanceState.getString("noticeEditorKey","");if(layout.widgets.contains(key))root.post(()->configureNotice(key,notice,savedInstanceState.getString("noticeEditorOriginal")));}if(appearance!=null){String key=savedInstanceState.getString("appearanceEditorKey","");if(layout.widgets.contains(key)||HomeLayout.HEADER_CLOCK.equals(key))root.post(()->widgetAppearance(key,appearance,savedInstanceState.getString("appearanceEditorOriginal")));}}
     }
 
     @Override protected void onResume() {
@@ -487,6 +490,8 @@ public class MainActivity extends NativeDashboardActivity {
         handler.removeCallbacks(homeButtonGiveUp);
         if(androidWidgets!=null)androidWidgets.close();
         if(trelloEnrollment!=null)trelloEnrollment.stop();if(trello!=null)trello.close();
+        if(noticeEditor!=null){noticeEditor.setOnDismissListener(null);noticeEditor.dismiss();noticeEditor=null;}
+        if(appearanceEditor!=null){appearanceEditor.setOnDismissListener(null);appearanceEditor.dismiss();appearanceEditor=null;}
         if(groceryEditor!=null){groceryEditor.setOnDismissListener(null);groceryEditor.dismiss();groceryEditor=null;}
         if(clockEditor!=null){clockEditor.setOnDismissListener(null);clockEditor.dismiss();clockEditor=null;}
         for(WorldClockWidgetView widget:clockWidgets.values())widget.stop();
@@ -504,6 +509,8 @@ public class MainActivity extends NativeDashboardActivity {
         super.onDestroy();
     }
     @Override protected void onSaveInstanceState(Bundle state) {
+        if(noticeEditor!=null){state.putBundle("noticeEditor",noticeEditor.draft());state.putString("noticeEditorKey",noticeEditorKey);state.putString("noticeEditorOriginal",noticeEditorOriginal);}
+        if(appearanceEditor!=null){state.putBundle("appearanceEditor",appearanceEditor.draft());state.putString("appearanceEditorKey",appearanceEditorKey);state.putString("appearanceEditorOriginal",appearanceEditorOriginal);}
         if(touchDraft!=null){state.putString("touchDraft",touchDraft.encode());state.putString("touchDraftBefore",touchDraftBefore);state.putString("touchArrangeKey",touchArrangeKey);}
         state.putString("touchWidgetQuery",touchWidgetQuery);
         state.putString("touchAppsQuery",touchAppsQuery);state.putInt("touchAppsScroll",touchAppsScroll);
@@ -1077,10 +1084,11 @@ public class MainActivity extends NativeDashboardActivity {
                     }, () -> rainSize(key));
             rainWidgets.put(key, widget);
         }
-        widget.style(paletteColors, uiBackgroundOpacity, reducedMotion());
+        widget.style(widgetPalette(key), widgetOpacity(key), reducedMotion());
         return widget;
     }
     private void rainSize(String key) {
+        if(touchUi()){startTouchArrangement(key);return;}
         menu(getString(R.string.hb_rain_size), new String[]{getString(R.string.hb_rain_recommended),getString(R.string.hb_rain_compact),
                 getString(R.string.hb_rain_summary),getString(R.string.hb_rain_glance),getString(R.string.hb_rain_fill),getString(R.string.hb_rain_directional)}, i -> {
             if (i == 5) { startResize(key); return; }
@@ -1096,11 +1104,12 @@ public class MainActivity extends NativeDashboardActivity {
         tile.setStyle(paletteColors,uiBackgroundOpacity,reducedMotion());controller.bind(tile);return tile;
     }
     private View clockTile(String key) {
-        WorldClockWidgetView tile=new WorldClockWidgetView(this,layout.clock(key),paletteColors,uiBackgroundOpacity);
-        clockWidgets.put(key,tile);return tile;
+        WorldClockWidgetView tile=new WorldClockWidgetView(this,layout.clock(key),widgetPalette(key),widgetOpacity(key));
+        if(HomeLayout.HEADER_CLOCK.equals(key))tile.headerIcon(layout.appearance(key).glyph(key));clockWidgets.put(key,tile);return tile;
     }
     private String trelloStatus(){
         if(trello==null)return getString(R.string.hb_trello_loading);
+        if(trello.board()!=null&&!trello.board().hasList(layout.trelloList))return getString(R.string.hb_notice_list_missing);
         String when=trello.updatedAt()==0?"—":android.text.format.DateFormat.getDateFormat(this).format(new java.util.Date(trello.updatedAt()))+" "+android.text.format.DateFormat.getTimeFormat(this).format(new java.util.Date(trello.updatedAt()));
         return switch(trello.status()){
             case NOT_CONNECTED -> getString(R.string.hb_trello_not_connected);
@@ -1115,18 +1124,44 @@ public class MainActivity extends NativeDashboardActivity {
     }
     private void updateTrelloViews(){
         if(trello==null)return;String status=trelloStatus();
-        if(trelloTile!=null)trelloTile.update(trello.board(),status);
-        if(trelloExpanded!=null)trelloExpanded.update(trello.board(),status,expandedWidget!=null&&expandedWidget.hasDetails());
+        if(trelloTile!=null)trelloTile.update(trelloDisplayBoard(),status);
+        if(trelloExpanded!=null)trelloExpanded.update(trelloDisplayBoard(),status,expandedWidget!=null&&expandedWidget.hasDetails());
     }
     private void configureTrello(){
-        if((expandedWidget!=null&&expandedWidget.configuring())||trello.status()==TrelloRepository.Status.NOT_CONNECTED){trelloEnrollment.start();return;}
-        menu(getString(R.string.hb_trello_title),new String[]{getString(R.string.hb_trello_setup),getString(R.string.hb_trello_disconnect)},i->{
-            if(i==0)trelloEnrollment.start();else menu(getString(R.string.hb_trello_disconnect),getString(R.string.hb_trello_disconnect_explain),new String[]{getString(R.string.hb_trello_disconnect),getString(R.string.hb_fs_back)},choice->{
+        if(trello.status()==TrelloRepository.Status.NOT_CONNECTED){trelloEnrollment.start();return;}
+        menu(getString(R.string.hb_trello_title),new String[]{getString(R.string.hb_trello_setup),getString(R.string.hb_notice_trello_view),getString(R.string.hb_trello_disconnect)},i->{
+            if(i==0)trelloEnrollment.start();else if(i==1)chooseTrelloList();else menu(getString(R.string.hb_trello_disconnect),getString(R.string.hb_trello_disconnect_explain),new String[]{getString(R.string.hb_trello_disconnect),getString(R.string.hb_fs_back)},choice->{
                 if(choice==0)trello.disconnect(ok->{toast(getString(ok?R.string.hb_trello_disconnected:R.string.hb_trello_disconnect_failed));trelloSetupFinished();});
             });
         });
     }
     private View groceryTile(String key){return new GroceryWidgetView(this,layout.grocery(key),paletteColors,uiBackgroundOpacity);}
+    private final java.util.Map<String,View> appearanceRoots=new java.util.LinkedHashMap<>();
+    private NoticeEditor noticeEditor;private AppearanceEditor appearanceEditor;
+    private String noticeEditorKey="",noticeEditorOriginal="",appearanceEditorKey="",appearanceEditorOriginal="";
+    private TrelloBoardSnapshot trelloDisplayBoard(){TrelloBoardSnapshot b=trello==null?null:trello.board();return b==null?null:b.selectedList(layout.trelloList);}
+    private void chooseTrelloList(){TrelloBoardSnapshot b=trello.board();if(b==null){toast(trelloStatus());return;}java.util.List<String> ids=new ArrayList<>(),labels=new ArrayList<>();ids.add("");labels.add(getString(R.string.hb_notice_all_lists));for(var l:b.lists){ids.add(l.id);labels.add(l.name);}menu(getString(R.string.hb_notice_trello_view),labels.toArray(new String[0]),i->{layout.trelloList=ids.get(i);save(getString(R.string.hb_notice_trello_view));render(0);if(expandedWidget!=null&&expandedWidget.configuring())expandedWidget.resumeAfterConfiguration();});}
+    private void commitWidgetDraft(HomeLayout next,String before,String label){
+        if(layoutReadOnly||!layout.encode().equals(before))throw new IllegalStateException(getString(R.string.hb_notice_conflict));
+        try{JSONArray undo=appendedUndo(storedUndoEntries(),"layout","",lastSavedLayout,label);PhoneConfigurationStore.commit(preferences,next,PhoneConfigurationStore.air(preferences),undo,null,null);layout=next;lastSavedLayout=next.encode();render(0);showUndoBanner(label);}catch(Exception e){throw new IllegalStateException(getString(R.string.hb_configuration_save_failed),e);}
+    }
+    private View noticeTile(String key){return new NoticeWidgetView(this,layout.noticeBoard(key),paletteColors,uiBackgroundOpacity,!touchUi()&&layout.appearance(key).glyph(key).isEmpty());}
+    private void configureNotice(String key,Bundle draft,String original){
+        if(layoutReadOnly||noticeEditor!=null)return;noticeEditorKey=key;noticeEditorOriginal=original==null?layout.encode():original;
+        noticeEditor=new NoticeEditor(this,layout.noticeboards,layout.noticeBoardIds.getOrDefault(key,NoticeData.DEFAULT),widgetPalette(key),draft,(book,id)->{try{HomeLayout next=HomeLayout.parse(layout.encode());next.noticeboards=book;next.noticeBoardIds.put(key,id);commitWidgetDraft(next,noticeEditorOriginal,getString(R.string.hb_notice_title));}catch(JSONException e){throw new IllegalStateException(e);}});
+        noticeEditor.setOnDismissListener(d->{noticeEditor=null;handler.post(()->{if(active&&expandedWidget!=null&&expandedWidget.configuring())expandedWidget.resumeAfterConfiguration();});});noticeEditor.open();
+    }
+    private void widgetAppearance(String key,Bundle draft,String original){
+        if(layoutReadOnly||appearanceEditor!=null)return;appearanceEditorKey=key;appearanceEditorOriginal=original==null?layout.encode():original;
+        appearanceEditor=new AppearanceEditor(this,key,touchTitle(key),layout.appearance(key),paletteColors,uiBackgroundOpacity,draft,nextAppearance->{try{HomeLayout next=HomeLayout.parse(layout.encode());if(nextAppearance.icon.equals("auto")&&nextAppearance.color==null&&nextAppearance.opacity==null)next.appearances.remove(key);else next.appearances.put(key,nextAppearance);commitWidgetDraft(next,appearanceEditorOriginal,getString(R.string.hb_notice_appearance));}catch(JSONException e){throw new IllegalStateException(e);}});
+        appearanceEditor.setOnDismissListener(d->{appearanceEditor=null;});appearanceEditor.open();
+    }
+    private void commonWidgetActions(String key){
+        if(layoutReadOnly){toast(getString(R.string.hb_aw_newer_layout));return;}
+        java.util.List<String> labels=new ArrayList<>(java.util.List.of(getString(R.string.hb_touch_open),getString(R.string.hb_fs_configure),getString(R.string.hb_notice_appearance)));
+        boolean fixed=HomeLayout.HEADER_CLOCK.equals(key);if(!fixed){labels.add(getString(touchUi()?R.string.hb_touch_arrange:R.string.hb_move));if(!touchUi())labels.add(getString(R.string.hb_resize));labels.add(getString(R.string.hb_delete_widget));}if(AndroidWidgetSpec.key(key))labels.add(getString(R.string.hb_aw_repair));
+        menu(touchTitle(key),labels.toArray(new String[0]),i->{if(i==0)expandWidget(key,null);else if(i==1){if(HomeLayout.HEADER_CLOCK.equals(key))configureClock(key);else touchConfigure(key);}else if(i==2)widgetAppearance(key,null,null);else if(AndroidWidgetSpec.key(key)&&i==labels.size()-1)androidWidgets.repair(key);else if(i==3){if(touchUi())startTouchArrangement(key);else startMove(key);}else if(!touchUi()&&i==4)startResize(key);else deleteTile(key);});
+    }
     private void configureGroceries(String key){
         if(groceryEditor!=null)return;
         groceryEditor=new GroceryEditor(this,layout.groceries,layout.groceryLists.getOrDefault(key,GroceryData.DEFAULT),paletteColors,(book,id)->{
@@ -1150,13 +1185,13 @@ public class MainActivity extends NativeDashboardActivity {
         AirQualityCard widget = airWidgets.get(key);
         if (widget == null) {
             widget = new AirQualityCard(this, this::menu, key, this::requestAirLocation, this::recordAirUndo);
-            widget.setBackgroundOpacity(uiBackgroundOpacity);
-            widget.setPalette(paletteColors); airWidgets.put(key, widget);
+            widget.setBackgroundOpacity(widgetOpacity(key));
+            widget.setPalette(widgetPalette(key)); airWidgets.put(key, widget);
         }
         return widget;
     }
     private void setAirPalette() {
-        for (AirQualityCard widget : airWidgets.values()) widget.setPalette(paletteColors);
+        for (var entry : airWidgets.entrySet()) entry.getValue().setPalette(widgetPalette(entry.getKey()));
     }
     private void requestAirLocation(Consumer<Location> callback) {
         requestDeviceLocation(true, callback);
@@ -1272,7 +1307,7 @@ public class MainActivity extends NativeDashboardActivity {
         clock.asHeader(id->{Bundle selected=new Bundle();Bundle content=new Bundle();content.putString("selected",id);selected.putBundle("content",content);selected.putBoolean("fresh",true);expandWidget(HomeLayout.HEADER_CLOCK,selected);});
         clock.setFocusable(true);clock.setClickable(true);
         clock.setOnFocusChangeListener((v,has)->{if(has){focused=HomeLayout.HEADER_CLOCK;if(allApps)appsFocus=focused;else homeFocus=focused;}});
-        clock.setOnLongClickListener(v->{configureClock(HomeLayout.HEADER_CLOCK);return true;});
+        clock.setOnLongClickListener(v->{commonWidgetActions(HomeLayout.HEADER_CLOCK);return true;});
         FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-1,dp(60),Gravity.TOP);
         cp.setMargins(dp(touchUi()?12:32),dp(16),dp(touchUi()?12:174),0);surface.addView(clock,cp);tiles.put(HomeLayout.HEADER_CLOCK,clock);clockWidgets.put(HomeLayout.HEADER_CLOCK,clock);
         if(touchUi())return;
@@ -1316,13 +1351,20 @@ public class MainActivity extends NativeDashboardActivity {
         surface.addView(button, lp);
         tiles.put(key, button);
     }
+    private PaletteColors widgetPalette(String key){return layout.appearance(key).palette(paletteColors);}
+    private int widgetOpacity(String key){return layout.appearance(key).opacity(uiBackgroundOpacity);}
+    private <T> T styledWidget(String key,java.util.function.Supplier<T> make){PaletteColors previous=paletteColors;int opacity=uiBackgroundOpacity;try{paletteColors=widgetPalette(key);uiBackgroundOpacity=widgetOpacity(key);return make.get();}finally{paletteColors=previous;uiBackgroundOpacity=opacity;}}
+    private View widgetFrame(String key,View tile){String glyph=layout.appearance(key).glyph(key);if(glyph.isEmpty())return tile;
+        LinearLayout frame=touchColumn();frame.setTag("appearance-frame");android.graphics.drawable.StateListDrawable border=new android.graphics.drawable.StateListDrawable();for(boolean focusedState:new boolean[]{true,false}){android.graphics.drawable.GradientDrawable line=new android.graphics.drawable.GradientDrawable();line.setColor(Color.TRANSPARENT);line.setCornerRadius(dp(12));line.setStroke(dp(focusedState?3:1),focusedState?widgetPalette(key).focus:widgetPalette(key).edge);border.addState(focusedState?new int[]{android.R.attr.state_focused}:new int[]{},line);}frame.setBackground(border);LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);ImageView icon=new ImageView(this);icon.setImageDrawable(new TouchIcon(glyph,widgetPalette(key).text));icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);header.addView(icon,new LinearLayout.LayoutParams(dp(24),dp(24)));TextView title=touchText(touchTitle(key),16);title.setSingleLine();title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setTextColor(widgetPalette(key).text);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));UiBackgroundDrawable fill=new UiBackgroundDrawable(widgetPalette(key).surface);fill.setFillOpacity(widgetOpacity(key));header.setBackground(fill);frame.addView(header,new LinearLayout.LayoutParams(-1,dp(32)));frame.addView(tile,new LinearLayout.LayoutParams(-1,0,1));configureTile(frame,key);frame.setPadding(0,0,0,0);return frame;}
     private void configureTile(View view, String key) {
         boolean appTile = key.startsWith("app:");
         boolean denseApp = appTile && !layout.appUsesBanner(!allApps);
         view.setFocusable(true);
-        view.setBackground(appTile || HomeLayout.isCalendarWidget(key) || HomeLayout.isRainWidget(key) || HomeLayout.isWorldClockWidget(key) ? null : tileBackground());
+        if(appTile)view.setBackground(null);
+        else if(!"appearance-frame".equals(view.getTag())&&!HomeLayout.isCalendarWidget(key)&&!HomeLayout.isRainWidget(key)&&!HomeLayout.isWorldClockWidget(key))view.setBackground(styledWidget(key,this::tileBackground));
         view.setPadding(dp(appTile ? 2 : 16), dp(appTile ? 2 : 12),
                 dp(appTile ? 2 : 16), dp(appTile ? 2 : 12));
+        if(HomeLayout.isNoticeWidget(key))view.setPadding(dp(8),dp(4),dp(8),dp(4));
         view.setOnFocusChangeListener((v, hasFocus) -> {
             if (isAirWidgetKey(key)&&phonePreviewBefore==null) airFor(key).setTileFocused(hasFocus);
             boolean animateTile = denseApp && !restoringSurface && !reducedMotion();
@@ -1384,21 +1426,22 @@ public class MainActivity extends NativeDashboardActivity {
             if (cell.page != homePage) continue;
             visibleCells.add(cell);
             if (cell.key.startsWith("app:")) hasAppTile = true;
-            View tile = phonePreviewBefore!=null&&(isAirWidgetKey(cell.key)||HomeLayout.isRainWidget(cell.key))?phonePreviewTile(cell.key):HomeLayout.FAVORITES.equals(cell.key) ? favoritesTile(cell.height == 1) : isAirWidgetKey(cell.key) ? airTile(cell.key, cell.width, cell.height)
+            View tile = styledWidget(cell.key,()-> phonePreviewBefore!=null&&(isAirWidgetKey(cell.key)||HomeLayout.isRainWidget(cell.key))?phonePreviewTile(cell.key):HomeLayout.FAVORITES.equals(cell.key) ? favoritesTile(cell.height == 1) : isAirWidgetKey(cell.key) ? airTile(cell.key, cell.width, cell.height)
                     : AndroidWidgetSpec.key(cell.key) ? androidWidgets.tile(cell.key,moving||resizing||phonePreviewBefore!=null)
                     : HomeLayout.isRainWidget(cell.key) ? rainTile(cell.key)
-                    : HomeLayout.TRELLO.equals(cell.key) ? (trelloTile=new TrelloWidgetView(this,trello.board(),trelloStatus(),paletteColors,uiBackgroundOpacity))
+                    : HomeLayout.isNoticeWidget(cell.key) ? noticeTile(cell.key)
+                    : HomeLayout.TRELLO.equals(cell.key) ? (trelloTile=new TrelloWidgetView(this,trelloDisplayBoard(),trelloStatus(),paletteColors,uiBackgroundOpacity))
                     : HomeLayout.isPodcastWidget(cell.key) ? new PodcastWidgetView(this,paletteColors,uiBackgroundOpacity,()->expandWidget(cell.key,null))
                     : HomeLayout.TIMER.equals(cell.key) ? new KitchenTimerWidgetView(this,paletteColors,uiBackgroundOpacity)
                     : HomeLayout.isGroceryWidget(cell.key) ? groceryTile(cell.key)
                     : HomeLayout.isWorldClockWidget(cell.key) ? clockTile(cell.key)
-                    : HomeLayout.isCalendarWidget(cell.key) ? calendarTile(cell.key) : cell.key.startsWith("widget:") ? text(getString(R.string.hb_aw_unknown),16) : appTile(cell.key, true);
+                    : HomeLayout.isCalendarWidget(cell.key) ? calendarTile(cell.key) : cell.key.startsWith("widget:") ? text(getString(R.string.hb_aw_unknown),16) : appTile(cell.key, true));
             if(HomeLayout.FAVORITES.equals(cell.key)) {
                 tiles.put(cell.key,tile);
                 favoritesWidget.interactive(!moving&&!resizing&&firstPageBefore==null);
             } else configureTile(tile, cell.key);
             if (isAirWidgetKey(cell.key)&&phonePreviewBefore==null) airFor(cell.key).bind(tile);
-            grid.addTile(tile, cell.column, cell.row, cell.width, cell.height);
+            grid.addTile(cell.key.startsWith("widget:")?widgetFrame(cell.key,tile):tile, cell.column, cell.row, cell.width, cell.height);
         }
         if (hasAppTile) createAppFocusHighlight();
         if (visibleCells.isEmpty()) surface.setContentDescription(getString(R.string.hb_dashboard_empty));
@@ -2034,6 +2077,7 @@ public class MainActivity extends NativeDashboardActivity {
             return true;
         }
         if (key >= KeyEvent.KEYCODE_DPAD_UP && key <= KeyEvent.KEYCODE_DPAD_RIGHT) {
+            if(event.getAction()==KeyEvent.ACTION_UP||event.getAction()==KeyEvent.ACTION_DOWN&&event.getRepeatCount()==0)moveCrossedDuringPress=false;
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
                 restoringSurface = false;
                 navigate(key);
@@ -2155,16 +2199,17 @@ public class MainActivity extends NativeDashboardActivity {
         HomeLayout.Cell current = null;
         for (HomeLayout.Cell cell : homeCells(preview)) if (cell.key.equals(movingKey)) { current = cell; break; }
         if (current == null) return;
-        int row = current.row, column = current.column;
+        int row = current.row, column = current.column, page=current.page;
         if (key == KeyEvent.KEYCODE_DPAD_LEFT) column--;
         else if (key == KeyEvent.KEYCODE_DPAD_RIGHT) column++;
         else if (key == KeyEvent.KEYCODE_DPAD_UP) row--;
         else if (key == KeyEvent.KEYCODE_DPAD_DOWN) row++;
-        if (row < 0 || column < 0 || row + current.height > homeGridRows()
-                || column + current.width > homeGridColumns()) return;
+        if(row<0||row+current.height>homeGridRows())return;
+        if(column<0){if(key!=KeyEvent.KEYCODE_DPAD_LEFT||page==0||moveCrossedDuringPress)return;page--;column=homeGridColumns()-current.width;moveCrossedDuringPress=true;}
+        else if(column+current.width>homeGridColumns()){if(key!=KeyEvent.KEYCODE_DPAD_RIGHT||page==Integer.MAX_VALUE||moveCrossedDuringPress)return;page++;column=0;moveCrossedDuringPress=true;}
 
         LinkedHashMap<String, HomeLayout.HomePosition> requested = new LinkedHashMap<>();
-        requested.put(movingKey, new HomeLayout.HomePosition(current.page, row, column));
+        requested.put(movingKey, new HomeLayout.HomePosition(page, row, column));
         if (previewHomePositions != null)
             for (Map.Entry<String, HomeLayout.HomePosition> entry : previewHomePositions.entrySet())
                 if (!entry.getKey().equals(movingKey)) requested.put(entry.getKey(), entry.getValue());
@@ -2217,7 +2262,7 @@ public class MainActivity extends NativeDashboardActivity {
         if (HOME_SETTINGS.equals(key)) { homeSettings(); return; }
         if(AndroidWidgetSpec.key(key)){expandWidget(key,null);return;}
         if(HomeLayout.FAVORITES.equals(key)){activateFavorite();return;}
-        if (HomeLayout.isPodcastWidget(key)||HomeLayout.TRELLO.equals(key)||HomeLayout.TIMER.equals(key)||HomeLayout.isRainWidget(key)||HomeLayout.isCalendarWidget(key)||isAirWidgetKey(key)||HomeLayout.isWorldClockWidget(key)||HomeLayout.isGroceryWidget(key)) { expandWidget(key,null); return; }
+        if (HomeLayout.isNoticeWidget(key)||HomeLayout.isPodcastWidget(key)||HomeLayout.TRELLO.equals(key)||HomeLayout.TIMER.equals(key)||HomeLayout.isRainWidget(key)||HomeLayout.isCalendarWidget(key)||isAirWidgetKey(key)||HomeLayout.isWorldClockWidget(key)||HomeLayout.isGroceryWidget(key)) { expandWidget(key,null); return; }
         App app = apps.get(key);
         if (app == null) { if (!key.isEmpty()) toast(getString(R.string.hb_app_unavailable_hold_ok_to_remove_this_tile)); return; }
         open(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.component)
@@ -2226,7 +2271,7 @@ public class MainActivity extends NativeDashboardActivity {
     private int widgetTitle(WidgetKind kind){return switch(kind){
         case ANDROID -> R.string.hb_aw_title;case AIR -> R.string.hb_air_quality_widget;case CALENDAR -> R.string.hb_cal_calendar;
         case RAIN -> R.string.hb_rain_rain;case FAVORITES -> R.string.hb_fav_title;
-        case PODCAST -> R.string.hb_pc_title;case TRELLO -> R.string.hb_trello_title;case TIMER -> R.string.hb_timer_title;case GROCERY -> R.string.hb_grocery_title;case WORLD_CLOCK -> R.string.hb_wc_title;
+        case NOTICE -> R.string.hb_notice_title;case PODCAST -> R.string.hb_pc_title;case TRELLO -> R.string.hb_trello_title;case TIMER -> R.string.hb_timer_title;case GROCERY -> R.string.hb_grocery_title;case WORLD_CLOCK -> R.string.hb_wc_title;
     };}
     private void expandWidget(String key,Bundle saved){
         if(closed)return;WidgetKind kind=PhoneConfiguration.kind(key);if(kind==null)return;cancelOk();consumeOkUp=false;
@@ -2236,11 +2281,12 @@ public class MainActivity extends NativeDashboardActivity {
         if(anchor!=null&&anchor.isBefore(java.time.LocalDate.now(CalendarSnapshot.BANGKOK)))anchor=null;
         final java.time.LocalDate initialDate=anchor;
         WidgetExpansion.Factory factory=(host,state)->switch(kind){
+            case NOTICE -> new NoticeExpanded(host,()->layout.noticeBoard(key),()->expandedWidget.configure(()->configureNotice(key,null,null)),state);
             case ANDROID -> new AndroidWidgetExpanded(host,androidWidgets,key,layout);
             case CALENDAR -> new CalendarExpanded(host,calendarSnapshot,layout.calendarSettings.getOrDefault(key,new CalendarWidgetSettings()),initialDate,state);
             case RAIN -> new RainExpanded(host,rainFor(key),state);
             case AIR -> new AirExpanded(host,airFor(key),this::requestAirLocation,state);
-            case TRELLO -> (trelloExpanded=new TrelloExpanded(host,trello.board(),trelloStatus(),trello::refresh,state));
+            case TRELLO -> (trelloExpanded=new TrelloExpanded(host,trelloDisplayBoard(),trelloStatus(),trello::refresh,state));
             case PODCAST -> new PodcastExpanded(host,state);
             case TIMER -> new KitchenTimerExpanded(host,()->{expandedWidget.dismiss();if(phoneEditor==null)phoneEditor=new PhoneEditor(this);phoneEditor.open();},state);
             case GROCERY -> new GroceryExpanded(host,()->layout.grocery(key),()->expandedWidget.configure(()->configureGroceries(key)),()->{expandedWidget.dismiss();if(phoneEditor==null)phoneEditor=new PhoneEditor(this);phoneEditor.open();},state);
@@ -2252,16 +2298,19 @@ public class MainActivity extends NativeDashboardActivity {
         final int origin=saved==null?homePage:saved.getInt("originPage",homePage);
         final boolean originApps=saved==null?allApps:saved.getBoolean("originApps",allApps);
         String expandedTitle=getString(widgetTitle(kind));
+        if(kind==WidgetKind.NOTICE&&layout.noticeBoard(key)!=null)expandedTitle=layout.noticeBoard(key).optString("title",expandedTitle);
         if(kind==WidgetKind.ANDROID&&layout.androidWidget(key)!=null)expandedTitle=layout.androidWidget(key).label;
         if(kind==WidgetKind.WORLD_CLOCK&&!layout.clock(key).title.isEmpty())expandedTitle=layout.clock(key).title;
-        expandedWidget=new WidgetExpansion(this,key,expandedTitle,paletteColors,uiBackgroundOpacity,origin,saved,factory,
-            ()->{switch(kind){case PODCAST:expandedWidget.resumeAfterConfiguration();break;case ANDROID:androidWidgets.configure(key);break;case TRELLO:configureTrello();break;case TIMER:KitchenTimerUi.access(this);expandedWidget.resumeAfterConfiguration();break;case GROCERY:configureGroceries(key);break;case CALENDAR:configureCalendar(key);break;case RAIN:rainFor(key).configure();break;case AIR:AirQualityCard air=airFor(key);air.configureWidget();if(!air.ready())expandedWidget.resumeAfterConfiguration();break;case FAVORITES:favoritesActions();break;case WORLD_CLOCK:configureClock(key);break;}},
+        expandedWidget=new WidgetExpansion(this,key,expandedTitle,widgetPalette(key),widgetOpacity(key),origin,saved,factory,
+            ()->{switch(kind){case NOTICE:configureNotice(key,null,null);break;case PODCAST:expandedWidget.resumeAfterConfiguration();break;case ANDROID:androidWidgets.configure(key);break;case TRELLO:configureTrello();break;case TIMER:KitchenTimerUi.access(this);expandedWidget.resumeAfterConfiguration();break;case GROCERY:configureGroceries(key);break;case CALENDAR:configureCalendar(key);break;case RAIN:rainFor(key).configure();break;case AIR:AirQualityCard air=airFor(key);air.configureWidget();if(!air.ready())expandedWidget.resumeAfterConfiguration();break;case FAVORITES:favoritesActions();break;case WORLD_CLOCK:configureClock(key);break;}},
             ()->{expandedWidget=null;trelloExpanded=null;allApps=originApps;homePage=origin;focused=HomeLayout.HEADER_CLOCK.equals(key)||layout.widgets.contains(key)?key:"";if(allApps)appsFocus=focused;else homeFocus=focused;render(0);});
+        expandedWidget.headerIcon(layout.appearance(key).glyph(key));
         expandedWidget.open(saved==null||saved.getBoolean("fresh",false)?tiles.get(key):null,(saved==null||saved.getBoolean("fresh",false))&&!reducedMotion());
     }
     private void contextMenu(String key) {
         if(touchUi()&&allApps&&key.startsWith("app:")){menu(touchTitle(key),new String[]{getString(layout.isFavorite(key)?R.string.hb_unfavorite:R.string.hb_favorite),getString(R.string.hb_hide_from_all_apps),getString(R.string.hb_app_info),getString(R.string.hb_uninstall_app)},i->{if(i==0){if(layout.isFavorite(key))layout.removeFavorite(key);else layout.addFavorite(key);save(getString(R.string.hb_fav_changed));render(0);}else if(i==1)deleteTile(key);else if(i==2)touchConfigure(key);else uninstall(key);});return;}
         if(touchUi()&&layout.widgets.contains(key)){touchCardActions(key);return;}
+        if((HomeLayout.HEADER_CLOCK.equals(key)||layout.widgets.contains(key))&&PhoneConfiguration.kind(key)!=null&&!key.startsWith("app:")){commonWidgetActions(key);return;}
         if(HomeLayout.HEADER_CLOCK.equals(key)){configureClock(key);return;}
         // Hold OK on Start screensaver (D1): Home settings · Screensaver on its own, so Back returns to the button.
         if (START_SCREENSAVER.equals(key)) { screensaverSettings(); return; }
@@ -2357,7 +2406,7 @@ public class MainActivity extends NativeDashboardActivity {
         open(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + app.component.getPackageName())));
     }
     private void startMove(String key) {
-        moveInApps = allApps; movingKey = key;
+        moveCrossedDuringPress=false;moveInApps = allApps; movingKey = key;
         preview = new ArrayList<>(allApps ? layout.visibleApps(new ArrayList<>(apps.keySet())) : layout.widgets);
         if (!moveInApps) {
             previewHomePositions = new LinkedHashMap<>();
@@ -2397,7 +2446,7 @@ public class MainActivity extends NativeDashboardActivity {
     private final Runnable phonePreviewTimeout=()->phoneCancelPreview();
     boolean phoneForeground(){return active&&!closed;}
     boolean phoneCanPair(){return phonePanelOpen||!phoneBusy();}
-    private boolean phoneBusy(){for(AirQualityCard card:airWidgets.values())if(!card.ready())return true;return layoutReadOnly||(androidWidgets!=null&&androidWidgets.busy())||backUndo.down()||!active||closed||overlay!=null||clockEditor!=null||groceryEditor!=null||moving||resizing||firstPageBefore!=null||favoriteOrderPreview!=null||expandedWidget!=null||undoGroupStart!=null;}
+    private boolean phoneBusy(){for(AirQualityCard card:airWidgets.values())if(!card.ready())return true;return layoutReadOnly||(androidWidgets!=null&&androidWidgets.busy())||backUndo.down()||!active||closed||overlay!=null||clockEditor!=null||groceryEditor!=null||noticeEditor!=null||appearanceEditor!=null||moving||resizing||firstPageBefore!=null||favoriteOrderPreview!=null||expandedWidget!=null||undoGroupStart!=null;}
     String phoneName(){String name=android.provider.Settings.Global.getString(getContentResolver(),"device_name");if(name==null||name.isBlank())name=android.os.Build.MODEL;String id=android.provider.Settings.Secure.getString(getContentResolver(),android.provider.Settings.Secure.ANDROID_ID);return name+" · "+(id==null?"TV":id.substring(Math.max(0,id.length()-4)));}
     void phoneMessage(int id){toast(getString(id));}
     void phoneDismiss(){if(trelloEnrollment!=null)trelloEnrollment.dismiss();phonePanelIdentity++;dismissMenu();activeMenu=null;menuStack.clear();touchSettingsRoot=null;trelloSetupFinished();}
@@ -2439,7 +2488,8 @@ public class MainActivity extends NativeDashboardActivity {
         int cols=saved.homeColumns==0?homeGridFitColumnsFor(saved.homeAppSize,saved.dashboardScale):saved.homeColumns,rows=saved.homeRows==0?homeGridFitRowsFor(saved.homeAppSize,saved.dashboardScale):saved.homeRows;
         JSONArray catalog=new JSONArray();for(App app:apps.values())catalog.put(new JSONObject().put("key",app.key).put("name",app.label));
         List<UndoEntry> undo=readUndoHistory();
-        JSONObject state=new JSONObject().put("timers",KitchenTimerStore.snapshot(this)).put("tv",phoneName()).put("tvId",PhoneConfigurationStore.tvId(preferences)).put("instances",PhoneConfigurationStore.initializeInstances(preferences,saved)).put("revision",preferences.getLong(PhoneConfigurationStore.REVISION,0))
+        JSONArray trelloLists=new JSONArray();if(trello!=null&&trello.board()!=null)for(var list:trello.board().lists)trelloLists.put(new JSONObject().put("id",list.id).put("name",list.name));
+        JSONObject state=new JSONObject().put("trelloLists",trelloLists).put("appearanceDefaults",new JSONObject().put("color",String.format(java.util.Locale.ROOT,"#%06X",paletteColors.surface&0xffffff)).put("opacity",layout.uiOpacityPercent)).put("timers",KitchenTimerStore.snapshot(this)).put("tv",phoneName()).put("tvId",PhoneConfigurationStore.tvId(preferences)).put("instances",PhoneConfigurationStore.initializeInstances(preferences,saved)).put("revision",preferences.getLong(PhoneConfigurationStore.REVISION,0))
                 .put("providers",phoneProviders()).put("draft",androidWidgets.presentation(PhoneConfiguration.snapshot(saved,air,cols,rows))).put("apps",catalog).put("busy",phoneBusy()||phonePreviewBefore!=null)
                 .put("undo",undo.isEmpty()?"":undo.get(0).label).put("language",getResources().getConfiguration().getLocales().get(0).getLanguage());
         JSONArray stations=new JSONArray();String[] ids={"114","119","122","70","65"},names=getResources().getStringArray(R.array.hb_station_names);
@@ -3675,12 +3725,12 @@ public class MainActivity extends NativeDashboardActivity {
 
     private void addWidgetMenu(){
         if(touchUi()){touchAddPicker();return;}
-        WidgetKind[] kinds={WidgetKind.PODCAST,WidgetKind.ANDROID,WidgetKind.AIR,WidgetKind.CALENDAR,WidgetKind.RAIN,WidgetKind.FAVORITES,WidgetKind.GROCERY,WidgetKind.TIMER,WidgetKind.TRELLO};String[] labels=new String[kinds.length+1];
+        WidgetKind[] kinds={WidgetKind.NOTICE,WidgetKind.PODCAST,WidgetKind.ANDROID,WidgetKind.AIR,WidgetKind.CALENDAR,WidgetKind.RAIN,WidgetKind.FAVORITES,WidgetKind.GROCERY,WidgetKind.TIMER,WidgetKind.TRELLO};String[] labels=new String[kinds.length+1];
         for(int i=0;i<kinds.length;i++)labels[i]=getString(widgetTitle(kinds[i]));
         labels[kinds.length]=getString(R.string.hb_favorite_an_app_from_all_apps);
         menu(getString(R.string.hb_add_to_home),getString(R.string.hb_choose_a_tile_to_add),labels,add->{
             if(add==kinds.length){allApps=false;showApps();return;}
-            WidgetKind kind=kinds[add];if(kind==WidgetKind.ANDROID){androidWidgets.picker();return;}String key=kind==WidgetKind.PODCAST||kind==WidgetKind.GROCERY||kind==WidgetKind.AIR||kind==WidgetKind.RAIN||kind==WidgetKind.WORLD_CLOCK?newWidgetKey(kind.key):kind.key;
+            WidgetKind kind=kinds[add];if(kind==WidgetKind.ANDROID){androidWidgets.picker();return;}String key=kind==WidgetKind.NOTICE||kind==WidgetKind.PODCAST||kind==WidgetKind.GROCERY||kind==WidgetKind.AIR||kind==WidgetKind.RAIN||kind==WidgetKind.WORLD_CLOCK?newWidgetKey(kind.key):kind.key;
             if(!layout.widgets.contains(key)){layout.addPanel(key);if(kind==WidgetKind.TRELLO)trello.start();if(kind==WidgetKind.RAIN)layout.setPanelSpan(key,Math.min(4,homeGridColumns()),Math.min(3,homeGridRows()));save(getString(kind==WidgetKind.PODCAST?R.string.hb_pc_added:kind==WidgetKind.TRELLO?R.string.hb_trello_added:R.string.hb_cal_added));}
             allApps=false;focused=key;homePage=homePageOf(key,layout.widgets);render(0);
         });
@@ -3891,6 +3941,7 @@ public class MainActivity extends NativeDashboardActivity {
     }
 
     private void startResize(String key) {
+        if(touchUi()){startTouchArrangement(key);return;}
         HomeLayout.Cell cell = null;
         for (HomeLayout.Cell candidate : homeCells(layout.widgets)) if (candidate.key.equals(key)) { cell = candidate; break; }
         if (cell == null) return;
@@ -5007,11 +5058,12 @@ public class MainActivity extends NativeDashboardActivity {
     }
     private void applyUiBackgroundOpacity(int percent) {
         uiBackgroundOpacity = WallpaperSettings.percent(percent);
-        for (AirQualityCard widget : airWidgets.values()) widget.setBackgroundOpacity(uiBackgroundOpacity);
-        for (CalendarWidgetView widget : calendarWidgets.values()) widget.setFillOpacity(uiBackgroundOpacity);
-        for(WorldClockWidgetView widget:clockWidgets.values())widget.setFillOpacity(uiBackgroundOpacity);
-        for (RainWidgetController widget : rainWidgets.values()) widget.style(paletteColors, uiBackgroundOpacity, reducedMotion());
-        for(String key:layout.widgets)if(key.startsWith("widget:"))UiBackgroundDrawable.apply(tiles.get(key),uiBackgroundOpacity);
+        for(var e:airWidgets.entrySet())e.getValue().setBackgroundOpacity(widgetOpacity(e.getKey()));
+        for(var e:calendarWidgets.entrySet())e.getValue().setFillOpacity(widgetOpacity(e.getKey()));
+        for(var e:clockWidgets.entrySet())e.getValue().setFillOpacity(widgetOpacity(e.getKey()));
+        for(var e:rainWidgets.entrySet())e.getValue().style(widgetPalette(e.getKey()),widgetOpacity(e.getKey()),reducedMotion());
+        for(String key:layout.widgets)if(key.startsWith("widget:"))UiBackgroundDrawable.apply(tiles.get(key),widgetOpacity(key));
+        for(var entry:appearanceRoots.entrySet())UiBackgroundDrawable.apply(entry.getValue(),widgetOpacity(entry.getKey()));
     }
     private void sendWallpaperFocus(String key) {
         App app = apps.get(key);
@@ -5419,11 +5471,13 @@ public class MainActivity extends NativeDashboardActivity {
     private boolean touchWide(){return dashboardWidthPixels()/getResources().getDisplayMetrics().density>=720*Math.max(1,getResources().getConfiguration().fontScale);}
     private List<HomeLayout.Cell> touchBaseCells(){return layout.cells(layout.widgets,layout.homeColumns==0?8:layout.homeColumns,layout.homeRows==0?4:layout.homeRows);}
     private TouchLayout touchLayout(){try{return new TouchLayout(preferences.getString(TouchLayout.KEY,"")).resolved(touchBaseCells());}catch(IllegalArgumentException invalid){if(!touchLayoutBroken)toast(getString(R.string.hb_configuration_save_failed));touchLayoutBroken=true;return new TouchLayout().resolved(touchBaseCells());}}
-    private String touchTitle(String key){AndroidWidgetSpec provider=layout.androidWidget(key);if(provider!=null)return provider.label;App app=apps.get(key);if(app!=null)return app.label;try{return getString(widgetTitle(WidgetKind.of(key)));}catch(IllegalArgumentException unknown){return getString(R.string.hb_aw_unknown);}}
+    private String touchTitle(String key){if(HomeLayout.isNoticeWidget(key)&&layout.noticeBoard(key)!=null)return layout.noticeBoard(key).optString("title",getString(R.string.hb_notice_title));AndroidWidgetSpec provider=layout.androidWidget(key);if(provider!=null)return provider.label;App app=apps.get(key);if(app!=null)return app.label;try{return getString(widgetTitle(WidgetKind.of(key)));}catch(IllegalArgumentException unknown){return getString(R.string.hb_aw_unknown);}}
     private Drawable touchActionBackground(){StateListDrawable bg=new StateListDrawable();bg.addState(new int[]{android.R.attr.state_focused},shape(paletteColors.raised,paletteColors.text,2));bg.addState(new int[]{android.R.attr.state_pressed},shape(paletteColors.raised,paletteColors.text,1));bg.addState(new int[]{android.R.attr.state_selected},shape(paletteColors.raised,paletteColors.edge,1));bg.addState(new int[0],shape(paletteColors.surface,paletteColors.edge,0));return bg;}
     private View touchIcon(String label,String glyph,Runnable run){android.widget.ImageButton b=new android.widget.ImageButton(this);b.setContentDescription(label);b.setTooltipText(label);b.setImageDrawable(new TouchIcon(glyph,paletteColors.text));b.setBackground(touchActionBackground());b.setPadding(dp(12),dp(12),dp(12),dp(12));b.setMinimumHeight(dp(48));b.setMinimumWidth(dp(48));b.setOnClickListener(v->run.run());return b;}
     private LinearLayout touchHeader(String title){LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);TextView label=touchText(title,22);androidx.core.view.ViewCompat.setAccessibilityHeading(label,true);header.addView(label,new LinearLayout.LayoutParams(0,-2,1));return header;}
-    private View touchNativeTile(String key){
+    private View touchNativeTile(String key){return styledWidget(key,()->touchNativeTileContent(key));}
+    private View touchNativeTileContent(String key){
+        if(HomeLayout.isNoticeWidget(key))return noticeTile(key);
         if(HomeLayout.FAVORITES.equals(key)){View v=favoritesTile(false);TouchUi.ownGesture(v);return v;}
         if(isAirWidgetKey(key))return airTile(key,4,3);
         if(HomeLayout.isRainWidget(key))return rainTile(key);
@@ -5432,30 +5486,30 @@ public class MainActivity extends NativeDashboardActivity {
         if(HomeLayout.isPodcastWidget(key))return new PodcastWidgetView(this,paletteColors,uiBackgroundOpacity,()->expandWidget(key,null));
         if(HomeLayout.TIMER.equals(key))return new KitchenTimerWidgetView(this,paletteColors,uiBackgroundOpacity);
         if(HomeLayout.isGroceryWidget(key))return groceryTile(key);
-        if(HomeLayout.TRELLO.equals(key))return trelloTile=new TrelloWidgetView(this,trello.board(),trelloStatus(),paletteColors,uiBackgroundOpacity);
+        if(HomeLayout.TRELLO.equals(key))return trelloTile=new TrelloWidgetView(this,trelloDisplayBoard(),trelloStatus(),paletteColors,uiBackgroundOpacity);
         if(AndroidWidgetSpec.key(key)){View v=androidWidgets.touchTile(key);TouchUi.ownGesture(v);return v;}
         return key.startsWith("app:")?appTile(key,true):text(getString(R.string.hb_aw_unknown),16);
     }
     private void buildTouchHome(){
-        TouchLayout touch=touchLayout();homePage=Math.max(0,Math.min(homePage,touch.pageCount()-1));
+        appearanceRoots.clear();TouchLayout touch=touchLayout();homePage=Math.max(0,Math.min(homePage,touch.pageCount()-1));
         LinearLayout body=touchColumn();body.setTag("touch:content");LinearLayout header=touchHeader(getString(R.string.app_name));
         View add=touchIcon(getString(R.string.hb_add_widget),"add",this::touchAddPicker);add.setEnabled(!layoutReadOnly);header.addView(add,new LinearLayout.LayoutParams(dp(48),dp(48)));
         if(!touchWide())header.addView(touchIcon(getString(R.string.hb_touch_settings),"settings",this::homeSettings),new LinearLayout.LayoutParams(dp(48),dp(48)));body.addView(header);
         TouchUi.Pager pager=new TouchUi.Pager(this,this::touchPage,()->overlay==null&&touchDraft==null,()->!reducedMotion());pager.setContentDescription(getString(R.string.hb_touch_page,homePage+1,touch.pageCount()));
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout content=touchColumn();content.setPadding(dp(12),0,dp(12),dp(12));scroll.addView(content);pager.addView(scroll,new FrameLayout.LayoutParams(-1,-1));body.addView(pager,new LinearLayout.LayoutParams(-1,0,1));
-        View clock=clockTile(HomeLayout.HEADER_CLOCK);TouchUi.ownGesture(clock);content.addView(clock,new LinearLayout.LayoutParams(-1,dp(96*Math.max(1,getResources().getConfiguration().fontScale))));
+        View clock=clockTile(HomeLayout.HEADER_CLOCK);clock.setOnClickListener(v->expandWidget(HomeLayout.HEADER_CLOCK,null));clock.setOnLongClickListener(v->{commonWidgetActions(HomeLayout.HEADER_CLOCK);return true;});TouchUi.ownGesture(clock);content.addView(clock,new LinearLayout.LayoutParams(-1,dp(96*Math.max(1,getResources().getConfiguration().fontScale))));
         int page=homePage;scroll.setOnScrollChangeListener((v,x,y,ox,oy)->touchHomeScroll.put(page,y));scroll.post(()->scroll.scrollTo(0,touchHomeScroll.getOrDefault(page,0)));
         int columns=Math.max(1,(int)(dashboardWidthPixels()/getResources().getDisplayMetrics().density-(touchWide()?88:0))/Math.round(320*Math.max(1,getResources().getConfiguration().fontScale)));
         GridLayout grid=new GridLayout(this);grid.setColumnCount(columns);content.addView(grid);int cursor=0;
         for(String key:touch.onPage(page)){
             int span=touch.size(key)==2?columns:1;if(cursor%columns+span>columns)cursor+=columns-cursor%columns;
-            LinearLayout card=touchColumn();card.setPadding(dp(8),dp(4),dp(8),dp(8));card.setBackground(shape(paletteColors.surface,paletteColors.edge,1));
-            LinearLayout cardHead=new LinearLayout(this);cardHead.setGravity(Gravity.CENTER_VERTICAL);var title=touchButton(touchTitle(key),()->touchOpen(key));title.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);title.setBackgroundColor(Color.TRANSPARENT);cardHead.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-            View more=touchIcon(getString(R.string.hb_touch_widget_actions,touchTitle(key)),"more",()->touchCardActions(key));more.setEnabled(!layoutReadOnly);cardHead.addView(more,new LinearLayout.LayoutParams(dp(48),dp(48)));card.addView(cardHead);
-            View tile=touchNativeTile(key);configureTile(tile,key);tile.setBackgroundColor(Color.TRANSPARENT);if(isAirWidgetKey(key))airFor(key).bind(tile);
+            LinearLayout card=touchColumn();card.setPadding(dp(8),dp(4),dp(8),dp(8));card.setBackgroundColor(Color.TRANSPARENT);
+            LinearLayout cardHead=new LinearLayout(this);cardHead.setGravity(Gravity.CENTER_VERTICAL);UiBackgroundDrawable headerFill=new UiBackgroundDrawable(widgetPalette(key).surface);headerFill.setFillOpacity(widgetOpacity(key));cardHead.setBackground(headerFill);var title=touchButton(touchTitle(key),()->touchOpen(key));title.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);title.setMaxLines(2);title.setEllipsize(android.text.TextUtils.TruncateAt.END);title.setTextColor(widgetPalette(key).text);String glyph=layout.appearance(key).glyph(key);if(!glyph.isEmpty()){TouchIcon icon=new TouchIcon(glyph,widgetPalette(key).text);icon.setBounds(0,0,dp(24),dp(24));title.setCompoundDrawables(icon,null,null,null);}title.setBackgroundColor(Color.TRANSPARENT);cardHead.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+            View more=styledWidget(key,()->touchIcon(getString(R.string.hb_touch_widget_actions,touchTitle(key)),"more",()->touchCardActions(key)));more.setEnabled(!layoutReadOnly);cardHead.addView(more,new LinearLayout.LayoutParams(dp(48),dp(48)));card.addView(cardHead);
+            View tile=touchNativeTile(key);configureTile(tile,key);if(isAirWidgetKey(key))airFor(key).bind(tile);
             int height=touch.size(key)==0?144:HomeLayout.isCalendarWidget(key)?320:HomeLayout.FAVORITES.equals(key)?160:HomeLayout.isPodcastWidget(key)?240:240;
             card.addView(tile,new LinearLayout.LayoutParams(-1,dp(height*Math.max(1,getResources().getConfiguration().fontScale))));
-            GridLayout.LayoutParams lp=new GridLayout.LayoutParams(GridLayout.spec(cursor/columns),GridLayout.spec(cursor%columns,span,1f));lp.width=0;lp.height=-2;lp.setMargins(dp(4),dp(6),dp(4),dp(6));grid.addView(card,lp);visibleCells.add(new HomeLayout.Cell(key,page,cursor/columns,cursor%columns,span,1));cursor+=span;
+            GridLayout.LayoutParams lp=new GridLayout.LayoutParams(GridLayout.spec(cursor/columns),GridLayout.spec(cursor%columns,span,1f));lp.width=0;lp.height=-2;lp.setMargins(dp(4),dp(6),dp(4),dp(6));grid.addView(card,lp);appearanceRoots.put(key,card);visibleCells.add(new HomeLayout.Cell(key,page,cursor/columns,cursor%columns,span,1));cursor+=span;
         }
         if(touch.onPage(page).isEmpty()){content.addView(touchText(getString(R.string.hb_dashboard_empty),20));if(!layoutReadOnly)content.addView(touchButton(getString(R.string.hb_add_widget),this::touchAddPicker));}
         if(touch.pageCount()>1){LinearLayout dots=new LinearLayout(this);dots.setGravity(Gravity.CENTER);
@@ -5464,14 +5518,10 @@ public class MainActivity extends NativeDashboardActivity {
         }
         FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-1);lp.leftMargin=touchWide()?dp(88):0;lp.bottomMargin=touchWide()?0:dp(64);surface.addView(body,lp);
     }
-    private void touchCardActions(String key){if(layoutReadOnly)return;if(PhoneConfiguration.kind(key)==null&&!key.startsWith("app:")){menu(touchTitle(key),new String[]{getString(R.string.hb_delete_widget)},i->deleteTile(key));return;}touchArrangeKey=key;
-        menu(touchTitle(key),new String[]{getString(R.string.hb_touch_open),getString(R.string.hb_fs_configure),getString(R.string.hb_touch_arrange),getString(R.string.hb_delete_widget)},i->{
-            if(i==0)touchOpen(key);else if(i==1)touchConfigure(key);else if(i==2)startTouchArrangement(key);else deleteTile(key);
-        });
-    }
+    private void touchCardActions(String key){if(key.startsWith("app:")){touchArrangeKey=key;menu(touchTitle(key),new String[]{getString(R.string.hb_touch_open),getString(R.string.hb_touch_arrange),getString(R.string.hb_delete_widget)},i->{if(i==0)touchOpen(key);else if(i==1)startTouchArrangement(key);else deleteTile(key);});return;}commonWidgetActions(key);}
     private void touchOpen(String key){if(key.startsWith("app:"))activate(key);else expandWidget(key,null);}
     private void touchConfigure(String key){if(layoutReadOnly)return;if(key.startsWith("app:")){App app=apps.get(key);if(app!=null)open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:"+app.component.getPackageName())));return;}switch(WidgetKind.of(key)){
-        case ANDROID -> androidWidgets.configure(key);case AIR -> airFor(key).configureWidget();case RAIN -> rainFor(key).configure();case CALENDAR -> configureCalendar(key);case WORLD_CLOCK -> configureClock(key);case GROCERY -> configureGroceries(key);case TRELLO -> configureTrello();default -> activate(key);}}
+        case NOTICE -> configureNotice(key,null,null);case ANDROID -> androidWidgets.configure(key);case AIR -> airFor(key).configureWidget();case RAIN -> rainFor(key).configure();case CALENDAR -> configureCalendar(key);case WORLD_CLOCK -> configureClock(key);case GROCERY -> configureGroceries(key);case TRELLO -> configureTrello();default -> activate(key);}}
     private void touchSettings(){hideTouchKeyboard();
         if(layoutReadOnly){menu(getString(R.string.hb_touch_settings),new String[]{getString(R.string.hb_device_settings),getString(R.string.hb_about_homeboard_tv)},i->{if(i==0)open(new Intent(Settings.ACTION_SETTINGS));else aboutHomeboard();});touchSettingsRoot=activeMenu;return;}
         int[] labels={R.string.hb_touch_dashboard,R.string.hb_appearance,R.string.hb_touch_display,R.string.hb_language,R.string.hb_touch_connected,R.string.hb_touch_system,R.string.hb_about_homeboard_tv};
@@ -5486,7 +5536,7 @@ public class MainActivity extends NativeDashboardActivity {
     }
     private void touchAddPicker(){if(layoutReadOnly)return;openMenu(new MenuSpec(getString(R.string.hb_add_widget),this::drawTouchAddPicker));}
     private void drawTouchAddPicker(){LinearLayout panel=touchColumn();panel.addView(touchMenuHeader(getString(R.string.hb_add_widget)));android.widget.EditText search=new android.widget.EditText(this);search.setTextColor(paletteColors.text);search.setHint(R.string.hb_touch_find_widget);search.setSingleLine();search.setText(touchWidgetQuery);panel.addView(search);ScrollView scroll=new ScrollView(this);LinearLayout list=touchColumn();scroll.addView(list);panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        WidgetKind[] kinds=WidgetKind.values();for(WidgetKind kind:kinds){var button=touchButton(getString(widgetTitle(kind)),()->{if(kind==WidgetKind.ANDROID){androidWidgets.picker();return;}menu(getString(widgetTitle(kind)),getString(R.string.hb_touch_add_review),new String[]{getString(R.string.hb_add_to_home),getString(R.string.hb_cancel)},i->{if(i!=0)return;String key=kind==WidgetKind.PODCAST||kind==WidgetKind.GROCERY||kind==WidgetKind.AIR||kind==WidgetKind.RAIN||kind==WidgetKind.WORLD_CLOCK?newWidgetKey(kind.key):kind.key;if(!layout.widgets.contains(key)){layout.addPanel(key);save(getString(R.string.hb_add_widget));}allApps=false;focused=homeFocus=key;homePage=homePageOf(key,layout.widgets);closeTouchSettings();render(0);});});list.addView(button);}
+        WidgetKind[] kinds=WidgetKind.values();for(WidgetKind kind:kinds){var button=touchButton(getString(widgetTitle(kind)),()->{if(kind==WidgetKind.ANDROID){androidWidgets.picker();return;}menu(getString(widgetTitle(kind)),getString(R.string.hb_touch_add_review),new String[]{getString(R.string.hb_add_to_home),getString(R.string.hb_cancel)},i->{if(i!=0)return;String key=kind==WidgetKind.NOTICE||kind==WidgetKind.PODCAST||kind==WidgetKind.GROCERY||kind==WidgetKind.AIR||kind==WidgetKind.RAIN||kind==WidgetKind.WORLD_CLOCK?newWidgetKey(kind.key):kind.key;if(!layout.widgets.contains(key)){layout.addPanel(key);save(getString(R.string.hb_add_widget));}allApps=false;focused=homeFocus=key;homePage=homePageOf(key,layout.widgets);closeTouchSettings();render(0);});});list.addView(button);}
         search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void afterTextChanged(android.text.Editable e){}public void onTextChanged(CharSequence q,int a,int b,int c){touchWidgetQuery=q.toString();for(int i=0;i<list.getChildCount();i++){TextView v=(TextView)list.getChildAt(i);v.setVisibility(v.getText().toString().toLowerCase(java.util.Locale.ROOT).contains(q.toString().toLowerCase(java.util.Locale.ROOT))?View.VISIBLE:View.GONE);}}});
         for(int i=0;i<list.getChildCount();i++){TextView v=(TextView)list.getChildAt(i);v.setVisibility(v.getText().toString().toLowerCase(java.util.Locale.ROOT).contains(touchWidgetQuery.toLowerCase(java.util.Locale.ROOT))?View.VISIBLE:View.GONE);}
         touchPanel(panel);

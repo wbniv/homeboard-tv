@@ -22,7 +22,7 @@ final class TrelloWidgetView extends LinearLayout {
         String title=board==null?getContext().getString(R.string.hb_trello_title):board.name;heading.setText(title);
         StringBuilder text=new StringBuilder(status);
         if(board!=null){
-            if(board.lists.isEmpty())text.append("\n").append(getContext().getString(R.string.hb_trello_empty));
+            if(board.lists.isEmpty())text.append("\n").append(getContext().getString(board.missingSelection?R.string.hb_notice_list_missing:R.string.hb_trello_empty));
             else {
                 text.append("\n");
                 for(int i=0;i<Math.min(4,board.lists.size());i++){if(i>0)text.append("  ·  ");TrelloBoardSnapshot.BoardList list=board.lists.get(i);text.append(list.name).append(" ").append(list.cards.size());}

@@ -1,10 +1,10 @@
 # Countdowns and timers: widget implementation proposal
 
-**Current decision (19 November):** Will selected this widget next, prioritizing
-cooking timers plus one-off household event alarms. Sound must work while another
-app is open. The [cooking timers and event alarms implementation plan](../plans/2026-11-19-cooking-timers.md)
-supersedes the first-release scope below, including its earlier visual-only alert
-assumption. The generic stopwatch/occasion ideas remain follow-on proposals.
+**Current status (reviewed 8 December):** Cooking timers and one-off household
+alarms are implemented. Use the [current guide](../how-to/timers-and-alarms.md)
+and [implementation plan](../plans/2026-11-19-cooking-timers.md), which supersede
+the visual-only first-release assumption below. Stopwatch and occasion-countdown
+ideas remain follow-ons. The original proposal and mockups are retained for context.
 
 **Purpose:** Keep a household duration or upcoming occasion visible without making the TV an unreliable alarm clock.
 

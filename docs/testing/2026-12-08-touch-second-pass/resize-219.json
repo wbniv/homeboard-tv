@@ -1,0 +1,31 @@
+{
+  "version": "0.1.219",
+  "android_tests": 843,
+  "failures": 0,
+  "errors": 0,
+  "focused_touch_checks": 25,
+  "source_inputs": 685,
+  "source_matches": true,
+  "apk_sha256": "f0832ea0f3746eb6859d832d6bdc4175c865ab3276eb18887bae53f45ebeac0f",
+  "deployment": {
+    "chromecast-test-01": {
+      "job": "J-96659e107fe3",
+      "status": "succeeded",
+      "health": "ready",
+      "evidence": "/home/will/homeboard-tv/artifacts/deployments/0.1.219/chromecast-test-01/evidence"
+    },
+    "phone-pixel-8-pro": {
+      "job": "J-59235fa474fc",
+      "status": "failed",
+      "health": "ready",
+      "evidence": "/home/will/homeboard-tv/artifacts/deployments/0.1.219/phone-pixel-8-pro/evidence"
+    },
+    "tablet-lenovo-tab-p11-pro-19a57145": {
+      "job": "J-711eab404f63",
+      "status": "succeeded",
+      "health": "ready",
+      "evidence": "/home/will/homeboard-tv/artifacts/deployments/0.1.219/tablet-lenovo-tab-p11-pro-19a57145/evidence"
+    }
+  },
+  "touch_acceptance": "awaiting user retest; this build routes touch Size into Arrange"
+}

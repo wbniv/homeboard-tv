@@ -1,0 +1,10 @@
+{
+  "id": "J-dbb9a3645e52",
+  "state": "queued",
+  "phase": "queued",
+  "error": null,
+  "cleanup_complete": false,
+  "device_wait": null,
+  "connection_diagnosis": null,
+  "device": "tablet-lenovo-tab-p11-pro-19a57145"
+}

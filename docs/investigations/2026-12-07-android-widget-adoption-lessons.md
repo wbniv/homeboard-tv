@@ -19,9 +19,10 @@ displaying information—remain plausible candidates, subject to actual setup,
 input and lifecycle checks. This is a suitability judgment, not a claim that all
 display widgets work or all interactive widgets fail.
 
-Will's next direction is a [native podcast widget](../plans/2026-12-07-native-podcast-widget.md)
-with a Homeboard-owned library and player, assessing useful backend source reuse
-from the existing apps. That is separate from adapting their Android widgets.
+Will's replacement direction is the implemented [native podcast widget](../plans/2026-12-07-native-podcast-widget.md)
+with a Homeboard-owned library and player. No upstream backend extraction was
+justified; broader acceptance remains open. See the [current guide](../how-to/podcasts.md).
+That is separate from adapting their Android widgets.
 
 ## Why hosting looked attractive
 
@@ -102,7 +103,7 @@ no AntennaPod or Pocket Casts control adapter.
 The correction passed 773 Android tests, lint/build and Cast1 remote checks.
 Physical tablet touch acceptance remains open. The broader phone/tablet
 navigation and settings problems have their own
-[touch UX redesign plan](../plans/2026-12-07-touch-device-ux.md).
+[touch UX redesign plan](../plans/2026-12-08-touch-interface-second-pass.md).
 
 We also found that lack of keyboard-focusable controls does not establish that a
 widget is display-only: its touch actions may still work. Input support must be
@@ -175,5 +176,7 @@ and its maintenance cost.
 apps/data was superseded by Will’s explicit full-retirement request; follow the
 [retirement record](../testing/2026-12-07-retire-podcast-apps.md). Preserve evidence and
 the generic host fixes. The queued Pocket Casts tablet install was canceled.
-Complete the tablet's outstanding cleanup independently. This conclusion does
+Experiment app/configuration cleanup is complete on Cast1, tablet and Pixel;
+coordinator staged-APK garbage collection remains separate. Later touch-helper
+recovery is tracked in the current touch testing record. This conclusion does
 not remove existing hosting or certify it across all widgets and devices.

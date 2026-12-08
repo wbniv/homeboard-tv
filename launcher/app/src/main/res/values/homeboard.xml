@@ -14,7 +14,7 @@
     <string name="hb_could_not_refresh_installed_apps">"Could not refresh installed apps"</string>
     <string name="hb_homeboard_settings">"Homeboard settings"</string>
     <string name="hb_device_settings">"Device settings"</string>
-    <string name="hb_move_preview_arrows_place_anywhere_in_the_grid_ok_saves_back_canc">"Move preview · arrows place anywhere in the grid · OK saves · Back cancels"</string>
+    <string name="hb_move_preview_arrows_place_anywhere_in_the_grid_ok_saves_back_canc">"Move preview · arrows move; Left/Right at edges change page · OK saves · Back cancels"</string>
     <string name="hb_right_all_apps_hold_ok_menu">"     Right → All Apps     Hold OK → menu"</string>
     <string name="hb_unavailable_app">"Unavailable app"</string>
     <string name="hb_all_apps">"All Apps"</string>

@@ -17,7 +17,7 @@ class DashboardDialog extends Dialog {
     private View content, previousFocus;
     private final java.util.Map<View, Integer> previousAccessibility = new java.util.LinkedHashMap<>();
     private int width = -1, height = -1;
-    private boolean showing;
+    private boolean showing,hidden;
     private DialogInterface.OnDismissListener dismissed;
     private DialogInterface.OnShowListener shown;
     private DialogInterface.OnCancelListener cancelled;
@@ -44,7 +44,11 @@ class DashboardDialog extends Dialog {
     }
     @Override public void show() {
         if (plane == null) { super.show(); return; }
-        if (showing) return;
+        if(showing){
+            if(!hidden)return;hidden=false;previousAccessibility.clear();
+            for(int i=0;i<plane.getChildCount();i++){View sibling=plane.getChildAt(i);if(sibling==modal)continue;previousAccessibility.put(sibling,sibling.getImportantForAccessibility());sibling.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);}
+            modal.setVisibility(View.VISIBLE);content.requestFocus();return;
+        }
         if (content == null) throw new IllegalStateException("Missing dashboard dialog content");
         previousFocus = plane.findFocus();
         for (int i = 0; i < plane.getChildCount(); i++) {
@@ -63,11 +67,16 @@ class DashboardDialog extends Dialog {
         modal.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
         if (shown != null) shown.onShow(this);
     }
-    @Override public boolean isShowing() { return plane == null ? super.isShowing() : showing; }
+    @Override public void hide(){
+        if(plane==null){super.hide();return;}if(!showing||hidden)return;hidden=true;modal.setVisibility(View.GONE);
+        for(var sibling:previousAccessibility.entrySet())sibling.getKey().setImportantForAccessibility(sibling.getValue());previousAccessibility.clear();
+        if(previousFocus!=null&&previousFocus.isAttachedToWindow())previousFocus.requestFocus();
+    }
+    @Override public boolean isShowing() { return plane == null ? super.isShowing() : showing&&!hidden; }
     @Override public void dismiss() {
         if (plane == null) { super.dismiss(); return; }
         if (!showing) return;
-        showing = false;
+        showing = false;hidden=false;
         plane.removeView(modal); modal = null;
         for (java.util.Map.Entry<View, Integer> sibling : previousAccessibility.entrySet())
             sibling.getKey().setImportantForAccessibility(sibling.getValue());
@@ -97,7 +106,7 @@ class DashboardDialog extends Dialog {
     @Override public View getCurrentFocus() { return plane == null ? super.getCurrentFocus() : modal != null ? modal.findFocus() : null; }
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         if (plane == null) return super.dispatchKeyEvent(event);
-        if (!showing) return false;
+        if (!isShowing()) return false;
         int key = event.getKeyCode();
         if (keys != null && keys.onKey(this, key, event)) return true;
         if (modal.dispatchKeyEvent(event)) return true;

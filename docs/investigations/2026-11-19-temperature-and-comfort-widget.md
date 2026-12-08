@@ -1,6 +1,8 @@
-# Temperature and comfort: widget implementation proposal
+# Temperature & humidity: widget implementation proposal
 
-**Purpose:** Show how hot or humid it will feel without giving Rain another large screen area.
+**Purpose:** Show outdoor forecast temperature, feels-like temperature and relative humidity, with UV when available. Rain keeps precipitation; Air quality keeps pollution. This widget does not measure indoor conditions or assign a comfort score.
+
+The clearer name replaces “Temperature and comfort”; existing document and asset filenames are retained.
 
 After local widgets: share weather location and request caching with Rain. This is a separate implementation proposal, stored under
 `docs/investigations/` as requested. All mockup values are illustrative. The proposed first release and follow-on
@@ -16,7 +18,7 @@ A separate configurable weather glance for temperature, apparent temperature and
 
 ## Mockups and size behavior
 
-![Temperature and comfort: 1×1, recommended, wide, full-screen and phone mockups](2026-11-19-widget-proposals/temperature-and-comfort-mockups.svg)
+![Temperature & humidity: 1×1, recommended, wide, full-screen and phone mockups](2026-11-19-widget-proposals/temperature-and-comfort-mockups.svg)
 
 | Presentation | Content and interaction |
 |---|---|
@@ -36,13 +38,13 @@ and text scaling; do not claim 1×1 usability until demonstrated on-device.
 <details>
 <summary>Phone controls at a phone viewport</summary>
 
-<img src="2026-11-19-widget-proposals/temperature-and-comfort-phone.png" width="320" alt="Phone configuration mockup for temperature and comfort">
+<img src="2026-11-19-widget-proposals/temperature-and-comfort-phone.png" width="320" alt="Phone configuration mockup for temperature and humidity">
 
 </details>
 
 ## Workflow and editing
 
-![Temperature and comfort workflow and failure-retention branch](2026-11-19-widget-proposals/temperature-and-comfort-workflow.svg)
+![Temperature & humidity workflow and failure-retention branch](2026-11-19-widget-proposals/temperature-and-comfort-workflow.svg)
 
 Short OK/click opens the shared full-screen shell. A visible **Restore dashboard**
 and short Back restore the originating Home page, focused widget, position and saved

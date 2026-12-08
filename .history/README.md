@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/9d4f891) | Add touch navigation and adaptive phone and tablet settings |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/62abdb3) | Polish podcast cards and add feed discovery and phone subscriptions |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/ab4dfe2) | Add native podcast player and retire external podcast experiments |
 | [2026-11-19](https://github.com/wbniv/homeboard-tv/commit/e44944d) | Host Android app widgets with TV setup, full-screen controls and Undo |
@@ -34,6 +35,10 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/b2c5553) | homeboard: initialize TV dashboard project |
 
 <!--history-meta v1
+9d4f891	author	Will Norris
+9d4f891	added	1
+9d4f891	deleted	0
+9d4f891	files	1
 62abdb3	author	Will Norris
 62abdb3	added	1
 62abdb3	deleted	1

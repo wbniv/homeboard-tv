@@ -21,6 +21,7 @@ import java.util.ArrayDeque;
 
 /** One native window, with a shared restore action and a nested detail stack. */
 final class WidgetExpansion extends DashboardDialog {
+    void headerIcon(String glyph){if(glyph.isEmpty())return;TouchIcon icon=new TouchIcon(glyph,palette.text);icon.setBounds(0,0,dp(24),dp(24));titleView.setCompoundDrawables(icon,null,null,null);titleView.setCompoundDrawablePadding(dp(8));}
     interface Content {
         View view();
         Bundle state();
@@ -41,6 +42,7 @@ final class WidgetExpansion extends DashboardDialog {
     private final LinearLayout root;
     private final ImageButton configureButton;
     private final TextView hint;
+    private TextView titleView;
     private final Bundle initialState;
     private Content content;
     private ViewTreeObserver.OnPreDrawListener firstDraw;
@@ -52,10 +54,10 @@ final class WidgetExpansion extends DashboardDialog {
         super(activity); this.activity=activity;this.widgetKey=key;this.palette=palette;this.opacity=opacity;
         originPage=saved==null?page:saved.getInt("originPage",page);this.factory=factory;
         requestWindowFeature(Window.FEATURE_NO_TITLE);
-        root=column();root.setPadding(dp(16),dp(12),dp(16),dp(10));root.setBackgroundColor(palette.surface);
+        root=column();root.setPadding(dp(16),dp(12),dp(16),dp(10));UiBackgroundDrawable rootFill=new UiBackgroundDrawable(palette.surface);rootFill.setFillOpacity(opacity);root.setBackground(rootFill);
         LinearLayout header=row();
         header.addView(button(R.string.hb_fs_restore,this::dismiss));
-        TextView heading=text(title,20);heading.setTypeface(null,android.graphics.Typeface.BOLD);
+        TextView heading=text(title,20);titleView=heading;heading.setTypeface(null,android.graphics.Typeface.BOLD);
         header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
         configureButton=settingsButton(()->configure(configure));
         configureButton.setEnabled(false);header.addView(configureButton,new LinearLayout.LayoutParams(dp(48),dp(48)));

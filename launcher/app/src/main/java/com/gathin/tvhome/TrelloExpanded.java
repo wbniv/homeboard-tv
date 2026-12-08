@@ -41,7 +41,7 @@ final class TrelloExpanded implements WidgetExpansion.Content {
         pending=false;
         View priorListFocus=lists.findFocus();String focusedList=priorListFocus==null?"":String.valueOf(priorListFocus.getTag());boolean cardHadFocus=cards.findFocus()!=null;statusText.setText(status);lists.removeAllViews();listButtons.clear();cards.removeAllViews();
         if(snapshot==null){detail.setText(status);if(cardHadFocus||priorListFocus!=null)refreshButton.requestFocus();overflow();return;}
-        if(snapshot.lists.isEmpty()){detail.setText(R.string.hb_trello_empty);if(cardHadFocus||priorListFocus!=null)refreshButton.requestFocus();overflow();return;}
+        if(snapshot.lists.isEmpty()){detail.setText(snapshot.missingSelection?R.string.hb_notice_list_missing:R.string.hb_trello_empty);if(cardHadFocus||priorListFocus!=null)refreshButton.requestFocus();overflow();return;}
         TrelloBoardSnapshot.BoardList initial=snapshot.lists.get(0);
         for(TrelloBoardSnapshot.BoardList list:snapshot.lists)if(list.id.equals(selectedList))initial=list;
         if(!initial.id.equals(selectedList))selectedCard="";selectedList=initial.id;

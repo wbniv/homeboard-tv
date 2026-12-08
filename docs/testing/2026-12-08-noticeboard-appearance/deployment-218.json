@@ -1,0 +1,52 @@
+{
+  "version": "0.1.218",
+  "sha256": "f4f3da52b45e06acde800ab77c91dc928a13a43ef0f10d13283533835d7be1a5",
+  "targets": {
+    "chromecast-test-01": {
+      "job": "J-ac39f3a2cc48",
+      "status": "queued",
+      "reason": "coordinator control unavailable; waiting for connection"
+    },
+    "phone-pixel-8-pro": {
+      "job": "J-c2c30676b7d0",
+      "status": "queued",
+      "reason": "coordinator control unavailable; waiting for connection"
+    },
+    "tablet-lenovo-tab-p11-pro-19a57145": {
+      "job": "J-aa733b2a7636",
+      "status": "completed",
+      "reason": null,
+      "installed_sha256": "f4f3da52b45e06acde800ab77c91dc928a13a43ef0f10d13283533835d7be1a5",
+      "cleanup_complete": true,
+      "evidence": "docs/diagnostics/2026-12-08-noticeboard-218/tablet/receipt.json"
+    }
+  },
+  "build_inputs": 685,
+  "source_mismatches": [],
+  "tests": {
+    "tests": 841,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint": {
+    "Warning": 484
+  },
+  "host_routes": "All three device addresses route via wlp0s20f3, source 192.168.4.25; no VPN route observed.",
+  "installation_confirmed": {
+    "tablet-lenovo-tab-p11-pro-19a57145": true
+  },
+  "tablet_acceptance": {
+    "source": "Will: 1-5 all work as descrbe",
+    "version": "0.1.218",
+    "result": "passed",
+    "checks": [
+      "Add noticeboard, add two messages, pin and save",
+      "Open complete-message view; Back and Restore dashboard return correctly",
+      "Edit, archive and restore; Cancel discards the next draft",
+      "Change widget icon/color/opacity, readability, Cancel and Use defaults",
+      "Swipe pages, open/close Settings and rotate without reported lost edits, clipping or navigation failures"
+    ],
+    "capture": "user report; no new screenshots"
+  }
+}

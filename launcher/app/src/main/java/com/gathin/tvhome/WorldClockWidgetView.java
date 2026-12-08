@@ -11,6 +11,9 @@ final class WorldClockWidgetView extends View {
     private final WorldClockCards cards;
     private int opacity;
     private boolean header;
+    private String headerGlyph="";
+    void headerIcon(String glyph){headerGlyph=glyph;invalidate();}
+    private float iconWidth(){return headerGlyph.isEmpty()?0:30;}
     private java.util.function.Consumer<String> cityClick;
     private List<WorldClockSettings.Place> shown=java.util.Collections.emptyList();
     private float cardWidth;
@@ -18,7 +21,7 @@ final class WorldClockWidgetView extends View {
     void asHeader(java.util.function.Consumer<String> click){header=true;cityClick=click;}
     @Override public boolean onTouchEvent(android.view.MotionEvent event){
         if(!header)return super.onTouchEvent(event);
-        if(event.getAction()==android.view.MotionEvent.ACTION_UP){int index=(int)(event.getX()/Math.max(1,cardWidth));tappedPlace=index>=0&&index<shown.size()?shown.get(index).id:settings.primary;performClick();}
+        if(event.getAction()==android.view.MotionEvent.ACTION_UP){int index=(int)((event.getX()-iconWidth()*getResources().getDisplayMetrics().density)/Math.max(1,cardWidth));tappedPlace=index>=0&&index<shown.size()?shown.get(index).id:settings.primary;performClick();}
         return true;
     }
     @Override public boolean performClick(){super.performClick();if(header&&cityClick!=null){String place=tappedPlace==null?settings.primary:tappedPlace;tappedPlace=null;cityClick.accept(place);}return true;}
@@ -41,8 +44,9 @@ final class WorldClockWidgetView extends View {
     @Override protected void onDraw(Canvas c) {
         super.onDraw(c); float density=getResources().getDisplayMetrics().density,scale=getResources().getConfiguration().fontScale;
         int save=c.save(); c.scale(density,density);
+        if(!headerGlyph.isEmpty()){android.graphics.Paint fill=new android.graphics.Paint();fill.setColor(UiBackgroundDrawable.colorWithOpacity(palette.surface,opacity));c.drawRect(0,0,iconWidth(),getHeight()/density,fill);TouchIcon icon=new TouchIcon(headerGlyph,palette.text);int top=Math.max(0,Math.round((getHeight()/density-24)/2));icon.setBounds(3,top,27,top+24);icon.draw(c);c.translate(iconWidth(),0);}
         if(header){drawHeader(c,density,scale);c.restoreToCount(save);return;}
-        float width=getWidth()/density,height=getHeight()/density,header=height>=110?22*scale:0;
+        float width=Math.max(1,getWidth()/density-iconWidth()),height=getHeight()/density,header=height>=110?22*scale:0;
         if(header>0) cards.text(c,settings.title.isEmpty()?getContext().getString(R.string.hb_wc_title):settings.title,8,16*scale,12*scale,palette.text,width-16,false);
         int columns=Math.max(1,(int)(width/(140*scale))),rows=Math.max(1,(int)((height-header)/(88*scale)));
         List<WorldClockSettings.Place> places=WorldClockModel.ordered(settings);
@@ -59,7 +63,7 @@ final class WorldClockWidgetView extends View {
         c.restoreToCount(save);
     }
     private void drawHeader(Canvas c,float density,float scale){
-        float width=getWidth()/density,height=getHeight()/density;
+        float width=Math.max(1,getWidth()/density-iconWidth()),height=getHeight()/density;
         List<WorldClockSettings.Place> ordered=WorldClockModel.ordered(settings);
         int capacity=Math.max(1,(int)(width/(112*scale))),count=Math.min(ordered.size(),capacity);
         shown=new java.util.ArrayList<>(ordered.subList(0,count));

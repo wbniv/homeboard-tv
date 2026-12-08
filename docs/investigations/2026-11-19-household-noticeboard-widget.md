@@ -2,6 +2,8 @@
 
 **Purpose:** Make a household message visible without opening a chat or hunting through apps.
 
+**8 December follow-up:** [Noticeboard as one list, Trello comparison and shared widget appearance](2026-12-08-noticeboard-and-widget-appearance.md) investigates optional header icons, per-widget color/opacity overrides and dashboard defaults. The resulting [implementation](../plans/2026-12-08-noticeboard-and-widget-appearance.md) now provides these controls; physical acceptance remains pending. This page preserves the original proposal.
+
 First: useful offline, no external service. This is a separate implementation proposal, stored under
 `docs/investigations/` as requested. All mockup values are illustrative. The proposed first release and follow-on
 work are separated below.

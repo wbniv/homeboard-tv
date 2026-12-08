@@ -14,7 +14,7 @@
     <string name="hb_could_not_refresh_installed_apps">"รีเฟรชรายการแอปที่ติดตั้งไม่ได้"</string>
     <string name="hb_homeboard_settings">"การตั้งค่า Homeboard"</string>
     <string name="hb_device_settings">"การตั้งค่าอุปกรณ์"</string>
-    <string name="hb_move_preview_arrows_place_anywhere_in_the_grid_ok_saves_back_canc">"ตัวอย่างการย้าย · ลูกศรเลือกตำแหน่ง · OK บันทึก · กลับยกเลิก"</string>
+    <string name="hb_move_preview_arrows_place_anywhere_in_the_grid_ok_saves_back_canc">"ตัวอย่างการย้าย · ลูกศรย้าย ซ้าย/ขวาที่ขอบเปลี่ยนหน้า · OK บันทึก · ย้อนกลับยกเลิก"</string>
     <string name="hb_right_all_apps_hold_ok_menu">"     ขวา → แอปทั้งหมด     กด OK ค้าง → เมนู"</string>
     <string name="hb_unavailable_app">"แอปไม่พร้อมใช้งาน"</string>
     <string name="hb_all_apps">"แอปทั้งหมด"</string>

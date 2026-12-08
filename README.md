@@ -21,6 +21,7 @@ installed; existing favorite lists are preserved. [Screenshot evidence](docs/tes
 | Calendar | Browse holidays, locally calculated Wan Phra and flower-work dates; check offline coverage and refresh sources. |
 | Air quality | View nearby hourly PM2.5 model estimates or Bangkok station averages, with 24-hour and 30-day trends. |
 | Favorites | Keep apps in a scrolling row; fresh dashboards start with YouTube when installed. All Apps is to the right. |
+| Household noticeboard | Local messages, pinning, archive and complete-message view; edit on the device or paired phone. [Guide](docs/how-to/noticeboard.md). |
 | Podcasts | NPR starter subscription, public RSS/Atom feed preview, name/topic discovery, paired-phone subscriptions, adaptive cards, streaming, resume, queue and system media controls. [Guide](docs/how-to/podcasts.md); [attended tablet results](docs/testing/2026-12-07-native-podcasts.md). |
 | Timers & alarms | Run named cooking timers together or set one-off date/time alarms; manage them from TV or paired phone. |
 | Android app widgets (0.1.95+) | Host widgets from installed apps; Chromecast requires one-time permission setup. Provider remote support varies. [Setup and limits](docs/how-to/android-app-widgets.md). |
@@ -29,6 +30,8 @@ installed; existing favorite lists are preserved. [Screenshot evidence](docs/tes
 ![Expanded cooking timers and event alarms on Cast1, with direct controls and time entry](docs/testing/2026-11-19-cooking-timers/cast1-expanded.png)
 
 *Actual Cast1 native capture with demonstration timers. [Timers & alarms guide](docs/how-to/timers-and-alarms.md).*
+
+Choose each widget’s optional icon, background color and opacity through [Widget appearance](docs/how-to/widget-appearance.md).
 
 **Press OK** for a bigger widget view. **Hold OK** to configure, move or resize.
 **Hold Back for one second** on Home or All Apps to undo a saved change.

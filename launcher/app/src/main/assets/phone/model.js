@@ -16,6 +16,7 @@ window.PhoneModel = (() => {
   }
   function gridDiff(base, draft) {
     const changes = [];
+    for(const key of new Set([...Object.keys(base.noticeboards||{}),...Object.keys(draft.noticeboards||{})]))if(!same(base.noticeboards?.[key],draft.noticeboards?.[key]))changes.push({kind:'noticeboard',key,before:base.noticeboards?.[key],after:draft.noticeboards?.[key]});
     for(const key of new Set([...Object.keys(base.groceries||{}),...Object.keys(draft.groceries||{})]))if(!same(base.groceries?.[key],draft.groceries?.[key]))changes.push({kind:"grocery",key,before:base.groceries?.[key],after:draft.groceries?.[key]});
     if (!same(pick(base, ['columns','rows']), pick(draft, ['columns','rows']))) changes.push({kind:'grid'});
     if (base.artwork !== draft.artwork) changes.push({kind:'artwork', value:draft.artwork});
@@ -24,6 +25,7 @@ window.PhoneModel = (() => {
     for (const w of draft.widgets) {
       const old = base.widgets.find(x => x.key === w.key);
       if (!old) { changes.push({kind:'add', widget:w}); continue; }
+      if(!same(old.appearance,w.appearance))changes.push({kind:'appearance',widget:w,before:old.appearance,after:w.appearance});
       if (!same(pick(old, placement), pick(w, placement))) changes.push({kind:'placement', widget:w});
       for (const group of settingsGroups(w)) if (!same(pick(old.settings, group.fields), pick(w.settings, group.fields)))
         changes.push({kind:'setting', widget:w, group:group.name, fields:group.fields, before:pick(old.settings,group.fields), after:pick(w.settings,group.fields)});
@@ -43,12 +45,15 @@ window.PhoneModel = (() => {
       && w.column+w.width > other.column && w.row < other.row+other.height && w.row+w.height > other.row);
   }
   function validate(draft) {
+    if(draft.noticeboards){for(const b of Object.values(draft.noticeboards)){if(!b||typeof b.title!=='string'||!b.title.trim()||b.title.length>120||!Array.isArray(b.notes)||b.notes.length>100||b.notes.some(n=>typeof n.body!=='string'||!n.body.trim()||n.body.length>4000))return {kind:'input'};}}
     if(draft.groceries&&!window.PhoneGrocery.valid(draft.groceries))return {kind:"grocery"};
     if(!window.PhoneClock.valid(draft.headerClock))return {kind:"range",key:HEADER};
     if (!Number.isInteger(draft.columns) || draft.columns < 4 || draft.columns > 24 || !Number.isInteger(draft.rows) || draft.rows < 2 || draft.rows > 24) return {kind:'grid'};
     for (const w of draft.widgets) {
       if (!validPosition(draft,w)) return {kind:'placement', key:w.key};
       const s=w.settings;
+      if(w.type==='notice'&&!draft.noticeboards?.[s.boardId])return {kind:'input',key:w.key};
+      const a=w.appearance;if(a&&(!['auto','none','pin','home','cup','star','list'].includes(a.icon||'auto')||a.color!==undefined&&!/^#[0-9a-f]{6}$/i.test(a.color)||a.opacity!==undefined&&(!Number.isInteger(a.opacity)||a.opacity<0||a.opacity>100)))return {kind:'input',key:w.key};
       if(w.type==='grocery'&&!draft.groceries?.[s.listId])return {kind:'grocery',key:w.key};
       if(w.type==='world_clock'&&!window.PhoneClock.valid(s))return {kind:'range',key:w.key};
       if (w.type === 'rain' && (![6,12,24,48].includes(s.hours) || !Number.isInteger(s.days) || s.days<0 || s.days>6)) return {kind:'range',key:w.key};
@@ -66,6 +71,7 @@ window.PhoneModel = (() => {
     throw new Error('No free instance');
   }
   function defaults(type) {
+    if(type==='notice')return {boardId:'household'};
     if(type==='grocery')return {listId:'groceries'};
     if(type==='world_clock')return window.PhoneClock.defaults();
     if(type==='rain') return {locationSource:'device',name:'',label:'',hours:24,days:6,inches:false,animation:true};
@@ -80,10 +86,11 @@ window.PhoneModel = (() => {
     throw new Error('noRoom');
   }
   function add(draft,type,instances={}) {
+    if(type==='notice'){draft.noticeboards??={household:{title:'Household messages',notes:[]}};}
     if(type==='grocery'){draft.groceries??=window.PhoneGrocery.defaults();if(!draft.groceries.groceries)draft.groceries.groceries=window.PhoneGrocery.emptyList("groceries");}
     if(['calendar','favorites','timer'].includes(type)){const existing=draft.widgets.find(w=>w.type===type);if(existing)return existing;}
     const key=['calendar','favorites','timer'].includes(type)?'widget:'+type:newKey(type,draft.widgets,instances);
-    const size=(type==='timer'||type==='podcast')?{width:2,height:1}:type==='grocery'?{width:4,height:2}:type==='world_clock'?window.PhoneClock.defaultSize():{width:type==='calendar'?2:1,height:1};
+    const size=type==='notice'?{width:3,height:2}:(type==='timer'||type==='podcast')?{width:2,height:1}:type==='grocery'?{width:4,height:2}:type==='world_clock'?window.PhoneClock.defaultSize():{width:type==='calendar'?2:1,height:1};
     const w=freePosition(draft,{key,type,width:Math.min(draft.columns,size.width),height:Math.min(draft.rows,size.height),settings:defaults(type)});draft.widgets.push(w);return w;
   }
   function recommended(draft,instances={},chosen={}) {
@@ -99,6 +106,7 @@ window.PhoneModel = (() => {
     const base=baseState.draft,remote=latest.draft,merged=clone(remote),conflicts=[];
     const resolve=(b,l,r,conflict,apply)=>{if(same(l,b)||same(l,r))return;if(same(r,b))apply(l);else conflicts.push({...conflict,mine:clone(l),tv:clone(r)});};
     resolve(pick(base,['columns','rows']),pick(local,['columns','rows']),pick(remote,['columns','rows']),{kind:'grid'},v=>Object.assign(merged,v));
+    for(const key of new Set([...Object.keys(base.noticeboards||{}),...Object.keys(local.noticeboards||{})]))resolve(base.noticeboards?.[key],local.noticeboards?.[key],remote.noticeboards?.[key],{kind:'noticeboard',key},v=>{merged.noticeboards??={};if(v)merged.noticeboards[key]=clone(v);else delete merged.noticeboards[key];});
     for(const key of new Set([...Object.keys(base.groceries||{}),...Object.keys(local.groceries||{})]))resolve(base.groceries?.[key],local.groceries?.[key],remote.groceries?.[key],{kind:'grocery',key},v=>{merged.groceries??={};if(v)merged.groceries[key]=clone(v);else delete merged.groceries[key];});
     for(const field of ['artwork','favorites'])resolve(base[field],local[field],remote[field],{kind:field},v=>merged[field]=clone(v));
     const keys=new Set([...base.widgets,...local.widgets].map(w=>w.key));
@@ -112,6 +120,7 @@ window.PhoneModel = (() => {
         continue;
       }
       const target=merged.widgets.find(w=>w.key===key);
+      resolve(b.appearance,l.appearance,r.appearance,{kind:'appearance',key},v=>{if(v)target.appearance=clone(v);else delete target.appearance;});
       resolve(pick(b,placement),pick(l,placement),pick(r,placement),{kind:'placement',key},v=>Object.assign(target,v));
       for(const group of settingsGroups(l))resolve(pick(b.settings,group.fields),pick(l.settings,group.fields),pick(r.settings,group.fields),
         {kind:'setting',key,group:group.name,fields:group.fields},v=>{for(const k of group.fields)delete target.settings[k];Object.assign(target.settings,clone(v));});
@@ -121,10 +130,12 @@ window.PhoneModel = (() => {
   function gridResolveConflict(draft,conflict,choice,instances={}) {
     if(choice==='tv')return;
     const value=clone(conflict.mine),target=draft.widgets.find(w=>w.key===conflict.key);
+    if(conflict.kind==='appearance'){if(target){if(value)target.appearance=value;else delete target.appearance;}return;}
+    if(conflict.kind==='noticeboard'){draft.noticeboards??={};if(value)draft.noticeboards[conflict.key]=value;else delete draft.noticeboards[conflict.key];return;}
     if(conflict.kind==='grocery'){draft.groceries??={};if(value)draft.groceries[conflict.key]=value;else delete draft.groceries[conflict.key];return;}
     if(conflict.kind==='grid'){Object.assign(draft,value);return;}
     if(conflict.kind==='artwork'||conflict.kind==='favorites'){draft[conflict.kind]=value;return;}
-    if(conflict.kind==='instance'&&value&&['rain','air','world_clock','grocery'].includes(value.type)){
+    if(conflict.kind==='instance'&&value&&['notice','rain','air','world_clock','grocery'].includes(value.type)){
       value.key=newKey(value.type,draft.widgets,instances);draft.widgets.push(freePosition(draft,value));return;
     }
     if(conflict.kind==='widget'||conflict.kind==='instance'){
@@ -135,9 +146,9 @@ window.PhoneModel = (() => {
     else {for(const k of conflict.fields)delete target.settings[k];Object.assign(target.settings,value);}
   }
   const HEADER='control:world-clock';
-  const headerWidget=draft=>({key:HEADER,type:'world_clock',fixed:true,page:0,column:0,row:0,width:1,height:1,settings:draft.headerClock});
+  const headerWidget=draft=>({key:HEADER,type:'world_clock',fixed:true,page:0,column:0,row:0,width:1,height:1,settings:draft.headerClock,appearance:draft.headerAppearance});
   const wrapped=draft=>({...draft,widgets:[...draft.widgets,headerWidget(draft)]});
-  function unwrapped(draft){const header=draft.widgets.find(w=>w.key===HEADER);return {...draft,headerClock:header.settings,widgets:draft.widgets.filter(w=>w.key!==HEADER)};}
+  function unwrapped(draft){const header=draft.widgets.find(w=>w.key===HEADER);return {...draft,headerClock:header.settings,headerAppearance:header.appearance,widgets:draft.widgets.filter(w=>w.key!==HEADER)};}
   function diff(base,draft){return gridDiff(wrapped(base),wrapped(draft));}
   function rebase(base,local,latest){const result=gridRebase({...base,draft:wrapped(base.draft)},wrapped(local),{...latest,draft:wrapped(latest.draft)});return {...result,draft:unwrapped(result.draft)};}
   function resolveConflict(draft,conflict,choice,instances={}){const value=wrapped(draft);gridResolveConflict(value,conflict,choice,instances);Object.assign(draft,unwrapped(value));}

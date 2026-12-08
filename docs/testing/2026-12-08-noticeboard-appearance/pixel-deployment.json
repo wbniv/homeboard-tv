@@ -1,0 +1,10 @@
+{
+  "id": "J-ee82bb8249ea",
+  "state": "failed",
+  "phase": "failed",
+  "error": "device-not-found-on-network",
+  "cleanup_complete": true,
+  "device_wait": null,
+  "connection_diagnosis": null,
+  "device": "phone-pixel-8-pro"
+}

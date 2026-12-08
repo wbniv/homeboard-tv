@@ -313,3 +313,21 @@ also need regression coverage. The destination bar remains an accessible alterna
 This removes a dead gesture and retains location, matching the shared Cooper
 filter's navigation, direct manipulation and recovery requirements. Settings and
 podcast failures remain separate physical observations pending focused inspection.
+
+## Touch resize correction after 0.1.218
+
+Will reports directional resize does not work on touch. Rain’s nested Size action
+still opens the remote D-pad resize mode, and shared resize entry points lack an
+input-context guard. Reuse the existing arrangement mockup/workflow above: touch
+Size opens Arrange with Small/Regular/Wide choices and the resize gesture, keeping
+the separate touch layout and its Done/Cancel/Undo boundary. TV retains directional
+resizing. No new touch arrow controls or TV-grid writes.
+
+Cooper filter: the goal is a readable card size on the device in hand. Use visible
+touch choices and direct manipulation; eliminate remote-only instructions. Verify
+Rain and shared entry points, actual size selection, Cancel/Done/Undo and unchanged
+TV spans; retain the existing TV resize regression as a TV scenario.
+
+The focused TouchNavigationTest run passed 25 cases with zero failures/errors. Both touch resize entry-point regressions passed, including a real size-choice click, saved touch size and Undo; the remote Back-cancel scenario passes with TV configuration. A new numbered 0.1.219 deployment is running full checks before fleet submission.
+
+0.1.219 touch resize correction passed 843 Android tests and lint, built and froze its APK, and verified matching source inputs. Cast1 J‑96659e107fe3 and tablet J‑711eab404f63 installed successfully; Pixel J‑59235fa474fc failed (see deployment receipt). The touch fix is installed on the tablet; its attended resize retest remains pending. [Machine-readable results](../testing/2026-12-08-touch-second-pass/resize-219.json).

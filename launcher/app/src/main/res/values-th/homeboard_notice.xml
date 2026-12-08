@@ -1,0 +1,40 @@
+<resources>
+    <string name="hb_notice_title">กระดานข้อความในบ้าน</string>
+    <string name="hb_notice_board">กระดานข้อความ</string>
+    <string name="hb_notice_boards">เลือกกระดานข้อความ</string>
+    <string name="hb_notice_new_board">กระดานข้อความใหม่</string>
+    <string name="hb_notice_add">เพิ่มข้อความ</string>
+    <string name="hb_notice_message">ข้อความ</string>
+    <string name="hb_notice_pinned">ปักหมุด</string>
+    <string name="hb_notice_archive">เก็บถาวร</string>
+    <string name="hb_notice_archived">ข้อความที่เก็บถาวร</string>
+    <string name="hb_notice_restore">คืนค่าข้อความ</string>
+    <string name="hb_notice_empty">ยังไม่มีข้อความ</string>
+    <string name="hb_notice_local">ข้อความในเครื่อง · ไม่ต้องมีบัญชี</string>
+    <string name="hb_notice_up">เลื่อนขึ้น</string>
+    <string name="hb_notice_down">เลื่อนลง</string>
+    <string name="hb_notice_edit">แก้ไขข้อความ</string>
+    <string name="hb_notice_board_name">ชื่อกระดานข้อความ</string>
+    <string name="hb_notice_unavailable">กระดานข้อความไม่พร้อมใช้งาน</string>
+    <string name="hb_notice_appearance">ลักษณะวิดเจ็ต</string>
+    <string name="hb_notice_icon">ไอคอนหัวข้อ</string>
+    <string name="hb_notice_automatic">อัตโนมัติ</string>
+    <string name="hb_notice_none">ไม่มี</string>
+    <string name="hb_notice_pin">หมุด</string>
+    <string name="hb_notice_home">บ้าน</string>
+    <string name="hb_notice_cup">แก้ว</string>
+    <string name="hb_notice_star">ดาว</string>
+    <string name="hb_notice_list">รายการ</string>
+    <string name="hb_notice_color">สีพื้นหลัง · #RRGGBB</string>
+    <string name="hb_notice_inherit_color">ใช้สีแดชบอร์ด</string>
+    <string name="hb_notice_inherit_opacity">ใช้ความทึบของแดชบอร์ด</string>
+    <string name="hb_notice_opacity">ความทึบของพื้นหลัง</string>
+    <string name="hb_notice_defaults">ใช้ค่าเริ่มต้น</string>
+    <string name="hb_notice_provider_limit">เนื้อหาของผู้ให้บริการกำหนดสีของตนเอง</string>
+    <string name="hb_notice_preview">ตัวอย่างพื้นหลังและข้อความ</string>
+    <string name="hb_notice_conflict">การตั้งค่าเปลี่ยนแล้ว โปรดยกเลิกแล้วเปิดใหม่เพื่อใช้รุ่นล่าสุด</string>
+    <string name="hb_notice_trello_view">การแสดง Trello</string>
+    <string name="hb_notice_all_lists">ทุกรายการ</string>
+    <string name="hb_notice_list_missing">รายการที่เลือกไม่พร้อมใช้งาน · เลือกรายการในการตั้งค่า</string>
+    <plurals name="hb_notice_count"><item quantity="one">%1$d ข้อความ</item><item quantity="other">%1$d ข้อความ</item></plurals>
+</resources>

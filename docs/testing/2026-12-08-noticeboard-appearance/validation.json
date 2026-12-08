@@ -1,0 +1,113 @@
+{
+  "version": "0.1.217",
+  "container_validation": {
+    "suites": 115,
+    "tests": 841,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "lint": {
+      "Warning": 484
+    }
+  },
+  "browser": [
+    "Chromium: passed",
+    "WebKit: passed"
+  ],
+  "model": "content/style isolation and conflicting-board resolution passed",
+  "physical_acceptance": "pending; test fixtures are not device captures",
+  "deployment": {
+    "status": "submitted; not confirmed installed",
+    "targets": {
+      "chromecast-test-01": {
+        "job": "J-57ccf95fdd38",
+        "id": "J-57ccf95fdd38",
+        "state": "queued",
+        "phase": "queued",
+        "error": null,
+        "cleanup_complete": false,
+        "device_wait": null,
+        "connection_diagnosis": {
+          "actions": [],
+          "advertisement": "advertisement-missing-endpoint-reachable",
+          "battery": {
+            "state": "no-battery"
+          },
+          "boot_after": null,
+          "boot_before": "251e6661-65fa-464e-b2e0-5a6a56aa8186",
+          "cause": "wireless-debugging-not-advertised",
+          "connect_timing": null,
+          "connectivity": {
+            "adb": {
+              "at": 1796673020.6082048,
+              "state": "unavailable"
+            },
+            "cast": {
+              "at": 1796723373.7997923,
+              "state": "up"
+            },
+            "discovery": {
+              "at": 1796673020.6082048,
+              "state": "not-advertised"
+            },
+            "host": {
+              "at": 1796723375.285035,
+              "state": "healthy"
+            }
+          },
+          "coverage": "awaiting-device-evidence",
+          "device": "chromecast-test-01",
+          "evidence": [],
+          "explanation": "Wireless debugging is not advertising, but the device answered at its enrolled address. Its setting is unknown. If Wireless debugging already shows on, switch it off and on again, then run task chromecast:readd DEVICE=chromecast-test-01.",
+          "host_transport": "healthy",
+          "id": "INC-41050b88c7f83e57",
+          "last_enabled_at": 1796672994.6789782,
+          "next_action": "The coordinator retries automatically. The device is on the network; if control stays unavailable, check Wireless debugging on it.",
+          "opened": 1796673020.6082048,
+          "origin_job": "J-3c6a1e09f029",
+          "parser_version": 1,
+          "phase": "connect",
+          "recovered_at": null,
+          "setting": null,
+          "setting_at": null,
+          "state": "open",
+          "strength": "unknown",
+          "transport": "tls",
+          "updated": 1796723375.285035,
+          "version": 1
+        },
+        "device": "chromecast-test-01"
+      },
+      "phone-pixel-8-pro": {
+        "job": "J-ee82bb8249ea",
+        "id": "J-ee82bb8249ea",
+        "state": "failed",
+        "phase": "failed",
+        "error": "device-not-found-on-network",
+        "cleanup_complete": true,
+        "device_wait": null,
+        "connection_diagnosis": null,
+        "device": "phone-pixel-8-pro"
+      },
+      "tablet-lenovo-tab-p11-pro-19a57145": {
+        "job": "J-dbb9a3645e52",
+        "id": "J-dbb9a3645e52",
+        "state": "queued",
+        "phase": "queued",
+        "error": null,
+        "cleanup_complete": false,
+        "device_wait": null,
+        "connection_diagnosis": null,
+        "device": "tablet-lenovo-tab-p11-pro-19a57145"
+      }
+    }
+  },
+  "apk_sha256": "c34bb2c89ce82f6177b34405dbc70c3d6079d63bee17fb0a54d209dc05be81b4",
+  "frozen_build_inputs": 685,
+  "source_mismatches": [],
+  "release_bundle": {
+    "status": "passed",
+    "duration": "5m 7s",
+    "sha256": "e3da34b4501f63a721c3975169962daf07067aaad4e46a6329f2b529aa18bc40"
+  }
+}

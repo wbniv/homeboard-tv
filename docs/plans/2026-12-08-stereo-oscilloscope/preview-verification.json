@@ -1,0 +1,101 @@
+{
+  "kind": "generated design prototype; not native audio capture acceptance",
+  "results": [
+    {
+      "engine": "chromium",
+      "width": 1440,
+      "height": 1000,
+      "result": "passed",
+      "checks": [
+        "no horizontal overflow",
+        "all five TV sizes",
+        "L-only preserves silent R",
+        "freeze retains frame",
+        "frequency view",
+        "Restore returns focus",
+        "mono not fake stereo",
+        "revocation hides stale plot"
+      ]
+    },
+    {
+      "engine": "chromium",
+      "width": 390,
+      "height": 844,
+      "result": "passed",
+      "checks": [
+        "no horizontal overflow",
+        "all five TV sizes",
+        "L-only preserves silent R",
+        "freeze retains frame",
+        "frequency view",
+        "Restore returns focus",
+        "mono not fake stereo",
+        "revocation hides stale plot"
+      ]
+    },
+    {
+      "engine": "chromium",
+      "width": 1000,
+      "height": 800,
+      "result": "passed",
+      "checks": [
+        "no horizontal overflow",
+        "all five TV sizes",
+        "L-only preserves silent R",
+        "freeze retains frame",
+        "frequency view",
+        "Restore returns focus",
+        "mono not fake stereo",
+        "revocation hides stale plot"
+      ]
+    },
+    {
+      "engine": "webkit",
+      "width": 1440,
+      "height": 1000,
+      "result": "passed",
+      "checks": [
+        "no horizontal overflow",
+        "all five TV sizes",
+        "L-only preserves silent R",
+        "freeze retains frame",
+        "frequency view",
+        "Restore returns focus",
+        "mono not fake stereo",
+        "revocation hides stale plot"
+      ]
+    },
+    {
+      "engine": "webkit",
+      "width": 390,
+      "height": 844,
+      "result": "passed",
+      "checks": [
+        "no horizontal overflow",
+        "all five TV sizes",
+        "L-only preserves silent R",
+        "freeze retains frame",
+        "frequency view",
+        "Restore returns focus",
+        "mono not fake stereo",
+        "revocation hides stale plot"
+      ]
+    },
+    {
+      "engine": "webkit",
+      "width": 1000,
+      "height": 800,
+      "result": "passed",
+      "checks": [
+        "no horizontal overflow",
+        "all five TV sizes",
+        "L-only preserves silent R",
+        "freeze retains frame",
+        "frequency view",
+        "Restore returns focus",
+        "mono not fake stereo",
+        "revocation hides stale plot"
+      ]
+    }
+  ]
+}

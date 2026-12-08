@@ -16,6 +16,7 @@ import java.util.Set;
 final class TrelloBoardSnapshot {
     final String id, name;
     final List<BoardList> lists;
+    boolean missingSelection;
 
     static final class BoardList {
         final String id, name;
@@ -35,6 +36,8 @@ final class TrelloBoardSnapshot {
     private TrelloBoardSnapshot(String id, String name, List<BoardList> lists) {
         this.id=id; this.name=name; this.lists=Collections.unmodifiableList(lists);
     }
+    TrelloBoardSnapshot selectedList(String listId){if(listId==null||listId.isEmpty())return this;for(BoardList list:lists)if(list.id.equals(listId))return new TrelloBoardSnapshot(id,name+" · "+list.name,java.util.List.of(list));TrelloBoardSnapshot missing=new TrelloBoardSnapshot(id,name,java.util.List.of());missing.missingSelection=true;return missing;}
+    boolean hasList(String listId){return listId.isEmpty()||lists.stream().anyMatch(l->l.id.equals(listId));}
     private static String required(JSONObject value, String key) throws JSONException {
         Object field=value.get(key);
         if (!(field instanceof String) || ((String) field).trim().isEmpty()) throw new JSONException("Invalid " + key);
