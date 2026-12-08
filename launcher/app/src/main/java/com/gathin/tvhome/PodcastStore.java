@@ -36,6 +36,9 @@ final class PodcastStore extends SQLiteOpenHelper {
         }d.setTransactionSuccessful();return true;
     }finally{d.endTransaction();}}
     void unsubscribe(String url){getWritableDatabase().delete("shows","url=?",new String[]{url});}
+    String selection(String widget,String saved){Map<String,String> shows=shows();String value=saved==null||saved.isEmpty()?setting("browse:"+widget,""):saved;return shows.containsKey(value)?value:shows.keySet().stream().findFirst().orElse("");}
+    void select(String widget,String show){set("browse:"+widget,show);}
+    String showTitle(String id){try(Cursor c=getReadableDatabase().rawQuery("SELECT shows.title FROM episodes JOIN shows ON episodes.feed=shows.url WHERE episodes.id=?",new String[]{id})){return c.moveToFirst()?c.getString(0):"";}}
     List<PodcastFeed.Episode> episodes(String feed){List<PodcastFeed.Episode> list=new ArrayList<>();try(Cursor c=getReadableDatabase().rawQuery("SELECT id,title,url,description FROM episodes WHERE feed=? ORDER BY ordinal,rowid LIMIT 200",new String[]{feed})){while(c.moveToNext())list.add(new PodcastFeed.Episode(c.getString(0),c.getString(1),c.getString(2),c.getString(3)));}return list;}
     PodcastFeed.Episode episode(String id){try(Cursor c=getReadableDatabase().rawQuery("SELECT id,title,url,description FROM episodes WHERE id=?",new String[]{id})){return c.moveToFirst()?new PodcastFeed.Episode(c.getString(0),c.getString(1),c.getString(2),c.getString(3)):null;}}
     long position(String id){try(Cursor c=getReadableDatabase().rawQuery("SELECT position FROM episodes WHERE id=?",new String[]{id})){return c.moveToFirst()?c.getLong(0):0;}}

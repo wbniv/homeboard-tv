@@ -62,7 +62,8 @@ public class PhoneEditorTest {
             assertEquals(403,post(url,"/api/state","{}","", "http://attacker.invalid"));
             String token=session.request("");assertEquals(403,post(url,"/api/state","{}",token,url));session.approve(token,true);
             assertEquals(200,post(url,"/api/state","{}",token,url));assertEquals(200,post(url,"/api/icon","{}",token,url));assertEquals(200,post(url,"/api/touch","{}",token,url));assertEquals(413,post(url,"/api/state"," ".repeat(524289),token,url));
-            session.close();assertEquals(403,post(url,"/api/state","{}",token,url));
+            for(String path:List.of("/api/podcast-search","/api/podcast-preview","/api/podcast-subscribe")){assertEquals(200,post(url,path,"{}",token,url));assertEquals(403,post(url,path,"{}",token,"http://attacker.invalid"));assertEquals(403,post(url,path,"{}","",url));}
+            session.close();assertEquals(403,post(url,"/api/podcast-subscribe","{}",token,url));assertEquals(403,post(url,"/api/state","{}",token,url));
         }finally{server.stop();}
     }
     @Test public void shortcutsPublishEscapedPerTVMetadataAndRejectAnotherTVBeforeApproval()throws Exception {

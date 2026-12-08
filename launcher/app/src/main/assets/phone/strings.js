@@ -364,3 +364,10 @@ Object.assign(window.PhoneStrings.th,{trello:"บอร์ด Trello",trelloSetu
 
 Object.assign(window.PhoneStrings.en,{podcast:'Podcasts'});
 Object.assign(window.PhoneStrings.th,{podcast:'พอดแคสต์'});
+
+Object.assign(window.PhoneStrings.en,{"pcTarget": "Podcasts on {tv}", "pcImmediate": "Subscriptions change immediately on this device. Layout Apply/Undo does not change subscriptions.", "pcLoading": "Loading…", "pcError": "Could not load. Keep your input and retry.", "pcCount": "{count} episodes", "pcSubscribe": "Subscribe on {tv}", "pcSubscribed": "Subscribed to {title} on {tv}", "pcQuery": "Podcast name or topic", "pcProvider": "Search via Apple Podcasts. Your query is sent to Apple.", "pcNoResults": "No shows found. Try another name or paste a feed address.", "pcPreview": "Preview feed", "pcCatalog": "View on Apple Podcasts", "pcSearch": "Search", "pcAddress": "Public HTTPS feed address"});
+
+Object.assign(window.PhoneStrings.th,{"pcTarget": "พอดแคสต์บน {tv}", "pcImmediate": "การสมัครมีผลทันทีบนอุปกรณ์นี้ การใช้หรือเลิกทำผังไม่เปลี่ยนการสมัคร", "pcLoading": "กำลังโหลด…", "pcError": "โหลดไม่ได้ โปรดลองอีกครั้งโดยใช้ข้อมูลเดิม", "pcCount": "{count} ตอน", "pcSubscribe": "สมัครบน {tv}", "pcSubscribed": "สมัคร {title} บน {tv} แล้ว", "pcQuery": "ชื่อพอดแคสต์หรือหัวข้อ", "pcProvider": "ค้นหาผ่าน Apple Podcasts คำค้นของคุณจะถูกส่งไปยัง Apple", "pcNoResults": "ไม่พบรายการ ลองชื่ออื่นหรือวางที่อยู่ฟีด", "pcPreview": "ดูตัวอย่างฟีด", "pcCatalog": "ดูบน Apple Podcasts", "pcSearch": "ค้นหา", "pcAddress": "ที่อยู่ฟีด HTTPS สาธารณะ"});
+
+Object.assign(window.PhoneStrings.en,{pcCancel:'Cancel'});
+Object.assign(window.PhoneStrings.th,{pcCancel:'ยกเลิก'});

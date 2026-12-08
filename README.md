@@ -20,7 +20,7 @@ installed; existing favorite lists are preserved. [Screenshot evidence](docs/tes
 | Calendar | Browse holidays, locally calculated Wan Phra and flower-work dates; check offline coverage and refresh sources. |
 | Air quality | View nearby hourly PM2.5 model estimates or Bangkok station averages, with 24-hour and 30-day trends. |
 | Favorites | Keep apps in a scrolling row; fresh dashboards start with YouTube when installed. All Apps is to the right. |
-| Podcasts | NPR starter subscription, public RSS/Atom feed preview and subscriptions, streaming, resume, queue and system media controls. [Guide](docs/how-to/podcasts.md); [attended tablet results](docs/testing/2026-12-07-native-podcasts.md). |
+| Podcasts | NPR starter subscription, public RSS/Atom feed preview, name/topic discovery, paired-phone subscriptions, adaptive cards, streaming, resume, queue and system media controls. [Guide](docs/how-to/podcasts.md); [attended tablet results](docs/testing/2026-12-07-native-podcasts.md). |
 | Timers & alarms | Run named cooking timers together or set one-off date/time alarms; manage them from TV or paired phone. |
 | Android app widgets (0.1.95+) | Host widgets from installed apps; Chromecast requires one-time permission setup. Provider remote support varies. [Setup and limits](docs/how-to/android-app-widgets.md). |
 | World clock | Choose cities and compare times in the full-screen meeting planner. |

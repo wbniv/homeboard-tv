@@ -20,11 +20,18 @@
     <string name="hb_pc_remove">นำออกจากคิว</string>
     <string name="hb_pc_details">รายละเอียดตอน</string>
     <string name="hb_pc_connecting">กำลังเชื่อมต่อเครื่องเล่น</string>
-    <string name="hb_pc_loading">กำลังโหลดตอน…</string>
+    <string name="hb_pc_loading">กำลังโหลด…</string>
     <string name="hb_pc_fetch_error">โหลดฟีดไม่ได้ ตรวจสอบที่อยู่แล้วลองอีกครั้ง</string>
     <string name="hb_pc_error">เล่นไม่ได้ · กดลองอีกครั้ง</string>
     <string name="hb_pc_buffering">กำลังบัฟเฟอร์</string>
     <string name="hb_pc_playing">กำลังเล่น</string>
     <string name="hb_pc_paused">หยุดชั่วคราว</string>
     <string name="hb_pc_added">เพิ่มวิดเจ็ตพอดแคสต์แล้ว</string>
+    <string name="hb_pc_search_hint">ชื่อพอดแคสต์หรือหัวข้อ</string>
+    <string name="hb_pc_search">ค้นหา</string>
+    <string name="hb_pc_search_provider">ค้นหาผ่าน Apple Podcasts คำค้นของคุณจะถูกส่งไปยัง Apple</string>
+    <string name="hb_pc_no_results">ไม่พบรายการ ลองชื่ออื่นหรือวางที่อยู่ฟีด</string>
+    <string name="hb_pc_search_error">ค้นหาไม่สำเร็จ โปรดลองคำค้นเดิมอีกครั้ง</string>
+    <string name="hb_pc_card_hint">เปิดคลังเพื่อเลือกตอนหรือเพิ่มรายการ</string>
+    <string name="hb_pc_queue_empty">ยังไม่มีตอนในคิว</string>
 </resources>

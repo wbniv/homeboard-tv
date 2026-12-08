@@ -1,0 +1,74 @@
+{
+  "version": "0.1.209",
+  "android": {
+    "tests": 797,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "podcast_suites": [
+    {
+      "name": "com.gathin.tvhome.PodcastUiTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0"
+    },
+    {
+      "name": "com.gathin.tvhome.PodcastTest",
+      "tests": "11",
+      "failures": "0",
+      "errors": "0"
+    },
+    {
+      "name": "com.gathin.tvhome.PodcastPolishTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0"
+    }
+  ],
+  "phone_browsers": [
+    "Chromium",
+    "WebKit"
+  ],
+  "phone_languages": [
+    "en",
+    "th"
+  ],
+  "mockup_widths": [
+    1440,
+    768,
+    390
+  ],
+  "native_card_spans": 576,
+  "native_font_scales": [
+    1,
+    1.6
+  ],
+  "hardware": "not yet verified for this build",
+  "lint": {
+    "Fatal": 0,
+    "Error": 0,
+    "Warning": 462
+  },
+  "apk_sha256": "6895b13d6fecb7bfc6ab153c800498b76b9eb7b03fff2db06e6a6d0c44b2c844",
+  "source_matches_frozen_manifest": true,
+  "debug_apk": "artifacts/deployments/0.1.209/homeboard.apk",
+  "install_jobs": {
+    "chromecast-test-01": {
+      "job": "J-5891ef067385",
+      "state": "queued",
+      "hold": "not-ready"
+    },
+    "phone-pixel-8-pro": {
+      "job": "J-7d97199e47f3",
+      "state": "queued",
+      "hold": "busy",
+      "connection": "unavailable"
+    },
+    "tablet-lenovo-tab-p11-pro-19a57145": {
+      "job": "J-e75e85709115",
+      "state": "queued",
+      "hold": "not-ready"
+    }
+  }
+}

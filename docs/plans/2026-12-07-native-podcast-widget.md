@@ -30,8 +30,11 @@ visible exit, direct transport, no navigation-triggered playback, explicit feed
 preview/Subscribe, retained address on errors and separate browsing/playing state.
 The first native implementation uses side-by-side library/episodes on wide screens
 and stacked content on phones. Transport remains outside the scrolling library.
-The initial measured card supplies title and direct Play/Pause where they fit; the richer large-card artwork/progress/upcoming layouts remain follow-ups, rather than claimed prototype parity. The optional paired-phone feed editor extension remains outstanding; native feed
-entry works without it. Discovery/search remains deferred as designed.
+The initial measured card supplied title and direct Play/Pause. The
+[December 8 polish](2026-12-08-native-podcast-polish.md) adds progress, seek,
+description and queued-episode detail as space permits, persistent per-card
+browsing selection, paired-phone feed entry and name/topic discovery. Artwork
+remains a prototype concept; broader device acceptance stays explicitly open.
 
 ## Outcome and first release
 
@@ -508,4 +511,10 @@ it; preserve direct-feed entry when directory search is unavailable.
       registrations, downloaded APKs and current-facing guidance; verify removal.
 - [x] Complete reuse/dependency spike: pin compatible Media3; no app-source extraction justified.
 - [x] Implement native feed library, player/service, queue, basic measured card and richer detail; verify the attended NPR listening/Home-control path.
-- [ ] Complete broader hardware/platform cases and remaining large-card/phone-editor presentation from the mockups; see the implementation record.
+- [ ] Complete broader hardware/platform cases; the December 8 polish implements large-card/phone-editor presentation and discovery, with its validation recorded separately.
+
+## December 8 polish
+
+The [polish implementation](2026-12-08-native-podcast-polish.md) follows up on
+measured richer cards, per-card browsing memory, paired-phone feed entry and
+catalog discovery. Earlier deferral statements describe the first slice.

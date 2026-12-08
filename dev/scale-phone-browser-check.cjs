@@ -8,7 +8,7 @@ const server=http.createServer(async(req,res)=>{
  res.setHeader('Content-Type','application/json');
  if(req.method==='GET'){
   const file=new URL(req.url,'http://fixture').pathname.slice(1)||'index.html';
-  if(!/^(index.html|editor.js|editor.css|model.js|strings.js|drag.js|clock.js|grocery.js|timers.js)$/.test(file)){res.writeHead(404).end();return;}
+  if(!/^(index.html|editor.js|editor.css|model.js|strings.js|drag.js|clock.js|grocery.js|timers.js|podcasts.js)$/.test(file)){res.writeHead(404).end();return;}
   res.setHeader('Content-Type',file.endsWith('.html')?'text/html':file.endsWith('.js')?'text/javascript':'text/css');res.end(fs.readFileSync(root+file));return;
  }
  let body='';for await(const part of req)body+=part;const input=JSON.parse(body||'{}');let result;

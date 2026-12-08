@@ -179,3 +179,10 @@ artifact directories; the driver's Cast1 wait can outlive completion on other ta
 The attended audible results above remain scoped to the actual 0.1.204 run; the
 later episode-switch, cold-seek and refresh fixes have software regression coverage.
 Cold seeking after the final correction has not been rechecked on physical hardware.
+
+## December 8 feature polish
+
+[Richer cards, remembered browsing, phone feed entry and discovery](2026-12-08-podcast-polish.md)
+are implemented in 0.1.209; 797 Android tests, lint and Chromium/WebKit checks
+passed. Cast1, Pixel and tablet installs are queued pending device admission/access.
+Earlier deferrals of these four features describe the initial implementation.

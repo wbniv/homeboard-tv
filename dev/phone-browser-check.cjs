@@ -4,7 +4,7 @@ const http=require('http'),fs=require('fs'),assert=require('assert'),initial=req
 const root='/workspace/launcher/app/src/main/assets/phone';let state,prior,applied,previewed,conflict=false,unknown=false;const receipts=new Map();
 const server=http.createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');if(req.method==='GET'){
 const pathname=new URL(req.url,'http://fixture').pathname;const file=pathname==='/'?'index.html':pathname.slice(1);
-if(!['index.html','editor.js','editor.css','model.js','strings.js','drag.js','clock.js','grocery.js'].includes(file)){res.writeHead(404).end();return;}
+if(!['index.html','editor.js','editor.css','model.js','strings.js','drag.js','clock.js','grocery.js','podcasts.js'].includes(file)){res.writeHead(404).end();return;}
 res.setHeader('Content-Type',file.endsWith('.html')?'text/html':file.endsWith('.js')?'text/javascript':'text/css');res.end(fs.readFileSync(root+'/'+file));return;}
 let data='';for await(const chunk of req)data+=chunk;const body=JSON.parse(data||'{}');let result={};switch(req.url){
 case '/api/pair':if(body.tvId&&body.tvId!==state.tvId){res.writeHead(422).end(JSON.stringify({field:'tvId',error:'This shortcut belongs to another TV.'}));return;}result={token:'fixture',code:'123456',tv:state.tv};break;
@@ -16,6 +16,8 @@ case '/api/operation':result={status:receipts.has(body.operation)?'committed':'u
 case '/api/apply':if(conflict){conflict=false;res.writeHead(422).end(JSON.stringify({field:'revision',error:'Revision changed'}));return;}
 if(!receipts.has(body.operation)){prior=structuredClone(state);applied=body;state={...state,draft:body.draft,revision:state.revision+1,undo:'Phone changes'};receipts.set(body.operation,true);}result=state;if(unknown){unknown=false;req.socket.destroy();return;}break;
 case '/api/undo':state={...prior,revision:state.revision+1};result=state;break;
+case '/api/podcast-preview':result={token:'preview',title:'Phone feed',url:body.url,count:1,episodes:['Latest episode']};break;
+case '/api/podcast-subscribe':result={subscribed:true,title:'Phone feed',url:'https://example.com/feed'};break;
 case '/api/lookup':result={places:[{name:'Bangkok',latitude:13.75,longitude:100.5}]};break;
 default:res.writeHead(404).end('{}');return;}res.end(JSON.stringify(result));});
 (async()=>{await new Promise(resolve=>server.listen(0,'0.0.0.0',resolve));const url='http://127.0.0.1:'+server.address().port;
@@ -71,6 +73,8 @@ await page.screenshot({path:'/workspace/artifacts/phone-browser/'+name+'-tv-shor
 await page.reload();await click('Start editing');await page.locator('.widget-list .widget-row').first().waitFor();await page.locator('.target-menu > summary').click();await click('Add TV to home screen');assert.equal(await page.getByLabel('Icon name',{exact:true}).inputValue(),'Cast1');
 state.tvId='different-installation';await page.reload();await click('Start editing');await page.getByText('This shortcut belongs to another TV. Scan the current TV QR code.',{exact:true}).waitFor();assert.equal(await page.locator('.widget-list .widget-row').count(),0);
 await page.goto(url+'/');await click('Start editing');await page.locator('.widget-list .widget-row').first().waitFor();await page.locator('.target-menu > summary').click();await click('Add TV to home screen');await page.getByLabel('Icon name',{exact:true}).fill('Cast2');assert.equal(new URL(page.url()).searchParams.get('tv'),'different-installation');assert.notEqual(page.url(),savedURL);assert.equal(await page.title(),'Cast2');assert.deepEqual(errors,[]);
+// Podcast workflow runs inside the production editor, independently of layout Apply.
+state={...structuredClone(initial),language:'en',tvId:'podcast-tv',instances:{}};state.draft.widgets=[{key:'widget:podcast',type:'podcast',page:0,column:0,row:0,width:2,height:1,settings:{}}];await page.goto(url+'/');await click('Start editing');await page.locator('.widget-list .widget-row').first().click();await page.getByLabel('Public HTTPS feed address').fill('https://example.com/feed');await click('Preview feed');await page.getByRole('heading',{name:'Phone feed',exact:true}).waitFor();await click('Subscribe on '+state.tv);await page.getByRole('status').filter({hasText:'Subscribed to Phone feed'}).waitFor();assert.deepEqual(errors,[]);
 await browser.close();console.log(name+': dashboard, settings, keyboard/pointer reorder + cancel, picker, mixed Update/Undo, preview, one-based placement, three-way recovery, unknown-result receipt, 200% sizing passed');
 }
 server.close();})().catch(e=>{console.error(e);server.close();process.exit(1);});

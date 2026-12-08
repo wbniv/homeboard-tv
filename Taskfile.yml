@@ -104,6 +104,11 @@ tasks:
       - task: cleanup:check
       - 'dev/container.sh run python3 /workspace/dev/test_deploy.py'
       - 'dev/container.sh run ./gradlew --no-daemon :{{.MODULE | default "app"}}:testDebugUnitTest :{{.MODULE | default "app"}}:lintDebug'
+  podcast:check:
+    desc: Check native podcast state, measured cards and paired-phone workflows
+    cmds:
+      - 'dev/container.sh run ./gradlew --no-daemon :app:testDebugUnitTest --tests "com.gathin.tvhome.Podcast*" --tests "com.gathin.tvhome.PhoneEditorTest"'
+      - 'docker run --rm -v "{{.ROOT_DIR}}:/workspace" -w /workspace mcr.microsoft.com/playwright:v1.59.1-noble node dev/podcast-phone-check.cjs'
   phone:setup:
     desc: Install pinned test-only browser packages inside the browser container
     cmds:

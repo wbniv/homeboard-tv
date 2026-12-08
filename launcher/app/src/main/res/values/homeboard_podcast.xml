@@ -20,11 +20,18 @@
     <string name="hb_pc_remove">Remove from queue</string>
     <string name="hb_pc_details">Episode details</string>
     <string name="hb_pc_connecting">Connecting player</string>
-    <string name="hb_pc_loading">Loading episodes…</string>
+    <string name="hb_pc_loading">Loading…</string>
     <string name="hb_pc_fetch_error">Could not load feed. Check the address and retry</string>
     <string name="hb_pc_error">Playback failed · press Retry</string>
     <string name="hb_pc_buffering">Buffering</string>
     <string name="hb_pc_playing">Playing</string>
     <string name="hb_pc_paused">Paused</string>
     <string name="hb_pc_added">Added Podcasts widget</string>
+    <string name="hb_pc_search_hint">Podcast name or topic</string>
+    <string name="hb_pc_search">Search</string>
+    <string name="hb_pc_search_provider">Search via Apple Podcasts. Your query is sent to Apple.</string>
+    <string name="hb_pc_no_results">No shows found. Try another name or paste a feed address.</string>
+    <string name="hb_pc_search_error">Search failed. Keep your query and retry</string>
+    <string name="hb_pc_card_hint">Open the library to choose an episode or add a show</string>
+    <string name="hb_pc_queue_empty">Nothing queued</string>
 </resources>

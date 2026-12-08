@@ -17,6 +17,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
     PhoneEditorServer server;
     private PhoneEditorSession session;
     private String address;
+    private PhonePodcasts podcasts=new PhonePodcasts();
     private final Runnable tick=new Runnable(){public void run(){
         if(server==null)return;
         if(!session.running()||!Objects.equals(address,address(activity))){stop();return;}
@@ -31,7 +32,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
         try{
             session=new PhoneEditorSession(SystemClock::elapsedRealtime);
             Map<String,byte[]> assets=new HashMap<>();
-            for(String name:List.of("index.html","editor.js","editor.css","model.js","strings.js","drag.js","clock.js","grocery.js","timers.js"))try(java.io.InputStream in=activity.getAssets().open("phone/"+name)){assets.put(name.equals("index.html")?"/":"/"+name,read(in));}
+            for(String name:List.of("index.html","editor.js","editor.css","model.js","strings.js","drag.js","clock.js","grocery.js","timers.js","podcasts.js"))try(java.io.InputStream in=activity.getAssets().open("phone/"+name)){assets.put(name.equals("index.html")?"/":"/"+name,read(in));}
             assets.put("/tv-icon.png",shortcutIcon());
             // A stable origin lets this tab recover its draft after reopening the TV editor.
             // The listener still exists only during this foreground session.
@@ -63,12 +64,18 @@ final class PhoneEditor implements PhoneEditorServer.Host {
                 new String[]{activity.getString(R.string.hb_phone_accept),activity.getString(R.string.hb_phone_deny)},i->{session.approve(request,i==0);activity.phoneDismiss();activity.phoneConnectionChanged(i==0);});
     });}
     @Override public JSONObject command(String path,JSONObject body,String credential)throws Exception {
+        if(path.equals("/api/podcast-search")||path.equals("/api/podcast-preview")){
+            if(!running()||!session.authorized(credential,false)||!activity.phoneForeground())throw new IllegalStateException("Session stopped");
+            JSONObject result=path.equals("/api/podcast-search")?podcasts.search(body):podcasts.preview(body,credential);
+            if(!running()||!session.authorized(credential,false))throw new IllegalStateException("Session revoked");return result;
+        }
         if(path.equals("/api/lookup")){JSONObject result=lookup(body);if(!session.authorized(credential,false))throw new IllegalStateException("Session revoked");return result;}
         FutureTask<JSONObject> task=new FutureTask<>(()->{
             if(!running()||!session.authorized(credential,false)||!activity.phoneForeground())throw new IllegalStateException("Session stopped");
             switch(path){
                 case "/api/touch":return new JSONObject().put("ok",true);
                 case "/api/icon":return activity.phoneIcon(body);
+                case "/api/podcast-subscribe":try(PodcastStore store=new PodcastStore(activity)){return podcasts.subscribe(body,credential,store);}
                 case "/api/timers":return activity.phoneTimers(body);
                 case "/api/timer-state":return activity.phoneTimerState();
                 case "/api/state":return activity.phoneState();
@@ -101,7 +108,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
     }
     void stop(){
         activity.getWindow().getDecorView().removeCallbacks(tick);
-        PhoneEditorServer old=server;server=null;if(old!=null)old.stop();
+        PhoneEditorServer old=server;server=null;podcasts=new PhonePodcasts();if(old!=null)old.stop();
         activity.phoneCancelPreview();activity.phoneConnectionChanged(false);
     }
     private byte[] shortcutIcon(){

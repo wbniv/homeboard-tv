@@ -150,6 +150,8 @@
       if(w.type==='android'&&w.presentation?.available===false)note(box,t('unavailable'));
     } else if(w.type==='trello'){
       note(box,t('trelloSetupHint'));
+    } else if(w.type==='podcast'){
+      PhonePodcasts.render(box,{state,el,button,note,field,t,api,disposers});
     } else if(w.type==='timer'){
       PhoneTimers.render(box,{state,el,button,note,field,t,api,uid,disposers});
     } else if(w.type==='grocery'){

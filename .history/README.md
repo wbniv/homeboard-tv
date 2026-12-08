@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/ab4dfe2) | Add native podcast player and retire external podcast experiments |
 | [2026-11-19](https://github.com/wbniv/homeboard-tv/commit/e44944d) | Host Android app widgets with TV setup, full-screen controls and Undo |
 | [2026-11-19](https://github.com/wbniv/homeboard-tv/commit/e43d0f7) | Record timer verification and update public documentation |
 | [2026-11-19](https://github.com/wbniv/homeboard-tv/commit/97bdbc9) | Add cooking timers and one-off household alarms with phone controls |
@@ -32,6 +33,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/b2c5553) | homeboard: initialize TV dashboard project |
 
 <!--history-meta v1
+ab4dfe2	author	Will Norris
+ab4dfe2	added	1
+ab4dfe2	deleted	0
+ab4dfe2	files	1
+ab4dfe2	body	Seed NPR once, support public-feed subscriptions, queue and resume through a Media3 service, and provide native dashboard controls and richer detail. Preserve progress across refresh and episode changes.\n\nInclude confirmed legacy-app configuration retirement, reviewed plans/mockups, and tablet evidence. Validation: 792 Android tests and debug lint passed; attended NPR audio and Home controls confirmed. Remaining fleet connection and broader UI checks are documented.
 e44944d	author	Will Norris
 e44944d	added	1
 e44944d	deleted	0

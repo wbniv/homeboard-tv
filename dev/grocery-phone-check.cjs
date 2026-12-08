@@ -4,7 +4,7 @@ const http=require('http'),fs=require('fs'),assert=require('assert'),initial=req
 const root='/workspace/launcher/app/src/main/assets/phone';let state,prior,applied,previewed,conflict=false,unknown=false;const receipts=new Map();
 const server=http.createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');if(req.method==='GET'){
 const pathname=new URL(req.url,'http://fixture').pathname;const file=pathname==='/'?'index.html':pathname.slice(1);
-if(!['index.html','editor.js','editor.css','model.js','strings.js','drag.js','clock.js','grocery.js'].includes(file)){res.writeHead(404).end();return;}
+if(!['index.html','editor.js','editor.css','model.js','strings.js','drag.js','clock.js','grocery.js','podcasts.js'].includes(file)){res.writeHead(404).end();return;}
 res.setHeader('Content-Type',file.endsWith('.html')?'text/html':file.endsWith('.js')?'text/javascript':'text/css');res.end(fs.readFileSync(root+'/'+file));return;}
 let data='';for await(const chunk of req)data+=chunk;const body=JSON.parse(data||'{}');let result={};switch(req.url){
 case '/api/pair':if(body.tvId&&body.tvId!==state.tvId){res.writeHead(422).end(JSON.stringify({field:'tvId',error:'This shortcut belongs to another TV.'}));return;}result={token:'fixture',code:'123456',tv:state.tv};break;
