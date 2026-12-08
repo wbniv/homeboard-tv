@@ -13,9 +13,11 @@ final class AndroidWidgetExpanded implements WidgetExpansion.Content {
     AndroidWidgetExpanded(WidgetExpansion shell,AndroidWidgetHostController controller,String key,HomeLayout layout){
         this.shell=shell;this.controller=controller;this.key=key;
         root=shell.column();LinearLayout body=shell.row();root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
-        FrameLayout widget=new FrameLayout(shell.activity);body.addView(widget,new LinearLayout.LayoutParams(0,-1,2));
+        boolean narrow=!TouchUi.television(shell.activity)&&shell.activity.getResources().getConfiguration().screenWidthDp<720;
+        if(narrow)body.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout widget=new FrameLayout(shell.activity);body.addView(widget,narrow?new LinearLayout.LayoutParams(-1,0,2):new LinearLayout.LayoutParams(0,-1,2));
         View view=controller.expand(key);AndroidWidgetHostController.detach(view);widget.addView(view,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
-        ScrollView scroll=new ScrollView(shell.activity);LinearLayout detail=shell.column();scroll.addView(detail);body.addView(scroll,new LinearLayout.LayoutParams(0,-1,1));
+        ScrollView scroll=new ScrollView(shell.activity);LinearLayout detail=shell.column();scroll.addView(detail);body.addView(scroll,narrow?new LinearLayout.LayoutParams(-1,0,1):new LinearLayout.LayoutParams(0,-1,1));
         AndroidWidgetSpec spec=layout.androidWidget(key);String label=spec==null?controller.text(R.string.hb_aw_unavailable):spec.label;
         detail.addView(shell.text(label,22));
         if(spec!=null){
@@ -34,6 +36,7 @@ final class AndroidWidgetExpanded implements WidgetExpansion.Content {
             // Keyboard focusability does not determine whether provider touch actions exist.
         });root.addView(interact,new LinearLayout.LayoutParams(-1,shell.dp(48)));
         root.addView(shell.text(controller.text(R.string.hb_aw_interact_hint),14));
+        if(!TouchUi.television(shell.activity)){controller.interact(key,true);interact.setVisibility(View.GONE);root.getChildAt(root.getChildCount()-1).setVisibility(View.GONE);}
     }
     @Override public boolean configurable(){return controller.reconfigurable(key);}
     @Override public View view(){return root;}

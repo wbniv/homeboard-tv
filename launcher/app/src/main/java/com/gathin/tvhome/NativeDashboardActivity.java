@@ -97,7 +97,7 @@ public abstract class NativeDashboardActivity extends Activity {
         super.onConfigurationChanged(configuration);
         if (automaticNativeDashboard() && (configuration.densityDpi != originalConfiguration.densityDpi
                 || configuration.fontScale != originalConfiguration.fontScale
-                || configuration.orientation != originalConfiguration.orientation)) requestRenderingRecreation();
+                || getPackageManager().hasSystemFeature("android.software.leanback") && configuration.orientation != originalConfiguration.orientation)) requestRenderingRecreation();
     }
     @Override protected void onDestroy() {
         renderingHandler.removeCallbacksAndMessages(null);

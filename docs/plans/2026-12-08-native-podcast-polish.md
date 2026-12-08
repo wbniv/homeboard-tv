@@ -85,6 +85,6 @@ schema change, credentials or external podcast app are needed.
 **797 Android tests and debug lint passed**, as did Chromium/WebKit component
 and complete phone-editor checks. All 576 native card spans were checked at
 normal and enlarged fonts. APK packaging passed; source matches its frozen
-manifest. All three installs are queued; no installation is yet confirmed. Physical
-acceptance remains dependent on debugging connections/admission.
+manifest. Tablet install/launch is verified; Cast1 and Pixel remain queued. Physical
+acceptance of the new features remains open.
 [Validation and deployment record](../testing/2026-12-08-podcast-polish.md).

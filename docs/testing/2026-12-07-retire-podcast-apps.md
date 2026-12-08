@@ -3,7 +3,7 @@
 7 December 2026. Will explicitly requested retirement of AntennaPod and Pocket
 Casts, their configurations, saved data and cruft. This supersedes the earlier
 decision to preserve the installed apps. Native podcast development remains
-[proposed separately](../plans/2026-12-07-native-podcast-widget.md).
+[implemented separately](../plans/2026-12-07-native-podcast-widget.md).
 
 ## Execution
 
@@ -18,10 +18,11 @@ decision to preserve the installed apps. Native podcast development remains
 | Tablet · AntennaPod | Uninstall package/data | **Verified removed**, J‑5fca57a460e1, user 0; admitted after supported 0.1.373 recovery |
 | Tablet · Pocket Casts | Cancel obsolete installation; remove/verify absence | Install J‑77224921bdb6 was canceled; **already absent**, verified by J‑99ee8b9e0e65 |
 | Tablet · Host configuration | Run confirmed retirement maintenance after install/removals | **Passed**, J‑89b0976726bf: one store changed, two Undo entries removed, widget ID 7 released; [report](2026-12-07-retire-podcast-apps/tablet-purge.json). Earlier J‑7a5a9f2aba60 refused launch-target-not-found before the install; no fence |
-| Pixel · Both apps | Remove/verify absence even though no experiment install was recorded there | **Queued**, AntennaPod J‑dc2c6d8f7584 and Pocket Casts J‑516e209660b2; waiting for coordinator connection |
-| Pixel · Host configuration | Run confirmed retirement maintenance | **Queued**, J‑4e3f5877d009; waiting for coordinator connection |
+| Pixel · Pocket Casts | Remove package/data and verify absence | **Verified removed**, J‑516e209660b2, user 0; [report](2026-12-07-retire-podcast-apps/pixel-pocketcasts-uninstall.json) |
+| Pixel · AntennaPod | Remove package/data and verify absence | Earlier J‑dc2c6d8f7584 failed before removal due to connection; retry **J‑412d8430134e queued**, waiting for connection |
+| Pixel · Host configuration | Run confirmed retirement maintenance | Earlier J‑4e3f5877d009 failed connection; current retry **J‑160d00bf6760 queued**, pinned to 0.1.211 and guarded against installed target packages |
 | Other fleet devices | Third-party installation evidence | No completed experiment installation recorded on Cast2 or Nest; Cast2 remains outside the general test list, Nest cannot host these APKs |
-| Coordinator registrations | Retire both aliases | Source **42c5dce5 / 0.1.374** committed by coordinator owner; staged for its next source batch, **not deployed** |
+| Coordinator registrations | Retire both aliases | Source retirement is now included in deployed **0.1.382 / a58064f1**; active registry classifies both aliases retired; owner runtime verification remains in progress |
 | Local downloaded APKs | Delete all three experiment APK files, including uninstalled TV variant | **Removed 79,524,746 bytes** (75.84 MiB); [paths, sizes and checksums](2026-12-07-retire-podcast-apps/removed-local-apks.json) |
 | Documentation | Remove old setup guide from how-to navigation; retain archival procedures/evidence | [Historical procedure record](../investigations/2026-12-07-podcast-widget-procedures.md); native plan and TODO require full removal |
 
@@ -52,8 +53,8 @@ Coordinator staging has **not** been garbage-collected. The owner reports no
 live unregister or reference-aware staged-APK GC API; old persisted registrations,
 job/evidence and recovery references must be reconciled before a supported
 deletion. No SQLite rows or staged blobs were deleted behind the service.
-Retirement source blocks future active registration/submission when deployed;
-its deployment remains separate from the completed Cast1 removal.
+Deployed retirement source blocks future active registration/submission;
+service verification remains separate from completed device removal.
 
 The two Cast1 uninstall receipts report `status: verified`, `listed: false`,
 `present_users: []`, `absent_users: [0,10]`, `outcome: removed` and no reinstall.
@@ -125,6 +126,29 @@ UI baseline.
 - [ ] Coordinator registration/staging retirement confirmation.
 - [x] Complete existing tablet recovery, install/verify 0.1.203 and remove/verify both retired apps.
 - [x] Inspect the tablet host-purge retry report (J‑89b0976726bf): status pass; restored test-session settings, no unresolved effects.
-- [ ] Pixel connection, queued installs/uninstalls and host purge.
+- [x] Pixel Pocket Casts removal: completed/ready, package/data absent for user 0.
+- [ ] Pixel AntennaPod removal and host purge retries; connection remains unavailable.
 
 Do not report the entire retirement complete while these items remain open.
+
+## December 8 remaining cleanup
+
+The remaining Pixel operations have fresh coordinator jobs after inspecting their
+earlier terminal failures. No duplicate successful uninstall was submitted.
+The earlier **0.1.373** preview classified the aliases as registered. The
+coordinator/client has since upgraded to **0.1.382 / a58064f1** and the active
+registry contains both retired aliases. The owner reports all 1,463 installed
+hashes verified and prior job owners/requests preserved; retirement runtime checks
+remain in progress. Reference-aware staged-APK cleanup is still separate; historical
+recovery/job/evidence references are retained.
+
+A source sweep finds no retired podcast-controller code, recipes or app-specific
+configuration in active launcher workflows; remaining device recipes are the
+explicit maintenance purge and picker absence check. The touch mockup Apps screen
+no longer promotes either retired app. Pixel's successful Pocket Casts receipt
+confirms a real uninstall, rather than assumed absence.
+
+The intermediate queued purge jobs J‑b67a6ec573f0 (0.1.209) and
+J‑a879ff0a0162 (0.1.210) were canceled before execution when the final frozen
+build changed; the current J‑160d00bf6760 uses 0.1.211. No successful purge was
+repeated or old APK deliberately reinstalled.

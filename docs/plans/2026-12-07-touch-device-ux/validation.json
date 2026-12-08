@@ -29,5 +29,8 @@
   ],
   "external_assets": false,
   "android_implementation_verified": false,
-  "physical_device_acceptance": false
+  "physical_device_acceptance": false,
+  "updated": "2026-12-08",
+  "retired_app_examples_removed": true,
+  "note": "Browser prototype checks passed; production checks and receipts are recorded separately."
 }

@@ -1,0 +1,6 @@
+const {chromium}=require('/workspace/artifacts/phone-browser/node_modules/playwright');
+const assert=require('node:assert');
+(async()=>{const browser=await chromium.launch();const page=await browser.newPage({viewport:{width:1440,height:1100}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('file:///workspace/docs/plans/2026-12-07-touch-device-ux/index.html');
+for(const id of ['phone','tablet']){await page.evaluate(id=>{act(id,'next');act(id,'apps');act(id,'home');},id);assert(await page.evaluate(id=>states[id].page===1,id));await page.evaluate(id=>{act(id,'settings');act(id,'section:Appearance');act(id,'settingsBack');act(id,'close');},id);assert(await page.evaluate(id=>states[id].screen==='home'&&states[id].page===1,id));}
+for(const [screen,name]of [['home','dashboard'],['settings','settings'],['widget','widget'],['edit','arrange']]){await page.evaluate(s=>scenario(s),screen);await page.locator('.devices').screenshot({path:'/workspace/docs/plans/2026-12-07-touch-device-ux/'+name+'.png'});}
+assert.deepEqual(errors,[]);await browser.close();console.log('Updated native-podcast touch mockups: phone/tablet page/destination/settings/close/restoration and 4 captures passed');})().catch(e=>{console.error(e);process.exit(1);});

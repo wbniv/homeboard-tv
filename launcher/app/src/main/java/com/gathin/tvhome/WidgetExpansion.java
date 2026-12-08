@@ -59,9 +59,10 @@ final class WidgetExpansion extends DashboardDialog {
         header.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
         configureButton=settingsButton(()->configure(configure));
         configureButton.setEnabled(false);header.addView(configureButton,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        root.addView(header,new LinearLayout.LayoutParams(-1,dp(48)));
+        if(!TouchUi.television(activity)){View restore=header.getChildAt(0);header.removeView(restore);root.addView(restore,new LinearLayout.LayoutParams(-1,-2));heading.setMaxLines(2);heading.setEllipsize(android.text.TextUtils.TruncateAt.END);}
+        root.addView(header,new LinearLayout.LayoutParams(-1,TouchUi.television(activity)?dp(48):-2));
         body=new FrameLayout(activity);root.addView(body,new LinearLayout.LayoutParams(-1,0,1));
-        hint=text(activity.getString(R.string.hb_fs_hint),13);root.addView(hint);
+        hint=text(activity.getString(R.string.hb_fs_hint),13);root.addView(hint);if(!TouchUi.television(activity))hint.setVisibility(View.GONE);
         setContentView(root);
         Bundle initial=saved==null?null:saved.getBundle("content");
         initialState=initial==null?new Bundle():new Bundle(initial);
@@ -75,6 +76,7 @@ final class WidgetExpansion extends DashboardDialog {
             }return false;
         });
     }
+    @Override public void onBackPressed(){back();}
     void open(View source, boolean animate) {
         if(released)return;show();
         if(getWindow()!=null){getWindow().setWindowAnimations(0);getWindow().setBackgroundDrawableResource(android.R.color.transparent);setDashboardLayout(-1,-1);}

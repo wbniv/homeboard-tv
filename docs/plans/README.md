@@ -128,7 +128,11 @@ missing rows on commit.*
 | [Shared Android widget host interaction](2026-12-07-android-widget-touch-controls.md) | Gives provider controls ordinary touch dispatch, separates title expansion, and retains remote navigation with cross-provider acceptance gates. | `3b19bb8`; 0.1.202 container checks and Cast1 remote restoration passed; tablet recovery/install passed; broader touch acceptance open | Fix |
 | [AntennaPod and Pocket Casts widget compatibility](2026-12-07-podcast-widget-compatibility.md) | Tests existing podcast providers in Homeboard, keeping app audio, hosted controls and dashboard restoration as separate outcomes. | Retired at Will’s direction; historical display/app-audio evidence retained, hosted playback unverified; [removal progress](../testing/2026-12-07-retire-podcast-apps.md) | Investigation |
 | [Touch device UX redesign](2026-12-07-touch-device-ux.md) | Replaces remote-dependent phone/tablet navigation with visible destinations, safe paging, adaptive settings and explicit restoration/editing. | Proposed; reported screen-switching/settings-exit blockers define first acceptance | Feature / Fix |
-| [Native podcast widget](2026-12-07-native-podcast-widget.md) | Homeboard-owned subscriptions, library, player and richer detail; assesses AntennaPod/Pocket Casts backend reuse with adaptive mockups and diagrams. | 0.1.208 installed/launch-verified on tablet; NPR audio/Home controls confirmed; 792 tests and lint passed; remaining fleet connections and broader acceptance open | Feature |
+| [Native podcast widget](2026-12-07-native-podcast-widget.md) | Homeboard-owned subscriptions, library, player and richer detail; assesses AntennaPod/Pocket Casts backend reuse with adaptive mockups and diagrams. | 0.1.209 installed/launch-verified on tablet; richer cards, browsing memory, phone feed entry/discovery implemented; 797 tests/lint passed; broader acceptance open | Feature |
 
 - [Native podcast polish](2026-12-08-native-podcast-polish.md): richer cards,
   per-card selection, paired-phone feed entry and discovery; mockups and acceptance.
+
+- [Touch navigation and settings implementation](../testing/2026-12-08-touch-navigation.md):
+  production phone/tablet navigation, adaptive settings and preview controls; TV
+  menus preserved; updated mockups and explicit hardware acceptance limits.

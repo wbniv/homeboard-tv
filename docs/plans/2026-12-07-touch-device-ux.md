@@ -1,15 +1,16 @@
 # Homeboard on phones and tablets: touch UX redesign
 
-**Status: proposed; implementation has not started.** Will requested a substantial
+**Status: navigation/settings implemented, 8 December 2026; hardware acceptance pending.** Will requested a substantial
 touch redesign on 7 December 2026. Two reported blockers define the first gate:
 **cannot change screens by swiping or any other means**, and **cannot exit settings**.
 Settings must have a different presentation on phones/tablets from a TV remote menu.
 
-**Scope clarification after the widget review:** external widgets remain optional
-under one generic host contract. Podcast examples in the drawings are illustrative;
-the podcast-widget effort has stopped. This redesign does not authorize individual
-provider adaptations or promise a common podcast library/control API. See the
-[adoption lessons](../investigations/2026-12-07-android-widget-adoption-lessons.md).
+**Updated scope:** implement native touch navigation and adaptive settings now.
+Homeboard's own NPR-seeded podcast player replaces the retired controller
+experiments; it already streams and has its own library/discovery. Generic Android
+widgets remain optional and receive ordinary provider touch without app-specific
+adapters. Finish the already-authorized experiment retirement through existing
+coordinator jobs; no new blacklist, migration layer or provider adapter.
 
 [Open the interactive phone/tablet mockups](2026-12-07-touch-device-ux/index.html).
 The walkthrough includes Dashboard, Apps, Settings, widget detail and arrangement,
@@ -26,8 +27,8 @@ saved layout and provider-owned controls; replace the remote-dependent interacti
 This covers the **native Android application** on touch devices. The phone browser
 that controls a separate TV remains a distinct interface. TV menu depth is a
 separate TODO: keep remote operation working during this change, without treating
-the current pie hierarchy as the final TV design. No provider-specific player,
-duplicate subscription library or provider gesture emulation is proposed.
+the current pie hierarchy as the final TV design. The existing native podcast library/player remains the single listening interface;
+no provider gesture emulation is proposed.
 
 ## Evidence and baseline
 
@@ -59,7 +60,7 @@ Apply the [shared Alan Cooper design filter](/home/will/docs/howtos/alan-cooper-
   household dashboard and listen to a podcast. These behaviors are observed;
   broader household preferences remain assumptions. Remote and accessibility
   users remain supported, including a keyboard attached to a tablet.
-- **Ordinary scenario:** open Homeboard → choose a Home page → tap provider Play →
+- **Ordinary scenario:** open Homeboard → choose a Home page → tap native podcast Play →
   inspect a larger view → Restore dashboard → open Apps → return to the same Home
   page. Finish with playback and location intact, no unexplained mode change.
 - **Settings scenario:** Settings → Appearance → change a reversible value →
@@ -238,7 +239,8 @@ are illustrative layout targets; measurements must be verified on the actual dev
 | External provider on a touch device | Ordinary provider input is dispatched without host expansion/page changes; provider limitations are recorded. Podcast-specific playback acceptance has stopped; no custom adapter is required to close this redesign |
 
 Mockup browser validation and real-device receipts will be recorded separately.
-No application implementation or new device acceptance is claimed by this plan.
+The original prototype checks did not establish Android implementation or device
+acceptance; December 8 implementation and checks are recorded below.
 
 ## Related work
 
@@ -247,3 +249,53 @@ No application implementation or new device acceptance is claimed by this plan.
 - [Existing full-screen widget requirement](2026-11-17-widget-full-screen.md).
 - [TV menu depth exploration](../../TODO.md): eight-way pie, shallower settings
   hub, common actions and ancestor shortcuts; deliberately separate from this work.
+
+## December 8 implementation decisions
+
+Baseline 0.1.209 / d816da1. Tablet install/launch is now verified; source blockers
+remain the missing visible destinations and radial-menu-only touch settings.
+Apply the shared Cooper filter above to this updated scope: listening and routine
+configuration come first; visible location, Back/Close, preserved origin, direct
+touch and truthful preview commitment remain the acceptance boundary.
+
+- Implement Home / Apps / Settings, explicit Previous/Next, and one safe swipe on
+  the reserved page band or unoccupied Home background. Child widgets retain all
+  gestures that start on their content. No global touch interceptor.
+- Phone settings become full-screen scrolling native rows. Wide touch windows
+  retain root categories beside the current section. Render the existing semantic
+  labels/actions and custom editors; remove TV option pagination only in the touch
+  presentation. Close is always visible, including custom panels; Back goes to
+  the parent, not the previous group of four choices. TV presentation is selected
+  by actual television UI mode/features and never changes after keyboard input.
+- Keep settings' existing save/Undo boundaries; adjustments offer native touch
+  controls with explicit Done/Cancel. Close cancels uncommitted adjustment,
+  wallpaper and scale previews. A current-value selector may return to its parent
+  after committing; launching another app remains an explicit action.
+- Apps gets local search, scrolling content and remembered position. Home retains
+  saved grid positions; narrow windows scroll the viewport rather than silently
+  changing the saved layout. Touch orientation is unrestricted; TV stays landscape.
+- Widget detail keeps visible Restore, adapts provider/detail panes to width and
+  permits direct provider touch. Existing Move/Resize previews gain explicit touch
+  controls and Done/Cancel. A whole-dashboard drag editor and searchable provider
+  add flow remain separate future work; do not claim those prototype gestures.
+- Retain touch location and settings section/scroll while rotating or backgrounding.
+  On process recreation, reopen the safe top-level category; do not replay nested
+  actions, permission requests, device settings or phone enrollment. Cancel
+  transient previews before recreation and restore their parent without committing.
+
+Mockups are updated before code to show native Podcasts and the actual shared
+settings categories. Validate production Android navigation/Back/Close and child
+gesture ownership in containers, then deploy one new frozen version to the fleet.
+Record actual tablet/TV acceptance and remaining Pixel access separately.
+
+Specialized editors keep their own content across the available width, within a
+persistent touch Back/Close shell; tablet category panes apply to ordinary settings
+sections. This avoids compressing the existing multi-pane screensaver chooser.
+
+Final review added explicit read-only guards to the new touch shortcuts and a
+regression for leaving Settings with Back before opening widget actions. Preview
+editors keep the exit outside scrollable content, including small windows. The
+corrected deployment is 0.1.211; 0.1.210 remains an earlier frozen build.
+
+[Implementation, validation and deployment](../testing/2026-12-08-touch-navigation.md)
+records the passing 812-test suite and explicit remaining device checks.

@@ -1,0 +1,13 @@
+<resources>
+    <string name="hb_touch_home">Home</string>
+    <string name="hb_touch_settings">Settings</string>
+    <string name="hb_touch_close_settings">Close settings</string>
+    <string name="hb_touch_search_apps">Search installed apps</string>
+    <string name="hb_touch_no_apps">No matching apps</string>
+    <string name="hb_touch_page">Home %1$d of %2$d</string>
+    <string name="hb_touch_left">Left</string>
+    <string name="hb_touch_right">Right</string>
+    <string name="hb_touch_up">Up</string>
+    <string name="hb_touch_down">Down</string>
+    <string name="hb_touch_widgets">Widgets</string>
+</resources>

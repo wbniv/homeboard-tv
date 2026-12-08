@@ -1,0 +1,60 @@
+{
+  "version": "0.1.211",
+  "android": {
+    "tests": 812,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "touch_scenarios": [
+    "wideSettingsRetainCategoriesBesideTheSection",
+    "swipeCommitsAtMostOnePageAndRejectsVerticalAndCanceledGestures",
+    "televisionKeepsItsRemotePie",
+    "largeTextKeepsVisibleCloseAndNavigationTargets",
+    "closingAdjustmentCancelsPreviewAndDoesNotCommit",
+    "settingsHaveAllRootRowsAndBackDoesNotCycleOptionPages",
+    "leavingSettingsWithBackDoesNotAttachLaterWidgetMenus",
+    "visibleDestinationsAndPageControlsRestoreHome",
+    "backgroundAndResumeKeepTheSettingsSection",
+    "settingsCloseRestoresAppsAndSystemBackUsesTheSameParent",
+    "scaleCloseCancelsAndGridBackLeavesNoSelector",
+    "systemBackCancelsResizeWithoutSaving",
+    "widgetChildKeepsItsGestureInsteadOfPaging",
+    "readOnlyDashboardCannotBeChangedThroughTouchShortcuts",
+    "smallWindowEditorKeepsExitOutsideItsScrollableContent"
+  ],
+  "prototype_check": "passed",
+  "feature_hardware_acceptance": "pending device control connection",
+  "release_bundle_packaging": "passed on final touch UI source before version increment",
+  "apk_sha256": "318d25f1c48cbc9b33ae4549eb58edb323917cbcefa61218426a2e603c867666",
+  "source_matches_frozen_manifest": true,
+  "install_jobs": {
+    "chromecast-test-01": {
+      "job": "J-abc3bc8d9e63",
+      "state": "queued",
+      "hold": "not-ready"
+    },
+    "phone-pixel-8-pro": {
+      "job": "J-7524a5a17915",
+      "state": "queued",
+      "hold": "not-ready"
+    },
+    "tablet-lenovo-tab-p11-pro-19a57145": {
+      "job": "J-df5b04995d4b",
+      "state": "completed",
+      "phase": "completed",
+      "cleanup_complete": true,
+      "installation": "verified"
+    }
+  },
+  "lint": {
+    "Fatal": 0,
+    "Error": 0,
+    "Warning": 467
+  },
+  "retirement_jobs": {
+    "antennapod_pixel": "J-412d8430134e",
+    "host_purge_pixel": "J-160d00bf6760",
+    "pocketcasts_pixel": "J-516e209660b2 (verified removed)"
+  }
+}

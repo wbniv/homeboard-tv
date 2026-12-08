@@ -3,6 +3,7 @@
 A customizable home screen for Android TV and Google TV. See the rain ahead,
 upcoming dates, air quality and world clocks, with your favorite apps within reach.
 Arrange and resize widgets with the remote or your phone browser.
+Phones and tablets have [touch navigation and adaptive settings](docs/how-to/touch-navigation.md).
 
 [Download & install](https://biohack.net/homeboard/) ·
 [Quick start](docs/how-to/quick-start.md) ·

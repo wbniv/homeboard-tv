@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/62abdb3) | Polish podcast cards and add feed discovery and phone subscriptions |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/ab4dfe2) | Add native podcast player and retire external podcast experiments |
 | [2026-11-19](https://github.com/wbniv/homeboard-tv/commit/e44944d) | Host Android app widgets with TV setup, full-screen controls and Undo |
 | [2026-11-19](https://github.com/wbniv/homeboard-tv/commit/e43d0f7) | Record timer verification and update public documentation |
@@ -33,6 +34,10 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/b2c5553) | homeboard: initialize TV dashboard project |
 
 <!--history-meta v1
+62abdb3	author	Will Norris
+62abdb3	added	1
+62abdb3	deleted	1
+62abdb3	files	1
 ab4dfe2	author	Will Norris
 ab4dfe2	added	1
 ab4dfe2	deleted	0

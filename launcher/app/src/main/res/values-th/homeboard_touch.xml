@@ -1,0 +1,13 @@
+<resources>
+    <string name="hb_touch_home">หน้าหลัก</string>
+    <string name="hb_touch_settings">ตั้งค่า</string>
+    <string name="hb_touch_close_settings">ปิดการตั้งค่า</string>
+    <string name="hb_touch_search_apps">ค้นหาแอปที่ติดตั้ง</string>
+    <string name="hb_touch_no_apps">ไม่พบแอปที่ตรงกัน</string>
+    <string name="hb_touch_page">หน้าหลัก %1$d จาก %2$d</string>
+    <string name="hb_touch_left">ซ้าย</string>
+    <string name="hb_touch_right">ขวา</string>
+    <string name="hb_touch_up">ขึ้น</string>
+    <string name="hb_touch_down">ลง</string>
+    <string name="hb_touch_widgets">วิดเจ็ต</string>
+</resources>

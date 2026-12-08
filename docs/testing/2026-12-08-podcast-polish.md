@@ -44,16 +44,17 @@ actual subscription commitment rechecks authorization on the UI thread.
 
 The numbered `task deploy` built and froze **0.1.209** after full checks.
 APK SHA-256: `6895b13d6fecb7bfc6ab153c800498b76b9eb7b03fff2db06e6a6d0c44b2c844`.
-All launcher source hashes match the frozen manifest. All three installs were submitted independently and remain queued.
-Cast1 and tablet wait for their control connection; Pixel is queued behind another
-coordinator job and its recorded connection remains unavailable. No installation
-or new physical acceptance is claimed.
+All launcher source hashes match the frozen manifest. All three installs were submitted independently. Tablet installation and launcher
+verification subsequently completed with health ready and clean restoration;
+[receipt](2026-12-08-podcast-polish/tablet-install209.json). Cast1 and Pixel remain
+queued waiting for their control connection. This confirms tablet deployment,
+not physical acceptance of each new feature.
 
 | Device | Install job | Last checked state |
 |---|---|---|
 | Cast1 | J‑5891ef067385 | Queued, not-ready |
-| Pixel | J‑7d97199e47f3 | Queued, busy; recorded transport unavailable |
-| Tablet | J‑e75e85709115 | Queued, not-ready |
+| Pixel | J‑7d97199e47f3 | Queued, not-ready |
+| Tablet | J‑e75e85709115 | Completed install/launch, cleanup complete, ready |
 
 The deployment watcher remains attached to the Cast1 job; no job was resubmitted
 or ownership/personal-use policy changed. All targets reference identical frozen

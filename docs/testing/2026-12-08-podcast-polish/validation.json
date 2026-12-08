@@ -44,7 +44,7 @@
     1,
     1.6
   ],
-  "hardware": "not yet verified for this build",
+  "hardware": "tablet install/launch verified; new feature acceptance pending",
   "lint": {
     "Fatal": 0,
     "Error": 0,
@@ -62,13 +62,15 @@
     "phone-pixel-8-pro": {
       "job": "J-7d97199e47f3",
       "state": "queued",
-      "hold": "busy",
+      "hold": "not-ready",
       "connection": "unavailable"
     },
     "tablet-lenovo-tab-p11-pro-19a57145": {
       "job": "J-e75e85709115",
-      "state": "queued",
-      "hold": "not-ready"
+      "state": "completed",
+      "hold": null,
+      "cleanup_complete": true,
+      "installation": "verified"
     }
   }
 }

@@ -1,0 +1,48 @@
+{
+  "app": "podcast-pocketcasts",
+  "package": "au.com.shiftyjelly.pocketcasts",
+  "retired": null,
+  "reason": null,
+  "registered": true,
+  "override": false,
+  "requested_user": null,
+  "action": "pm uninstall au.com.shiftyjelly.pocketcasts",
+  "status": "verified",
+  "start": 1796659660.4971144,
+  "users": [
+    0
+  ],
+  "before_states": {
+    "0": [
+      "present",
+      "/data/app/~~r0hDl48rEQjjSPogsA2ZhA==/au.com.shiftyjelly.pocketcasts-Rp9CZaplSfIpinH2dNS_QA==/base.apk"
+    ]
+  },
+  "listed": true,
+  "holders": [
+    0
+  ],
+  "paths": [
+    "/data/app/~~r0hDl48rEQjjSPogsA2ZhA==/au.com.shiftyjelly.pocketcasts-Rp9CZaplSfIpinH2dNS_QA==/base.apk"
+  ],
+  "system_listed": false,
+  "selected_dream": [],
+  "sha256": "7ded74f7c94eb214b951044e148040f69800b4c34e5e83c04e65e86f7125cceb",
+  "journal_key": "uninstall:au.com.shiftyjelly.pocketcasts:all",
+  "uninstall_output": "Success",
+  "after": {
+    "package": "au.com.shiftyjelly.pocketcasts",
+    "user": null,
+    "users": [
+      0
+    ],
+    "present_users": [],
+    "absent_users": [
+      0
+    ],
+    "reinstall_offered": false,
+    "listed": false,
+    "outcome": "removed"
+  },
+  "end": 1796659666.8889728
+}

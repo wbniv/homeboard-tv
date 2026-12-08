@@ -34,6 +34,8 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.GridLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import org.json.JSONArray;
@@ -78,7 +80,7 @@ public class MainActivity extends NativeDashboardActivity {
         final int pageSize, gridColumns;
         final boolean compactCards, paletteGrid;
         final Runnable panelRenderer;
-        int page, focusedChoice;
+        int page, focusedChoice, touchScroll;
         MenuSpec(String title, String subtitle, String[] labels,
                  java.util.function.IntConsumer action, int selectedIndex) {
             this(title, subtitle, labels, action, selectedIndex, MENU_PAGE_SIZE, 4, false, false);
@@ -123,6 +125,11 @@ public class MainActivity extends NativeDashboardActivity {
     private final Map<String, View> tiles = new LinkedHashMap<>();
     private final List<HomeLayout.Cell> visibleCells = new ArrayList<>();
     private FrameLayout root, surface, overlay;
+    private String touchAppsQuery="";private int touchAppsScroll;
+    private MenuSpec touchSettingsRoot,touchPausedMenu;
+    private java.util.List<MenuSpec> touchPausedStack=new java.util.ArrayList<>();
+    private boolean touchUi(){return !TouchUi.television(this);}
+
     private int uiBackgroundOpacity = WallpaperSettings.DEFAULT_WIDGET_OPACITY;
     private WallpaperSurface wallpaperSurface;
     private ProjectivyWallpaperHost wallpaperHost;
@@ -262,6 +269,8 @@ public class MainActivity extends NativeDashboardActivity {
     }
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setRequestedOrientation(touchUi()?android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED:android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        if(savedInstanceState!=null){touchAppsQuery=savedInstanceState.getString("touchAppsQuery","");touchAppsScroll=savedInstanceState.getInt("touchAppsScroll");}
         KitchenTimerStore.reconcile(this);
         HomeKeyService.stateListener = this::homeButtonHelperChanged;
         backUndoIgnoreRelease=savedInstanceState!=null&&savedInstanceState.getBoolean("ignoreBackRelease",false);
@@ -306,6 +315,11 @@ public class MainActivity extends NativeDashboardActivity {
         paletteColors = PaletteColors.from(background);
         root = new FrameLayout(this);
         root.setBackgroundColor(background);
+        if(touchUi()){
+            root.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener(){public void onChildViewRemoved(View p,View c){}public void onChildViewAdded(View p,View c){if(c==overlay)c.post(()->decorateTouchPanel(c));}});
+            root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if((r-l!=or-ol||b-t!=ob-ot)&&surface!=null)root.post(()->{if(closed)return;render(0);if(adjustmentCancel!=null)drawAdjustment();else if(gridSelector!=null)renderGridSelector();else if(activeMenu!=null&&overlay!=null)showMenuPage(activeMenu,activeMenu.page,activeMenu.focusedChoice);});});
+            root.setOnApplyWindowInsetsListener((v,insets)->{v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());return insets;});
+        }
         wallpaperSurface = new WallpaperSurface(this);
         root.addView(wallpaperSurface, new FrameLayout.LayoutParams(-1, -1));
         wallpaperHost = new ProjectivyWallpaperHost(this, new ProjectivyWallpaperHost.Listener() {
@@ -371,6 +385,9 @@ public class MainActivity extends NativeDashboardActivity {
         if(repairedDashboard)save(getString(R.string.hb_dashboard_applied));
         loadApps();
         handleIntent(getIntent());
+        if(touchUi()&&savedInstanceState!=null&&savedInstanceState.containsKey("touchCategory")){
+            int choice=savedInstanceState.getInt("touchCategory");root.post(()->{homeSettings();var entries=HomeSettingsMenu.entries(layoutReadOnly);if(choice>=0&&choice<entries.size()&&entries.get(choice)!=HomeSettingsMenu.Entry.DEVICE_SETTINGS&&entries.get(choice)!=HomeSettingsMenu.Entry.PHONE)selectMenuChoice(activeMenu,0,choice);});
+        }
         Bundle picker = savedInstanceState == null ? null : savedInstanceState.getBundle("screensaverPicker");
         if (picker != null) {
             // Recreated with the chooser open or about to return: onResume reopens it on the same entry and position.
@@ -392,6 +409,7 @@ public class MainActivity extends NativeDashboardActivity {
 
     @Override protected void onResume() {
         super.onResume(); active = true;
+        if(touchUi()&&touchPausedMenu!=null){MenuSpec menu=touchPausedMenu;touchPausedMenu=null;menuStack.clear();menuStack.addAll(touchPausedStack);touchPausedStack.clear();activeMenu=menu;showMenuPage(menu,menu.page,menu.focusedChoice);}
         if(layout.widgets.contains(HomeLayout.TRELLO))trello.start();
         root.post(()->{if(active&&androidWidgets!=null&&!layoutReadOnly)androidWidgets.resume();});
         calendarData.listen(calendarUpdated);calendarData.schedule();calendarData.refresh(false,null);
@@ -424,6 +442,7 @@ public class MainActivity extends NativeDashboardActivity {
         });
     }
     @Override protected void onPause() {
+        if(touchUi()&&overlay!=null){touchPausedMenu=adjustmentCancel!=null||wallpaperDraft!=null||phonePanelOpen?touchSettingsRoot:activeMenu;touchPausedStack=new java.util.ArrayList<>(menuStack);if(touchPausedMenu==touchSettingsRoot)touchPausedStack.clear();}
         if(androidWidgets!=null)androidWidgets.pause();
         if(trello!=null)trello.stop();if(trelloEnrollment!=null)trelloEnrollment.stop();
         calendarData.unlisten(calendarUpdated);
@@ -431,7 +450,7 @@ public class MainActivity extends NativeDashboardActivity {
         if(phoneEditor!=null)phoneEditor.stop();
         active = false; restoringSurface = true; cancelOk();
         if(expandedWidget!=null)expandedWidget.setRunning(false);
-        if (firstPageBefore != null) finishLayoutPreview(false);
+        if (firstPageBefore != null&&!touchUi()) finishLayoutPreview(false);
         if (adjustmentCancel != null) cancelAdjustment();
         if (!returningFromProviderSettings) cancelWallpaperPreview();
         wallpaperHost.visible(false); wallpaperSurface.visible(false);
@@ -441,7 +460,7 @@ public class MainActivity extends NativeDashboardActivity {
         gridSelector = null;
         menuStack.clear(); activeMenu = null; aboutBackButton = null;
         dismissMenu();
-        if (moving) cancelMove();
+        if (moving&&!touchUi()) cancelMove();
         hideAppFocusHighlight();
         for (View tile : tiles.values()) {
             tile.animate().cancel();
@@ -480,6 +499,8 @@ public class MainActivity extends NativeDashboardActivity {
         super.onDestroy();
     }
     @Override protected void onSaveInstanceState(Bundle state) {
+        state.putString("touchAppsQuery",touchAppsQuery);state.putInt("touchAppsScroll",touchAppsScroll);
+        if(touchUi()&&overlay!=null&&touchSettingsRoot!=null)state.putInt("touchCategory",activeMenu==touchSettingsRoot?-1:touchSettingsRoot.focusedChoice);
         state.putBoolean("ignoreBackRelease",backUndoIgnoreRelease||backUndo.down());
         if(expandedWidget!=null){Bundle expanded=expandedWidget.state();expanded.putBoolean("originApps",allApps);state.putBundle("expandedWidget",expanded);}
         state.putBoolean("languageSettings", reopenLanguageSettings);
@@ -988,6 +1009,7 @@ public class MainActivity extends NativeDashboardActivity {
         if (overlay != null) overlay.bringToFront();
         else if (undoBanner != null) undoBanner.bringToFront();
         if (allApps) buildApps(); else buildHome();
+        if(touchUi()){addTouchNavigation();surface.setOnTouchListener(new TouchUi.PageSwipe(this,this::touchPage));}
         if(androidWidgets!=null)androidWidgets.endRender();
         applyUiBackgroundOpacity(uiBackgroundOpacity);
         updateAir();
@@ -1242,7 +1264,8 @@ public class MainActivity extends NativeDashboardActivity {
         clock.setOnFocusChangeListener((v,has)->{if(has){focused=HomeLayout.HEADER_CLOCK;if(allApps)appsFocus=focused;else homeFocus=focused;}});
         clock.setOnLongClickListener(v->{configureClock(HomeLayout.HEADER_CLOCK);return true;});
         FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-1,dp(60),Gravity.TOP);
-        cp.setMargins(dp(32),dp(16),dp(174),0);surface.addView(clock,cp);tiles.put(HomeLayout.HEADER_CLOCK,clock);clockWidgets.put(HomeLayout.HEADER_CLOCK,clock);
+        cp.setMargins(dp(touchUi()?12:32),dp(16),dp(touchUi()?12:174),0);surface.addView(clock,cp);tiles.put(HomeLayout.HEADER_CLOCK,clock);clockWidgets.put(HomeLayout.HEADER_CLOCK,clock);
+        if(touchUi())return;
         addTopSettingsButton(START_SCREENSAVER, R.drawable.ic_screensaver_start, getString(R.string.hb_ss_start_screensaver),
                 this::startScreensaverFromTopRow, dp(110));
         addTopSettingsButton(HOME_SETTINGS, R.drawable.ic_app_settings, getString(R.string.hb_homeboard_settings),
@@ -1337,12 +1360,14 @@ public class MainActivity extends NativeDashboardActivity {
         int columns = homeGridColumns(), rows = homeGridRows();
         homePage = Math.max(0, Math.min(homePage, homePageCount(items) - 1));
         surface.setContentDescription(null);
-        if (items.isEmpty()) { surface.setContentDescription(getString(R.string.hb_dashboard_empty)); if(!tiles.containsKey(focused))focused = ""; return; }
+        if (items.isEmpty()) { surface.setContentDescription(getString(R.string.hb_dashboard_empty)); if(!tiles.containsKey(focused))focused = "";if(touchUi()&&!layoutReadOnly){var add=touchButton(getString(R.string.hb_add_widget),this::addWidgetMenu);add.setTag("touch:content");surface.addView(add,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));}return; }
         TileGrid grid = new TileGrid(this, columns, rows, dashboardScale());
         FrameLayout.LayoutParams gp = new FrameLayout.LayoutParams(-1, -1);
         gp.setMargins(dp(AppGridSizing.SIDE_MARGIN), dp(AppGridSizing.HOME_TOP),
-                dp(AppGridSizing.SIDE_MARGIN), dp(AppGridSizing.BOTTOM_MARGIN));
+                dp(AppGridSizing.SIDE_MARGIN), dp(touchUi()?(moving||resizing||firstPageBefore!=null||favoriteOrderPreview!=null?184:124):AppGridSizing.BOTTOM_MARGIN));
         surface.addView(grid, gp);
+        if(touchUi())grid.setTag("touch:content");
+        if(touchUi())grid.setOnTouchListener(new TouchUi.PageSwipe(this,this::touchPage));
         boolean hasAppTile = false;
         for (HomeLayout.Cell cell : homeCells(items)) {
             if (cell.page != homePage) continue;
@@ -1375,7 +1400,7 @@ public class MainActivity extends NativeDashboardActivity {
             footer.setBackground(shape(paletteColors.raised, paletteColors.edge, 1));
         }
         FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(-1, dp(40), Gravity.BOTTOM);
-        fp.setMargins(dp(resizing ? 44 : 50), 0, dp(resizing ? 44 : 50), dp(10)); surface.addView(footer, fp);
+        fp.setMargins(dp(resizing ? 44 : 50), 0, dp(resizing ? 44 : 50), dp(10)); surface.addView(footer, fp);if(touchUi())footer.setVisibility(View.GONE);
     }
     private FavoritesWidgetView activeFavorites(){return favoritesBrowser!=null?favoritesBrowser:favoritesWidget;}
     private View favoritesTile(boolean ribbon) {
@@ -1615,6 +1640,7 @@ public class MainActivity extends NativeDashboardActivity {
         return tile;
     }
     private void buildApps() {
+        if(touchUi()){buildTouchApps();return;}
         addTopSettingsButtons();
         List<String> items = appItems();
         int columns = appColumns(), rows = appRows(), pageSize = appPageSize();
@@ -1779,12 +1805,12 @@ public class MainActivity extends NativeDashboardActivity {
         restoreFocus();
     }
     private void showApps() {
-        if (moving) return;
-        homeFocus = focused; allApps = true; focused = appsFocus; render(1);
+        if (moving||touchUi()&&allApps) return;
+        hideTouchKeyboard();homeFocus = focused; allApps = true; focused = appsFocus; render(1);
     }
     private void showHome() {
-        if (moving) return;
-        appsFocus = focused; allApps = false; focused = homeFocus; render(-1);
+        if (moving||touchUi()&&!allApps) return;
+        hideTouchKeyboard();appsFocus = focused; allApps = false; focused = homeFocus; render(-1);
     }
 
     private boolean focusUndo(){return undoButton!=null&&undoButton.requestFocus();}
@@ -1874,6 +1900,7 @@ public class MainActivity extends NativeDashboardActivity {
             }
             return true;
         }
+        if(touchUi()&&overlay!=null){if(key==KeyEvent.KEYCODE_BACK||key==KeyEvent.KEYCODE_ESCAPE){if(event.getAction()==KeyEvent.ACTION_UP)backMenu();return true;}return dispatchDashboardWindowKey(event);}
         if (activeMenu != null && activeMenu.panelRenderer != null) {
             if (key == KeyEvent.KEYCODE_BACK || key == KeyEvent.KEYCODE_ESCAPE) {
                 // The chooser's action area: Back returns to the same list row; from the list it closes the chooser.
@@ -2017,6 +2044,8 @@ public class MainActivity extends NativeDashboardActivity {
         });
     }
     @Override public void onBackPressed() {
+        if(resizing){finishResize(false);return;}if(gridSelector!=null){finishGridSelector(false);return;}if(phonePanelOpen){phoneDismiss();return;}
+        if(firstPageBefore!=null){finishLayoutPreview(false);return;}if(favoriteOrderPreview!=null){favoriteOrderPreview=null;favoriteMovingKey=null;render(0);return;}
         if (adjustmentCancel != null) { backAdjustment(); return; }
         if (overlay != null) backMenu(); else if (moving) cancelMove(); else if (allApps) showHome();
     }
@@ -2354,12 +2383,12 @@ public class MainActivity extends NativeDashboardActivity {
     private boolean phoneBusy(){for(AirQualityCard card:airWidgets.values())if(!card.ready())return true;return layoutReadOnly||(androidWidgets!=null&&androidWidgets.busy())||backUndo.down()||!active||closed||overlay!=null||clockEditor!=null||groceryEditor!=null||moving||resizing||firstPageBefore!=null||favoriteOrderPreview!=null||expandedWidget!=null||undoGroupStart!=null;}
     String phoneName(){String name=android.provider.Settings.Global.getString(getContentResolver(),"device_name");if(name==null||name.isBlank())name=android.os.Build.MODEL;String id=android.provider.Settings.Secure.getString(getContentResolver(),android.provider.Settings.Secure.ANDROID_ID);return name+" · "+(id==null?"TV":id.substring(Math.max(0,id.length()-4)));}
     void phoneMessage(int id){toast(getString(id));}
-    void phoneDismiss(){if(trelloEnrollment!=null)trelloEnrollment.dismiss();phonePanelIdentity++;dismissMenu();activeMenu=null;menuStack.clear();trelloSetupFinished();}
+    void phoneDismiss(){if(trelloEnrollment!=null)trelloEnrollment.dismiss();phonePanelIdentity++;dismissMenu();activeMenu=null;menuStack.clear();touchSettingsRoot=null;trelloSetupFinished();}
     boolean trelloPairingVisible(){return phonePanelOpen;}
     long phonePanelIdentity(){return phonePanelIdentity;}
     void trelloSetupFinished(){if(expandedWidget!=null&&expandedWidget.configuring()&&HomeLayout.TRELLO.equals(expandedWidget.widgetKey))expandedWidget.resumeAfterConfiguration();}
     void phonePanel(String title,String message,android.graphics.Bitmap bitmap,String[] choices,java.util.function.IntConsumer action){
-        dismissMenu();cancelOk();activeMenu=null;menuStack.clear();phonePanelOpen=true;phonePanelIdentity++;
+        dismissMenu();cancelOk();activeMenu=null;menuStack.clear();touchSettingsRoot=null;phonePanelOpen=true;phonePanelIdentity++;
         surface.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         overlay=new FrameLayout(this);overlay.setBackgroundColor(paletteColors.scrim);
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(24),dp(18),dp(24),dp(18));panel.setBackground(shape(paletteColors.raised,paletteColors.edge,1));
@@ -2469,6 +2498,7 @@ public class MainActivity extends NativeDashboardActivity {
     }
 
     private void homeSettings() {
+        hideTouchKeyboard();
         // A dashboard saved by a newer Homeboard: only Device settings and About, so Android's Settings, which has no
         // other on-screen route since the top row lost its gear, is never out of reach.
         List<HomeSettingsMenu.Entry> entries = HomeSettingsMenu.entries(layoutReadOnly);
@@ -2491,6 +2521,7 @@ public class MainActivity extends NativeDashboardActivity {
                 default: break;
             }
         });
+        if(touchUi()){touchSettingsRoot=activeMenu;showMenuPage(activeMenu,0,activeMenu.focusedChoice);}
     }
     private String homeSettingsLabel(HomeSettingsMenu.Entry entry) {
         switch (entry) {
@@ -3684,6 +3715,13 @@ public class MainActivity extends NativeDashboardActivity {
         overlay = new FrameLayout(this);
         overlay.setClickable(true); overlay.setFocusable(true);
         root.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
+        Runnable applyScale=()->{int value=scalePreview;scalePreview=0;layout.setDashboardScale(value,scaleOriginalColumns,scaleOriginalRows);scaleDraft=null;save(getString(R.string.hb_dashboard_scale));restoreScaleNavigation();render(0);backMenu();};
+        if(touchUi()){
+            overlay.setTag("touch:panel");LinearLayout sheet=touchColumn();sheet.setBackgroundColor(paletteColors.surface);sheet.addView(touchMenuHeader(getString(R.string.hb_dashboard_scale)));
+            ScrollView scroll=new ScrollView(this);LinearLayout choices=touchColumn();scroll.addView(choices);sheet.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));choices.addView(touchText(getString(R.string.hb_dashboard_scale_preview,DashboardScale.nativePercent(scalePreview,native4kWorkspace()),homeGridColumns(),homeGridRows()),18));
+            for(int value:DashboardScale.choices(native4kWorkspace())){android.widget.RadioButton option=new android.widget.RadioButton(this);option.setText(DashboardScale.nativePercent(value,native4kWorkspace())+"%");option.setTextColor(paletteColors.text);option.setMinHeight(dp(48));option.setChecked(value==scalePreview);option.setOnClickListener(v->{scalePreview=value;showDashboardScale();});choices.addView(option);}
+            choices.addView(touchButton(getString(R.string.hb_dashboard_scale_save),applyScale));choices.addView(touchButton(getString(R.string.hb_cancel),this::backMenu));overlay.addView(sheet,new FrameLayout.LayoutParams(-1,-1));return;
+        }
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL); panel.setPadding(dp(20),dp(12),dp(20),dp(12));
         panel.setBackground(shape(paletteColors.raised, paletteColors.edge, 2));
@@ -3700,14 +3738,7 @@ public class MainActivity extends NativeDashboardActivity {
             buttons.addView(button, new LinearLayout.LayoutParams(0,dp(48),1));
             if (value == scalePreview) selected = button;
         }
-        buttons.addView(infoButton(getString(R.string.hb_dashboard_scale_save), () -> {
-            int value = scalePreview;
-            scalePreview = 0;
-            layout.setDashboardScale(value, scaleOriginalColumns, scaleOriginalRows);
-            scaleDraft = null;
-            save(getString(R.string.hb_dashboard_scale));
-            restoreScaleNavigation(); render(0); backMenu();
-        }), new LinearLayout.LayoutParams(0,dp(48),1.4f));
+        buttons.addView(infoButton(getString(R.string.hb_dashboard_scale_save), applyScale), new LinearLayout.LayoutParams(0,dp(48),1.4f));
         buttons.addView(infoButton(getString(R.string.hb_cancel), this::backMenu), new LinearLayout.LayoutParams(0,dp(48),1));
         panel.addView(buttons);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
@@ -3940,6 +3971,10 @@ public class MainActivity extends NativeDashboardActivity {
         if (gridSelector == null || overlay == null) return;
         overlay.removeAllViews();
         GridSelector selector = gridSelector;
+        if(touchUi()){LinearLayout panel=touchColumn();
+            ScrollView scroll=new ScrollView(this);LinearLayout choices=touchColumn();scroll.addView(choices);panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+            for(int i=0;i<selector.labels.length;i++){final int index=i;android.widget.RadioButton b=new android.widget.RadioButton(this);b.setText(selector.labels[i]);b.setTextColor(paletteColors.text);b.setMinHeight(dp(48));b.setChecked(i==selector.index);b.setOnClickListener(v->{selector.index=index;renderGridSelector();});choices.addView(b);}
+            choices.addView(touchButton(getString(R.string.hb_done),()->finishGridSelector(true)));choices.addView(touchButton(getString(R.string.hb_cancel),()->finishGridSelector(false)));overlay.addView(panel,new FrameLayout.LayoutParams(-1,-1));decorateTouchPanel(overlay);return;}
         boolean columns = selector.columns;
         int fit = columns ? homeGridFitColumns() : homeGridFitRows();
         LinearLayout panel = new LinearLayout(this);
@@ -4458,7 +4493,7 @@ public class MainActivity extends NativeDashboardActivity {
     }
     private void openMenu(MenuSpec spec) {
         if (activeMenu != null && (invokingMenuAction || activeMenu.panelRenderer != null)) menuStack.add(activeMenu);
-        else menuStack.clear();
+        else {menuStack.clear();if(touchUi()&&touchSettingsRoot!=null&&spec!=touchSettingsRoot&&!spec.title.equals(getString(R.string.hb_home_settings)))menuStack.add(touchSettingsRoot);}
         dismissMenu(); cancelOk();
         surface.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         surface.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -4475,7 +4510,8 @@ public class MainActivity extends NativeDashboardActivity {
         String[] labels = spec.labels;
         int selectedIndex = spec.selectedIndex, pageCount = spec.pageCount;
         spec.page = page;
-        if (spec.panelRenderer != null) { spec.panelRenderer.run(); return; }
+        if (spec.panelRenderer != null) { spec.panelRenderer.run();if(touchUi())decorateTouchPanel(overlay); return; }
+        if(touchUi()){showTouchMenu(spec);return;}
         if (!spec.paletteGrid) {
             showPieMenuPage(spec, page, focusChoice);
             return;
@@ -4747,7 +4783,7 @@ public class MainActivity extends NativeDashboardActivity {
         try { spec.action.accept(choice); }
         finally { invokingMenuAction = false; }
         if (menuGeneration == previousGeneration) {
-            activeMenu = null; menuStack.clear();
+            activeMenu = null; menuStack.clear();if(touchUi())touchSettingsRoot=null;
         }
     }
 
@@ -4906,8 +4942,9 @@ public class MainActivity extends NativeDashboardActivity {
         if(androidWidgets!=null)androidWidgets.menuDismissed();
         if (overlay == null) return;
         if (adjustmentCancel != null) { backAdjustment(); return; }
+        if(gridSelector!=null){finishGridSelector(false);return;}
         if (activeMenu != null && getString(R.string.hb_provider_background).equals(activeMenu.title)) cancelWallpaperPreview();
-        if (activeMenu != null && activeMenu.page > 0) {
+        if (!touchUi() && activeMenu != null && activeMenu.page > 0) {
             int page = activeMenu.page - 1;
             int focus = Math.min(page * activeMenu.pageSize, activeMenu.labels.length - 1);
             showMenuPage(activeMenu, page, focus);
@@ -4919,7 +4956,7 @@ public class MainActivity extends NativeDashboardActivity {
             if (getString(R.string.hb_background).equals(activeMenu.title)) activeMenu = backgroundMenuSpec();
             showMenuPage(activeMenu, activeMenu.page, activeMenu.focusedChoice);
         } else {
-            dismissMenu(); activeMenu = null;
+            dismissMenu(); activeMenu = null;touchSettingsRoot=null;
         }
     }
     private void open(Intent intent) {
@@ -5263,6 +5300,12 @@ public class MainActivity extends NativeDashboardActivity {
         if (overlay != null) root.removeView(overlay);
         surface.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         overlay = new FrameLayout(this); overlay.setFocusable(true);
+        if(touchUi()){
+            overlay.setTag("touch:panel");LinearLayout sheet=touchColumn();sheet.setBackgroundColor(paletteColors.surface);sheet.addView(touchMenuHeader(adjustmentTitle));ScrollView scroll=new ScrollView(this);LinearLayout panel=touchColumn();scroll.addView(panel);sheet.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+            TextView value=touchText(adjustmentValue+"%",20);panel.addView(value);android.widget.SeekBar slider=new android.widget.SeekBar(this);slider.setMax(100);slider.setProgress(adjustmentValue);slider.setContentDescription(adjustmentTitle);slider.setMinimumHeight(dp(48));
+            slider.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){public void onStartTrackingTouch(android.widget.SeekBar b){}public void onStopTrackingTouch(android.widget.SeekBar b){}public void onProgressChanged(android.widget.SeekBar b,int n,boolean user){if(user){adjustmentValue=n;adjustmentPreview.accept(n);value.setText(n+"%");}}});panel.addView(slider);
+            panel.addView(touchButton(getString(R.string.hb_done),()->adjustmentDone.run()));panel.addView(touchButton(getString(R.string.hb_cancel),this::backAdjustment));overlay.addView(sheet,new FrameLayout.LayoutParams(-1,-1));root.addView(overlay,new FrameLayout.LayoutParams(-1,-1));return;
+        }
         // Keep the live background visible; the pie itself is always at the fixed menu opacity.
         PieMenuView pie = new PieMenuView(this, paletteColors);
         pie.setContent(adjustmentTitle,
@@ -5287,4 +5330,74 @@ public class MainActivity extends NativeDashboardActivity {
     private void cancelAdjustment() {
         Runnable cancel = adjustmentCancel; clearAdjustment(); dismissMenu(); if (cancel != null) cancel.run();
     }
+    private LinearLayout touchColumn(){LinearLayout v=new LinearLayout(this);v.setOrientation(LinearLayout.VERTICAL);return v;}
+    private TextView touchText(String label,int size){TextView v=text(label,size);v.setPadding(dp(12),dp(8),dp(12),dp(8));return v;}
+    private android.widget.Button touchButton(String label,Runnable action){android.widget.Button b=new android.widget.Button(this);b.setText(label);b.setTextSize(14);b.setTextColor(paletteColors.text);b.setMinHeight(dp(48));b.setMinimumWidth(0);b.setMinWidth(0);b.setPadding(dp(8),dp(4),dp(8),dp(4));b.setOnClickListener(v->action.run());return b;}
+    private void hideTouchKeyboard(){if(!touchUi()||root==null)return;android.view.inputmethod.InputMethodManager input=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);input.hideSoftInputFromWindow(root.getWindowToken(),0);root.clearFocus();}
+    private void touchPage(int delta){if(allApps||overlay!=null||moving||resizing)return;int next=Math.max(0,Math.min(homePageCount(dashboardItems())-1,homePage+delta));if(next!=homePage){homePage=next;focused="";render(delta);}}
+    private void touchWidgetActions(){if(layoutReadOnly){toast(getString(R.string.hb_aw_newer_layout));return;}java.util.List<String> keys=new java.util.ArrayList<>();java.util.List<String> labels=new java.util.ArrayList<>();for(var cell:homeCells(dashboardItems()))if(cell.page==homePage){keys.add(cell.key);WidgetKind kind=PhoneConfiguration.kind(cell.key);AndroidWidgetSpec provider=layout.androidWidget(cell.key);App app=apps.get(cell.key);labels.add(provider!=null?provider.label:kind!=null?getString(widgetTitle(kind)):app!=null?app.label:cell.key);}labels.add(getString(R.string.hb_add_widget));menu(getString(R.string.hb_touch_widgets),labels.toArray(new String[0]),choice->{if(choice==keys.size())addWidgetMenu();else contextMenu(keys.get(choice));});}
+    private void addTouchNavigation(){
+        LinearLayout bar=touchColumn();bar.setBackgroundColor(paletteColors.surface);bar.setTag("touch:navigation");
+        if(moving||resizing||firstPageBefore!=null||favoriteOrderPreview!=null){
+            bar.addView(touchText(getString(resizing?R.string.hb_resize:R.string.hb_move),18));
+            LinearLayout directions=new LinearLayout(this);
+            int[] keys={KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_UP,KeyEvent.KEYCODE_DPAD_DOWN,KeyEvent.KEYCODE_DPAD_RIGHT};
+            int[] labels={R.string.hb_touch_left,R.string.hb_touch_up,R.string.hb_touch_down,R.string.hb_touch_right};
+            for(int i=0;i<keys.length;i++){final int key=keys[i];directions.addView(touchButton(getString(labels[i]),()->{if(firstPageBefore!=null){if(key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT)touchPage(key==KeyEvent.KEYCODE_DPAD_LEFT?-1:1);}else if(favoriteOrderPreview!=null){int from=favoriteOrderPreview.indexOf(favoriteMovingKey);HomeLayout.move(favoriteOrderPreview,from,Math.max(0,Math.min(favoriteOrderPreview.size()-1,from+(key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_UP?-1:1))));render(0);}else if(resizing)changeResize(key);else navigate(key);}),new LinearLayout.LayoutParams(0,-2,1));}bar.addView(directions);
+            LinearLayout finish=new LinearLayout(this);finish.addView(touchButton(getString(R.string.hb_cancel),()->{if(firstPageBefore!=null)finishLayoutPreview(false);else if(favoriteOrderPreview!=null){favoriteOrderPreview=null;favoriteMovingKey=null;render(0);}else if(resizing)finishResize(false);else cancelMove();}),new LinearLayout.LayoutParams(0,-2,1));finish.addView(touchButton(getString(R.string.hb_done),()->{if(firstPageBefore!=null)finishLayoutPreview(true);else if(favoriteOrderPreview!=null){layout.favorites.clear();layout.favorites.addAll(favoriteOrderPreview);save(getString(R.string.hb_fav_changed));favoriteOrderPreview=null;favoriteMovingKey=null;render(0);}else if(resizing)finishResize(true);else commitMove();}),new LinearLayout.LayoutParams(0,-2,1));bar.addView(finish);
+        }else{
+            if(!allApps){LinearLayout pages=new LinearLayout(this);pages.setGravity(Gravity.CENTER_VERTICAL);pages.setOnTouchListener(new TouchUi.PageSwipe(this,this::touchPage));
+                var previous=touchButton(getString(R.string.hb_previous),()->touchPage(-1));previous.setEnabled(homePage>0);pages.addView(previous,new LinearLayout.LayoutParams(0,-2,1));
+                TextView count=touchText(getString(R.string.hb_touch_page,homePage+1,homePageCount(dashboardItems())),14);count.setGravity(Gravity.CENTER);count.setOnTouchListener(new TouchUi.PageSwipe(this,this::touchPage));pages.addView(count,new LinearLayout.LayoutParams(0,-2,1));
+                var next=touchButton(getString(R.string.hb_next),()->touchPage(1));next.setEnabled(homePage+1<homePageCount(dashboardItems()));pages.addView(next,new LinearLayout.LayoutParams(0,-2,1));var widgets=touchButton(getString(R.string.hb_touch_widgets),this::touchWidgetActions);widgets.setEnabled(!layoutReadOnly);pages.addView(widgets,new LinearLayout.LayoutParams(0,-2,1));bar.addView(pages);}
+            LinearLayout destinations=new LinearLayout(this);var home=touchButton(getString(R.string.hb_touch_home),this::showHome);home.setSelected(!allApps);home.setEnabled(allApps);destinations.addView(home,new LinearLayout.LayoutParams(0,-2,1));
+            var applications=touchButton(getString(R.string.hb_all_apps),this::showApps);applications.setSelected(allApps);applications.setEnabled(!allApps);destinations.addView(applications,new LinearLayout.LayoutParams(0,-2,1));
+            destinations.addView(touchButton(getString(R.string.hb_touch_settings),this::homeSettings),new LinearLayout.LayoutParams(0,-2,1));bar.addView(destinations);
+        }
+        surface.addView(bar,new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM));
+        FrameLayout owner=surface;bar.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{if(b-t==ob-ot)return;for(int i=0;i<owner.getChildCount();i++){View child=owner.getChildAt(i);if("touch:content".equals(child.getTag())){FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)child.getLayoutParams();lp.bottomMargin=b-t+dp(8);child.setLayoutParams(lp);}}});
+    }
+    private void buildTouchApps(){
+        LinearLayout body=touchColumn();body.setPadding(dp(12),dp(8),dp(12),0);
+        android.widget.EditText search=new android.widget.EditText(this);search.setSingleLine();search.setTextColor(paletteColors.text);search.setHint(R.string.hb_touch_search_apps);search.setContentDescription(getString(R.string.hb_touch_search_apps));search.setText(touchAppsQuery);search.setMinHeight(dp(48));body.addView(search);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);GridLayout grid=new GridLayout(this);scroll.addView(grid);body.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        int columns=Math.max(2,Math.min(8,(int)(dashboardWidthPixels()/getResources().getDisplayMetrics().density/108)));grid.setColumnCount(columns);
+        Runnable populate=()->{grid.removeAllViews();String query=touchAppsQuery.toLowerCase(java.util.Locale.ROOT);int index=0;
+            for(String key:appItems()){App app=apps.get(key);if(app==null||!app.label.toLowerCase(java.util.Locale.ROOT).contains(query))continue;View tile=appTile(key,false);configureTile(tile,key);GridLayout.LayoutParams lp=new GridLayout.LayoutParams(GridLayout.spec(index/columns),GridLayout.spec(index%columns,1f));lp.width=0;lp.height=dp(116);grid.addView(tile,lp);index++;}
+            if(index==0){TextView empty=touchText(getString(R.string.hb_touch_no_apps),18);GridLayout.LayoutParams lp=new GridLayout.LayoutParams(GridLayout.spec(0),GridLayout.spec(0,columns,1f));lp.width=0;grid.addView(empty,lp);}
+        };populate.run();scroll.setOnScrollChangeListener((v,x,y,ox,oy)->touchAppsScroll=y);scroll.post(()->scroll.scrollTo(0,touchAppsScroll));
+        search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence v,int start,int count,int after){}public void onTextChanged(CharSequence v,int start,int before,int count){touchAppsQuery=v.toString();touchAppsScroll=0;populate.run();scroll.scrollTo(0,0);}public void afterTextChanged(android.text.Editable v){}});
+        FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-1,-1);lp.bottomMargin=dp(62);body.setTag("touch:content");surface.addView(body,lp);surface.setFocusableInTouchMode(true);surface.requestFocus();
+    }
+    private LinearLayout touchMenuHeader(String title){
+        LinearLayout header=touchColumn();header.setBackgroundColor(paletteColors.surface);TextView heading=touchText(title,20);heading.setMaxLines(2);header.addView(heading);
+        LinearLayout actions=new LinearLayout(this);actions.addView(touchButton(getString(R.string.hb_back),this::onBackPressed),new LinearLayout.LayoutParams(0,-2,1));actions.addView(touchButton(getString(R.string.hb_touch_close_settings),this::closeTouchSettings),new LinearLayout.LayoutParams(0,-2,1));header.addView(actions);return header;
+    }
+    private void closeTouchSettings(){
+        hideTouchKeyboard();if(adjustmentCancel!=null)cancelAdjustment();if(gridSelector!=null)finishGridSelector(false);if(wallpaperDraft!=null)cancelWallpaperPreview();
+        if(androidWidgets!=null)androidWidgets.menuDismissed();dismissMenu();activeMenu=null;menuStack.clear();touchSettingsRoot=null;
+    }
+    private void showTouchMenu(MenuSpec spec){
+        if(overlay!=null)root.removeView(overlay);hideAppFocusHighlight();overlay=new FrameLayout(this);overlay.setTag("touch:panel");overlay.setBackgroundColor(paletteColors.surface);
+        LinearLayout panel=touchColumn();panel.addView(touchMenuHeader(spec.title));LinearLayout body=new LinearLayout(this);panel.addView(body,new LinearLayout.LayoutParams(-1,0,1));
+        boolean settings=touchSettingsRoot!=null&&(spec==touchSettingsRoot||menuStack.contains(touchSettingsRoot));
+        boolean wide=settings&&dashboardWidthPixels()/getResources().getDisplayMetrics().density>=720*Math.max(1,getResources().getConfiguration().fontScale);
+        if(wide){ScrollView categories=new ScrollView(this);LinearLayout list=touchColumn();categories.addView(list);MenuSpec top=touchSettingsRoot;
+            for(int i=0;i<top.labels.length;i++){final int index=i;var button=touchButton(top.labels[i],()->{closeTouchSettings();touchSettingsRoot=top;openMenu(top);selectMenuChoice(top,0,index);});button.setSelected(!menuStack.isEmpty()&&i==top.focusedChoice);list.addView(button);}categories.setOnScrollChangeListener((v,x,y,ox,oy)->top.touchScroll=y);categories.post(()->categories.scrollTo(0,top.touchScroll));body.addView(categories,new LinearLayout.LayoutParams(dp(240),-1));}
+        ScrollView scroll=new ScrollView(this);LinearLayout rows=touchColumn();scroll.addView(rows);body.addView(scroll,new LinearLayout.LayoutParams(0,-1,1));
+        if(!spec.subtitle.isEmpty())rows.addView(touchText(spec.subtitle,16));if(!spec.explanation.isEmpty()&&!spec.explanation.equals(spec.subtitle))rows.addView(touchText(spec.explanation,16));
+        for(int i=0;i<spec.labels.length&&!(wide&&spec==touchSettingsRoot);i++){final int choice=i;String label=spec.labels[i];
+            if(spec.selectedIndex>=0){android.widget.RadioButton row=new android.widget.RadioButton(this);row.setText(label);row.setTextColor(paletteColors.text);row.setChecked(i==spec.selectedIndex);row.setMinHeight(dp(48));row.setOnClickListener(v->selectMenuChoice(spec,0,choice));rows.addView(row);}
+            else rows.addView(touchButton(label,()->selectMenuChoice(spec,0,choice)));
+        }
+        scroll.setOnScrollChangeListener((v,x,y,ox,oy)->spec.touchScroll=y);scroll.post(()->scroll.scrollTo(0,spec.touchScroll));overlay.addView(panel,new FrameLayout.LayoutParams(-1,-1));root.addView(overlay,new FrameLayout.LayoutParams(-1,-1));surface.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);surface.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);updateUndoHint();
+    }
+    /** Custom editors retain their semantic controls, inside a permanent touch exit shell. */
+    private void decorateTouchPanel(View candidate){
+        if(!touchUi()||candidate==null||candidate!=overlay||"touch:panel".equals(candidate.getTag()))return;
+        FrameLayout original=overlay;original.setTag("touch:panel");LinearLayout panel=touchColumn();panel.setBackgroundColor(paletteColors.surface);panel.addView(touchMenuHeader(activeMenu==null?getString(R.string.hb_touch_settings):activeMenu.title));
+        FrameLayout body=new FrameLayout(this){protected void onMeasure(int w,int h){int width=View.MeasureSpec.getSize(w),height=View.MeasureSpec.getSize(h);for(int i=0;i<getChildCount();i++){var lp=getChildAt(i).getLayoutParams();if(lp.width>width)lp.width=width;if(lp.height>height)lp.height=height;}super.onMeasure(w,h);}};
+        while(original.getChildCount()>0){View child=original.getChildAt(0);var lp=child.getLayoutParams();original.removeViewAt(0);if(lp.height==ViewGroup.LayoutParams.WRAP_CONTENT&&child instanceof LinearLayout){ScrollView scroll=new ScrollView(this);scroll.addView(child,new ScrollView.LayoutParams(-1,-2));FrameLayout.LayoutParams fitted=new FrameLayout.LayoutParams(lp.width,-1,Gravity.TOP|Gravity.CENTER_HORIZONTAL);body.addView(scroll,fitted);}else body.addView(child,lp);}panel.addView(body,new LinearLayout.LayoutParams(-1,0,1));original.addView(panel,new FrameLayout.LayoutParams(-1,-1));
+    }
+
 }
