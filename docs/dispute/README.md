@@ -29,6 +29,12 @@ undated opening. Platform notices, menus and rating prompts are omitted.
 [File index](credit-card/output/index.html) ·
 [Originals and preparation record](credit-card/output/README.txt).
 
+The [compact English-only transcript](credit-card/output/seller-chat-transcript-compact.pdf)
+contains 199 messages in six pages, without screenshots or columns; the promotional
+welcome (M017) is omitted from this reading copy. It is
+also section D, pages 74–79, of the combined evidence packet; the earlier exhibit
+page references are unchanged. [Plain text](credit-card/output/seller-chat-transcript-compact.txt).
+
 The beginning and two joins remain unverified: 26 November's midday exchange
 to 17:03, and 27 November's ending to 1 December at 08:40. The
 [capture guide](credit-card/output/capture-gaps.pdf) shows the boundaries to

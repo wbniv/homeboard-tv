@@ -1,0 +1,441 @@
+Seller chat — compact English transcript
+Buyer/seller conversation: original English preserved; Thai translated. Promotional welcome M017 omitted from this reading copy. Brackets describe attachments and emoji. Platform UI is omitted. The opening and two joins remain unverified; see the completeness review. Translations are AI-assisted and uncertified. Message/source IDs match the illustrated transcript.
+
+Undated opening exchange
+No message date is shown for this opening section.
+
+Seller: Hello. Is there anything I can help you with? [M001 · S05]
+
+Buyer: how to change to 4k display mode? does tv have 4k display mode?? [M002 · S05]
+
+Seller: This model has a 4K screen. [M003 · S05]
+
+Seller: [Sticker: smiling character with hearts.] [M004 · S05]
+
+Buyer: how do I change to 4k display mode? [M005 · S05]
+
+Seller: We apologize, but is the product in this category not 4K? [M006 · S05]
+
+Buyer: listing says 4k and the box says 4k, but tv not showing 4k. I am still investigating [M007 · S05]
+
+Seller: The Smart TV (WiFi), 32-inch model that you selected has a 4K screen. [M008 · S05]
+
+Seller: In this section, we request a screen recording video that shows the notification not using 4k1fh;pot8t [M009 · S05]
+
+Buyer: right [M010 · S05]
+
+Seller: Could you please provide more videos? [M011 · S05]
+
+Buyer: I'm still investigating [M012 · S05]
+
+Seller: Understood, customer. [M013 · S05]
+
+Seller: Please send it to the shop as soon as possible. [M014 · S05]
+
+25 November 2026
+Inferred from Yesterday in the 26 November capture.
+
+Buyer: [Shared order card: Smart Tv 32/43 Inch 4K Uhd Ultra Clear Display Led T…; order 1137973141860323.] [M015 · S05 · 25 Nov 2026 04:45 (inferred from Yesterday)]
+
+Buyer: hello again [M016 · S06]
+
+Seller: Hello. Is there anything I can help you with regarding this order? [M018 · S06]
+
+Seller: Hello again. Is there anything I can help you with? [M019 · S06]
+
+Buyer: I am still unable to get a 4k picture from this tv [M020 · S06]
+
+Seller: We have received your message. Because many people are contacting us at the moment, our reply may be slower than usual. We will respond as soon as possible. We apologise for the inconvenience. [M021 · S06 · 25 Nov 2026 04:56 (inferred from Yesterday)]
+
+Buyer: android does not advertise this screen as 4k [M022 · S06 · 25 Nov 2026 05:16 (inferred from Yesterday)]
+
+Seller: The Smart TV (WiFi), 32-inch model has a 4K screen. [M023 · S06]
+
+Buyer: android does not advertise this screen as 4k [M024 · S06]
+
+Buyer: [Photo of Supported TV modes. A failed-to-send warning is visible for this attachment.] [M025 · S07]
+
+Buyer: [Image attachment showing Supported TV modes and the tester.] [M026 · S07]
+
+Seller: We have received the picture. Regarding the screen still not displaying a 4K image, we need to check further information. [M027 · S07]
+
+Buyer: [Image attachment showing display modes on the comparison screen.] [M028 · S07]
+
+Buyer: whereas my 55" LG 4K shows: ^ [M029 · S07]
+
+Seller: 12 [M030 · S07 · 25 Nov 2026 09:01 (inferred from Yesterday)]
+
+Seller: Hello, customer. We are happy to assist you. You are welcome to ask questions or place an order. [M031 · S07]
+
+Seller: Which part is it that you are referring to, customer? [M032 · S07]
+
+Buyer: [Shared order card: Smart Tv 32/43 Inch 4K Uhd Ultra Clear Display Led T…; order 1137973141860323.] [M033 · S07 · 25 Nov 2026 11:30 (inferred from Yesterday)]
+
+Seller: Hello. Thank you for sending the order information again. Regarding the screen still not displaying a 4K image, the shop has said that further information must be checked. Would it be convenient for you to let the shop carry out the check in the way previously described? [M034 · S07]
+
+Buyer: [Thumbs-up emoji.] [M035 · S07 · 25 Nov 2026 12:43 (inferred from Yesterday)]
+
+Seller: We have received your message. Because many people are contacting us at the moment, our reply may be slower than usual. We will respond as soon as possible. We apologise for the inconvenience. [M036 · S07 · 25 Nov 2026 12:53 (inferred from Yesterday)]
+
+Seller: Hello, you can inquire about product details with the admin here. Our store has items ready to ship every day. Feel free to place your order. [Emoji.] [M037 · S08 · 25 Nov 2026 13:37 (inferred from Yesterday)]
+
+Buyer: I already bought 2 [M038 · S08 · 25 Nov 2026 16:36 (inferred from Yesterday)]
+
+Seller: If there is any problem with the product, you can first tell us about it here. [M039 · S08]
+
+Seller: If there is any problem with the product in this part, you can inform the store directly in the first instance. [M040 · S08]
+
+Buyer: as I have said twice already, I am unable to display a 4k image on the display [M041 · S08 · 25 Nov 2026 19:03 (inferred from Yesterday)]
+
+Buyer: I was waiting for you to do some research, as requested [M042 · S08]
+
+Seller: Admin would like to request a usage video. If the customer does not send the video, the store will be unable to notify the relevant staff for inspection. [M043 · S08 · 25 Nov 2026 19:10 (inferred from Yesterday)]
+
+Buyer: I sent photos earlier. Do you also want a video? [M044 · S08 · 25 Nov 2026 19:17 (inferred from Yesterday)]
+
+Seller: The admin will need a video, please. [M045 · S08 · 25 Nov 2026 19:24 (inferred from Yesterday)]
+
+Buyer: [Video attachment; visible duration 00:24.] [M046 · S08 · 25 Nov 2026 19:31 (inferred from Yesterday)]
+
+Buyer: [Video attachment showing Homeboard 4K Tester; visible duration 00:25.] [M047 · S09]
+
+Buyer: on my LG known-4k tv: [M048 · S09]
+
+Seller: The Smart TV (WiFi), 32-inch model that you selected has a 4K screen. [M049 · S09]
+
+Buyer: [Video attachment; visible duration 00:34.] [M050 · S09]
+
+Buyer: this last video is from my LG 4k tv for comparison [M051 · S09]
+
+Buyer: both are using the exact same Chromecast HD (4K) device plugged into HDMI 1 [M052 · S09]
+
+Seller: The Smart TV (WiFi), 32-inch model that you selected is a 4K screen. [M053 · S09]
+
+Buyer: is that you or the bot? [M054 · S09]
+
+Buyer: yes, I wanted a 4k display [M055 · S09]
+
+Buyer: I am unable to get it to show 4k [M056 · S09]
+
+Seller: The admin cannot provide the video that connects 4 cameras. [M057 · S09]
+
+Buyer: what does that mean? [M058 · S09]
+
+Buyer: the android tv does not expose the display as a 4k screen [M059 · S09]
+
+Buyer: [Photo of Supported TV modes. A failed-to-send warning is visible for this attachment.] [M060 · S09]
+
+Buyer: [Photo attachment showing Supported TV modes.] [M061 · S09]
+
+Buyer: please tell me how I can verify a 4K display [M062 · S09]
+
+Seller: The admin will provide instructions on how to adjust it. [M063 · S10 · 25 Nov 2026 19:50 (inferred from Yesterday)]
+
+Buyer: ok thx! [M064 · S10]
+
+Seller: You're welcome! [M065 · S10]
+
+Seller: Understood, customer. [M066 · S10 · 25 Nov 2026 19:57 (inferred from Yesterday)]
+
+26 November 2026
+Inferred from same-day timestamps and the capture date.
+
+Buyer: hello [M067 · S10 · 26 Nov 2026 10:13]
+
+Seller: Hello. We have received your message. Please wait a moment. Staff will follow up on this as soon as possible. Thank you for your patience. [M068 · S10]
+
+Buyer: is there an update? [Folded-hands emoji.] [M069 · S10]
+
+Seller: We have received your message. Because many people are contacting us at the moment, our reply may be slower than usual. We will respond as soon as possible. We apologise for the inconvenience. [M070 · S10 · 26 Nov 2026 10:24]
+
+Seller: If you, the customer, wish to use this device as a computer monitor, the actual native screen resolution of the unit is 1366x768. The specification stating 4K support means the device can receive and display 4K-level video signals transmitted via an HDMI cable (this is not the device's native screen resolution) [Folded-hands emoji.] [M071 · S10 · 26 Nov 2026 10:41]
+
+Buyer: I'm not talking about using it as a monitor. I'm talking about attaching a 4k video source (like a blu-ray disc player or a Chromecast HD 4k) [M072 · S11 · 26 Nov 2026 11:27]
+
+Buyer: but thank you for confirming the screen is only 1366x768 [M073 · S11]
+
+Seller: The Smart TV (WiFi), 32-inch model that you selected can receive and display 4K-level video signals sent via an HDMI cable. The native screen resolution of the unit is 1366x768. [M074 · S11]
+
+Buyer: how is this limitation identified in the ad? I want to make sure I don't make the same mistake in the future [Folded-hands emoji.] [M075 · S01 · 26 Nov 2026 11:36]
+
+Seller: Hello. Your question has been forwarded to the responsible person for handling. Once it has been checked and clarified, we will contact you again. Please wait a moment. [M076 · S01]
+
+Seller: As I previously informed you display 4K-level video signals transmitted via an HDMI cable. we're sorry for inconvenient [M077 · S01 · 26 Nov 2026 11:43]
+
+Buyer: I presume you understand why I will be asking for a return [M078 · S03]
+
+Seller: We acknowledge that you wish to return the product. We will forward the matter to staff in the relevant department to handle it further. [M079 · S03]
+
+Seller: The system page doesn’t have a “Return Item” button. [M080 · S03 · 26 Nov 2026 12:01]
+
+Buyer: can you just refund my money? [M081 · S03 · 26 Nov 2026 12:08]
+
+Buyer: or send me a tv that is 4K native ? [M082 · S03]
+
+Seller: We have been informed about the product problem. The team is currently checking the details and will contact you again later. [M083 · S03]
+
+Seller: The products from our store cannot be used as a computer monitor. [M084 · S12]
+
+Buyer: I am not trying to do that [M085 · S12]
+
+Seller: The product needs to be connected via an HDMI cable. [M086 · S12]
+
+Buyer: I am trying to connect AV components that produce a 4K signa vía HDMII to view on the native 4K [M087 · S12]
+
+Seller: The Smart TV (WiFi), 32-inch model that you selected has an HDMI 2.0 port and can be connected with an HDMI cable to receive video signals. [M088 · S12]
+
+Buyer: you have already told me the screen resolution is 1366x768 [M089 · S12]
+
+Buyer: that is not the product I ordered. I ordered 4K. please send me 4K replacements [M090 · S12]
+
+Buyer: Native 4K [M091 · S12]
+
+Seller: We understand that you want to receive a 4K model. We will forward the matter to staff in the relevant department to handle it further. [M092 · S12]
+
+Buyer: If you cannot, that is fine, I will request refund via Lazada [M093 · S12]
+
+Buyer: ok, waiting, thx [Folded-hands emoji.] [M094 · S12]
+
+Buyer: LMK [M095 · S12]
+
+Seller: [Seller-side order screenshot showing two television line items and order 1137973141860323.] [M096 · S12]
+
+Seller: The system page doesn’t have a “Return Item” button. [M097 · S12]
+
+Buyer: it does for me [M098 · S12]
+
+Seller: I'll check with the relevant staff for you. [M099 · S12]
+
+Buyer: shall I begin the return process or will you be sending me native 4K TVs as replacements? [M100 · S12]
+
+Buyer: ok,.LMK. waiting for you [M101 · S12]
+
+Seller: Understood, customer. [M102 · S12]
+
+Seller: The technical team has a few more questions for you, valued customer [Folded-hands emoji.] We would like to know which device you are currently connecting the signal wire from, or what type of signal you are using to send to the main unit to trigger its activation (for example, connecting from a regular push switch, connecting 12V/24V trigger power, or connecting via another external control board).
+
+Could you please describe the wiring method, or take a photo of the signal connection point and send it to our admin for further reference? This will allow our technicians to check the system compatibility for you [Smiling emoji.] [M103 · S13 · 26 Nov 2026 17:03 (inferred from Yesterday)]
+
+Buyer: Chromecast HD 4K. Connected to external power with USB (5V, I presume). I move the same device between my LG 4K tv and the new one. TV is plugged into a power strip [M104 · S13]
+
+Buyer: BUT you already told me the resolution of the screen, 1366x768 [M105 · S13]
+
+Seller: Understood. Regarding the question about the screen resolution of 1366x768 and your wish to return the product, we will forward this to staff in the relevant department to handle and check the details further. [M106 · S13]
+
+Buyer: so nothing about the signal before that matters [M107 · S13]
+
+Seller: Could the admin provide a video of how it works? [M108 · S13]
+
+Buyer: why? [M109 · S13]
+
+Buyer: you already told me the screen resolution [M110 · S13]
+
+Seller: Please let the staff check this. [M111 · S13]
+
+Buyer: please send me NATIVE 4K TVs as replacements, as the listing advertises [M112 · S13]
+
+Buyer: or tell me how to display a 4k signal on this TV [M113 · S13]
+
+Seller: The admin will need a video, please. [M114 · S13]
+
+Buyer: does the TV have a 4K display or not? you already told me it doesn't... does it have a 4k display or not? [M115 · S13]
+
+Seller: The product information states that this model has a 4K screen. [M116 · S13]
+
+Buyer: I totally agree with you: that is what the listing does state [M117 · S14]
+
+Seller: You are confirming that the product details state that this model has a 4K screen, whereas the screen resolution you were told is 1366x768. We have recorded the difference between the product description and the actual specifications, and it still needs to be checked and confirmed. We have forwarded the matter to the relevant team, and they will contact you once it has been confirmed. [M118 · S14]
+
+Buyer: how can I verify/prove that? [M119 · S14]
+
+Buyer: you already told me the screen resolution was 1366 x 768 [M120 · S14]
+
+Seller: You are asking how you can check or prove the difference in screen resolution, correct? We have recorded that the product details state the screen is 4K, whereas the resolution you were told is 1366x768, and this still needs to be checked and confirmed. We have forwarded this to the relevant team, and they will contact you once it has been confirmed. [M121 · S14]
+
+Seller: Understood. You state that the screen resolution you were told is 1366x768, which differs from the product details stating 4K. We have recorded this difference and are checking it for confirmation. The relevant team will contact you once the check is complete. [M122 · S14]
+
+Seller: RJ : 1
+
+COAX Out : 1
+
+HDMI Input : 2
+
+AV : 1
+
+EARPHONE Out : 1
+
+RF : 2
+
+USB : 2
+
+MINI YPBPR : 1
+
+Demodulation :
+
+DVB-T : COFDM 2K/8K QPSK,16QAM,64QAM,
+
+DVB-C : 16QAM, 32QAM, 64QAM, 128QAM, 256QAM
+
+DVB-T2 : QPSK, 16QAM, 64QAM, 256QAM, DVB-S2 [M123 · S14]
+
+Seller: Here are the details. [M124 · S14]
+
+Buyer: I really want these to be 4K [M125 · S14]
+
+Seller: The products in our store are exactly as described in the details provided. [M126 · S15]
+
+Buyer: the details you provided above have nothing to do with screen resolution [M127 · S15]
+
+Seller: Hello. Which point do you think does not match what was stated? Could you send pictures or video for the team to check further? [M128 · S15]
+
+Seller: The admin needs to request the unedited video, please. [M129 · S15]
+
+Buyer: [Photo attachment showing the connected Chromecast device.] [M130 · S15]
+
+Seller: We have received the picture. This picture is for checking the screen-resolution issue that was reported. The team needs to check this information further. [M131 · S15]
+
+Buyer: I have already sent videos [M132 · S15]
+
+Seller: This product connects via an HDMI cable. [M133 · S15]
+
+Buyer: yup [M134 · S15]
+
+Buyer: Chromecast HD 4K [M135 · S15]
+
+Seller: Hello. Your problem has been forwarded to the responsible person for handling. Once it has been checked and clarified, we will contact you again. Please wait a moment. [M136 · S15]
+
+Seller: I will ask the staff for you. [M137 · S15]
+
+Buyer: [Folded-hands emoji.] [M138 · S15 · 26 Nov 2026 18:17 (inferred from Yesterday)]
+
+Seller: Sorry to keep you waiting. I will ask the staff to continue handling this matter. [M139 · S15]
+
+Seller: [Sticker: bowing character.] [M140 · S15 · 26 Nov 2026 18:34 (inferred from Yesterday)]
+
+27 November 2026
+Inferred from the day transition in the 27 November capture.
+
+Seller: It can connect to the TV box normally, valued customer [Smiling emoji.] If you cannot find the option that matches your TV model, you can go ahead and set the screen resolution to 1280x720 (60Hz). This is the standard supported value that delivers optimal display performance for 32-inch TVs. [M141 · S16 · 27 Nov 2026 13:10 (inferred from adjacent capture)]
+
+Buyer: that's not why I bought a 4k tv, don't be ridiculous [Laughing emoji.] [M142 · S16]
+
+Buyer: what option? [M143 · S16]
+
+Buyer: please tell me how to view a 4k video on this TV. ANY technique is acceptable. [M144 · S16]
+
+Buyer: this is the last time we're going around on this [M145 · S16]
+
+Seller: If the customer refuses to accept the parcel, you can return the item directly. [M146 · S16]
+
+Seller: Dear valued customer, thank you for contacting our shop. If you wish to return the product, please select the return reason as Changed my mind, No longer want it, or Other so that the process can proceed smoothly. Thank you for your understanding and support of our shop. If you have further questions, please ask. [M147 · S16]
+
+Seller: [Infographic: How to return an item on Lazada — reason: Changed my mind. Steps: Account; My orders; Return/refund; select Changed my mind; check conditions; choose return method; return item and await refund. Footnote restricts this to products bearing the Change of Mind Returns mark. Tiny supporting captions are not fully legible.] [M148 · S16]
+
+Buyer: yes, I will be returning the 2 TVs [M149 · S16]
+
+Seller: Understood, customer. [M150 · S16]
+
+Buyer: because they do not do what is advertised [M151 · S16]
+
+Buyer: they are not 4k TV [M152 · S16]
+
+Seller: [Sticker: bowing character.] [M153 · S16]
+
+1 December 2026
+Date shown as 01/12 in the chat.
+
+Seller: Dear customer, I am your VIP customer-service representative, providing special after-sales service. What problem have you encountered while using the product? Let me help you resolve it. [M154 · S19 · 1 Dec 2026 08:40]
+
+Seller: [Order card marked delivered: Smart Tv 32/43 Inch 4K Uhd Ultra Clear Display Led T…; order 1137973141860323; order date 2026-11-17 23:31.] [M155 · S19]
+
+Buyer: read the chat history [M156 · S19]
+
+Seller: We understand that you wish to return both TVs because they do not match the advertisement. The shop has recorded this and will forward it to the team to check the after-sales matter. May I ask whether you have already submitted a return request on the order page? [M157 · S19]
+
+Buyer: yes, just now [M158 · S19]
+
+Buyer: I'd actually prefer if you sent me 4k resolution TVs [M159 · S19]
+
+Buyer: these TVs have cost me A LOT of time [M160 · S19]
+
+Buyer: verifying them [M161 · S19]
+
+Seller: Understood: you have submitted a return request for both TVs and would like to change them to a 4K model. May I ask which model you would want if an exchange is possible? [M162 · S19]
+
+Buyer: I don't really care. 4k native resolution and can display it [Laughing emoji.], 32". I'd prefer to have the smart tv interface be able to display 4K (I'm not referring to it's user interface), but that's not strictly required as I can plug in Chromecast 4k, if required [M163 · S19]
+
+Buyer: I don't really care. 4k native resolution and can display it [Laughing emoji.], 32". I'd prefer to have the smart tv interface be able to display 4K (I'm not referring to it's user interface), but that's not strictly required as I can plug in Chromecast 4k, if required to see 4k Google Store app [M164 · S19]
+
+Seller: Understood. You want a 32-inch TV with true 4K resolution, and, if possible, would like the smart-TV interface to display 4K as well, although that is not a mandatory condition. The team still needs to check and confirm this. We have forwarded the matter to the responsible person. [M165 · S20]
+
+Buyer: cheers. good luck [M166 · S20]
+
+Seller: You're welcome. [M167 · S20]
+
+Seller: We are happy to assist you. Thank you. [M168 · S20 · 1 Dec 2026 10:02]
+
+Buyer: My return has been rejected.  what's going on? [M169 · S20 · 1 Dec 2026 14:14]
+
+Seller: Hello. Your matter has been forwarded to the responsible person for handling. Once it has been checked and clarified, we will contact you again. Please wait a moment. [M170 · S20]
+
+Seller: [Seller-side screenshot showing two return/refund request line items. The return-reason wording is truncated.] [M171 · S20]
+
+Seller: Which part? [M172 · S20]
+
+Buyer: requested to return both TVs because neither TV has a native 4K display. this is what your own support has told me already [M173 · S20]
+
+Seller: Which part are you referring to? [M174 · S21]
+
+Buyer: both are same TV [M175 · S21]
+
+Seller: In this case, could you please take a screenshot of the notification as well? [M176 · S21]
+
+Buyer: I've already done that a number of times [M177 · S21]
+
+Buyer: It is all in this chat history [M178 · S21]
+
+Buyer: I have screenshots of the entire chat history, if requested by credit card company [M179 · S21]
+
+Seller: I don't understand. What do you mean by it cannot be returned? [M180 · S21]
+
+Seller: Click on the return request. [M181 · S21]
+
+Buyer: I already filed a return request and I got a rejection email. I will show you [M182 · S21]
+
+Buyer: [Screenshot of a return-rejection email addressed to William Norris. Visible reason: Buyer unable to provide valid proof. The full email is not transcribed from this thumbnail.] [M183 · S21]
+
+Seller: Understood: the return request was rejected and you have sent the picture already. The shop will forward this matter to the after-sales team to handle further. [M184 · S21]
+
+Buyer: thank you [M185 · S21]
+
+Buyer: I will give you this opportunity to please resolve the matter without having to involve the credit card bank so that I can avoid filing a charge back. I have had to do that before and it is a lot of paperwork! [M186 · S21]
+
+Seller: If you, the customer, confirm that you want to return the item, please help edit the return reason in the system to 'Changed my mind / No longer want the item' for our store. This will help speed up the verification and refund approval process. Thank you very much [Folded-hands emoji.]
+Everyone, please help check this point more carefully. Thank you [Thumbs-up emoji.] [M187 · S22]
+
+Buyer: but I have not changed my mind. I very much want the native 4k tv that was advertised and that I ordered. I chose that return option on purpose and I do not see a reason to change it [M188 · S22 · 1 Dec 2026 14:51]
+
+Buyer: send me actual native 4k displays [M189 · S22]
+
+Seller: I understand. [M190 · S22]
+
+Seller: Please go to raise a dispute on Lazada instead. [M191 · S22]
+
+Seller: To speed up the product return process, could you please help us by changing the return reason to changed my mind or no longer need the item?
+We apologize for the inconvenience [Pleading-face and folded-hands emoji.] [M192 · S22 · 1 Dec 2026 15:36]
+
+Buyer: but I have not changed my mind. I very much want the native 4k tv that was advertised and that I ordered. I chose that return option on purpose and I do not see a reason to change it [M193 · S22]
+
+Buyer: send me actual native 4k displays [M194 · S22]
+
+Seller: It's not convenient to edit this part, right? [M195 · S22]
+
+Buyer: none of this is convenient. it is not about convenience [M196 · S22]
+
+Buyer: convenient would have been you sending me the 4K native displays as advertised. I have wasted so much time on this! [M197 · S22]
+
+Seller: It's not convenient to edit the return reason, right? [M198 · S22]
+
+Buyer: I have already responded to that question [M199 · S22]
+
+Seller: I understand. [M200 · S22]

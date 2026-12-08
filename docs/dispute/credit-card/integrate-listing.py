@@ -28,6 +28,7 @@ with fitz.open(research) as d:
     assert '25220364622' in text and 'Resolution : 4K' in text
 with fitz.open(out/'seller-chat-translated.pdf') as d:chat_pages=len(d)
 with fitz.open(out/'completeness-review.pdf') as d:review_pages=len(d)
+with fitz.open(out/'seller-chat-transcript-compact.pdf') as d:compact_pages=len(d)
 
 W,H=A4
 cover=out/'listing-claim-overview.pdf'
@@ -58,6 +59,7 @@ sections=[
  ('Complete earlier listing research / translations (A2)',3,2+research_pages),
  ('Chat completeness review (B)',3+research_pages,2+research_pages+review_pages),
  ('Seller chat with full English transcript (C)',3+research_pages+review_pages,2+research_pages+review_pages+chat_pages),
+ ('Compact English-only transcript (D)',3+research_pages+review_pages+chat_pages,2+research_pages+review_pages+chat_pages+compact_pages),
 ]
 for label,a,b in sections:y=block(f'{label}: PDF pages {a}–{b}.',y,'CaseSmall')
 y=block('Provenance and scope',y,'Heading2')
@@ -90,14 +92,14 @@ foot(2);c.showPage();c.save()
 
 # Chat-only packet remains available; the combined packet places listing first.
 chat_only=fitz.open()
-for path in (out/'completeness-review.pdf',out/'seller-chat-translated.pdf'):
+for path in (out/'completeness-review.pdf',out/'seller-chat-translated.pdf',out/'seller-chat-transcript-compact.pdf'):
     with fitz.open(path) as d:chat_only.insert_pdf(d)
 chat_only.set_metadata({'title':'Lazada seller chat — completeness review and English translations'})
 chat_only.save(out/'chat-evidence-packet.pdf',garbage=4,deflate=True)
 chat_only.close()
-parts=[cover,research,out/'completeness-review.pdf',out/'seller-chat-translated.pdf']
+parts=[cover,research,out/'completeness-review.pdf',out/'seller-chat-translated.pdf',out/'seller-chat-transcript-compact.pdf']
 merged=fitz.open();toc=[];position=1
-titles=['A1 — Claim overview and original native-4K advertisement','A2 — Earlier listing research and Thai/English translations','B — Chat completeness review','C — Seller chat and full English transcript']
+titles=['A1 — Claim overview and original native-4K advertisement','A2 — Earlier listing research and Thai/English translations','B — Chat completeness review','C — Seller chat and full English transcript','D — Compact English-only transcript']
 for title,path in zip(titles,parts):
     with fitz.open(path) as d:
         toc.append([1,title,position]);merged.insert_pdf(d);position+=len(d)
@@ -118,10 +120,14 @@ with zipfile.ZipFile(out/'listing-source.zip','w',zipfile.ZIP_DEFLATED) as z:
         if p.is_file():z.write(p,'listing-source/'+str(p.relative_to(listing)))
 
 index=(out/'index.html').read_text()
+if 'seller-chat-transcript-compact.pdf' not in index:
+    link='<article><h2><a href="seller-chat-transcript-compact.pdf">Compact English-only transcript</a></h2><p>199 buyer/seller messages, without screenshots or columns; promotional welcome M017 omitted. Original English and Thai-to-English translations, with date transitions. Also included as section D of the combined packet. <a href="seller-chat-transcript-compact.txt">Plain text</a>.</p></article>'
+    index=index.replace('<article>',link+'<article>',1)
 if 'dispute-evidence-packet.pdf' not in index:
     insert='''<article><h2><a href="dispute-evidence-packet.pdf">Combined listing + chat evidence packet</a></h2><p>The explicit Native 4K 90 Hz advertisement and its translation lead the packet, followed by the complete earlier listing research, all 35 ad images, the chat completeness review and full buyer/seller English transcript.</p></article>
 <article><h2><a href="listing-research-and-translations.pdf">Earlier listing research and translations</a></h2><p>The full 26 November report, preserved as a historical assessment. <a href="listing-claim-overview.pdf">Key claim comparison</a> · <a href="listing-source.zip">Archived listing sources</a>.</p></article>'''
     index=index.replace('<article>',insert+'<article>',1)
+index=index.replace('All 200 buyer/seller messages, without screenshots or columns.', '199 buyer/seller messages, without screenshots or columns; promotional welcome M017 omitted.')
 index=index.replace('Completeness review followed by buyer/seller chat and the full English transcript.','Chat-only packet. The combined listing + chat packet above includes the advertising evidence.')
 index=index.replace('Lazada seller chat evidence','Lazada native-4K listing and chat evidence')
 (out/'index.html').write_text(index)

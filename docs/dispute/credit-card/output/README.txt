@@ -8,6 +8,7 @@ MAIN PACKET
 - card-response-draft.pdf / .txt: future letter; charge details, latest outcome and return/refund status still need completion.
 
 FULL BUYER/SELLER TRANSCRIPT
+- seller-chat-transcript-compact.pdf / .txt: compact English-only reading copy of 199 buyer/seller messages; promotional welcome M017 omitted at Will's request. Six single-column pages, no screenshots. Added 4 December 2026 as section D (pages 74–79) of dispute-evidence-packet.pdf and appended to chat-evidence-packet.pdf. Earlier exhibit references are unchanged. The full illustrated transcript and originals retain M017.
 - seller-chat-transcript.pdf (also seller-chat-translated.pdf): 200 buyer/seller messages and attachments, two matched original/English pairs per portrait page.
 - seller-chat-transcript-text.pdf / .txt / .html: the complete English transcript without source images.
 - seller-chat-columns.pdf: selected buyer/seller message crops in compact columns.
@@ -23,7 +24,7 @@ The previously archived listing-source folder and listing-source.zip contain the
 source-manifest.json identifies the untouched screenshots. transcript-map.json (also translation-map.json) maps every M-number to speaker, text, source, crop rectangle and current PDF placement. message-assembly-map.json (also assembly-map.json) maps every selected crop into the current long image. validation.json records current counts and PDF sections.
 
 REPRODUCING
-Container document tools: Pillow, ReportLab, PyMuPDF; Chromium prints the archived listing research. No generative image editing is used. Local preparation sources in the parent folder: transcript-data.py, bind-transcript.py, build-transcript.py and integrate-listing.py. refresh-translations.py rebuilds the full transcript and combined packet. All 23 original screenshots and all 35 listing images remain unchanged.
+Container document tools: Pillow, ReportLab, PyMuPDF; Chromium prints the archived listing research. No generative image editing is used. Local preparation sources in the parent folder: transcript-data.py, bind-transcript.py, build-transcript.py, build-compact-transcript.py and integrate-listing.py. refresh-translations.py rebuilds the full transcript, compact reading copy and combined packet. To regenerate only the compact addition from transcript-map.json, run build-compact-transcript.py followed by integrate-listing.py in the document container. All 23 original screenshots and all 35 listing images remain unchanged.
 
 ADDED LISTING EVIDENCE — 3 December 2026
 The combined dispute-evidence-packet.pdf leads with the seller's explicit Native 4K 90 Hz artwork (32.jpg), then includes the full earlier listing research/translations, all 35 ad images, completeness review and translated chat. The future letter now cites that advertising claim directly against the seller's later 1366x768 native-resolution statement.

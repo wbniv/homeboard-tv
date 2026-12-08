@@ -195,6 +195,7 @@ s=re.sub(r'chat sources S10/S11, combined PDF page \d+',reference,s)
 s=re.sub(r'chat source S10, combined PDF page \d+; corroborating capture S11, page \d+',reference,s)
 s=s.replace('seller-chat images with translations','seller-chat images with the full English transcript')
 letter.write_text(s)
+runpy.run_path(str(ROOT/'build-compact-transcript.py'))
 runpy.run_path(str(ROOT/'integrate-listing.py'))
 index=(OUT/'index.html').read_text()
 if 'seller-chat-transcript-text.pdf' not in index:

@@ -20,8 +20,8 @@
     "bytes": 24839
   },
   "chat-evidence-packet.pdf": {
-    "pages": 28,
-    "bytes": 7465612
+    "pages": 34,
+    "bytes": 7506597
   },
   "completeness-review.pdf": {
     "pages": 2,
@@ -36,15 +36,15 @@
   ],
   "listing-claim-overview.pdf": {
     "pages": 2,
-    "bytes": 893335
+    "bytes": 893373
   },
   "listing-research-and-translations.pdf": {
     "pages": 43,
     "bytes": 18050199
   },
   "dispute-evidence-packet.pdf": {
-    "pages": 73,
-    "bytes": 26270083
+    "pages": 79,
+    "bytes": 26311384
   },
   "listing_original_ad_images": 35,
   "combined_sections": [
@@ -67,6 +67,11 @@
       "Seller chat with full English transcript (C)",
       48,
       73
+    ],
+    [
+      "Compact English-only transcript (D)",
+      74,
+      79
     ]
   ],
   "native_claim_source": {
@@ -122,5 +127,15 @@
       "heading": "1 December 2026",
       "basis": "Date shown as 01/12 in the chat."
     }
-  ]
+  ],
+  "seller-chat-transcript-compact.pdf": {
+    "pages": 6,
+    "bytes": 61617,
+    "messages": 199,
+    "all_message_text_verified": true,
+    "omitted_messages": [
+      "M017"
+    ],
+    "screenshots": 0
+  }
 }
