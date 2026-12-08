@@ -17,6 +17,8 @@ final class AudioSignalHub {
     private volatile int viewers;
     private volatile int status = R.string.hb_scope_wait;
     volatile int epoch;
+    volatile boolean beforeEq;
+    void beforeEq(boolean value){beforeEq=value;clear();}
     volatile boolean foreground = true;
     static final class Frame {
         final float[][] samples = new float[2][CAPACITY];

@@ -1,0 +1,15 @@
+<resources>
+<string name="hb_eq_title">ปรับเสียง</string>
+<string name="hb_eq_preview">ฟังตัวอย่าง · เสียงทั้งหมดของ Homeboard · สเตอริโอเชื่อมกัน</string>
+<string name="hb_eq_unavailable">ใช้ EQ กับรูปแบบเสียงนี้ไม่ได้</string>
+<string name="hb_eq_levels">เฮดรูมอัตโนมัติ: %1$.1f dB · ลดพีคตัวอย่าง: %2$.1f dB</string>
+<string name="hb_eq_bypass">ข้าม EQ (เก็บค่าการปรับไว้)</string>
+<string name="hb_eq_presets">รูปแบบเสียง</string>
+<string name="hb_eq_band">%1$d Hz · %2$+.1f dB</string>
+<string name="hb_eq_undo">เลิกทำการบันทึกเสียงล่าสุด</string>
+<string name="hb_eq_save">บันทึกเสียง</string>
+<string name="hb_eq_after">หลัง EQ · ก่อนระดับเสียงอุปกรณ์</string>
+<string name="hb_eq_external">การปรับเสียงใช้กับการเล่นของ Homeboard เท่านั้น</string>
+<string-array name="hb_eq_presets"><item>เสียงเรียบ</item><item>เสียงพูดชัด</item><item>เสียงอุ่น</item><item>เบสเบา ๆ</item><item>ลดเสียงแหลม</item></string-array>
+<string name="hb_eq_before">ก่อน EQ · จุดวิเคราะห์ร่วม</string>
+</resources>

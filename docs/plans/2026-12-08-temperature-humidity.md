@@ -24,8 +24,11 @@ Builds on the [original investigation](../investigations/2026-11-19-temperature-
 
 - Add **Temperature & humidity** through the normal picker; leave existing dashboards intact.
 - Default TV span 3×2, touch Regular. Support multiple independent instances.
-- Default to the dashboard's resolved weather location when available; otherwise
-  offer manual place search. Never require GPS permission to enter a city.
+- On first configuration, suggest the nearest named locality from the device's
+  last known/current location, with explicit location permission. Keep manual city
+  search available when permission or reverse geocoding is unavailable. Store the
+  resolved coordinates as a fixed place so later device movement does not silently
+  move this widget. Never require GPS permission to enter a city.
 - Show temperature, humidity and place in every useful card; feels-like is next.
   If the smallest measured bounds cannot hold these at the requested text size,
   prioritize temperature and a visible detail affordance; disclose missing card
@@ -246,6 +249,12 @@ verification, not native fit or field-source acceptance.
 
 ## Temperature sparklines — accepted refinement
 
+Every tile size except 1×1 includes a temperature sparkline. Shallow 2×1 and wider
+one-row tiles use a compressed 24-hour line with compact 00 / 06 / 12 / 18 ticks;
+taller tiles show the labeled temperature range and full 00:00 / 06:00 / 12:00 /
+18:00 marks. Temperature and humidity remain readable. The preview and native
+size rules must honor this across the complete size gallery.
+
 Temperature cards use a **24-hour forecast sparkline** with **local hour-of-day
 marks**, normally **00:00, 06:00, 12:00 and 18:00** in the selected place's timezone.
 This change is only to the sparkline markings; the forecast window is unchanged.
@@ -277,3 +286,54 @@ Version 0.1.224 installed and passed launch verification on Cast1, Pixel and
 tablet. Evidence is under `artifacts/deployments/0.1.224/`. Widget interaction
 and all-size physical acceptance remain pending. The richer humidity plot, complete
 all-size acceptance and exact restoration/configuration checks remain open.
+
+
+## Nearest-city default refinement
+
+A newly added Temperature widget starts without copied Rain coordinates. Opening
+its settings requests device location through MainActivity's existing permission-
+aware location flow, then resolves the nearest named locality with Android
+Geocoder off the UI thread. The resulting city and coordinates prefill the draft;
+the user can accept it or search for another place. If location permission is
+denied, no fix is available, or no locality resolves, manual search remains
+available with a clear status. Saved weather coordinates remain fixed and do not
+track subsequent device movement.
+
+## Tile layout review — 8 December
+
+The earlier gallery squeezed a full-size chart and duplicate time labels into
+small tiles, clipped content, and applied size gates that excluded requested spans.
+The revised design gives each shape its own composition: 1×1 is a readable glance;
+2×1 and wider shallow tiles place a compact 24-hour line beside the readings;
+1×2 and taller narrow tiles stack the readings and line; wider/taller tiles add
+feels-like information. All except 1×1 show the sparkline and clock marks 00,
+06, 12 and 18 placed on the actual local-time axis. No duplicated tick legend.
+
+Cooper review: the person's goal is a quick temperature and humidity glance and
+an immediate sense of the next 24 hours. Keep the place, main values, and trend
+together; adapt the composition to available width and height rather than merely
+shrinking the same layout. Full-screen detail remains available through the tile.
+These are design fixtures; native layout, actual data, larger text and device
+acceptance remain to be implemented and verified.
+
+## Native layout and nearby-city progress — 9 December
+
+Version 0.1.228 implements shallow/stacked tile compositions, a 24-hour
+sparkline on non-1×1 tiles when forecast data is available, and automatic nearby
+locality initialization when device location permission is already granted.
+Manual location choice remains available and is not overwritten. If permission,
+a location fix or Android Geocoder is unavailable, the card asks for a place;
+configuration can request permission and offer a city search.
+
+Container checks and Android lint passed; the same APK was installed and launch
+verified on Cast1, Pixel and tablet. Tablet job `J‑d1c27d6f16ee` showed the
+previously unlocated widget populated with Krung Thep Maha Nakhon, temperature,
+humidity, a forecast sparkline and local clock ticks. [Tablet capture](../testing/2026-12-09-temperature/tablet-regular.png).
+The tablet job ended `recording-log-scope-unavailable` because the coordinator
+could not verify private app logs; device health was ready and test settings were
+restored. The screenshot confirms the existing Regular tablet card only. Physical verification of
+1×1, 1×2, 2×1 and all remaining TV/touch spans, manual-city preservation, denied
+permission, large text, and full-screen restoration remains open. Cast1 check
+`J‑3506c0ded981` completed but its captured dashboard page did not contain the
+Temperature widget; it is not evidence of its layout. Frozen APK SHA-256:
+`23633a2b246bf6db10dd91d4286085209b96c7b8427af183f343665549bafc2b`.

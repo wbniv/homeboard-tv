@@ -1,0 +1,15 @@
+<resources>
+<string name="hb_eq_title">Sound controls</string>
+<string name="hb_eq_preview">Live preview · All Homeboard audio · Stereo linked</string>
+<string name="hb_eq_unavailable">EQ unavailable for this audio format</string>
+<string name="hb_eq_levels">Automatic headroom: %1$.1f dB · Sample peak reduction: %2$.1f dB</string>
+<string name="hb_eq_bypass">Bypass EQ (retain gains)</string>
+<string name="hb_eq_presets">Sound presets</string>
+<string name="hb_eq_band">%1$d Hz · %2$+.1f dB</string>
+<string name="hb_eq_undo">Undo last saved sound change</string>
+<string name="hb_eq_save">Save sound</string>
+<string name="hb_eq_after">After EQ · before device volume</string>
+<string name="hb_eq_external">Sound controls apply only to Homeboard playback</string>
+<string-array name="hb_eq_presets"><item>Flat</item><item>Speech clarity</item><item>Warm</item><item>Gentle bass</item><item>Treble soften</item></string-array>
+<string name="hb_eq_before">Before EQ · shared analysis tap</string>
+</resources>

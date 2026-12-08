@@ -308,7 +308,7 @@ final class HomeLayout {
         favorite(key);
         panelSizes.putIfAbsent(key, defaultPanelSize);
         if(isNoticeWidget(key)){noticeBoardIds.putIfAbsent(key,NoticeData.DEFAULT);panelSpans.putIfAbsent(key,new PanelSpan(3,2));}
-        if(isTemperature(key)){panelSpans.putIfAbsent(key,new PanelSpan(3,2));if(!temperatureSettings.containsKey(key)){TemperatureSettings t=new TemperatureSettings();for(RainSettings r:rainSettings.values())if(r.located()){t.latitude=r.latitude;t.longitude=r.longitude;t.name=r.displayName();break;}temperatureSettings.put(key,t);}}
+        if(isTemperature(key)){panelSpans.putIfAbsent(key,new PanelSpan(3,2));temperatureSettings.putIfAbsent(key,new TemperatureSettings());}
         if(isScopeWidget(key))panelSpans.putIfAbsent(key,new PanelSpan(3,2));
         if(isPodcastWidget(key))panelSpans.putIfAbsent(key,new PanelSpan(2,1));
         if(TIMER.equals(key))panelSpans.putIfAbsent(key,new PanelSpan(2,1));

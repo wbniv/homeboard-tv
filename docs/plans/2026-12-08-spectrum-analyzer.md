@@ -1,6 +1,6 @@
 # Stereo spectrum analyzer and shared audio processor
 
-8 December 2026 · **Plan only; implementation and hardware acceptance pending.**
+8 December 2026 · **Analyzer implemented; shared audible EQ in implementation and validation. Hardware EQ acceptance pending.**
 
 A dashboard widget for seeing frequency content, plus an optional real stereo
 EQ/filter processor for Homeboard-managed playback. Will explicitly requested
@@ -14,6 +14,51 @@ so podcasts and future audio widgets do not need individual visualization adapte
 These are generated design examples, with no audio capture or playback.
 
 ![Shared signal and analysis pipeline](2026-12-08-spectrum-analyzer/pipeline.svg)
+
+## Confirmed audio scope
+
+Will confirmed on 8 December: **one shared audio-processing path for all
+Homeboard-owned audio-producing widgets**, including existing and future players.
+The spectrum widget is a control and visualization surface for that shared audio
+layer; it is not the owner of a podcast-specific effect. Podcasts, timer alarms
+and future audible widgets must use the common playback contract automatically.
+Hiding or removing a visualization must not disable saved processing.
+
+**Unrelated Android apps remain capture-only.** Capture permission allows eligible
+audio to be observed, not rewritten in those apps' output pipelines. Never present
+working-looking EQ controls for external captured audio. This platform boundary
+does not justify excluding any Homeboard-owned audible player.
+
+Current integration uses `HomeboardAudio` to insert the shared EQ profile into
+podcast and alarm PCM routes. Wallpaper video is intentionally muted; any future
+sound-enabled wallpaper must adopt the same path before it ships. Each route
+needs coefficients for its actual sample rate and independent channel histories.
+
+The current implementation is **shared processing per player**, not a final
+mixed-output processor. Its concurrent analysis frames must not be described as
+a calibrated sum of all Homeboard audio. A common final mix and corresponding
+before/after taps remain architecture work if simultaneous-output visualization
+is to represent the complete Homeboard mix. Keep that distinction visible in
+acceptance and product descriptions.
+
+```mermaid
+flowchart LR
+ P[Podcasts] --> F[Shared Homeboard playback contract]
+ A[Timer alarms] --> F
+ W[Future audible widgets] --> F
+ F --> E[One saved EQ profile / rate-specific stereo processing]
+ E --> O[Android output]
+ E --> V[Scope and spectrum / current per-player taps]
+ X[Unrelated Android apps] --> C[Eligible system capture / observation only]
+ C --> V
+ S[Sound controls] --> E
+```
+
+Acceptance must include podcast and alarm playback, a second concurrent player
+at a different sample rate, Save/Cancel/Undo, hidden/removed visualizers, service
+recreation, and external capture with processing controls disabled. Preserve
+alarm focus, stream selection, repeat and stop behavior. Future audible widget
+reviews must verify use of the shared playback contract.
 
 ## Experience and scope
 
@@ -328,8 +373,8 @@ measurements and clear recovery, not just attractive animation.
 
 Follow-ons: spectrogram history, optional third-octave display, stereo phase view
 and exportable analysis snapshots. Keep v1 focused on a correct stereo spectrum.
-No oscilloscope or analyzer implementation is authorized by this planning record
-alone; implementation status remains pending.
+Implementation was subsequently authorized; current progress and remaining acceptance
+are recorded below.
 
 ## Starter presets — sound and picture are separate
 
@@ -439,3 +484,104 @@ markers. Duplicate title and waveform centerlines are gone.
 All three fleet targets now have 0.1.222. Full-screen and broader size acceptance
 remain separate; this screenshot validates the current tablet dashboard layout.
 Local retry evidence: `artifacts/deployments/0.1.222/tablet-retry/evidence`.
+
+## Audible EQ implementation — 8 December
+
+Implement the existing sound-controls mockup with ten linked stereo peaking
+filters (Q=1.4), 0.5 dB steps, factory presets, explicit Bypass, live preview,
+Save/Cancel and an Undo last save action. One global profile controls Homeboard players'
+decoded PCM, before the existing read-only analysis tap and Media3
+speed/pitch stage. The analyzer therefore observes processed PCM, before device
+volume. External capture remains observational only.
+
+Cooper review: listener adjusts tone while listening, sees the affected scope,
+and can cancel or compare immediately. Native horizontal labeled sliders support
+touch, accessibility and D-pad Left/Right; Up/Down selects the next slider. This
+native slider convention supersedes the earlier custom TV key mapping. Settings
+are shared across cards; no per-card duplicate processing. The bounded editor
+is modal; dismissal (including activity recreation) rolls preview back to saved
+sound. Retaining unsaved drafts through rotation and paired-phone EQ editing are
+follow-ons, explicitly not claimed in this first processor release.
+
+```text
+Sound controls · Homeboard audio · Stereo linked
+Live preview · automatic headroom · sample peak protection
+[Preset…] [Bypass]
+31 Hz     −12 ─────●───── +12     0.0 dB
+…         (ten accessible horizontal sliders)
+16 kHz    −12 ─────●───── +12     0.0 dB
+[Undo last save]                   [Cancel] [Save]
+```
+
+```mermaid
+flowchart LR
+ A[Spectrum detail] --> B[Sound controls / one modal preview]
+ B --> C[Preset or band adjustment]
+ C --> D[Immutable filter coefficients]
+ D --> E[Service PCM / headroom / EQ / linked sample peak protection]
+ E --> F[After EQ analyzer and audio sink]
+ B --> G[Save profile]
+ B --> H[Cancel or dismissal: restore saved profile]
+```
+
+DSP reference: [W3C Audio EQ Cookbook](https://www.w3.org/TR/audio-eq-cookbook/)
+peaking-filter equations. Conservative headroom sums positive band gains, bounding
+the cascade rather than assuming a single largest boost. Old/new stable cascades
+crossfade over 20 ms; updates during a transition coalesce. Stereo-linked sample
+peak protection has immediate attack and 100 ms release, no lookahead and no
+true-peak claim. Unsupported formats bypass with an explicit unavailable status.
+
+Implemented source now includes the ten-band processor, factory presets,
+shared before/after analysis selection, headroom, linked peak protection,
+20 ms stable-filter crossfade, service persistence and native Save/Cancel/Undo.
+Processing runs before the analyzer tap and does not depend on visible widgets.
+The current native editor uses the horizontal-slider mockup on all devices.
+[User guide](../how-to/sound-controls.md).
+
+Remaining planned extensions: custom named presets, paired-phone sound editing,
+rotation-retained drafts, and numerical direct-entry alternatives. Hardware
+listening, lifecycle, all-size/large-text and assistive-input acceptance must be
+recorded separately from deterministic digital tests. Peak reduction is a live
+sample-peak metric, not true-peak or loudness normalization.
+
+### Shared playback correction
+
+The podcast-only integration was rejected during implementation. The incomplete
+0.1.225 deployment was stopped before installation. HomeboardAudio now owns the
+player factory and injects the same global EQ profile into podcasts and timer
+alarms. Each playback route has rate-specific coefficients and separate histories;
+multiple widgets do not add processors. Wallpaper videos explicitly run muted;
+future audible players must use the shared factory. Alarm focus, alarm stream,
+looping, bounded lifetime and error reporting are retained.
+
+This is a shared processing policy per decoded playback route, not a new mixer.
+Concurrent player frames are not claimed to be the final Android mixed output.
+The earlier podcast-only preview wording is superseded by All Homeboard audio.
+
+### Shared EQ validation
+
+Container validation for 0.1.226 passed **873 Android tests**, with no failures,
+errors or skips, plus Android lint and the supporting calendar/cleanup/deployment
+checks. Nine new EQ tests cover measured filter-center response across sample
+rates, stereo isolation, Flat/Bypass, cascade headroom, bounded output, invalid
+samples, rapid updates, rate changes, PCM16/float processing, unsupported-format
+pass-through, preview/save/undo and simultaneous rate-specific player profiles.
+The mockup passed preset/Save/Cancel and horizontal-fit checks at 390, 800 and
+1440 pixels. These results are digital/prototype evidence, not audible acceptance.
+
+Fleet deployment uses frozen version **0.1.226**, SHA-256
+`10f7c2ab934d6e2417b369b1fcfa30e4ff038e895b15c941f68c330bbe76c651`.
+Receipts live under `artifacts/deployments/0.1.226/`. Physical EQ listening,
+alarm lifecycle, native controls and simultaneous-output acceptance remain open.
+
+### Tablet acceptance — actual widgets
+
+Version 0.1.226 was tested on the tablet using its existing NPR Podcast and
+Spectrum analyzer cards. Spectrum expansion and Sound controls opened; dragging
+31 Hz changed the displayed gain to −6 dB, and Bypass toggled while retaining it.
+**Playback failed on both attempts before EQ adjustment. Audible EQ is not
+accepted.** Cancel/reopen, Save/Undo and dashboard restoration remain unverified:
+the touch helper did not complete Cancel. The first job also failed private-log
+scope verification, leaving the playback cause unknown. No sound settings were
+saved. See the [tablet report and screenshots](../testing/2026-12-08-shared-audio-eq.md)
+for exact observations, coordinator receipts and remaining checks.

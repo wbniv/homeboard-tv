@@ -11,7 +11,7 @@ final class ScopeAudioProcessor extends BaseAudioProcessor {
     @Override public AudioFormat onConfigure(AudioFormat format) { return format; }
     @Override public void queueInput(ByteBuffer input) {
         if (!input.hasRemaining()) return;
-        hub.offer(AudioSignalHub.Source.HOMEBOARD,input,inputAudioFormat.sampleRate,inputAudioFormat.channelCount,inputAudioFormat.encoding,System.nanoTime());
+        if(!hub.beforeEq)hub.offer(AudioSignalHub.Source.HOMEBOARD,input,inputAudioFormat.sampleRate,inputAudioFormat.channelCount,inputAudioFormat.encoding,System.nanoTime());
         replaceOutputBuffer(input.remaining()).put(input).flip();
     }
     @Override protected void onFlush() { if(hub.source()==AudioSignalHub.Source.HOMEBOARD)hub.clear(); }

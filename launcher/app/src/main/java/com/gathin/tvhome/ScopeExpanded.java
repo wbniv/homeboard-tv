@@ -11,6 +11,7 @@ final class ScopeExpanded implements WidgetExpansion.Content {
     private final LinearLayout root;
     final ScopeWidgetView plot;
     private final WidgetExpansion host;
+    private AlertDialog soundDialog;
     ScopeExpanded(WidgetExpansion host,ScopeSettings settings,boolean reduced,Consumer<ScopeSettings> save){
         this(host,settings,reduced,save,false);
     }
@@ -19,6 +20,7 @@ final class ScopeExpanded implements WidgetExpansion.Content {
         ScrollView scroll=new ScrollView(host.activity);LinearLayout body=host.column();scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));
         plot=new ScopeWidgetView(host.activity,host.palette,host.opacity,reduced,true,settings,analyzer);body.addView(plot,new LinearLayout.LayoutParams(-1,host.dp(320)));
         TextView details=host.text("",17);body.addView(details);plot.changed=()->details.setText(plot.details());details.setText(plot.details());
+        if(analyzer){Button tap=host.button(AudioSignalHub.INSTANCE.beforeEq?R.string.hb_eq_before:R.string.hb_eq_after,()->{});tap.setOnClickListener(v->{AudioSignalHub.INSTANCE.beforeEq(!AudioSignalHub.INSTANCE.beforeEq);tap.setText(AudioSignalHub.INSTANCE.beforeEq?R.string.hb_eq_before:R.string.hb_eq_after);});body.addView(tap);Button sound=host.button(R.string.hb_eq_title,()->{soundDialog=SoundControls.show(host);});body.addView(sound);plot.changed=()->{details.setText(plot.details()+"\n"+host.activity.getString(AudioSignalHub.INSTANCE.source()==AudioSignalHub.Source.HOMEBOARD?(AudioSignalHub.INSTANCE.beforeEq?R.string.hb_eq_before:R.string.hb_eq_after):R.string.hb_eq_external));tap.setEnabled(AudioSignalHub.INSTANCE.source()==AudioSignalHub.Source.HOMEBOARD);sound.setEnabled(AudioSignalHub.INSTANCE.source()==AudioSignalHub.Source.HOMEBOARD);};plot.changed.run();}
         Button freeze=host.button(R.string.hb_scope_freeze,()->{});
         freeze.setOnClickListener(v->{plot.freeze();freeze.setText(plot.frozen()?R.string.hb_scope_resume:R.string.hb_scope_freeze);details.setText(plot.details());});body.addView(freeze);
         if(reduced)body.addView(host.button(R.string.hb_scope_refresh,plot::refresh));
@@ -34,5 +36,5 @@ final class ScopeExpanded implements WidgetExpansion.Content {
     public View view(){return root;}
     public Bundle state(){return new Bundle();}
     public boolean configurable(){return false;}
-    public void active(boolean value){plot.active(value);}
+    public void active(boolean value){plot.active(value);if(!value&&soundDialog!=null){soundDialog.dismiss();soundDialog=null;}}
 }

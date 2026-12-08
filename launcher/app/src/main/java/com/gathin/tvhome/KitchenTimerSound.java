@@ -7,8 +7,9 @@ import android.os.*;
 import org.json.*;
 
 /** Bounded alarm audio across apps. Never launches an activity or changes device volume. */
+@androidx.annotation.OptIn(markerClass=androidx.media3.common.util.UnstableApi.class)
 public final class KitchenTimerSound extends Service {
-    private final Handler handler=new Handler(Looper.getMainLooper());private MediaPlayer player;private AudioManager audio;private AudioFocusRequest focus;
+    private final Handler handler=new Handler(Looper.getMainLooper());private androidx.media3.exoplayer.ExoPlayer player;private AudioManager audio;private AudioFocusRequest focus;
     private static final int NOTICE=9103;private static final String CHANNEL="kitchen-timer-alerts";
     private final Runnable tick=new Runnable(){public void run(){try{if(!KitchenTimerStore.sounding(KitchenTimerStore.load(KitchenTimerSound.this),SystemClock.elapsedRealtime())){stopSelf();return;}}catch(JSONException e){stopSelf();return;}handler.postDelayed(this,500);}};
     @Override protected void attachBaseContext(Context base){super.attachBaseContext(AppLanguage.wrap(base));}
@@ -26,15 +27,17 @@ public final class KitchenTimerSound extends Service {
         sendBroadcast(new Intent(ScreensaverActivity.ACTION_END).setPackage(getPackageName()));
         if(player==null)try{
             audio=getSystemService(AudioManager.class);AudioAttributes attributes=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
-            focus=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attributes).setOnAudioFocusChangeListener(change->{if(player!=null){if(change==AudioManager.AUDIOFOCUS_LOSS||change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT){player.pause();KitchenTimerStore.error(this,true);}else if(change==AudioManager.AUDIOFOCUS_GAIN)player.start();}}).build();
+            focus=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attributes).setOnAudioFocusChangeListener(change->{if(player!=null){if(change==AudioManager.AUDIOFOCUS_LOSS||change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT){player.pause();KitchenTimerStore.error(this,true);}else if(change==AudioManager.AUDIOFOCUS_GAIN)player.play();}}).build();
             if(audio.requestAudioFocus(focus)!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED)throw new IllegalStateException("Audio focus unavailable");
-            player=new MediaPlayer();player.setWakeMode(this,PowerManager.PARTIAL_WAKE_LOCK);player.setAudioAttributes(attributes);
-            try(android.content.res.AssetFileDescriptor tone=getResources().openRawResourceFd(R.raw.homeboard_alarm)){
-                player.setDataSource(tone.getFileDescriptor(),tone.getStartOffset(),tone.getLength());player.setLooping(true);player.prepare();
-            }
-            player.start();getSharedPreferences("kitchen-timers",MODE_PRIVATE).edit().putLong("last-sound-started",System.currentTimeMillis()).commit();KitchenTimerStore.error(this,false);
+            player=HomeboardAudio.create(this);
+            player.setWakeMode(androidx.media3.common.C.WAKE_MODE_LOCAL);
+            player.setAudioAttributes(new androidx.media3.common.AudioAttributes.Builder().setUsage(androidx.media3.common.C.USAGE_ALARM).setContentType(androidx.media3.common.C.AUDIO_CONTENT_TYPE_SONIFICATION).build(),false);
+            player.setRepeatMode(androidx.media3.common.Player.REPEAT_MODE_ONE);
+            player.addListener(new androidx.media3.common.Player.Listener(){public void onIsPlayingChanged(boolean playing){if(playing){getSharedPreferences("kitchen-timers",MODE_PRIVATE).edit().putLong("last-sound-started",System.currentTimeMillis()).apply();KitchenTimerStore.error(KitchenTimerSound.this,false);}}public void onPlayerError(androidx.media3.common.PlaybackException error){KitchenTimerStore.error(KitchenTimerSound.this,true);stopSelf();}});
+            player.setMediaItem(androidx.media3.common.MediaItem.fromUri("android.resource://"+getPackageName()+"/"+R.raw.homeboard_alarm));player.prepare();
+            player.play();
         }catch(Exception failure){android.util.Log.w("HomeboardAlarm","Unable to play alarm",failure);KitchenTimerStore.error(this,true);stopSelf();return START_NOT_STICKY;}
         handler.removeCallbacks(tick);handler.post(tick);return START_NOT_STICKY;
     }
-    @Override public void onDestroy(){handler.removeCallbacks(tick);if(player!=null){player.release();player=null;}if(audio!=null&&focus!=null)audio.abandonAudioFocusRequest(focus);stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy();}
+    @Override public void onDestroy(){handler.removeCallbacks(tick);if(player!=null){HomeboardAudio.release(player);player=null;}if(audio!=null&&focus!=null)audio.abandonAudioFocusRequest(focus);stopForeground(STOP_FOREGROUND_REMOVE);super.onDestroy();}
 }

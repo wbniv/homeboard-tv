@@ -15,4 +15,6 @@
     <string name="hb_temp_uv_option">Show daily maximum UV</string>
     <string name="hb_temp_search">Search for a city</string>
     <string name="hb_temp_search_failed">No places loaded. Check your connection and try again.</string>
+    <string name="hb_temp_nearest_city">Use nearest city</string>
+    <string name="hb_temp_location_failed">Could not find a nearby city. Search for one instead.</string>
 </resources>

@@ -45,6 +45,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -1146,7 +1147,26 @@ public class MainActivity extends NativeDashboardActivity {
         if(layoutReadOnly||!layout.encode().equals(before))throw new IllegalStateException(getString(R.string.hb_notice_conflict));
         try{JSONArray undo=appendedUndo(storedUndoEntries(),"layout","",lastSavedLayout,label);PhoneConfigurationStore.commit(preferences,next,PhoneConfigurationStore.air(preferences),undo,null,null);layout=next;lastSavedLayout=next.encode();render(0);showUndoBanner(label);}catch(Exception e){throw new IllegalStateException(getString(R.string.hb_configuration_save_failed),e);}
     }
-    private View temperatureTile(String key){return new TemperatureView(this,layout.temperature(key),widgetPalette(key),widgetOpacity(key));}
+    private final Set<String> temperatureLookupPending=new HashSet<>();
+    private final Set<String> temperatureLookupAttempted=new HashSet<>();
+    private View temperatureTile(String key){
+        TemperatureSettings settings=layout.temperature(key);
+        HomeLayout.PanelSpan span=layout.panelSpan(key);
+        boolean glance=!touchUi()&&span!=null&&span.width==1&&span.height==1;
+        TemperatureView view=new TemperatureView(this,settings,widgetPalette(key),widgetOpacity(key),glance);
+        if(!settings.located()&&!layoutReadOnly&&locationGranted()&&temperatureLookupAttempted.add(key)&&temperatureLookupPending.add(key)){
+            requestDeviceLocation(false,location->{
+                if(location==null){temperatureLookupPending.remove(key);return;}
+                TemperaturePlaces.nearest(this,location).whenComplete((place,error)->runOnUiThread(()->{
+                    temperatureLookupPending.remove(key);
+                    if(closed||error!=null||place==null||!layout.widgets.contains(key)||layout.temperature(key).located())return;
+                    TemperatureSettings next=layout.temperature(key);next.latitude=place.latitude;next.longitude=place.longitude;next.name=place.name;
+                    layout.temperatureSettings.put(key,next);saveWithoutUndo();render(0);
+                }));
+            });
+        }
+        return view;
+    }
     private View scopeTile(String key){return new ScopeWidgetView(this,widgetPalette(key),widgetOpacity(key),reducedMotion(),false,layout.scope(key),key.startsWith(HomeLayout.SPECTRUM));}
     private View noticeTile(String key){return new NoticeWidgetView(this,layout.noticeBoard(key),paletteColors,uiBackgroundOpacity,!touchUi()&&layout.appearance(key).glyph(key).isEmpty());}
     private void configureNotice(String key,Bundle draft,String original){
@@ -2286,7 +2306,7 @@ public class MainActivity extends NativeDashboardActivity {
         if(anchor!=null&&anchor.isBefore(java.time.LocalDate.now(CalendarSnapshot.BANGKOK)))anchor=null;
         final java.time.LocalDate initialDate=anchor;
         WidgetExpansion.Factory factory=(host,state)->switch(kind){
-            case TEMPERATURE -> new TemperatureExpanded(host,layout.temperature(key),settings->{layout.temperatureSettings.put(key,settings);save(getString(R.string.hb_temp_title));expandWidget(key,null);});
+            case TEMPERATURE -> new TemperatureExpanded(host,layout.temperature(key),settings->{layout.temperatureSettings.put(key,settings);save(getString(R.string.hb_temp_title));expandWidget(key,null);},this::requestAirLocation);
             case SPECTRUM -> new ScopeExpanded(host,layout.scope(key),reducedMotion(),settings->{layout.scopeSettings.put(key,settings);save(getString(R.string.hb_spectrum_title));},true);
             case SCOPE -> new ScopeExpanded(host,layout.scope(key),reducedMotion(),settings->{layout.scopeSettings.put(key,settings);save(getString(R.string.hb_scope_title));});
             case NOTICE -> new NoticeExpanded(host,()->layout.noticeBoard(key),()->expandedWidget.configure(()->configureNotice(key,null,null)),state);
