@@ -384,5 +384,58 @@ EQ processor remain pending. No display control claims to alter audio. Existing
 mockups describe the target; this implementation is the initial analyzer slice.
 
 Validation: `task check` passed Android unit tests and lint; `task phone:check`
-passed the complete browser suite. Deployment started through `task deploy`;
-installation and physical analyzer acceptance are not yet recorded.
+passed the complete browser suite. Deployment 0.1.221 completed through `task deploy` on Cast1, Pixel and tablet;
+all three passed installation and launch verification. Frozen APK SHA-256:
+`78dfca06dfbd1d24dce8f9867b6cd2bfbda134570fbd179ebd4e76aa1cfccd8c`.
+Receipts: `artifacts/deployments/0.1.221/`. Physical analyzer interaction
+acceptance remains pending; launch verification is not a waveform assertion.
+
+### Analyzer presentation revision
+
+Apply the shared Cooper filter to the tablet evidence: duplicated headings and
+waveform centerlines distract from comparing frequency energy. Use one host
+heading on touch cards, independent stacked L/R plots, logarithmic bin boundaries
+and level gridlines at 0/−30/−60/−90 dBFS. Hold peak markers for one second, then
+decay at 20 dB/s. Freeze holds both traces and markers; source changes clear them.
+Use up to 4096 actual samples, reduce FFT size for lower rates, and expose actual
+bin resolution in the expanded details. Do not interpolate invented bass detail.
+
+```mermaid
+flowchart LR
+ A[Shared PCM] --> B[Adaptive Hann FFT]
+ B --> C[Disjoint logarithmic bands]
+ C --> D[Independent L/R bars and peak hold]
+ D --> E[Freeze or richer view]
+ E --> F[Restore dashboard and focus]
+```
+
+Presentation sketch (each channel):
+
+```text
+L                 0 dBFS ──────────────────────────
+                −30      ▄ ▄ ─ ▄ ▄
+                −60      █ █ ▄ █ █ ▄ ▄
+                −90      ──────────────────────────
+                          100  1k   10k      Hz
+R                 (same scale, independent data)
+```
+
+Acceptance: verify tone position and energy, independent/anti-phase stereo,
+peak timeout/decay/reset and finite silence, then inspect real tablet playback.
+
+Revision validation: 859 Android tests passed with zero failures/errors; lint and
+English/Thai resource checks passed. Version 0.1.222 installed and launch-verified
+on Cast1 and Pixel. Tablet installation failed with `install-over-foreground`;
+the receipt confirms no change. Coordinator's suggested sleep Task alias is
+missing, and its CLI help describes a TV-only sleep workflow. Tablet visual
+acceptance remains pending until Homeboard is out of the foreground. Frozen APK:
+`artifacts/deployments/0.1.222/homeboard.apk` (retry this exact artifact).
+
+Tablet retry completed: 0.1.222 installed and launch-verified after leaving
+Homeboard. The subsequent brief app check captured NPR playback with independent
+L/R bars, logarithmic 100/1k/10k ticks, labeled level gridlines and visible peak
+markers. Duplicate title and waveform centerlines are gone.
+[Tablet screenshot](../testing/2026-12-08-spectrum-analyzer/tablet-222.png).
+All three fleet targets now have 0.1.222. Full-screen and broader size acceptance
+remain separate; this screenshot validates the current tablet dashboard layout.
+Local retry evidence: `artifacts/deployments/0.1.222/tablet-retry/evidence`.
