@@ -1,0 +1,18 @@
+<resources>
+    <string name="hb_temp_title">อุณหภูมิและความชื้น</string>
+    <string name="hb_temp_choose">เลือกสถานที่</string>
+    <string name="hb_temp_outdoors">กลางแจ้ง · พยากรณ์จากแบบจำลอง</string>
+    <string name="hb_temp_humidity">ความชื้น %1$s</string>
+    <string name="hb_temp_feels">รู้สึกเหมือน %1$s</string>
+    <string name="hb_temp_saved">พยากรณ์ที่บันทึก · %1$d นาทีที่แล้ว</string>
+    <string name="hb_temp_updated">ดึงพยากรณ์เมื่อ %1$d นาทีที่แล้ว</string>
+    <string name="hb_temp_refresh">รีเฟรช</string>
+    <string name="hb_temp_configure">ตั้งค่าสภาพอากาศ</string>
+    <string name="hb_temp_source">Open-Meteo · พยากรณ์จากแบบจำลอง</string>
+    <string name="hb_temp_hourly">24 ชั่วโมงข้างหน้า</string>
+    <string name="hb_temp_daily">เจ็ดวันข้างหน้า</string>
+    <string name="hb_temp_uv">ยูวีสูงสุดรายวัน %1$s</string>
+    <string name="hb_temp_uv_option">แสดงยูวีสูงสุดรายวัน</string>
+    <string name="hb_temp_search">ค้นหาเมือง</string>
+    <string name="hb_temp_search_failed">โหลดสถานที่ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+</resources>

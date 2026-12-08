@@ -12,6 +12,10 @@ public class PodcastTest {
     @Before public void setup(){var c=RuntimeEnvironment.getApplication();c.deleteDatabase("podcasts.db");store=new PodcastStore(c);}
     @After public void close(){store.close();}
     private PodcastFeed.Feed parse(String xml)throws Exception{return PodcastFeed.parse("https://example.com/feed",xml.getBytes(StandardCharsets.UTF_8));}
+    @Test public void acceptsValidFeedAboveOldTwoMiBLimit()throws Exception{
+        String xml="<rss><channel><title>Large show</title><description>"+"x".repeat(2100000)+"</description><item><title>Episode</title><enclosure url='https://example.com/a.mp3'/></item></channel></rss>";
+        assertEquals(1,parse(xml).episodes().size());
+    }
     @Test public void rssPreservesUnicodeDeduplicatesAndResolvesEnclosures()throws Exception{
         var f=parse("<rss><channel><title>ข่าว &amp; News</title><item><guid>a</guid><title>หนึ่ง</title><enclosure url='/audio.mp3'/><description><![CDATA[<b>Hi</b>]]></description></item><item><guid>a</guid><enclosure url='/other.mp3'/></item></channel></rss>");
         assertEquals("ข่าว & News",f.title());assertEquals(1,f.episodes().size());assertEquals("หนึ่ง",f.episodes().get(0).title());assertEquals("https://example.com/audio.mp3",f.episodes().get(0).url());
@@ -20,7 +24,7 @@ public class PodcastTest {
     @Test public void rejectsEntitiesOversizeAndNonNetworkAddresses()throws Exception{
         for(String url:List.of("file:///tmp/a","http://example.com/a","https://u:p@example.com/f"))try{PodcastFeed.https(url);fail();}catch(IllegalArgumentException expected){}
         try{parse("<!DOCTYPE rss [<!ENTITY x SYSTEM 'file:///etc/passwd'>]><rss><title>&x;</title></rss>");fail();}catch(Exception expected){}
-        try{PodcastFeed.parse("https://example.com",new byte[2097153]);fail();}catch(java.io.IOException expected){}
+        try{PodcastFeed.parse("https://example.com",new byte[PodcastFeed.MAX_BYTES+1]);fail();}catch(java.io.IOException expected){}
     }
     @Test public void seedOnceAndUnsubscribeDoesNotReseed(){store.seed();store.seed();assertEquals(1,store.shows().size());store.unsubscribe(PodcastStore.NPR);store.seed();assertTrue(store.shows().isEmpty());}
     @Test public void refreshRetainsProgressAndQueueAndFeedOrder(){var a=new PodcastFeed.Episode("a","A","https://example.com/a","");var b=new PodcastFeed.Episode("b","B","https://example.com/b","");var f=new PodcastFeed.Feed("https://example.com/f","F",List.of(a,b));store.subscribe(f);store.position("a",42000);store.enqueue("a");store.enqueue("a");store.subscribe(f);assertEquals(42000,store.position("a"));assertEquals(List.of("a"),store.queue());assertEquals("a",store.episodes(f.url()).get(0).id());store.unsubscribe(f.url());assertNotNull(store.episode("a"));store.dequeue("a");assertTrue(store.queue().isEmpty());}

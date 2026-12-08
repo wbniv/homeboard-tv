@@ -1,0 +1,56 @@
+[
+  {
+    "name": "chromium",
+    "label": "desktop",
+    "count": 32,
+    "touch": 6,
+    "restored": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "chromium",
+    "label": "phone",
+    "count": 32,
+    "touch": 6,
+    "restored": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "chromium",
+    "label": "tablet",
+    "count": 32,
+    "touch": 6,
+    "restored": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "webkit",
+    "label": "desktop",
+    "count": 32,
+    "touch": 6,
+    "restored": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "webkit",
+    "label": "phone",
+    "count": 32,
+    "touch": 6,
+    "restored": true,
+    "overflow": false,
+    "errors": []
+  },
+  {
+    "name": "webkit",
+    "label": "tablet",
+    "count": 32,
+    "touch": 6,
+    "restored": true,
+    "overflow": false,
+    "errors": []
+  }
+]

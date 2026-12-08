@@ -1,5 +1,7 @@
 # Temperature & humidity: widget implementation proposal
 
+Current implementation plan: [Temperature & humidity, all size variations](../plans/2026-12-08-temperature-humidity.md).
+
 **Purpose:** Show outdoor forecast temperature, feels-like temperature and relative humidity, with UV when available. Rain keeps precipitation; Air quality keeps pollution. This widget does not measure indoor conditions or assign a comfort score.
 
 The clearer name replaces “Temperature and comfort”; existing document and asset filenames are retained.

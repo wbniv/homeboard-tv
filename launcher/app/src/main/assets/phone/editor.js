@@ -45,7 +45,7 @@
   window.addEventListener('popstate',event=>{if(state)PhoneGrocery.leave(state,draft);scrolls.set(routeKey(),window.scrollY);route=event.state?.route||{name:'overview'};render();window.scrollTo(0,scrolls.get(routeKey())||0);});
   function back(){const w=currentWidget();if(route.name==='widget'&&w?.type==='grocery'&&PhoneGrocery.back(state,draft,w)){changed();render();return;}if(route.name==='widget'||route.name==='arrange'||route.name==='add'||route.name==='recommended')navigate({name:'overview'});else if(route.name==='apps'||route.name==='favoriteActions')navigate({name:'favorites'});else navigate({name:'overview'});}
   function currentWidget(){return route.key===M.HEADER&&draft?M.headerWidget(draft):draft?.widgets.find(w=>w.key===route.key);}
-  const widgetType=w=>w.type==='android'?(w.presentation?.label||t('androidWidget')):w.type==='unsupported'?t('unsupportedWidget'):['spectrum','scope','notice','rain','calendar','air','favorites','world_clock','grocery','timer','podcast','trello'].includes(w.type)?t(w.type):w.type==='app'?t('appShortcut'):w.type;
+  const widgetType=w=>w.type==='android'?(w.presentation?.label||t('androidWidget')):w.type==='unsupported'?t('unsupportedWidget'):['temperature','spectrum','scope','notice','rain','calendar','air','favorites','world_clock','grocery','timer','podcast','trello'].includes(w.type)?t(w.type):w.type==='app'?t('appShortcut'):w.type;
   const appName=key=>state.apps.find(app=>app.key===key)?.name||t('unavailable');
   function locationName(w){const s=w.settings;if(w.type==='notice')return draft.noticeboards?.[s.boardId]?.title||'';if(w.type==='grocery')return draft.groceries?.[s.listId]?.title||'';if(w.type==='rain')return s.label|| (s.locationSource==='device'?t('automatic'):s.name||t('unnamed'));
     if(w.type==='grocery')return draft.groceries?.[s.listId]?.title||'';
@@ -126,13 +126,13 @@
   }
   function locationForm(parent,w){
     const s=w.settings,air=w.type==='air',key=air?'location-mode':'locationSource',automatic=air?'auto':'device',fixed=air?'manual':'fixed';
-    select(parent,t('location'),s[key],[[automatic,t('automatic')],[fixed,t('fixed')]],value=>{s[key]=value;if(value===automatic){delete s.latitude;delete s.longitude;}render();});
+    if(w.type!=='temperature')select(parent,t('location'),s[key],[[automatic,t('automatic')],[fixed,t('fixed')]],value=>{s[key]=value;if(value===automatic){delete s.latitude;delete s.longitude;}render();});
     if(s[key]===automatic)return;
     if(s.latitude!==undefined&&s.longitude!==undefined)note(parent,(air?s['location-name']:s.name||t('unnamed'))+' · '+s.latitude+', '+s.longitude);
     const searchBox=section(parent,t('choosePlace')),query=field(searchBox,t('query'),queries.get(w.key)||'',value=>{queries.set(w.key,value);},'search',{maxLength:240});
     // A query belongs to UI state, never to a widget's serialized configuration.
     const result=el('div',undefined,'places');const run=async()=>{
-      const generation=++lookups,text=query.value.trim();if(!text)return;result.replaceChildren(el('p',t('searching')));
+      const generation=++lookups,text=query.value.trim();if(!text)return;query.blur();result.replaceChildren(el('p',t('searching')));
       try{let response=await api('lookup',{query:text,address:false});if(!response.places.length)response=await api('lookup',{query:text,address:true});if(generation!==lookups)return;
         result.replaceChildren();if(!response.places.length)note(result,t('noPlaces'));
         for(const place of response.places)result.append(button(place.name+' · '+place.latitude+', '+place.longitude,()=>{s.latitude=place.latitude;s.longitude=place.longitude;s[air?'location-name':'name']=place.name;changed();render();},'place-result'));
@@ -176,6 +176,10 @@
       if(w.type==='android'&&w.presentation?.available===false)note(box,t('unavailable'));
     } else if(w.type==='trello'){
       note(box,t('trelloSetupHint'));select(box,t('nTrelloView'),s.listId||'', [['',t('nAllLists')],...(state.trelloLists||[]).map(l=>[l.id,l.name]),...((s.listId&&!(state.trelloLists||[]).some(l=>l.id===s.listId))?[[s.listId,t('nListMissing')]]:[])],value=>s.listId=value);
+    } else if(w.type==='temperature'){
+      locationForm(box,w);
+      select(box,t('units'),String(s.fahrenheit),[['false','°C'],['true','°F']],v=>s.fahrenheit=v==='true');
+      field(box,t('temperatureUv'),s.uv,v=>s.uv=v,'checkbox');
     } else if(w.type==='scope'){
       select(box,t('scopeTime'),s.millis,[[20,'20 ms'],[50,'50 ms'],[100,'100 ms']],value=>s.millis=Number(value));
       select(box,t('scopeGain'),s.gain,[[1,'×1'],[2,'×2'],[4,'×4']],value=>s.gain=Number(value));note(box,t('scopeSource'));
@@ -296,7 +300,7 @@
     parent.append(button(t('recommended'),()=>navigate({name:'recommended'}),'wide-action secondary'));
     const advanced=details(parent,t('advanced')),row=el('div',undefined,'two-fields');field(row,t('columns'),draft.columns,value=>draft.columns=value,'number',{min:4,max:24,step:1,required:true});field(row,t('rows'),draft.rows,value=>draft.rows=value,'number',{min:2,max:24,step:1,required:true});advanced.append(row);
   }
-  function addWidgets(parent){const box=section(parent);note(box,t('androidSetup'));for(const type of ['spectrum','scope','notice','rain','calendar','air','favorites','grocery','timer','podcast'])box.append(button('+ '+t(type),()=>{const w=M.add(draft,type,state.instances);changed();navigate({name:type==='favorites'?'favorites':'widget',key:w.key});},'wide-action'));}
+  function addWidgets(parent){const box=section(parent);note(box,t('androidSetup'));for(const type of ['temperature','spectrum','scope','notice','rain','calendar','air','favorites','grocery','timer','podcast'])box.append(button('+ '+t(type),()=>{const w=M.add(draft,type,state.instances);changed();navigate({name:type==='favorites'?'favorites':'widget',key:w.key});},'wide-action'));}
   function recommended(parent){const box=section(parent);note(box,t('recommendHelp'));note(box,t('extraCards'));const selected={};
     for(const type of ['rain','air']){const cards=draft.widgets.filter(w=>w.type===type);if(cards.length>1){selected[type]=cards[0].key;select(box,t(type),selected[type],cards.map(w=>[w.key,title(w)]),value=>selected[type]=value);}}
     box.append(button(t('useLayout'),()=>{draft=M.recommended(payload(),state.instances,selected);changed();navigate({name:'arrange',page:0});},'primary wide-action'));

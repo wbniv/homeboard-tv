@@ -1,0 +1,18 @@
+<resources>
+    <string name="hb_temp_title">Temperature &amp; humidity</string>
+    <string name="hb_temp_choose">Choose a place</string>
+    <string name="hb_temp_outdoors">Outdoors · model forecast</string>
+    <string name="hb_temp_humidity">Humidity %1$s</string>
+    <string name="hb_temp_feels">Feels like %1$s</string>
+    <string name="hb_temp_saved">Saved forecast · %1$d min old</string>
+    <string name="hb_temp_updated">Forecast retrieved %1$d min ago</string>
+    <string name="hb_temp_refresh">Refresh</string>
+    <string name="hb_temp_configure">Weather settings</string>
+    <string name="hb_temp_source">Open-Meteo · model forecast</string>
+    <string name="hb_temp_hourly">Next 24 hours</string>
+    <string name="hb_temp_daily">Next seven days</string>
+    <string name="hb_temp_uv">Daily maximum UV %1$s</string>
+    <string name="hb_temp_uv_option">Show daily maximum UV</string>
+    <string name="hb_temp_search">Search for a city</string>
+    <string name="hb_temp_search_failed">No places loaded. Check your connection and try again.</string>
+</resources>

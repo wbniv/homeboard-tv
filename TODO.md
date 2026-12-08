@@ -163,3 +163,5 @@ _Auto-added from plan "Out of scope"/"Deferred" sections at commit time. Triage 
 - [T4] **Stereo spectrum analyzer and processor** — Native logarithmic analyzer with labeled level grid and peak hold implemented; hardware acceptance and frequency inspection pending. Planned shared stereo acquisition/analysis plus real EQ for Homeboard-managed PCM playback, live gain controls, headroom/protection, Before/After taps and service-owned processing independent of widget visibility. [Plan and mockups](docs/plans/2026-12-08-spectrum-analyzer.md).
 
 - [T4] **Advanced audio visualizer** — Curated native scenes, optional projectM feasibility spike, trivial-only Atari-inspired diamonds; keep sound presets separate. [Research, mockups and diagrams](docs/plans/2026-12-08-audio-visualizer.md).
+
+- [verify T4] **Temperature & humidity** — Initial native widget implemented and deployed as 0.1.224 on Cast1, Pixel and tablet; local time-of-day sparkline labels included. Complete richer humidity plot, all-size physical checks and configuration/restoration acceptance. [Plan](docs/plans/2026-12-08-temperature-humidity.md).

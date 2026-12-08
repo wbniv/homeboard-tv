@@ -23,6 +23,11 @@ final class HomeLayout {
     static final String RAIN = "widget:rain";
     static boolean isPodcastWidget(String key){return key!=null&&(key.equals(PODCAST)||key.startsWith(PODCAST+":"));}
     static final String PODCAST = "widget:podcast";
+    static final String TEMPERATURE="widget:temperature";
+    static boolean isTemperature(String key){return key!=null&&(key.equals(TEMPERATURE)||key.startsWith(TEMPERATURE+":"));}
+    final Map<String,TemperatureSettings> temperatureSettings=new LinkedHashMap<>();
+    TemperatureSettings temperature(String key){return temperatureSettings.getOrDefault(key,new TemperatureSettings());}
+    private JSONObject encodedTemperatures()throws JSONException{JSONObject j=new JSONObject();for(var e:temperatureSettings.entrySet())j.put(e.getKey(),e.getValue().json());return j;}
     static final String SPECTRUM="widget:spectrum";
     static final String SCOPE="widget:scope";
     static boolean isScopeWidget(String key){return SPECTRUM.equals(key)||key!=null&&key.startsWith(SPECTRUM+":")||SCOPE.equals(key)||key!=null&&key.startsWith(SCOPE+":");}
@@ -159,6 +164,7 @@ final class HomeLayout {
         HomeLayout s = new HomeLayout();
         if(j.has("androidWidgets"))s.androidWidgets=new JSONObject(j.getJSONObject("androidWidgets").toString());
         if(j.has("noticeboards")){s.noticeboards=j.getJSONObject("noticeboards");NoticeData.validate(s.noticeboards);}
+        JSONObject temperatures=j.optJSONObject("temperatureSettings");if(temperatures!=null)for(Iterator<String> it=temperatures.keys();it.hasNext();){String key=it.next();s.temperatureSettings.put(key,TemperatureSettings.parse(temperatures.getJSONObject(key)));}
         JSONObject scopes=j.optJSONObject("scopeSettings");if(scopes!=null)for(Iterator<String> it=scopes.keys();it.hasNext();){String key=it.next();s.scopeSettings.put(key,ScopeSettings.parse(scopes.getJSONObject(key)));}
         JSONObject refs=j.optJSONObject("noticeBoardIds");if(refs!=null)for(Iterator<String> it=refs.keys();it.hasNext();){String key=it.next();s.noticeBoardIds.put(key,refs.getString(key));}
         JSONObject appearance=j.optJSONObject("appearances");if(appearance!=null)for(Iterator<String> it=appearance.keys();it.hasNext();){String key=it.next();s.appearances.put(key,WidgetAppearance.parse(appearance.getJSONObject(key)));}
@@ -258,7 +264,7 @@ final class HomeLayout {
 
     String encode() {
         try {
-            return new JSONObject().put("scopeSettings",encodedScopes()).put("noticeboards",noticeboards).put("noticeBoardIds",new JSONObject(noticeBoardIds)).put("appearances",encodedAppearances()).put("trelloList",trelloList).put("schemaVersion",SCHEMA_VERSION).put("androidWidgets",androidWidgets).put("widgets", new JSONArray(widgets)).put("order", new JSONArray(order))
+            return new JSONObject().put("temperatureSettings",encodedTemperatures()).put("scopeSettings",encodedScopes()).put("noticeboards",noticeboards).put("noticeBoardIds",new JSONObject(noticeBoardIds)).put("appearances",encodedAppearances()).put("trelloList",trelloList).put("schemaVersion",SCHEMA_VERSION).put("androidWidgets",androidWidgets).put("widgets", new JSONArray(widgets)).put("order", new JSONArray(order))
                     .put("hidden", new JSONArray(new java.util.TreeSet<>(hidden)))
                     .put("favorites", new JSONArray(favorites)).put("favoritesContainer", favoritesContainer)
                     .put("seedDefaultFavorites", seedDefaultFavorites)
@@ -302,6 +308,7 @@ final class HomeLayout {
         favorite(key);
         panelSizes.putIfAbsent(key, defaultPanelSize);
         if(isNoticeWidget(key)){noticeBoardIds.putIfAbsent(key,NoticeData.DEFAULT);panelSpans.putIfAbsent(key,new PanelSpan(3,2));}
+        if(isTemperature(key)){panelSpans.putIfAbsent(key,new PanelSpan(3,2));if(!temperatureSettings.containsKey(key)){TemperatureSettings t=new TemperatureSettings();for(RainSettings r:rainSettings.values())if(r.located()){t.latitude=r.latitude;t.longitude=r.longitude;t.name=r.displayName();break;}temperatureSettings.put(key,t);}}
         if(isScopeWidget(key))panelSpans.putIfAbsent(key,new PanelSpan(3,2));
         if(isPodcastWidget(key))panelSpans.putIfAbsent(key,new PanelSpan(2,1));
         if(TIMER.equals(key))panelSpans.putIfAbsent(key,new PanelSpan(2,1));
@@ -402,7 +409,7 @@ final class HomeLayout {
     }
     private static int validPanelSize(int size) { return size < PANEL_SMALL || size > PANEL_LARGE ? PANEL_MEDIUM : size; }
     void delete(String key, boolean dashboard) {
-        if(dashboard){scopeSettings.remove(key);appearances.remove(key);noticeBoardIds.remove(key);}
+        if(dashboard){temperatureSettings.remove(key);scopeSettings.remove(key);appearances.remove(key);noticeBoardIds.remove(key);}
         if (dashboard) { androidWidgets.remove(key); widgets.remove(key); panelSpans.remove(key); homePositions.remove(key); calendarSettings.remove(key); rainSettings.remove(key); clockSettings.remove(key); }
         else hidden.add(key);
     }

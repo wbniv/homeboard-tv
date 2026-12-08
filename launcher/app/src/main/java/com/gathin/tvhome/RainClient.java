@@ -15,19 +15,24 @@ import java.util.concurrent.Executors;
 final class RainClient {
     private static final ExecutorService IO = Executors.newFixedThreadPool(2);
     private static final Map<String, CompletableFuture<String>> pending = new HashMap<>();
+    private record Cached(String body,long at){}
+    private static final java.util.LinkedHashMap<String,Cached> cache=new java.util.LinkedHashMap<>();
     static synchronized CompletableFuture<String> forecast(RainSettings settings) {
-        String key = settings.locationKey();
+        RainSettings request=settings.copy();
+        String key = request.locationKey();
+        Cached hit=cache.get(key);if(hit!=null&&System.currentTimeMillis()-hit.at<15*60_000L)return CompletableFuture.completedFuture(hit.body);
         CompletableFuture<String> existing = pending.get(key);
         if (existing != null) return existing;
         CompletableFuture<String> task = CompletableFuture.supplyAsync(() -> {
-            try { return get("https://api.open-meteo.com/v1/forecast?latitude=" + settings.latitude + "&longitude=" + settings.longitude
-                    + "&hourly=rain,showers,precipitation_probability,snowfall&timezone=auto&timeformat=unixtime&past_days=1&forecast_days=10"); }
+            try { return get("https://api.open-meteo.com/v1/forecast?latitude=" + request.latitude + "&longitude=" + request.longitude
+                    + "&hourly=rain,showers,precipitation_probability,snowfall,temperature_2m,apparent_temperature,relative_humidity_2m&daily=temperature_2m_min,temperature_2m_max,uv_index_max&timezone=auto&timeformat=unixtime&past_days=1&forecast_days=10"); }
             catch (Exception e) { throw new java.util.concurrent.CompletionException(e); }
         }, IO);
         pending.put(key, task);
-        task.whenComplete((body, error) -> { synchronized (RainClient.class) { pending.remove(key, task); } });
+        task.whenComplete((body, error) -> { synchronized (RainClient.class) { pending.remove(key, task);if(error==null){cache.put(key,new Cached(body,System.currentTimeMillis()));while(cache.size()>16)cache.remove(cache.keySet().iterator().next());} } });
         return task;
     }
+    static synchronized long fetchedAt(RainSettings settings){Cached c=cache.get(settings.locationKey());return c==null?System.currentTimeMillis():c.at;}
     static CompletableFuture<String> search(String query, String language) {
         return CompletableFuture.supplyAsync(() -> {
             try { return get("https://geocoding-api.open-meteo.com/v1/search?count=5&language=" + language

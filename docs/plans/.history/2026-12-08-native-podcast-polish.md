@@ -1,8 +1,13 @@
 | Date | Change |
 |------|--------|
+| [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/9d4f891) | Add touch navigation and adaptive phone and tablet settings |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/62abdb3) | Polish podcast cards and add feed discovery and phone subscriptions |
 
 <!--history-meta v1
+9d4f891	author	Will Norris
+9d4f891	added	2
+9d4f891	deleted	2
+9d4f891	files	1
 62abdb3	author	Will Norris
 62abdb3	added	90
 62abdb3	deleted	0

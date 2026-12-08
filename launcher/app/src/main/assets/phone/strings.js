@@ -384,3 +384,6 @@ Object.assign(window.PhoneStrings.th,{scope:'ออสซิลโลสโค�
 
 Object.assign(window.PhoneStrings.en,{spectrum:'Spectrum analyzer'});
 Object.assign(window.PhoneStrings.th,{spectrum:'เครื่องวิเคราะห์สเปกตรัม'});
+
+Object.assign(window.PhoneStrings.en,{temperature:'Temperature & humidity',temperatureUv:'Show daily maximum UV'});
+Object.assign(window.PhoneStrings.th,{temperature:'อุณหภูมิและความชื้น',temperatureUv:'แสดงยูวีสูงสุดรายวัน'});

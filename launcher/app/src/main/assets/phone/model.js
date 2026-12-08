@@ -71,6 +71,7 @@ window.PhoneModel = (() => {
     throw new Error('No free instance');
   }
   function defaults(type) {
+    if(type==='temperature')return {name:'',fahrenheit:false,uv:false};
     if((type==='spectrum'||type==='scope'))return {millis:50,gain:1};
     if(type==='notice')return {boardId:'household'};
     if(type==='grocery')return {listId:'groceries'};

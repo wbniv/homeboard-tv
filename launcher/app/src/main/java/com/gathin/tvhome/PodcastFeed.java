@@ -7,6 +7,7 @@ import java.util.*;
 
 /** Bounded public RSS/Atom metadata. No HTML execution or external entities. */
 final class PodcastFeed {
+    static final int MAX_BYTES=8*1024*1024;
     record Episode(String id,String title,String url,String description) {}
     record Feed(String url,String title,List<Episode> episodes) {}
     static String https(String value) {
@@ -26,7 +27,7 @@ final class PodcastFeed {
                 if(code>=300&&code<400){current=https(new URL(new URL(current),c.getHeaderField("Location")).toString());continue;}
                 if(code!=200)throw new IOException("HTTP "+code);
                 ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];
-                try(InputStream in=c.getInputStream()){int n;while((n=in.read(b))!=-1){if(out.size()+n>2*1024*1024)throw new IOException("Feed exceeds 2 MiB");out.write(b,0,n);}}
+                try(InputStream in=c.getInputStream()){int n;while((n=in.read(b))!=-1){if(out.size()+n>MAX_BYTES)throw new IOException("Feed exceeds 8 MiB");out.write(b,0,n);}}
                 Feed parsed=parse(current,out.toByteArray());
                 List<Episode> stable=new ArrayList<>();for(Episode e:parsed.episodes())stable.add(new Episode(identity+e.id().substring(current.length()),e.title(),e.url(),e.description()));
                 return new Feed(identity,parsed.title(),List.copyOf(stable));
@@ -34,7 +35,7 @@ final class PodcastFeed {
         }throw new IOException("Too many redirects");
     }
     static Feed parse(String address,byte[] data) throws Exception {
-        if(data.length>2*1024*1024)throw new IOException("Feed too large");
+        if(data.length>MAX_BYTES)throw new IOException("Feed too large");
         XmlPullParser p=XmlPullParserFactory.newInstance().newPullParser();
         p.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES,true);
         p.setInput(new ByteArrayInputStream(data),null);

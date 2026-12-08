@@ -88,3 +88,39 @@ normal and enlarged fonts. APK packaging passed; source matches its frozen
 manifest. Tablet install/launch is verified; Cast1 and Pixel remain queued. Physical
 acceptance of the new features remains open.
 [Validation and deployment record](../testing/2026-12-08-podcast-polish.md).
+
+## Discovery repair — tablet evidence, 8 December
+
+Cooper review: selecting a known show must keep title, publisher, action and
+errors together. Full-width detached Preview buttons create association errors;
+the retained keyboard hides results. Conditional acceptance until tablet checks.
+
+```text
+┌ Good Morning Thailand · The Thaiger ──────────────┐
+│                                      [Preview] │
+│ Feed load error appears here; retry this show.   │
+└─────────────────────────────────────────────────┘
+```
+
+```mermaid
+flowchart LR
+ Search --> Cards[Show cards with adjacent Preview]
+ Cards --> Preview
+ Preview --> Subscribe
+ Preview --> Error[Inline error on selected show]
+ Error --> Preview
+```
+
+Use compact trailing actions on tablets, stacked within the same card on narrow
+screens, and accessible show-specific action labels. Hide IME on search/preview.
+Public Good Morning Thailand RSS is 2,831,313 bytes; the old 2 MiB bound rejects
+it. Raise bounded feed ingestion to 8 MiB, retain 200-episode and depth/entity
+limits, and test a valid feed above the old bound plus the new rejection limit.
+
+Validation: 860 Android tests passed, including acceptance above the old feed
+bound and rejection above the new bound; lint passed. Build 0.1.223 installed
+on Cast1, tablet and Pixel. Cast1/tablet launch verification passed; Pixel's
+installed hash was verified but launch verification stopped at `device-locked`.
+Attended discovery layout, keyboard dismissal and the specific reported feed
+error still need hardware confirmation. Good Morning Thailand's oversized feed
+was reproduced; the user's exact failed selection has not yet been confirmed.

@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/303d763) | Add initial stereo spectrum analyzer widget |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/5bf2f13) | Add stereo oscilloscope widget and audio visualization plans |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/d4efc8f) | Add noticeboards, shared widget appearance and touch sizing fix |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/78c15bc) | Redesign touch navigation, settings and podcast browsing |
@@ -71,6 +72,10 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+303d763	author	Will Norris
+303d763	added	1
+303d763	deleted	1
+303d763	files	1
 5bf2f13	author	Will Norris
 5bf2f13	added	3
 5bf2f13	deleted	1
