@@ -23,8 +23,9 @@ final class HomeLayout {
     static final String RAIN = "widget:rain";
     static boolean isPodcastWidget(String key){return key!=null&&(key.equals(PODCAST)||key.startsWith(PODCAST+":"));}
     static final String PODCAST = "widget:podcast";
+    static final String SPECTRUM="widget:spectrum";
     static final String SCOPE="widget:scope";
-    static boolean isScopeWidget(String key){return SCOPE.equals(key)||key!=null&&key.startsWith(SCOPE+":");}
+    static boolean isScopeWidget(String key){return SPECTRUM.equals(key)||key!=null&&key.startsWith(SPECTRUM+":")||SCOPE.equals(key)||key!=null&&key.startsWith(SCOPE+":");}
     final Map<String,ScopeSettings> scopeSettings=new LinkedHashMap<>();
     ScopeSettings scope(String key){return scopeSettings.getOrDefault(key,new ScopeSettings());}
     private JSONObject encodedScopes() throws JSONException {JSONObject j=new JSONObject();for(var e:scopeSettings.entrySet())j.put(e.getKey(),e.getValue().json());return j;}

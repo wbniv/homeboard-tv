@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/5bf2f13) | Add stereo oscilloscope widget and audio visualization plans |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/d4efc8f) | Add noticeboards, shared widget appearance and touch sizing fix |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/78c15bc) | Redesign touch navigation, settings and podcast browsing |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/9d4f891) | Add touch navigation and adaptive phone and tablet settings |
@@ -70,6 +71,10 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+5bf2f13	author	Will Norris
+5bf2f13	added	3
+5bf2f13	deleted	1
+5bf2f13	files	1
 d4efc8f	author	Will Norris
 d4efc8f	added	2
 d4efc8f	deleted	0

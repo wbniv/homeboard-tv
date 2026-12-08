@@ -367,3 +367,22 @@ Separate **Spectrum display presets**:
 The sound-controls mockup now includes factory preset selection. It changes
 simulated draft sliders only; it neither plays nor processes audio. The separate
 [advanced visualization plan](2026-12-08-audio-visualizer.md) covers immersive scenes.
+
+## Initial implementation — 8 December
+
+Native analyzer cards and richer presentation now reuse the scope lifecycle,
+source selection and independent stereo FFT. Initial analysis uses 32 linear
+bands, Hann 1024 and a 100 ms input window; axes report the actual Nyquist and
+dBFS. This deliberately does not claim logarithmic low-frequency detail.
+Freeze and dashboard restoration reuse the existing widget workflow.
+
+Cooper review against the shared filter: the ordinary goal is seeing playing
+audio immediately, with no new source consent for Homeboard playback. Source
+changes retain their shared-scope disclosure. Conditional delivery: logarithmic
+bands, inspection cursor, peak hold, display presets and the separate audible
+EQ processor remain pending. No display control claims to alter audio. Existing
+mockups describe the target; this implementation is the initial analyzer slice.
+
+Validation: `task check` passed Android unit tests and lint; `task phone:check`
+passed the complete browser suite. Deployment started through `task deploy`;
+installation and physical analyzer acceptance are not yet recorded.

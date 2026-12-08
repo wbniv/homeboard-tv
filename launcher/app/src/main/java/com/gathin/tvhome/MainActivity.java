@@ -1146,7 +1146,7 @@ public class MainActivity extends NativeDashboardActivity {
         if(layoutReadOnly||!layout.encode().equals(before))throw new IllegalStateException(getString(R.string.hb_notice_conflict));
         try{JSONArray undo=appendedUndo(storedUndoEntries(),"layout","",lastSavedLayout,label);PhoneConfigurationStore.commit(preferences,next,PhoneConfigurationStore.air(preferences),undo,null,null);layout=next;lastSavedLayout=next.encode();render(0);showUndoBanner(label);}catch(Exception e){throw new IllegalStateException(getString(R.string.hb_configuration_save_failed),e);}
     }
-    private View scopeTile(String key){return new ScopeWidgetView(this,widgetPalette(key),widgetOpacity(key),reducedMotion(),false,layout.scope(key));}
+    private View scopeTile(String key){return new ScopeWidgetView(this,widgetPalette(key),widgetOpacity(key),reducedMotion(),false,layout.scope(key),key.startsWith(HomeLayout.SPECTRUM));}
     private View noticeTile(String key){return new NoticeWidgetView(this,layout.noticeBoard(key),paletteColors,uiBackgroundOpacity,!touchUi()&&layout.appearance(key).glyph(key).isEmpty());}
     private void configureNotice(String key,Bundle draft,String original){
         if(layoutReadOnly||noticeEditor!=null)return;noticeEditorKey=key;noticeEditorOriginal=original==null?layout.encode():original;
@@ -2274,7 +2274,7 @@ public class MainActivity extends NativeDashboardActivity {
     private int widgetTitle(WidgetKind kind){return switch(kind){
         case ANDROID -> R.string.hb_aw_title;case AIR -> R.string.hb_air_quality_widget;case CALENDAR -> R.string.hb_cal_calendar;
         case RAIN -> R.string.hb_rain_rain;case FAVORITES -> R.string.hb_fav_title;
-        case SCOPE -> R.string.hb_scope_title;case NOTICE -> R.string.hb_notice_title;case PODCAST -> R.string.hb_pc_title;case TRELLO -> R.string.hb_trello_title;case TIMER -> R.string.hb_timer_title;case GROCERY -> R.string.hb_grocery_title;case WORLD_CLOCK -> R.string.hb_wc_title;
+        case SPECTRUM -> R.string.hb_spectrum_title;case SCOPE -> R.string.hb_scope_title;case NOTICE -> R.string.hb_notice_title;case PODCAST -> R.string.hb_pc_title;case TRELLO -> R.string.hb_trello_title;case TIMER -> R.string.hb_timer_title;case GROCERY -> R.string.hb_grocery_title;case WORLD_CLOCK -> R.string.hb_wc_title;
     };}
     private void expandWidget(String key,Bundle saved){
         if(closed)return;WidgetKind kind=PhoneConfiguration.kind(key);if(kind==null)return;cancelOk();consumeOkUp=false;
@@ -2284,6 +2284,7 @@ public class MainActivity extends NativeDashboardActivity {
         if(anchor!=null&&anchor.isBefore(java.time.LocalDate.now(CalendarSnapshot.BANGKOK)))anchor=null;
         final java.time.LocalDate initialDate=anchor;
         WidgetExpansion.Factory factory=(host,state)->switch(kind){
+            case SPECTRUM -> new ScopeExpanded(host,layout.scope(key),reducedMotion(),settings->{layout.scopeSettings.put(key,settings);save(getString(R.string.hb_spectrum_title));},true);
             case SCOPE -> new ScopeExpanded(host,layout.scope(key),reducedMotion(),settings->{layout.scopeSettings.put(key,settings);save(getString(R.string.hb_scope_title));});
             case NOTICE -> new NoticeExpanded(host,()->layout.noticeBoard(key),()->expandedWidget.configure(()->configureNotice(key,null,null)),state);
             case ANDROID -> new AndroidWidgetExpanded(host,androidWidgets,key,layout);
@@ -2306,7 +2307,7 @@ public class MainActivity extends NativeDashboardActivity {
         if(kind==WidgetKind.ANDROID&&layout.androidWidget(key)!=null)expandedTitle=layout.androidWidget(key).label;
         if(kind==WidgetKind.WORLD_CLOCK&&!layout.clock(key).title.isEmpty())expandedTitle=layout.clock(key).title;
         expandedWidget=new WidgetExpansion(this,key,expandedTitle,widgetPalette(key),widgetOpacity(key),origin,saved,factory,
-            ()->{switch(kind){case SCOPE:expandedWidget.resumeAfterConfiguration();break;case NOTICE:configureNotice(key,null,null);break;case PODCAST:expandedWidget.resumeAfterConfiguration();break;case ANDROID:androidWidgets.configure(key);break;case TRELLO:configureTrello();break;case TIMER:KitchenTimerUi.access(this);expandedWidget.resumeAfterConfiguration();break;case GROCERY:configureGroceries(key);break;case CALENDAR:configureCalendar(key);break;case RAIN:rainFor(key).configure();break;case AIR:AirQualityCard air=airFor(key);air.configureWidget();if(!air.ready())expandedWidget.resumeAfterConfiguration();break;case FAVORITES:favoritesActions();break;case WORLD_CLOCK:configureClock(key);break;}},
+            ()->{switch(kind){case SPECTRUM:case SCOPE:expandedWidget.resumeAfterConfiguration();break;case NOTICE:configureNotice(key,null,null);break;case PODCAST:expandedWidget.resumeAfterConfiguration();break;case ANDROID:androidWidgets.configure(key);break;case TRELLO:configureTrello();break;case TIMER:KitchenTimerUi.access(this);expandedWidget.resumeAfterConfiguration();break;case GROCERY:configureGroceries(key);break;case CALENDAR:configureCalendar(key);break;case RAIN:rainFor(key).configure();break;case AIR:AirQualityCard air=airFor(key);air.configureWidget();if(!air.ready())expandedWidget.resumeAfterConfiguration();break;case FAVORITES:favoritesActions();break;case WORLD_CLOCK:configureClock(key);break;}},
             ()->{expandedWidget=null;trelloExpanded=null;allApps=originApps;homePage=origin;focused=HomeLayout.HEADER_CLOCK.equals(key)||layout.widgets.contains(key)?key:"";if(allApps)appsFocus=focused;else homeFocus=focused;render(0);});
         expandedWidget.headerIcon(layout.appearance(key).glyph(key));
         expandedWidget.open(saved==null||saved.getBoolean("fresh",false)?tiles.get(key):null,(saved==null||saved.getBoolean("fresh",false))&&!reducedMotion());
@@ -3729,12 +3730,12 @@ public class MainActivity extends NativeDashboardActivity {
 
     private void addWidgetMenu(){
         if(touchUi()){touchAddPicker();return;}
-        WidgetKind[] kinds={WidgetKind.SCOPE,WidgetKind.NOTICE,WidgetKind.PODCAST,WidgetKind.ANDROID,WidgetKind.AIR,WidgetKind.CALENDAR,WidgetKind.RAIN,WidgetKind.FAVORITES,WidgetKind.GROCERY,WidgetKind.TIMER,WidgetKind.TRELLO};String[] labels=new String[kinds.length+1];
+        WidgetKind[] kinds={WidgetKind.SPECTRUM,WidgetKind.SCOPE,WidgetKind.NOTICE,WidgetKind.PODCAST,WidgetKind.ANDROID,WidgetKind.AIR,WidgetKind.CALENDAR,WidgetKind.RAIN,WidgetKind.FAVORITES,WidgetKind.GROCERY,WidgetKind.TIMER,WidgetKind.TRELLO};String[] labels=new String[kinds.length+1];
         for(int i=0;i<kinds.length;i++)labels[i]=getString(widgetTitle(kinds[i]));
         labels[kinds.length]=getString(R.string.hb_favorite_an_app_from_all_apps);
         menu(getString(R.string.hb_add_to_home),getString(R.string.hb_choose_a_tile_to_add),labels,add->{
             if(add==kinds.length){allApps=false;showApps();return;}
-            WidgetKind kind=kinds[add];if(kind==WidgetKind.ANDROID){androidWidgets.picker();return;}String key=kind==WidgetKind.SCOPE||kind==WidgetKind.NOTICE||kind==WidgetKind.PODCAST||kind==WidgetKind.GROCERY||kind==WidgetKind.AIR||kind==WidgetKind.RAIN||kind==WidgetKind.WORLD_CLOCK?newWidgetKey(kind.key):kind.key;
+            WidgetKind kind=kinds[add];if(kind==WidgetKind.ANDROID){androidWidgets.picker();return;}String key=kind==WidgetKind.SPECTRUM||kind==WidgetKind.SCOPE||kind==WidgetKind.NOTICE||kind==WidgetKind.PODCAST||kind==WidgetKind.GROCERY||kind==WidgetKind.AIR||kind==WidgetKind.RAIN||kind==WidgetKind.WORLD_CLOCK?newWidgetKey(kind.key):kind.key;
             if(!layout.widgets.contains(key)){layout.addPanel(key);if(kind==WidgetKind.TRELLO)trello.start();if(kind==WidgetKind.RAIN)layout.setPanelSpan(key,Math.min(4,homeGridColumns()),Math.min(3,homeGridRows()));save(getString(kind==WidgetKind.PODCAST?R.string.hb_pc_added:kind==WidgetKind.TRELLO?R.string.hb_trello_added:R.string.hb_cal_added));}
             allApps=false;focused=key;homePage=homePageOf(key,layout.widgets);render(0);
         });
@@ -5541,7 +5542,7 @@ public class MainActivity extends NativeDashboardActivity {
     }
     private void touchAddPicker(){if(layoutReadOnly)return;openMenu(new MenuSpec(getString(R.string.hb_add_widget),this::drawTouchAddPicker));}
     private void drawTouchAddPicker(){LinearLayout panel=touchColumn();panel.addView(touchMenuHeader(getString(R.string.hb_add_widget)));android.widget.EditText search=new android.widget.EditText(this);search.setTextColor(paletteColors.text);search.setHint(R.string.hb_touch_find_widget);search.setSingleLine();search.setText(touchWidgetQuery);panel.addView(search);ScrollView scroll=new ScrollView(this);LinearLayout list=touchColumn();scroll.addView(list);panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        WidgetKind[] kinds=WidgetKind.values();for(WidgetKind kind:kinds){var button=touchButton(getString(widgetTitle(kind)),()->{if(kind==WidgetKind.ANDROID){androidWidgets.picker();return;}menu(getString(widgetTitle(kind)),getString(R.string.hb_touch_add_review),new String[]{getString(R.string.hb_add_to_home),getString(R.string.hb_cancel)},i->{if(i!=0)return;String key=kind==WidgetKind.SCOPE||kind==WidgetKind.NOTICE||kind==WidgetKind.PODCAST||kind==WidgetKind.GROCERY||kind==WidgetKind.AIR||kind==WidgetKind.RAIN||kind==WidgetKind.WORLD_CLOCK?newWidgetKey(kind.key):kind.key;if(!layout.widgets.contains(key)){layout.addPanel(key);save(getString(R.string.hb_add_widget));}allApps=false;focused=homeFocus=key;homePage=homePageOf(key,layout.widgets);closeTouchSettings();render(0);});});list.addView(button);}
+        WidgetKind[] kinds=WidgetKind.values();for(WidgetKind kind:kinds){var button=touchButton(getString(widgetTitle(kind)),()->{if(kind==WidgetKind.ANDROID){androidWidgets.picker();return;}menu(getString(widgetTitle(kind)),getString(R.string.hb_touch_add_review),new String[]{getString(R.string.hb_add_to_home),getString(R.string.hb_cancel)},i->{if(i!=0)return;String key=kind==WidgetKind.SPECTRUM||kind==WidgetKind.SCOPE||kind==WidgetKind.NOTICE||kind==WidgetKind.PODCAST||kind==WidgetKind.GROCERY||kind==WidgetKind.AIR||kind==WidgetKind.RAIN||kind==WidgetKind.WORLD_CLOCK?newWidgetKey(kind.key):kind.key;if(!layout.widgets.contains(key)){layout.addPanel(key);save(getString(R.string.hb_add_widget));}allApps=false;focused=homeFocus=key;homePage=homePageOf(key,layout.widgets);closeTouchSettings();render(0);});});list.addView(button);}
         search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void afterTextChanged(android.text.Editable e){}public void onTextChanged(CharSequence q,int a,int b,int c){touchWidgetQuery=q.toString();for(int i=0;i<list.getChildCount();i++){TextView v=(TextView)list.getChildAt(i);v.setVisibility(v.getText().toString().toLowerCase(java.util.Locale.ROOT).contains(q.toString().toLowerCase(java.util.Locale.ROOT))?View.VISIBLE:View.GONE);}}});
         for(int i=0;i<list.getChildCount();i++){TextView v=(TextView)list.getChildAt(i);v.setVisibility(v.getText().toString().toLowerCase(java.util.Locale.ROOT).contains(touchWidgetQuery.toLowerCase(java.util.Locale.ROOT))?View.VISIBLE:View.GONE);}
         touchPanel(panel);

@@ -26,4 +26,5 @@
     <string name="hb_scope_unavailable">Playback capture unavailable on this device</string>
     <string name="hb_scope_stopped">Capture stopped · Enable again</string>
     <string name="hb_scope_stop">Stop visualization</string>
+    <string name="hb_spectrum_title">Spectrum analyzer</string>
 </resources>

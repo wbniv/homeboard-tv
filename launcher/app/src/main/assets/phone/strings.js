@@ -381,3 +381,6 @@ Object.assign(window.PhoneStrings.th,{"notice": "กระดานข้อค�
 
 Object.assign(window.PhoneStrings.en,{scope:'Oscilloscope',scopeTime:'Time window',scopeGain:'Display gain',millis:'Time window (ms)',gain:'Display gain',scopeSource:'Choose the shared audio source on the dashboard device. This editor cannot grant playback capture permission.'});
 Object.assign(window.PhoneStrings.th,{scope:'ออสซิลโลสโคป',scopeTime:'ช่วงเวลา',scopeGain:'อัตราขยายภาพ',millis:'ช่วงเวลา (มิลลิวินาที)',gain:'อัตราขยายภาพ',scopeSource:'เลือกแหล่งเสียงร่วมบนอุปกรณ์แดชบอร์ด ตัวแก้ไขนี้ไม่สามารถให้สิทธิ์จับเสียงได้'});
+
+Object.assign(window.PhoneStrings.en,{spectrum:'Spectrum analyzer'});
+Object.assign(window.PhoneStrings.th,{spectrum:'เครื่องวิเคราะห์สเปกตรัม'});

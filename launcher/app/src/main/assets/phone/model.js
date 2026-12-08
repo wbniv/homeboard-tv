@@ -71,7 +71,7 @@ window.PhoneModel = (() => {
     throw new Error('No free instance');
   }
   function defaults(type) {
-    if(type==='scope')return {millis:50,gain:1};
+    if((type==='spectrum'||type==='scope'))return {millis:50,gain:1};
     if(type==='notice')return {boardId:'household'};
     if(type==='grocery')return {listId:'groceries'};
     if(type==='world_clock')return window.PhoneClock.defaults();
@@ -91,7 +91,7 @@ window.PhoneModel = (() => {
     if(type==='grocery'){draft.groceries??=window.PhoneGrocery.defaults();if(!draft.groceries.groceries)draft.groceries.groceries=window.PhoneGrocery.emptyList("groceries");}
     if(['calendar','favorites','timer'].includes(type)){const existing=draft.widgets.find(w=>w.type===type);if(existing)return existing;}
     const key=['calendar','favorites','timer'].includes(type)?'widget:'+type:newKey(type,draft.widgets,instances);
-    const size=(type==='scope'||type==='notice')?{width:3,height:2}:(type==='timer'||type==='podcast')?{width:2,height:1}:type==='grocery'?{width:4,height:2}:type==='world_clock'?window.PhoneClock.defaultSize():{width:type==='calendar'?2:1,height:1};
+    const size=((type==='spectrum'||type==='scope')||type==='notice')?{width:3,height:2}:(type==='timer'||type==='podcast')?{width:2,height:1}:type==='grocery'?{width:4,height:2}:type==='world_clock'?window.PhoneClock.defaultSize():{width:type==='calendar'?2:1,height:1};
     const w=freePosition(draft,{key,type,width:Math.min(draft.columns,size.width),height:Math.min(draft.rows,size.height),settings:defaults(type)});draft.widgets.push(w);return w;
   }
   function recommended(draft,instances={},chosen={}) {
