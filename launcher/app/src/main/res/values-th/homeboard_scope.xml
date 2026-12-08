@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hb_scope_title">ออสซิลโลสโคป</string>
+    <string name="hb_scope_wait">เล่นเสียงใน Homeboard เพื่อดูสัญญาณ</string>
+    <string name="hb_scope_enable">เปิดการแสดงภาพเสียงที่เล่น</string>
+    <string name="hb_scope_format_unavailable">ไม่สามารถแสดงภาพเสียงรูปแบบนี้ได้</string>
+    <string name="hb_scope_live">กำลังรับเสียง</string>
+    <string name="hb_scope_homeboard">เสียงจาก Homeboard</string>
+    <string name="hb_scope_system">เสียงที่ระบบกำลังเล่น</string>
+    <string name="hb_scope_frozen">ภาพหยุดนิ่ง · %1$d วินาที</string>
+    <string name="hb_scope_reduced">ลดการเคลื่อนไหว · รีเฟรชเพื่อดูภาพนิ่ง</string>
+    <string name="hb_scope_quiet">ไม่มีสัญญาณล่าสุด</string>
+    <string name="hb_scope_mono">โมโน</string>
+    <string name="hb_scope_stereo">2 ช่องสัญญาณ · L/R</string>
+    <string name="hb_scope_levels">ค่าสูงสุด %1$s · RMS %2$s dBFS</string>
+    <string name="hb_scope_before_output">เสียง Homeboard ที่ถอดรหัสก่อนส่งออก ไม่ได้วัดระดับเสียงลำโพงหรือการปิดเสียง ทั้งสองช่องอาจมีเสียงเหมือนกัน</string>
+    <string name="hb_scope_capture_note">เฉพาะเสียงที่อนุญาตให้จับได้ บางแอปอาจไม่อนุญาต ไม่ใช้ไมโครโฟนหรือบันทึกไฟล์เสียง</string>
+    <string name="hb_scope_freeze">หยุดภาพกราฟ</string>
+    <string name="hb_scope_resume">แสดงกราฟต่อ</string>
+    <string name="hb_scope_refresh">รีเฟรชภาพ</string>
+    <string name="hb_scope_window">ช่วงเวลา · %1$d มิลลิวินาที</string>
+    <string name="hb_scope_gain">อัตราขยายภาพ · ×%1$d</string>
+    <string name="hb_scope_source">แหล่งเสียง</string>
+    <string name="hb_scope_shared">ตัวเลือกนี้ใช้กับออสซิลโลสโคปทั้งหมด เสียง Homeboard ไม่ต้องขอสิทธิ์จับเสียง ส่วนเสียงระบบต้องขอสิทธิ์จาก Android ทุกครั้ง</string>
+    <string name="hb_scope_consent">แสดงภาพเสียงระบบที่อนุญาตขณะมองเห็นกราฟ Android จะขอสิทธิ์เสียงและการจับภาพ Homeboard ไม่ใช้ไมโครโฟน ไม่จับวิดีโอ และไม่บันทึกเสียง ยกเลิกเพื่อใช้แหล่งเสียงเดิม</string>
+    <string name="hb_scope_unavailable">อุปกรณ์นี้ไม่สามารถจับเสียงที่เล่นได้</string>
+    <string name="hb_scope_stopped">หยุดจับเสียงแล้ว · เปิดใช้งานอีกครั้ง</string>
+    <string name="hb_scope_stop">หยุดแสดงภาพเสียง</string>
+</resources>

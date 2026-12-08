@@ -15,7 +15,7 @@ final class PhoneConfiguration {
         JSONArray widgets=new JSONArray();
         for(HomeLayout.Cell cell:layout.cells(layout.widgets,columns,rows)) {
             String key=cell.key;WidgetKind kind=kind(key);
-            JSONObject settings=kind==WidgetKind.NOTICE?new JSONObject().put("boardId",layout.noticeBoardIds.getOrDefault(key,NoticeData.DEFAULT)):kind==WidgetKind.TRELLO?new JSONObject().put("listId",layout.trelloList):kind==WidgetKind.GROCERY?new JSONObject().put("listId",layout.groceryLists.getOrDefault(key,GroceryData.DEFAULT)):kind==WidgetKind.RAIN?layout.rainSettings.get(key).json():kind==WidgetKind.CALENDAR?layout.calendarSettings.get(key).json():kind==WidgetKind.WORLD_CLOCK?layout.clockSettings.get(key).json():kind==WidgetKind.AIR?air.optJSONObject(key):new JSONObject();
+            JSONObject settings=kind==WidgetKind.SCOPE?layout.scope(key).json():kind==WidgetKind.NOTICE?new JSONObject().put("boardId",layout.noticeBoardIds.getOrDefault(key,NoticeData.DEFAULT)):kind==WidgetKind.TRELLO?new JSONObject().put("listId",layout.trelloList):kind==WidgetKind.GROCERY?new JSONObject().put("listId",layout.groceryLists.getOrDefault(key,GroceryData.DEFAULT)):kind==WidgetKind.RAIN?layout.rainSettings.get(key).json():kind==WidgetKind.CALENDAR?layout.calendarSettings.get(key).json():kind==WidgetKind.WORLD_CLOCK?layout.clockSettings.get(key).json():kind==WidgetKind.AIR?air.optJSONObject(key):new JSONObject();
             if(settings==null)settings=defaultAir();
             widgets.put(new JSONObject().put("key",key).put("type",kind==null?(key.startsWith("widget:")?"unsupported":"app"):kind.name().toLowerCase(Locale.ROOT))
                     .put("page",cell.page).put("column",cell.column).put("row",cell.row).put("width",cell.width).put("height",cell.height).put("appearance",layout.appearance(key).json()).put("settings",settings));
@@ -47,7 +47,7 @@ final class PhoneConfiguration {
             if(!seen.add(key))throw new Invalid("widgets","Duplicate widget instance");
             if(kind==WidgetKind.ANDROID){if(!before.widgets.contains(key)||before.androidWidget(key)==null||!"android".equals(type))throw new Invalid("widgets","Android widgets must be added on the host device");}
             else if(kind==null) {if(!before.widgets.contains(key)||!(key.startsWith("app:")&&"app".equals(type)||key.startsWith("widget:")&&"unsupported".equals(type)))throw new Invalid("widgets","Unknown widget");}
-            else if(!kind.name().toLowerCase(Locale.ROOT).equals(type)||!key.matches("widget:(notice|air|rain|calendar|favorites|world_clock|grocery|podcast|timer|trello)(:[1-9][0-9]{0,5})?"))throw new Invalid("widgets","Invalid widget identity");
+            else if(!kind.name().toLowerCase(Locale.ROOT).equals(type)||!key.matches("widget:(scope|notice|air|rain|calendar|favorites|world_clock|grocery|podcast|timer|trello)(:[1-9][0-9]{0,5})?"))throw new Invalid("widgets","Invalid widget identity");
             if(kind==WidgetKind.TRELLO&&!HomeLayout.TRELLO.equals(key)||kind==WidgetKind.TIMER&&!HomeLayout.TIMER.equals(key)||kind==WidgetKind.CALENDAR&&!HomeLayout.CALENDAR.equals(key)||kind==WidgetKind.FAVORITES&&!HomeLayout.FAVORITES.equals(key))throw new Invalid("widgets","This widget has one instance");
             int page=integer(w,"page",0,15),x=integer(w,"column",0,columns-1),y=integer(w,"row",0,rows-1),width=integer(w,"width",1,columns),height=integer(w,"height",1,rows);
             if(kind==WidgetKind.ANDROID){HomeLayout.PanelSpan span=before.panelSpan(key);if(span!=null&&!before.androidWidget(key).legalResize(span.width,span.height,width,height))throw new Invalid(key,"Provider does not support resizing in that direction");}
@@ -59,7 +59,8 @@ final class PhoneConfiguration {
             WidgetAppearance appearance=WidgetAppearance.parse(w.getJSONObject("appearance"));
             if(kind==null&&(!appearance.icon.equals("auto")||appearance.color!=null||appearance.opacity!=null))throw new Invalid("appearance","Only widgets have appearance settings");
             if(kind!=null)result.appearances.put(key,appearance);
-            if(kind==WidgetKind.NOTICE){keys(settings,"notice","boardId");String id=bounded(settings,"boardId",100);if(!result.noticeboards.has(id))throw new Invalid("notice","Noticeboard unavailable");result.noticeBoardIds.put(key,id);}
+            if(kind==WidgetKind.SCOPE){keys(settings,"scope","millis","gain");integer(settings,"millis",20,100);integer(settings,"gain",1,4);result.scopeSettings.put(key,ScopeSettings.parse(settings));}
+            else if(kind==WidgetKind.NOTICE){keys(settings,"notice","boardId");String id=bounded(settings,"boardId",100);if(!result.noticeboards.has(id))throw new Invalid("notice","Noticeboard unavailable");result.noticeBoardIds.put(key,id);}
             else if(kind==WidgetKind.TRELLO){keys(settings,"trello","listId");result.trelloList=bounded(settings,"listId",100);}
             else if(kind==WidgetKind.GROCERY){keys(settings,"groceries","listId");String listId=bounded(settings,"listId",100);if(!result.groceries.has(listId))throw new Invalid("groceries","List unavailable");result.groceryLists.put(key,listId);}
             else if(kind==WidgetKind.RAIN){validateRain(settings);result.rainSettings.put(key,RainSettings.parse(settings));}
@@ -70,7 +71,7 @@ final class PhoneConfiguration {
             result.widgets.add(key);result.setPanelSpan(key,width,height);result.homePositions.put(key,new HomeLayout.HomePosition(page,y,x));
         }
         result.rainSettings.keySet().retainAll(seen);result.calendarSettings.keySet().retainAll(seen);
-        result.clockSettings.keySet().retainAll(seen);result.noticeBoardIds.keySet().retainAll(seen);Set<String> styleKeys=new HashSet<>(seen);styleKeys.add(HomeLayout.HEADER_CLOCK);result.appearances.keySet().retainAll(styleKeys);
+        result.scopeSettings.keySet().retainAll(seen);result.clockSettings.keySet().retainAll(seen);result.noticeBoardIds.keySet().retainAll(seen);Set<String> styleKeys=new HashSet<>(seen);styleKeys.add(HomeLayout.HEADER_CLOCK);result.appearances.keySet().retainAll(styleKeys);
         for(Iterator<String> i=result.androidWidgets.keys();i.hasNext();){String key=i.next();if(!seen.contains(key))i.remove();}
         JSONArray favorites=draft.getJSONArray("favorites");if(favorites.length()>256)throw new Invalid("favorites","Too many favorites");
         result.favorites.clear();

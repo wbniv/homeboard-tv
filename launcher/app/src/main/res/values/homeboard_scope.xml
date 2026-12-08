@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hb_scope_title">Oscilloscope</string>
+    <string name="hb_scope_wait">Play Homeboard audio to see its signal</string>
+    <string name="hb_scope_enable">Enable playback visualization</string>
+    <string name="hb_scope_format_unavailable">This audio format cannot be visualized</string>
+    <string name="hb_scope_live">Receiving audio</string>
+    <string name="hb_scope_homeboard">Homeboard audio</string>
+    <string name="hb_scope_system">System playback</string>
+    <string name="hb_scope_frozen">Frozen · %1$d s</string>
+    <string name="hb_scope_reduced">Reduced motion · Refresh for a still frame</string>
+    <string name="hb_scope_quiet">No recent signal</string>
+    <string name="hb_scope_mono">Mono</string>
+    <string name="hb_scope_stereo">2 channels · L/R</string>
+    <string name="hb_scope_levels">Peak %1$s · RMS %2$s dBFS</string>
+    <string name="hb_scope_before_output">Decoded Homeboard audio before device output. Speaker volume and mute are not measured. Two channels may contain identical audio.</string>
+    <string name="hb_scope_capture_note">Eligible playback only; some apps may exclude audio. No microphone or saved recording.</string>
+    <string name="hb_scope_freeze">Freeze plot</string>
+    <string name="hb_scope_resume">Resume plot</string>
+    <string name="hb_scope_refresh">Refresh frame</string>
+    <string name="hb_scope_window">Time window · %1$d ms</string>
+    <string name="hb_scope_gain">Display gain · ×%1$d</string>
+    <string name="hb_scope_source">Audio source</string>
+    <string name="hb_scope_shared">This choice applies to every oscilloscope. Homeboard audio needs no capture permission. System playback asks Android for permission each session.</string>
+    <string name="hb_scope_consent">Visualize eligible system playback while the scope is visible. Android asks for audio permission and capture approval. Homeboard never reads the microphone, captures video or saves audio. Cancel to keep the current source.</string>
+    <string name="hb_scope_unavailable">Playback capture unavailable on this device</string>
+    <string name="hb_scope_stopped">Capture stopped · Enable again</string>
+    <string name="hb_scope_stop">Stop visualization</string>
+</resources>

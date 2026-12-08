@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/d4efc8f) | Add noticeboards, shared widget appearance and touch sizing fix |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/78c15bc) | Redesign touch navigation, settings and podcast browsing |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/9d4f891) | Add touch navigation and adaptive phone and tablet settings |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/62abdb3) | Polish podcast cards and add feed discovery and phone subscriptions |
@@ -69,6 +70,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+d4efc8f	author	Will Norris
+d4efc8f	added	2
+d4efc8f	deleted	0
+d4efc8f	files	1
+d4efc8f	body	Implement local messages and archive, richer views, per-widget appearance, Trello list selection and remote moves across dashboard edges. Route touch Size actions into the touch arrangement draft.\n\nInclude the researched stereo oscilloscope plan, generated mockups and interactive review, refreshed widget investigations, and validation/deployment records. Android validation passed 843 tests; Chromium and WebKit preview checks passed.
 78c15bc	author	Will Norris
 78c15bc	added	2
 78c15bc	deleted	0

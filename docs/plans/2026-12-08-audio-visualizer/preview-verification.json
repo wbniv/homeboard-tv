@@ -1,0 +1,56 @@
+[
+  {
+    "browser": "chromium",
+    "label": "desktop",
+    "overflow": false,
+    "scenes": 7,
+    "sizes": 8,
+    "restoreFocus": true,
+    "errors": []
+  },
+  {
+    "browser": "chromium",
+    "label": "phone",
+    "overflow": false,
+    "scenes": 7,
+    "sizes": 8,
+    "restoreFocus": true,
+    "errors": []
+  },
+  {
+    "browser": "chromium",
+    "label": "tablet",
+    "overflow": false,
+    "scenes": 7,
+    "sizes": 8,
+    "restoreFocus": true,
+    "errors": []
+  },
+  {
+    "browser": "webkit",
+    "label": "desktop",
+    "overflow": false,
+    "scenes": 7,
+    "sizes": 8,
+    "restoreFocus": true,
+    "errors": []
+  },
+  {
+    "browser": "webkit",
+    "label": "phone",
+    "overflow": false,
+    "scenes": 7,
+    "sizes": 8,
+    "restoreFocus": true,
+    "errors": []
+  },
+  {
+    "browser": "webkit",
+    "label": "tablet",
+    "overflow": false,
+    "scenes": 7,
+    "sizes": 8,
+    "restoreFocus": true,
+    "errors": []
+  }
+]

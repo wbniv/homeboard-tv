@@ -1,6 +1,6 @@
 # Stereo oscilloscope: visualize the playback signal
 
-8 December 2026 · **Design and implementation plan; no oscilloscope code is implemented.**
+8 December 2026 · **Implemented in 0.1.220; Cast1 Homeboard audio verified, broader acceptance pending.**
 Will requested an oscilloscope widget as a step toward shared audio handling at
 system level, and explicitly prefers stereo. The visualizer observes playback;
 individual podcast or other widgets do not need their own visualization adapter.
@@ -278,5 +278,76 @@ selector overflow was corrected before the final pass.
 [Expanded preview](2026-12-08-stereo-oscilloscope/expanded-preview.png).
 
 These are browser design fixtures, not an Android implementation or audio capture
-acceptance. Implementation and hardware capture feasibility remain open until the
-stages above.
+acceptance. Implementation is described below; system capture feasibility remains a hardware acceptance gate.
+
+## Shared processor follow-up
+
+Will subsequently requested real EQ/filter controls in the
+[spectrum analyzer and processor plan](2026-12-08-spectrum-analyzer.md).
+Homeboard-owned stereo playback gains a shared processing stage with Before EQ
+and After EQ analysis taps. This oscilloscope observes the chosen tap and labels
+it; it does not own the filters. Visualizer visibility governs analysis demand,
+while the audio service keeps saved processing active throughout playback.
+System playback capture remains observational, with no implied ability to change
+other apps’ audio.
+
+## Implementation update — 8 December
+
+The native widget, shared bounded PCM hub and Media3 audio tap are implemented.
+The existing design review remains the visual target. Initial delivery uses
+**Homeboard audio** by default: no permission or setup is needed to visualize NPR
+from the native player. **Audio source → System playback** explicitly requests
+Android audio/projection consent; it is an optional, unverified device capability
+until physical capture acceptance passes. There is no microphone or fake stereo
+fallback. Source selection is session-scoped; process restart returns to Homeboard.
+
+All dashboard sizes adapt the same native trace; mono has one lane. The richer
+view adds per-channel peak/RMS in dBFS, negotiated format, actual window duration,
+a 1024-point Hann frequency view (linear bins, not fictitious bass resolution),
+20/50/100 ms and ×1/×2/×4 **display** gain, Freeze/Resume and Restore dashboard.
+Display choices save per widget with normal layout Undo; phone changes use its
+existing reviewed draft. These controls do not alter audio. Reduced motion offers
+an explicit still-frame refresh. Channel labels do not claim independent content.
+
+Cooper review: remove capture setup from the common NPR scenario; clearly name
+the narrower source. Keep waveform first, source choice secondary and playback
+independent. Existing mockups/flow remain applicable with this explicit initial
+source choice. System capture is never selected automatically after failure.
+
+The shared factory forces decoded PCM through the observation tap rather than
+allowing encoded passthrough to bypass it. Audio bytes remain unchanged; the tap
+is before device output and speed processing. No sample storage or uploads.
+Optional trigger locking, automatic scale, mono Visualizer fallback and full
+stereo system-capture qualification remain follow-ups, not delivered claims.
+
+### Required NPR acceptance (Will)
+
+[Coordinator recipe](../../dev/device/oscilloscope-npr.json) launches a debug-only
+NPR stream probe using the **same production player factory, hub, card and expanded
+view**. It does not subscribe, alter the library or change the dashboard layout.
+It streams `https://npr-ice.streamguys1.com/live.mp3`, verifies at least eight
+nonzero changing PCM snapshots in the rendered card, pauses and checks stale
+trace removal, resumes, expands, freezes while playback position advances,
+restores the live card and checks that its extra subscriber is released. It then
+stops the stream. The video and visible per-stage PASS/FAIL ledger are required
+hardware evidence; successful installation alone is insufficient.
+
+This test proves the shared production rendering/audio path; it is not an
+end-to-end subscription/library test, a stereo-separation test or a measurement
+of audible speaker output. Network/codec failure is recorded as failure, never
+replaced with synthesized motion. Deterministic L/R/anti-phase/PCM/FFT tests cover
+channel correctness independently of whatever NPR currently broadcasts.
+
+### Verification — 8 December 2026
+
+**PASS:** container checks (857 Android tests, lint, resource parity and supporting
+tests), phone browser checks, and the seven-stage NPR probe on Cast1. The actual
+Podcasts and Oscilloscope dashboard widgets were also exercised together: NPR
+episode playback produced live L/R traces, the richer view showed 44.1 kHz stereo
+PCM and levels/FFT, and Back restored the dashboard. This actual-widget session
+did not finish its separate pause/resume check before its idle timeout.
+
+[Testing record and screenshots](../testing/2026-12-08-oscilloscope.md) distinguish
+the probe from normal widget use and list remaining acceptance. Version 0.1.220
+was installed on Cast1, tablet and Pixel; Pixel launch verification was blocked
+by its lock screen. Optional system capture remains unverified on hardware.
