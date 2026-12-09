@@ -255,3 +255,40 @@ APK was resubmitted: J‑c472fa9013df completed install and launch verification,
 health ready, test settings restored and read back (stay awake off, screen
 timeout 30 min). All three fleet targets now have a successful 0.1.236 receipt.
 Receipt: `artifacts/deployments/0.1.236/phone-pixel-8-pro/evidence-retry/`.
+
+## Tablet acceptance session, 0.1.236 (9 December)
+
+Owned interactive session J‑5ef48311f6d6 on the Lenovo tablet (recipe
+`dev/device/touch-podcast-acceptance.json`, frozen APK
+`53451ff2e99b4938197a87a0048ba8754d27e11e01bd44c1c7a6d0348d376d18`). Taps were
+frame-bound scripted touches; sound was judged from the Spectrum analyzer and
+Oscilloscope widgets, which read Homeboard's own audio output (signal while
+Playing, "No recent signal" while Paused). That shows non-silent output, not
+speaker loudness. Receipt: `status: failed`, `touch-content-unavailable`, health
+ready, settings restored and read back, no survivors (100 artifacts under
+`artifacts/deployments/0.1.236/tablet-lenovo-tab-p11-pro-19a57145/session-J-5ef48311f6d6/`).
+The failure was my last Restore tap from the library screen, which could not get
+touch geometry, as in the 0.1.204 run; the session had not otherwise misbehaved.
+
+| Check | Result |
+|---|---|
+| 1 First use and seed | **PASS.** Library lists exactly one show, NPR News Now; Paused 0:00, no progress; Will confirmed nothing started automatically. |
+| 2 Play and resume | **PARTIAL.** Play and Pause toggle correctly from the bottom bar (Playing 1:51, 1:54, 1:57; Paused 2:21 stable); audio signal present only while playing. Resume after force-close **not run**. |
+| 3 Direct card controls | **PARTIAL PASS.** Card Play gave Playing 3:15 with signal; card Pause gave Paused 3:20 with "No recent signal"; the card never expanded. Restore dashboard returned to Home page 3 with the card paused at 3:10 / 5:10. Title tap opened the full-screen library. Restore after the title tap **not verified** (session ended). |
+| 4–9, process death, reboot | **Not run.** |
+
+Findings from the session:
+
+- **Pause is hard to find and Will could not use it.** The playing episode's list
+  row keeps the same ▶ icon as every other row. The only Pause control is the
+  bottom-bar corner button, which is dim and close to the system gesture bar.
+  Will's finger presses did nothing; my scripted taps worked every time, so a
+  real press near the gesture inset is the suspect, unconfirmed. Planned fix: a
+  Pause icon on the playing row and the player bar lifted clear of the inset.
+- **Translucent library panel.** The Home dashboard shows through behind the
+  library, with text overlapping at "Library · choose a show" and "Settings".
+  Not yet confirmed by Will as a defect on the device.
+- One frame taken straight after my first Pause tap still showed Playing; not
+  reproduced in two later runs.
+- `input-sample` refused scoped logs (`sample-logs-unavailable`); frames are the
+  evidence.
