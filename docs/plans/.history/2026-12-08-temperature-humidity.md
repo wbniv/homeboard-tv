@@ -1,10 +1,15 @@
 | Date | Change |
 |------|--------|
+| [2026-12-09](https://github.com/wbniv/homeboard-tv/commit/67bd82b) | Show temperature and humidity trends across widget sizes |
 | [2026-12-09](https://github.com/wbniv/homeboard-tv/commit/aa29a9a) | Fix podcast playback and improve dashboard controls |
 | [2026-12-09](https://github.com/wbniv/homeboard-tv/commit/43d5152) | Add shared audio EQ and improve temperature widgets |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/c3178e4) | Add temperature and humidity widget and improve podcast discovery |
 
 <!--history-meta v1
+67bd82b	author	Will Norris
+67bd82b	added	158
+67bd82b	deleted	11
+67bd82b	files	1
 aa29a9a	author	Will Norris
 aa29a9a	added	47
 aa29a9a	deleted	0

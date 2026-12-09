@@ -531,3 +531,23 @@ Tall-size and broader device/accessibility checks remain open.
 coordinator check J‑4cb55dd0610b completed and its screenshot showed Homeboard.
 The job restored the temporary test-session settings. This verifies a later
 launch; it does not change the earlier `install-foreground-changed` result.
+
+### Tablet restoration, large text and tall rendering follow-up
+
+On 0.1.235, owned interactive job J‑87ada1ecb73b opened the regular tile's
+full view and Restore returned to the same dashboard and tile size; its session
+completed and restored settings. The original failed recording's recovered trace
+shows both touch edges accepted and its final frame already on the dashboard;
+the coordinator then reported `app-content-unavailable` after UP. This matches
+the existing [final-edge content guard investigation](/home/will/chromecast-coordinator/docs/plans/2026-11-06-touch-cancellation-recovery.md),
+so it does not justify a duplicate request. A 200% font-scale screenshot in
+J‑de914f3f98cb showed the regular widget's current values and both forecasts;
+the prior 1.0 setting was verified restored. This is a static screenshot, not
+screen-reader, touch interaction, or complete accessibility acceptance.
+
+A container-native canvas fixture renders a 240×440 tall widget with past plots,
+current values, then forecast plots. [Rendered fixture](../diagnostics/temp-tall-native.png).
+It is not a tablet screenshot. The tablet touch layout exposes Small, Regular and
+Wide rather than arbitrary tall spans, so a real tall-span device check remains
+open. For combined temporary text scale, interaction and scoped semantics, see
+the [coordinator accessibility request](../investigations/2026-12-09-coordinator-accessibility-acceptance-request.md).
