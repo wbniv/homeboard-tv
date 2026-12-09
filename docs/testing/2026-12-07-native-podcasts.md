@@ -224,3 +224,28 @@ geometry, the paired-phone entry, discovery and remembered browsing on hardware,
 and cold seek and refresh on hardware remain unverified.
 
 Result: software PASS, hardware not run. The `[verify T3]` marker is unchanged.
+
+## Deployment 0.1.236 (9 December)
+
+`task deploy` bumped to version code 236, passed `task check` (878 tests, 0
+failures, 0 errors), built the debug APK and froze one copy for the fleet. The
+"Release verification does not match APK bytes" line in its log is the
+deployment-driver self-test expecting that refusal; that suite printed `OK`.
+
+```text
+frozen APK  artifacts/deployments/0.1.236/homeboard.apk  9,401,880 bytes
+SHA-256     53451ff2e99b4938197a87a0048ba8754d27e11e01bd44c1c7a6d0348d376d18
+
+Deployment 0.1.236 on chromecast-test-01: succeeded; J-c116cb41ac1c
+Deployment 0.1.236 on phone-pixel-8-pro: failed; J-005f400cd99c   (device-locked)
+Deployment 0.1.236 on tablet-lenovo-tab-p11-pro-19a57145: succeeded; J-d2d6e8133ff3
+```
+
+PASS for Cast1 and the tablet: install and launch verified, health ready.
+The Pixel's install session committed, but its launch verification refused with
+`device-locked`, as on 0.1.205 and 0.1.206. Verify-launch has no automatic
+retry, and no lock-screen bypass was attempted. Unlock the phone, then verify
+the installed hash and launch with the identical frozen APK.
+
+This is installation evidence only. The attended listening and hardware checks
+listed above are still not run on this build.
