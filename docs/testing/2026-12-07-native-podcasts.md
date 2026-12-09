@@ -325,4 +325,5 @@ app, create an audio-focus interruption, or tap inside popup windows.
 `phone-input` offers only tap, swipe, Back and Home, and `media-state` only
 samples whether something is playing. Checks 6 to 8, the network-loss check,
 process death, reboot, and Add to queue therefore need a person at the tablet or
-new coordinator capabilities.
+new coordinator capabilities; requested in
+[the coordinator request](../investigations/2026-12-09-coordinator-tablet-ui-acceptance-capabilities-request.md).
