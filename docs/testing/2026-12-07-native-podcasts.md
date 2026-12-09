@@ -356,7 +356,39 @@ returned to Play. The other rows kept Play throughout.
 
 ![Playing row shows Pause, then pauses](2026-12-07-native-podcasts/row-pause-0237.png)
 
-Still open: the translucent library panel (not changed here), and the checks in
-the coordinator request (popup taps, rotation, force-stop, audio focus, media
+Still open: the checks in the coordinator request (popup taps, rotation, force-stop, audio focus, media
 controls, network drop). The Pixel and Cast1 installs are verified; no pause check
 was run on them.
+
+## Translucent library panel, 0.1.238 and 0.1.239 (9 December)
+
+On the tablet the expanded Podcasts view let the dashboard show through: the
+clocks and widget titles overlapped "Library · choose a show". The cause was not a
+layout bug. `WidgetExpansion` filled its root with the widget's own background
+opacity, so any widget set below 100% bled through. Commit `4d608ff` floored the
+expanded opacity at 90% (and made the root fill use the floored value; the first
+test run caught it still using the raw parameter). Commit `76c495e` raised the floor
+to 100% after the 0.1.238 frame still showed a faint ghost.
+
+Regression test `WidgetExpansionOpacityTest`: a widget at 20% opens expanded at the
+floor (root fill alpha at or above the floor), and 100% stays fully opaque. `task
+check` passed before each deploy.
+
+```text
+Deployment 0.1.238 on chromecast-test-01 / phone-pixel-8-pro / tablet: succeeded (J-0581137f3161, J-545d10f1533d, J-12364747fa92)
+Deployment 0.1.239 on chromecast-test-01 / phone-pixel-8-pro / tablet: succeeded (J-1e1d04c107b7, J-5643caf09f1b, J-1869305017f2)
+```
+
+0.1.238 (90% floor, owned session J‑778b1eb3ead9): faint dashboard ghost remains.
+
+![0.1.238, 90% floor](2026-12-07-native-podcasts/library-panel-0238-90pct.png)
+
+0.1.239 (100%, owned session J‑99718c1db847): solid panel, no ghosting, no overlap.
+PASS.
+
+![0.1.239, fully opaque](2026-12-07-native-podcasts/library-panel-0239-opaque.png)
+
+Still open: the checks in the coordinator request (popup taps, rotation, force-stop,
+audio focus, media controls, network drop), paired-phone entry and discovery on
+0.1.239, and a pause check on Cast1 and the Pixel.
+
