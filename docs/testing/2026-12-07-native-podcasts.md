@@ -186,3 +186,41 @@ Cold seeking after the final correction has not been rechecked on physical hardw
 are implemented in 0.1.209; 797 Android tests, lint and Chromium/WebKit checks
 passed. Cast1, Pixel and tablet installs are queued pending device admission/access.
 Earlier deferrals of these four features describe the initial implementation.
+
+## Re-verification on 9 December (repository at version code 235)
+
+The plan has no numbered verification section, so the steps are its
+implementation step 5 (container checks, then fleet acceptance) and its
+"Observable finish checks".
+
+**Step 5a — `task check` in the container.**
+
+```text
+$ task check            (log: scratchpad check.log)
+EXIT=0
+BUILD SUCCESSFUL in 4m 18s
+
+JUnit results, launcher/app/build/test-results/testDebugUnitTest:
+total 878 skipped 0 failures 0 errors 0
+TEST-com.gathin.tvhome.PodcastUiTest.xml        3 tests, 0 failed
+TEST-com.gathin.tvhome.PodcastTest.xml         12 tests, 0 failed
+TEST-com.gathin.tvhome.PodcastPolishTest.xml    5 tests, 0 failed
+```
+
+PASS. The calendar and cleanup checks, all 878 Android tests and debug lint
+passed on the current tree, including all 20 podcast cases.
+
+**Step 5b — fleet acceptance.** NOT RUN. `task chromecast:devices` at the start of
+this pass showed Cast1 ready, Cast2 and the Pixel unreachable
+(`device-not-found-on-network`) and the tablet disconnected. The attended audible
+checks need Will, and this tree has not been deployed as a new frozen APK.
+
+**Observable finish checks.** Only the software-testable parts are covered by
+the passing suites above (once-only NPR seeding and persistent unsubscribe,
+duplicate adds, refresh merge, queue and progress, episode-switch and cold-seek
+position, span measurement). Network loss, audio-focus interruption, process
+death, system media controls, two cards on one player, rotation and portrait
+geometry, the paired-phone entry, discovery and remembered browsing on hardware,
+and cold seek and refresh on hardware remain unverified.
+
+Result: software PASS, hardware not run. The `[verify T3]` marker is unchanged.
