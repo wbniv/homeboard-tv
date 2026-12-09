@@ -9,7 +9,7 @@
     <string name="hb_temp_refresh">รีเฟรช</string>
     <string name="hb_temp_configure">ตั้งค่าสภาพอากาศ</string>
     <string name="hb_temp_source">Open-Meteo · พยากรณ์จากแบบจำลอง</string>
-    <string name="hb_temp_hourly">24 ชั่วโมงข้างหน้า</string>
+    <string name="hb_temp_hourly">รายชั่วโมง · ย้อนหลัง 12 ชั่วโมงและ 24 ชั่วโมงข้างหน้า</string>
     <string name="hb_temp_daily">เจ็ดวันข้างหน้า</string>
     <string name="hb_temp_uv">ยูวีสูงสุดรายวัน %1$s</string>
     <string name="hb_temp_uv_option">แสดงยูวีสูงสุดรายวัน</string>
@@ -17,6 +17,13 @@
     <string name="hb_temp_search_failed">โหลดสถานที่ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
     <string name="hb_temp_nearest_city">ใช้เมืองที่ใกล้ที่สุด</string>
     <string name="hb_temp_location_failed">หาชื่อเมืองใกล้เคียงไม่พบ โปรดค้นหาเมืองแทน</string>
-    <string name="hb_temp_humidity_trend">ความชื้น · 24 ชั่วโมงข้างหน้า</string>
+    <string name="hb_temp_humidity_trend">ความชื้น · แบบจำลองย้อนหลังและ 24 ชั่วโมงข้างหน้า</string>
     <string name="hb_temp_humidity_unavailable">ไม่มีข้อมูลพยากรณ์ความชื้น</string>
+    <string name="hb_temp_access_mixed">แบบจำลองย้อนหลังและพยากรณ์ เปิดดูรายละเอียดรายชั่วโมง</string>
+    <string name="hb_temp_access_forecast">แนวโน้มพยากรณ์ เปิดดูรายละเอียดรายชั่วโมง</string>
+    <string name="hb_temp_chart_legend">แบบจำลองย้อนหลัง: เส้นทึบ · พยากรณ์: เส้นประ · เส้นตั้ง: ตอนนี้</string>
+    <string name="hb_temp_past_short">แบบจำลองย้อนหลัง · 12 ชม.</string>
+    <string name="hb_temp_future_short">พยากรณ์ · 24 ชม.</string>
+    <string name="hb_temp_mixed_short">ย้อนหลัง · ตอนนี้ · พยากรณ์</string>
+    <string name="hb_temp_no_data">—</string>
 </resources>

@@ -43,16 +43,24 @@ Builds on the [original investigation](../investigations/2026-11-19-temperature-
 
 ## Complete size coverage
 
+**Updated 9 December:** these layouts are proposed targets; see the history and humidity size sweep below for rendering and fallback rules.
+
 The preview uses 120×110 CSS-pixel reference cells, **not measured Android dp**.
 Implementation chooses content using measured width/height and font scale, not
 span names alone. The host owns the touch heading; do not repeat it in the body.
 
 | Height / width | 1 column | 2 columns | 3–4 columns | 5–8 columns |
 |---|---|---|---|---|
-| 1 row | Temperature + humidity, abbreviated place; detail on activation | Compact horizontal values, place | Temperature / humidity / feels-like if measured fit | Same glance in a row; add valid time, never a squashed chart |
-| 2 rows | Vertical values; no chart | Values + today's range if fit | Recommended: values + 24-hour temperature sparkline | Values beside trend; label units and range |
-| 3 rows | Values then a few hourly rows | Vertical hourly outlook | Values + trend + hourly values | Separate temperature and humidity plots + hourly detail |
-| 4 rows | Longer vertical outlook, no tiny table | Values + hourly list | Trend and a small daily outlook | Full dashboard panel: trends, 24-hour overview and seven-day range |
+| 1 row | 1×1: current temperature + humidity; no plot | Two compact forecast sparklines: temperature and humidity | Two separate compact forecast sparklines: temperature and humidity | Two separate compact forecast sparklines: temperature and humidity |
+| 2 rows | Past temperature/humidity above forecast temperature/humidity |  Temperature + humidity forecasts in separate stacked plots | Paired temperature and humidity plots, past 6 h + next 18 h | Paired history/forecast plots, with clearly marked now boundary |
+| 3 rows | Past temperature/humidity above forecast temperature/humidity | Paired past 6 h / next 18 h plots | Paired past 12 h / next 24 h plots | Paired past 12 h / next 24 h plots and short hourly outlook |
+| 4 rows | Past temperature/humidity above forecast temperature/humidity | Paired past 6 h / next 18 h plots | Paired past 12 h / next 24 h plots | Paired past 12 h / next 24 h plots and concise daily outlook |
+
+These are target compositions for the reference gallery, not hardcoded span
+checks: measured room, font scale, missing data and actual plot legibility decide
+whether each secondary plot fits. Every span except 1×1 retains a temperature
+forecast plot whenever usable forecast data exists. Tall layouts use separate past and forecast groups as described below. All
+2×1, 3×1 and 4×1 designs include both temperature and humidity forecasts.
 
 This table covers 1×1 through 8×4 inclusive; the gallery renders each separately.
 Beyond the reference grid, repeat the measured-content rules. Taller adds rows;
@@ -62,11 +70,11 @@ view**. Missing/hidden optional values do not leave reserved empty slots.
 
 | Touch mode | Phone | Tablet |
 |---|---|---|
-| Small | One available column, 144 dp body; temperature, humidity, place | One responsive column, 144 dp body |
-| Regular | One column, 240 dp body; feels-like and temperature sparkline | One responsive column, 240 dp body |
-| Wide | Same width as Regular on one-column phone; 240 dp body | All available columns, 240 dp body; metrics beside trend |
-| Expanded portrait | One scrollable column; sticky Restore; readable hourly rows | Adaptive columns based on available width, not device name |
-| Expanded landscape | Metrics and selected-hour details beside chart when fit | Charts plus hourly/daily detail; bounded reading width |
+| Small | Values + compact temperature forecast; humidity forecast when measured space fits | Same, with humidity forecast when it fits |
+| Regular | Values + separate temperature and humidity forecasts | Paired past 6 h / next 18 h plots if they fit; otherwise forecasts |
+| Wide | Same available width as Regular on a one-column phone | Metrics beside two past 12 h / next 24 h plots |
+| Expanded portrait | Scrollable, separate 12 h past / 24 h forecast plots and hourly table | Adaptive columns based on available width |
+| Expanded landscape | Paired plots and hourly details when they fit | Plots plus hourly/daily detail; bounded reading width |
 
 Touch heights are current host baselines and scale with font size. Accept both
 orientations at Small/Regular/Wide, split-screen and 200% text. At 200%, hide
@@ -81,8 +89,8 @@ valid time, fetched time, location timezone and source. Never call retrieval tim
 “model updated” unless an actual issue timestamp is provided.
 
 Main panel: temperature, apparent temperature, humidity, today's low/high.
-Next 24 hours: temperature and apparent-temperature lines on one labeled °C/°F
-axis; humidity in its own 0–100% plot. Distinguish lines by labels/patterns as well
+Past 12 hours and next 24 hours: temperature and apparent-temperature lines on one labeled °C/°F
+axis; humidity in its own 0–100% plot. Mark Now and distinguish modeled past from forecast. Distinguish lines by labels/patterns as well
 as colors. Do not overlay unlike units on an unexplained axis. Missing samples
 leave gaps. Supply an equivalent textual hourly table.
 
@@ -249,6 +257,8 @@ verification, not native fit or field-source acceptance.
 
 ## Temperature sparklines — accepted refinement
 
+**Historical decision:** the history and humidity size sweep below supersedes the forecast-only details in this section.
+
 Every tile size except 1×1 includes a temperature sparkline. Shallow 2×1 and wider
 one-row tiles use a compressed 24-hour line with compact 00 / 06 / 12 / 18 ticks;
 taller tiles show the labeled temperature range and full 00:00 / 06:00 / 12:00 /
@@ -384,3 +394,140 @@ The coordinator marked the recording `recording-log-scope-unavailable`;
 the screenshots survived and session settings were restored, but private app logs
 were not verified. Missing-sample, large-text, screen-reader and TV remote hardware
 acceptance remain pending.
+
+## History and humidity sparkline size sweep — 9 December
+
+**Proposed design, not implemented.** This sweep supersedes the earlier
+forecast-only tile rules wherever they conflict. [Open the revised gallery](2026-12-08-temperature-humidity/index.html)
+for all 32 TV spans, arbitrary grid spans, six touch sizes, unavailable data and
+large-text stress. Real dimensions, localizations and native font metrics remain
+to be tested. The request currently includes `past_days=1`; audit actual returned
+coverage and current provider semantics rather than treating that parameter as
+a promise of 24 valid samples. Past values are **past model estimates**, not
+measured sensor history. Provider attribution and valid/retrieved timestamps stay
+in the richer view.
+
+- Temperature and humidity have separate labeled plots with a shared time axis,
+  never a shared unexplained vertical scale. Temperature follows selected units;
+  humidity is percent and uses a stable 0–100% scale. A faint percent scale or
+  accessible label states this; do not imply a large change by auto-scaling.
+- Compact plots prefer the next 24 h. Where two readable plots and the Now
+  boundary fit, use 6 h past / 18 h ahead; spacious cards and details use 12 h
+  past / 24 h ahead. These are target windows, clipped to actual coverage.
+- A labeled Now divider plus a solid past line, lightly shaded future region and dashed forecast line make
+  the boundary legible without color. Forecast-only plots say “Next 24 h”;
+  mixed plots say “Past · Now · Forecast”. Time ticks are local clock hours
+  00, 06, 12 and 18 only where they fall inside the actual domain; suppress
+  overlapping tick labels, not data. Current values need no synthetic joining
+  point: leave real gaps and do not interpolate across missing samples.
+- Keep current place, temperature and humidity legible first. At large text or
+  narrow measured bounds, remove extra labels, then history, then the humidity
+  plot; retain the temperature forecast on every tile except 1×1 whenever its
+  minimum readable plot fits. Show unavailable values as —; if humidity data
+  are absent, omit its plot and say unavailable in detail. If history is absent,
+  show forecast only, never a fabricated flat line. If the forecast is absent,
+  show valid past labeled as past and do not imply it predicts the future.
+- Stale snapshots show their age and actual time window; expired or mismatched
+  location data is not presented as current. A plot is passive on dashboard;
+  click/short OK opens richer separate plots and exact hourly values. Back or
+  Restore returns the original page, focus and size.
+
+```mermaid
+flowchart LR
+ A[Validated hourly data and place timezone] --> B[Split at current time]
+ B --> C[Past model estimates: solid]
+ B --> D[Forecast: dashed]
+ C --> E[Measured-size layout]
+ D --> E
+ E --> F[Temperature plot]
+ E --> G[Humidity plot when room and data permit]
+ F --> H[Open detailed plots and hourly values]
+ G --> H
+ H --> I[Back or Restore dashboard]
+```
+
+**Cooper review:** The primary user glances from a TV or tablet to decide whether
+conditions are changing; a secondary user needs exact values in the expanded
+view. The earlier design hid humidity trends and mixed a blanket 24-hour window
+with tile rules that contradicted the accepted layouts. Separate, directly named
+plots answer both questions without configuration; the Now divider prevents past
+model estimates being mistaken for forecast. Missing data, stale state, larger
+text, Thai labels, touch and D-pad, and restoring dashboard state are required
+acceptance cases. This is a design hypothesis, not observed accessibility proof.
+
+**Implementation and acceptance:** Extend the actual request/repository and
+chart model only after confirming coverage, limits and provenance. Test each
+metric independently for missing/gapped history and forecast, stale data,
+location changes, units, DST and clock tick collisions. Measure every supported
+span plus phone/tablet sizes at normal and large text; verify no clipping,
+contrast and non-color distinction. On hardware inspect narrow and roomy sizes,
+forecast-only fallback, both plots, full-screen navigation and exact restoration.
+No history or humidity tile plot is claimed implemented by this plan update.
+
+### Tall widgets: past above forecast
+
+For any **measured widget body taller than it is wide**, place a clearly labeled
+**Past model estimates** section at the top, above the current temperature and
+humidity; place the **Forecast** section at the bottom, below current conditions. Each section has
+separate temperature and humidity sparklines, in the same order and with clear
+units. Past ends at Now; forecast begins at Now. Do not join the two rows or
+imply observations: history is modeled. The proposed windows are up to 12 h
+past and 24 h ahead, clipped to actual available coverage; clock marks are local
+hour-of-day and each row has its own correct time domain. Taller custom spans
+and tall touch bodies follow measured aspect ratio, not the device or grid name.
+If one time period or metric is unavailable, label it unavailable without
+inventing values; preserve current readings and show available plots. At large
+font sizes or truly insufficient height, remove nonessential tick labels before
+secondary plots, and keep accessible descriptions and expanded details.
+
+The gallery expresses this ordering for tall reference and custom spans. Review
+1×2, 1×3, 2×3, 2×4 and tall custom bounds for legibility, complete data,
+missing history/forecast/humidity, local time and restored dashboard state on
+real hardware. This remains a design proposal. Applying the
+[Cooper filter](/home/will/docs/howtos/alan-cooper-design-filter.md): a returning
+viewer scans from past conditions through the current reading to what comes next; visible group labels and
+non-color line styling keep the temporal meaning clear, while the current
+readings remain prominent.
+
+In the split layout the vertical order is **place → historical sparklines → current temperature and humidity → forecast sparklines**. Keep these sections distinct even when values are missing; 1×1 remains a current-conditions glance.
+
+### Implementation status · 9 December
+
+The native widget now draws temperature and humidity trends from the existing
+hourly weather response. A tall measured body puts past model sparklines above
+current values and forecast sparklines below; other measured sizes use compact
+forecasts or a single timeline with a Now divider. The detail humidity chart
+and hourly rows include past and future data. Missing samples are not filled
+with synthetic values; humidity uses a fixed 0–100% scale. The 1×1 TV glance
+remains current readings only. The focused temperature tests, full Android
+unit tests and lint passed, and build 0.1.234 installed on Cast1 and Pixel.
+Size-specific on-device rendering and missing-data/large-text acceptance remain
+open: the tablet installation was refused while Homeboard was foreground, and
+an owned Home action restored the previous foreground during cleanup. See the
+[coordinator handoff request](../investigations/2026-12-09-coordinator-leave-app-before-install.md).
+
+**Tablet follow-up:** Frozen 0.1.234 installed and launch verification passed in
+J‑4580e6f357bb. A real regular-card frame shows both past/forecast plots;
+[tablet screenshot](../diagnostics/temp-history-live-tablet.png). The humidity
+line appears low-contrast and needs correction and retesting. Tall-size ordering,
+missing-data states and accessibility remain unverified on hardware. The
+recording job J‑e62b25b7359c captured the frame but ended
+`recording-log-scope-unavailable`; that failure does not negate the visible
+frame or establish private-log coverage.
+
+**Contrast follow-up:** Build 0.1.235 uses the palette's text color for both
+humidity charts. The Android tests, lint and the dark/light palette contrast
+check passed. Tablet frames show the regular card and expanded humidity chart
+with a visibly brighter line: [card](../diagnostics/temp-contrast-tablet.png) ·
+[expanded](../diagnostics/temp-contrast-expanded.png). Cast1 and tablet installs
+and launch checks passed. Pixel's install receipt verifies the APK hash but the
+job reported `install-foreground-changed`, so foreground preservation and launch
+verification are not claimed. The tablet recording J‑48ef390079f9 produced the
+frames, then failed `touch-content-unavailable` on the Restore tap; session
+settings were restored, but dashboard restoration was not verified in that run.
+Tall-size and broader device/accessibility checks remain open.
+
+**Pixel follow-up:** After the install receipt verified the 0.1.235 APK,
+coordinator check J‑4cb55dd0610b completed and its screenshot showed Homeboard.
+The job restored the temporary test-session settings. This verifies a later
+launch; it does not change the earlier `install-foreground-changed` result.

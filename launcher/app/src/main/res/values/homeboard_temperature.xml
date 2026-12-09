@@ -9,7 +9,7 @@
     <string name="hb_temp_refresh">Refresh</string>
     <string name="hb_temp_configure">Weather settings</string>
     <string name="hb_temp_source">Open-Meteo · model forecast</string>
-    <string name="hb_temp_hourly">Next 24 hours</string>
+    <string name="hb_temp_hourly">Hourly · past 12 hours and next 24 hours</string>
     <string name="hb_temp_daily">Next seven days</string>
     <string name="hb_temp_uv">Daily maximum UV %1$s</string>
     <string name="hb_temp_uv_option">Show daily maximum UV</string>
@@ -17,6 +17,13 @@
     <string name="hb_temp_search_failed">No places loaded. Check your connection and try again.</string>
     <string name="hb_temp_nearest_city">Use nearest city</string>
     <string name="hb_temp_location_failed">Could not find a nearby city. Search for one instead.</string>
-    <string name="hb_temp_humidity_trend">Humidity · next 24 hours</string>
+    <string name="hb_temp_humidity_trend">Humidity · past model and next 24 hours</string>
     <string name="hb_temp_humidity_unavailable">Humidity forecast unavailable</string>
+    <string name="hb_temp_access_mixed">Past model estimates and forecasts; open for hourly details</string>
+    <string name="hb_temp_access_forecast">Forecast trends; open for hourly details</string>
+    <string name="hb_temp_chart_legend">Past model estimates: solid · Forecast: dashed · Vertical line: now</string>
+    <string name="hb_temp_past_short">Past model · 12 h</string>
+    <string name="hb_temp_future_short">Forecast · 24 h</string>
+    <string name="hb_temp_mixed_short">Past model · Now · Forecast</string>
+    <string name="hb_temp_no_data">—</string>
 </resources>

@@ -234,8 +234,10 @@ through the coordinator. On a TV, start an admitted Remote session without launc
 `task chromecast:remote-tap JOB=<id> KEY=HOME`, stop Remote, and wait for cleanup
 before retrying the frozen APK. On a tablet or phone, the coordinator's owned
 `task --taskfile /home/will/chromecast-coordinator/Taskfile.chromecast.yml phone-input DEVICE=<id> ACTION=home`
-is advertised for that profile (the Homeboard Taskfile does not expose it directly);
-check its receipt and foreground outcome before retrying. Do not ask Will to
+is advertised for that profile (the Homeboard Taskfile does not expose it directly),
+but it restores the previous foreground. If Homeboard was foreground, cleanup can
+reopen it; see the [coordinator handoff request](../investigations/2026-12-09-coordinator-leave-app-before-install.md).
+Check the receipt and foreground outcome before retrying. Do not ask Will to
 press Home as the routine first step. A TV scripted press restores the previous
 foreground and can reopen Homeboard; use Remote for this purpose. If Homeboard itself resolves as the
 device's Home app, Home cannot move away from it; inspect the actual foreground
