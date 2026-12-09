@@ -34,8 +34,8 @@ final class WidgetExpansion extends DashboardDialog {
     interface Factory { Content create(WidgetExpansion host, Bundle state); }
     final Activity activity;
     final PaletteColors palette;
-    /** Expanded views hold dense text and controls, so the dashboard behind them may show through only faintly. */
-    static final int MIN_OPACITY=90;
+    /** Expanded views hold dense text and controls; at 90% the dashboard still ghosted through the podcast library on the tablet, so they are fully opaque. */
+    static final int MIN_OPACITY=100;
     final int opacity;
     final String widgetKey;
     final int originPage;

@@ -14,7 +14,7 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.util.ReflectionHelpers;
 
-/** 9 Dec 2026: a widget set to low background opacity let the dashboard show through its expanded view and overlap the text. */
+/** 9 Dec 2026: a widget set to low background opacity let the dashboard show through its expanded view and overlap the text; 90% still ghosted on the tablet. */
 @RunWith(RobolectricTestRunner.class) @Config(sdk=34,qualifiers="w1000dp-h800dp")
 public class WidgetExpansionOpacityTest {
     private ActivityController<Activity> activity;
@@ -33,7 +33,7 @@ public class WidgetExpansionOpacityTest {
         assertEquals(WidgetExpansion.MIN_OPACITY,host.opacity);
         assertTrue("root fill alpha "+rootAlpha(host),rootAlpha(host)>=Math.round(255*WidgetExpansion.MIN_OPACITY/100f));
     }
-    @Test public void opacityAboveTheFloorIsKept(){
+    @Test public void fullOpacityStaysFullyOpaque(){
         var host=expansion(100);
         assertEquals(100,host.opacity);
         assertEquals(255,rootAlpha(host));
