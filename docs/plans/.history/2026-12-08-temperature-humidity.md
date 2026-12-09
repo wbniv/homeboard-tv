@@ -1,8 +1,13 @@
 | Date | Change |
 |------|--------|
+| [2026-12-09](https://github.com/wbniv/homeboard-tv/commit/43d5152) | Add shared audio EQ and improve temperature widgets |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/c3178e4) | Add temperature and humidity widget and improve podcast discovery |
 
 <!--history-meta v1
+43d5152	author	Will Norris
+43d5152	added	62
+43d5152	deleted	2
+43d5152	files	1
 c3178e4	author	Will Norris
 c3178e4	added	279
 c3178e4	deleted	0

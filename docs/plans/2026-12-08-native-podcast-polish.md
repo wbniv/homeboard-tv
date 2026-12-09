@@ -124,3 +124,46 @@ installed hash was verified but launch verification stopped at `device-locked`.
 Attended discovery layout, keyboard dismissal and the specific reported feed
 error still need hardware confirmation. Good Morning Thailand's oversized feed
 was reproduced; the user's exact failed selection has not yet been confirmed.
+
+## Playback controls and crash investigation — 9 December
+
+Dashboard transport uses compact icon buttons: **↶ 15**, **▶ / ❚❚**, and
+**30 ↷**, with accessible descriptions for back 15 seconds, play/resume or
+pause, and forward 30 seconds. Keep 48 dp touch targets and distinct focus;
+small cards retain the play/pause action. The expanded player uses the same
+recognizable play/pause icon. Controls represent player state, not an instruction
+to expand. This sketch is a design fixture; real playback and focus need hardware
+acceptance.
+
+```text
+NPR News Now · Latest headlines
+[ ↶ 15 ]   [  ▶  ]   [ 30 ↷ ]
+Paused · 0:11 / 5:10
+```
+
+```mermaid
+flowchart LR
+ A[Podcast card] --> B[Play / pause current episode]
+ A --> C[Back 15 seconds / forward 30 seconds]
+ A --> D[Open episode library]
+ D --> E[Restore dashboard]
+```
+
+Cooper review: the listener wants to control playback at a glance, with familiar
+icons instead of three full-width text labels; 15/30 remains visible, actions have
+accessible names and remote focus, and opening the library must not interrupt
+playback or crash. Investigate the reported crash separately before claiming it
+fixed; preserve existing state and dashboard restoration.
+
+### Playback regression, 2026-12-09
+
+An empty Media3 input buffer caused the shared EQ processor to copy the buffer
+onto itself, raising an exception and stopping podcast playback. Empty input is
+now ignored; a regression test follows it with normal PCM. On tablet build
+0.1.232, two NPR episodes each advanced in the real widget and produced live
+stereo analyzer output; the second episode was selected in the full-screen
+view. Play/pause now uses icons on the card and full-screen view. The coordinator
+recording job J‑f5dae54fb6e6 ended `recording-log-scope-unavailable`, so the
+observed frames establish UI/player and analyzer behavior, not verified private
+logs or independently verified audible speaker output. The earlier reported
+crash was not reproduced or attributed.

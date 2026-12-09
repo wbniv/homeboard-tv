@@ -14,6 +14,7 @@ final class SoundAudioProcessor extends BaseAudioProcessor {
     @Override protected void onFlush(){if(supported)dsp.reset(endpoint.curve);}
     @Override protected void onReset(){settings.release(endpoint);}
     @Override public void queueInput(ByteBuffer input){
+        if(!input.hasRemaining())return;
         if(AudioSignalHub.INSTANCE.beforeEq)AudioSignalHub.INSTANCE.offer(AudioSignalHub.Source.HOMEBOARD,input,inputAudioFormat.sampleRate,inputAudioFormat.channelCount,inputAudioFormat.encoding,System.nanoTime());
         ByteBuffer out=replaceOutputBuffer(input.remaining()).order(ByteOrder.LITTLE_ENDIAN);
         if(!supported){out.put(input).flip();return;}

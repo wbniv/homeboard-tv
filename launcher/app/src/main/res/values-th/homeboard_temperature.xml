@@ -17,4 +17,6 @@
     <string name="hb_temp_search_failed">โหลดสถานที่ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
     <string name="hb_temp_nearest_city">ใช้เมืองที่ใกล้ที่สุด</string>
     <string name="hb_temp_location_failed">หาชื่อเมืองใกล้เคียงไม่พบ โปรดค้นหาเมืองแทน</string>
+    <string name="hb_temp_humidity_trend">ความชื้น · 24 ชั่วโมงข้างหน้า</string>
+    <string name="hb_temp_humidity_unavailable">ไม่มีข้อมูลพยากรณ์ความชื้น</string>
 </resources>

@@ -337,3 +337,50 @@ permission, large text, and full-screen restoration remains open. Cast1 check
 `J‑3506c0ded981` completed but its captured dashboard page did not contain the
 Temperature widget; it is not evidence of its layout. Frozen APK SHA-256:
 `23633a2b246bf6db10dd91d4286085209b96c7b8427af183f343665549bafc2b`.
+
+
+## Humidity plot implementation — 9 December
+
+The richer view adds a dedicated 24-hour relative-humidity chart with a fixed
+0–100% scale and local clock marks. A missing value breaks the line; a single
+valid value is a dot; no valid samples show an explicit unavailable message.
+The existing hourly table supplies the exact values and screen-reader equivalent.
+The forecast window remains the upcoming 24 hours. Back and Restore retain the
+existing expanded-view behavior.
+
+```text
+Humidity · next 24 hours
+100% ─────────────────────────
+ 50%      ╲────╱╲──────
+  0% ─────────────────────────
+       12:00   18:00   00:00   06:00
+Hourly detail: time · temperature · feels like · humidity
+```
+
+```mermaid
+flowchart LR
+ A[Open temperature tile] --> B[Full-screen forecast]
+ B --> C[Humidity trend: 0–100 percent]
+ C --> D[Hourly values below chart]
+ D --> E[Restore dashboard / Back]
+ B --> F[Missing data: unavailable, retain hourly values]
+```
+
+Cooper review: a listener glancing at outdoor conditions needs to see how humidity
+changes without comparing unlike units on the temperature axis. A dedicated plot
+and the existing text rows make that relationship clear on touch, remote and
+assistive input. This initial plot is passive; selection/cursor, temperature
+comparison and hardware accessibility verification remain open.
+
+### Humidity chart validation
+
+Version 0.1.229 passed container checks and lint and was installed and launch
+verified on Cast1, Pixel and tablet. On the tablet, job `J‑e751825aa0b7` opened
+the actual Temperature widget: the humidity plot displayed a 0/50/100% scale,
+local time marks and hourly values. Restore returned to the same dashboard page
+with the Temperature card at its prior size. [Chart screenshot](../testing/2026-12-09-humidity-chart/tablet-expanded.png) ·
+[Restored dashboard](../testing/2026-12-09-humidity-chart/tablet-restored.png).
+The coordinator marked the recording `recording-log-scope-unavailable`;
+the screenshots survived and session settings were restored, but private app logs
+were not verified. Missing-sample, large-text, screen-reader and TV remote hardware
+acceptance remain pending.

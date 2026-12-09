@@ -229,6 +229,19 @@ DEVICE=<id>`, then `remote-tap JOB=<id> KEY=<key>` or `remote-hold` with
 owner-checked Remote protocol. They do not use direct device transport. Preserve
 unrelated settings and let the coordinator restore the prior foreground.
 
+If an install is refused because Homeboard is in the foreground, leave it yourself
+through the coordinator. On a TV, start an admitted Remote session without launching an app, send
+`task chromecast:remote-tap JOB=<id> KEY=HOME`, stop Remote, and wait for cleanup
+before retrying the frozen APK. On a tablet or phone, the coordinator's owned
+`task --taskfile /home/will/chromecast-coordinator/Taskfile.chromecast.yml phone-input DEVICE=<id> ACTION=home`
+is advertised for that profile (the Homeboard Taskfile does not expose it directly);
+check its receipt and foreground outcome before retrying. Do not ask Will to
+press Home as the routine first step. A TV scripted press restores the previous
+foreground and can reopen Homeboard; use Remote for this purpose. If Homeboard itself resolves as the
+device's Home app, Home cannot move away from it; inspect the actual foreground
+and choose an appropriate coordinator-owned route without changing the default
+launcher merely to install. Admission and personal-use protections still apply.
+
 ## Adaptive app input checks
 
 For a coordinator-owned `record` job with `interactive: true` and `record: false`, use `task chromecast:input-hold JOB=<job> KEYS=DPAD_CENTER MILLISECONDS=100`, `input-frame` with an `OUT` PNG, `input-sample`, and `input-finish`. Wait for the `interacting` phase before input. Observe each result before sending dependent input; finish, watch and export evidence. The coordinator owns input and foreground checks throughout. These commands do not provide cross-app or raw transport exceptions.

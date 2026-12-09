@@ -9,16 +9,16 @@ import androidx.media3.common.Player;
 /** Disclose detail by measured space; never shrink transport targets to make it fit. */
 final class PodcastWidgetView extends LinearLayout {
     private final TextView title,time,description,next;private final Button toggle,back,forward;
-    private final LinearLayout controls;private final ProgressBar progress;private PodcastConnection connection;private PodcastStore store;
+    private final int iconColor;private boolean showingPause;private final LinearLayout controls;private final ProgressBar progress;private PodcastConnection connection;private PodcastStore store;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final Runnable tick=new Runnable(){public void run(){update();handler.postDelayed(this,1000);}};
-    PodcastWidgetView(Context c,PaletteColors palette,int opacity,Runnable expand){super(c);setOrientation(VERTICAL);int pad=dp(10);setPadding(pad,pad,pad,pad);
+    PodcastWidgetView(Context c,PaletteColors palette,int opacity,Runnable expand){super(c);iconColor=palette.text;setOrientation(VERTICAL);int pad=dp(10);setPadding(pad,pad,pad,pad);
         UiBackgroundDrawable bg=new UiBackgroundDrawable(palette.surface);bg.setFillOpacity(opacity);bg.setCornerRadius(pad);setBackground(bg);
         title=text(palette,18,2);title.setText(R.string.hb_pc_title);title.setOnClickListener(v->expand.run());title.setFocusable(true);addView(title,new LayoutParams(-1,0,1));
-        controls=new LinearLayout(c);controls.setOrientation(HORIZONTAL);addView(controls,new LayoutParams(-1,dp(48)));
-        back=button(R.string.hb_pc_back15,()->seek(-15000));controls.addView(back,new LayoutParams(0,-1,1));
-        toggle=button(R.string.hb_pc_play,()->{var p=connection==null?null:connection.player;if(p==null||p.getCurrentMediaItem()==null){expand.run();return;}PodcastConnection.toggle(p);});controls.addView(toggle,new LayoutParams(0,-1,1));
-        forward=button(R.string.hb_pc_forward30,()->seek(30000));controls.addView(forward,new LayoutParams(0,-1,1));
+        controls=new LinearLayout(c);controls.setOrientation(HORIZONTAL);controls.setGravity(Gravity.CENTER_VERTICAL);addView(controls,new LayoutParams(-1,dp(48)));
+        back=button(R.string.hb_pc_back15,()->seek(-15000));icon(back,PodcastIcon.Kind.BACK,R.string.hb_pc_back15);controls.addView(back,new LayoutParams(dp(52),-1));
+        toggle=button(R.string.hb_pc_play,()->{var p=connection==null?null:connection.player;if(p==null||p.getCurrentMediaItem()==null){expand.run();return;}PodcastConnection.toggle(p);});icon(toggle,PodcastIcon.Kind.PLAY,R.string.hb_pc_play);controls.addView(toggle,new LayoutParams(dp(52),-1));
+        forward=button(R.string.hb_pc_forward30,()->seek(30000));icon(forward,PodcastIcon.Kind.FORWARD,R.string.hb_pc_forward30);controls.addView(forward,new LayoutParams(dp(52),-1));
         time=text(palette,14,1);addView(time,new LayoutParams(-1,dp(28)));
         progress=new ProgressBar(c,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(1000);progress.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);addView(progress,new LayoutParams(-1,dp(8)));
         description=text(palette,16,3);addView(description,new LayoutParams(-1,dp(72)));
@@ -26,12 +26,13 @@ final class PodcastWidgetView extends LinearLayout {
     }
     private TextView text(PaletteColors p,int size,int lines){TextView t=new TextView(getContext());t.setTextColor(p.text);t.setTextSize(size);t.setMaxLines(lines);t.setEllipsize(android.text.TextUtils.TruncateAt.END);return t;}
     private Button button(int label,Runnable action){Button b=new Button(getContext());b.setText(label);b.setTextSize(14);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(4),0,dp(4),0);b.setMaxLines(2);b.setOnClickListener(v->action.run());return b;}
+    private void icon(Button b,PodcastIcon.Kind kind,int label){int size=dp(32);PodcastIcon drawable=new PodcastIcon(kind,iconColor,size);b.setText("");b.setCompoundDrawables(null,null,null,null);b.setForeground(drawable);b.setForegroundGravity(Gravity.CENTER);b.setGravity(Gravity.CENTER);b.setContentDescription(getContext().getString(label));}
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private void seek(long delta){if(connection!=null&&connection.player!=null&&connection.player.getCurrentMediaItem()!=null)PodcastConnection.seek(connection.player,delta);}
     private static void text(TextView v,CharSequence s){if(!android.text.TextUtils.equals(v.getText(),s))v.setText(s);}
     private void update(){var p=connection==null?null:connection.player;boolean has=p!=null&&p.getCurrentMediaItem()!=null;
         String heading=getContext().getString(R.string.hb_pc_title);if(has){String show=store==null?"":store.showTitle(p.getCurrentMediaItem().mediaId);heading=(show.isEmpty()?heading:show)+" · "+p.getMediaMetadata().title;}
-        text(title,heading);text(toggle,getContext().getString(has&&PodcastConnection.wantsPause(p)?R.string.hb_pc_pause:R.string.hb_pc_play));
+        text(title,heading);boolean pause=has&&PodcastConnection.wantsPause(p);if(pause!=showingPause){showingPause=pause;icon(toggle,pause?PodcastIcon.Kind.PAUSE:PodcastIcon.Kind.PLAY,pause?R.string.hb_pc_pause:R.string.hb_pc_play);}
         back.setEnabled(has);forward.setEnabled(has);
         String state=getContext().getString(!has?R.string.hb_pc_library:p.getPlayerError()!=null?R.string.hb_pc_error:p.getPlaybackState()==Player.STATE_BUFFERING?R.string.hb_pc_buffering:p.isPlaying()?R.string.hb_pc_playing:R.string.hb_pc_paused);
         text(time,state+(has?" · "+PodcastExpanded.clock(p.getCurrentPosition())+" / "+(p.getDuration()>0?PodcastExpanded.clock(p.getDuration()):"—"):""));time.setContentDescription(time.getText());
