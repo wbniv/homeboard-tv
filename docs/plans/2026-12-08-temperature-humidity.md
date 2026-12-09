@@ -548,6 +548,76 @@ screen-reader, touch interaction, or complete accessibility acceptance.
 A container-native canvas fixture renders a 240×440 tall widget with past plots,
 current values, then forecast plots. [Rendered fixture](../diagnostics/temp-tall-native.png).
 It is not a tablet screenshot. The tablet touch layout exposes Small, Regular and
-Wide rather than arbitrary tall spans, so a real tall-span device check remains
-open. For combined temporary text scale, interaction and scoped semantics, see
+Wide rather than arbitrary tall spans. For combined temporary text scale, interaction and scoped semantics, see
 the [coordinator accessibility request](../investigations/2026-12-09-coordinator-accessibility-acceptance-request.md).
+
+**Cast1 device follow-up:** On 0.1.235, owned Remote session J‑fa50bf2f9f82
+added a temporary temperature tile with live Bangkok data and previewed sizes in
+the TV resize workflow. The [2×3 preview](../diagnostics/temp-cast-resize-tall.png)
+shows past temperature and humidity above the current readings and both forecasts
+below. The [1×1](../diagnostics/temp-cast-resize-small.png),
+[2×1](../diagnostics/temp-cast-resize-2x1.png) and
+[4×1](../diagnostics/temp-cast-resize-4x1.png) previews also rendered. On 2×1,
+the two forecast traces cross and their association with the degree and percent
+labels is visually unclear; review that compact layout. These are resize previews,
+not saved-size or full-screen restoration checks. Resize was cancelled, the temporary
+tile removed, and the coordinator reported cleanup complete with no unresolved
+effects. Other sizes, missing samples, manual-city preservation, denied location,
+and interactive screen-reader behavior remain open on hardware.
+
+**Further Cast1 previews:** Owned session J‑a283836154d1 additionally captured
+[1×2](../diagnostics/temp-remaining-1x2.png),
+[1×3](../diagnostics/temp-remaining-1x3.png), and
+[3×1](../diagnostics/temp-remaining-3x1.png). Both narrow tall sizes place past
+plots above the readings and forecasts below, but their forecast lines cross and
+cannot readily be distinguished. Review these together with 2×1. The 3×1 preview
+shows separate temperature and humidity forecast strips. Weather settings were
+opened and cancelled without changing the saved city. The temporary tile was
+removed and the coordinator reported cleanup complete with no unresolved effects.
+These screenshots do not establish saved-size behavior, other spans, denied-location
+behavior, manual-city preservation, missing-data display, or screen-reader operation.
+
+**Additional tablet attempt:** J‑bc12cb202ddc opened the existing widget's
+arrange screen, but the scripted swipe did not move the list to the temperature
+entry, so no additional size was checked. Arrange was cancelled and the job
+completed with its temporary device settings restored. The container's targeted
+`TemperatureTest` and `TemperatureTallRenderTest` passed, including parser and
+trend handling of missing humidity; these do not prove the missing-data UI on a
+device. Location and interactive screen-reader cases remain open.
+
+**Manual city and additional TV sizes:** Cast1 Remote session J‑3fd254b57ce3
+searched for and selected Seattle on a temporary tile, saved it, returned to the
+dashboard and reopened the full view. Seattle and its local forecast remained
+selected ([reopened](../diagnostics/temp-city-reopen.png)); this verifies that
+interaction, not persistence across an app or device restart. Resize previews
+also captured [1×4](../diagnostics/temp-city-1x4.png),
+[2×4](../diagnostics/temp-city-2x4.png), and
+[3×2](../diagnostics/temp-city-3x2.png). The narrow 1×4 plot shares the compact
+trace-identification concern. The test tile was removed and coordinator cleanup
+completed with no unresolved effects. Other spans and missing-data, denied-location,
+restart persistence and screen-reader device acceptance remain open.
+
+**Missing-state view check:** A container native-canvas test now exercises the
+actual temperature view without a location, without a forecast, and with missing
+current samples. It verifies the corresponding status and em-dash accessibility
+description instead of a fabricated zero, and draws the missing-sample view without
+crashing. This is not a visual device acceptance or spoken screen-reader test.
+The current drawing code shows dashes for missing readings but does not draw the
+unavailable/choose-location status text in the compact card; assess whether that
+state is clear enough visually. Denied permission and its recovery still require
+a controlled device check. Coordinator 0.1.382 does not expose a scoped temporary
+location-permission change during interactive app testing; see the
+[permission testing request](../investigations/2026-12-09-coordinator-scoped-permission-testing-request.md).
+
+**More TV spans:** Cast1 session J‑cd0863b93e9b captured resize previews of
+[2×2](../diagnostics/temp-more-2x2.png),
+[4×2](../diagnostics/temp-more-4x2.png),
+[3×3](../diagnostics/temp-more-3x3.png),
+[3×4](../diagnostics/temp-more-3x4.png),
+[4×3](../diagnostics/temp-more-4x3.png), and
+[4×4](../diagnostics/temp-more-4x4.png). These render both measures; 3×4
+places past above the readings and forecast below, while 4×3 and 4×4 show past
+and forecast side by side. The first three captures retain a transient undo
+banner, so 4×2's lower edge is obscured. All are previews rather than saved-size
+checks. Resize was cancelled, the temporary tile removed and coordinator cleanup
+completed with no unresolved effects. Other widths and touch sizes remain open.
