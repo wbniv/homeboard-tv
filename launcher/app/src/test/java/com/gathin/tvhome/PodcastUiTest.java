@@ -32,6 +32,25 @@ public class PodcastUiTest {
         ReflectionHelpers.callInstanceMethod(content,"update");ReflectionHelpers.callInstanceMethod(content,"update");
         assertEquals(0,writes[0]);
     }
+    /** 9 Dec 2026: the playing row kept its Play icon and pressing it again did nothing, so a person could not pause. */
+    @Test public void playingEpisodeRowShowsPauseAndPausesOnTap(){
+        var a=new PodcastFeed.Episode("a","Episode A","https://example.com/a.mp3","");var b=new PodcastFeed.Episode("b","Episode B","https://example.com/b.mp3","");
+        PodcastStore store=ReflectionHelpers.getField(content,"store");store.subscribe(new PodcastFeed.Feed("https://example.com/f","Show",java.util.List.of(a,b)));
+        ReflectionHelpers.setField(content,"selected","https://example.com/f");ReflectionHelpers.callInstanceMethod(content,"render");
+        java.util.Map<String,Button> rows=ReflectionHelpers.getField(content,"rowPlay");assertEquals(java.util.List.of("a","b"),new java.util.ArrayList<>(rows.keySet()));
+        String play=activity.get().getString(R.string.hb_pc_play),pause=activity.get().getString(R.string.hb_pc_pause);
+        androidx.media3.exoplayer.ExoPlayer player=new androidx.media3.exoplayer.ExoPlayer.Builder(RuntimeEnvironment.getApplication()).build();
+        try{
+            content.rowPlayer=player;
+            player.setMediaItem(PodcastService.item(a));player.setPlayWhenReady(true);
+            ReflectionHelpers.callInstanceMethod(content,"syncRows");
+            assertTrue("playing row is Pause",rows.get("a").getContentDescription().toString().startsWith(pause));
+            assertTrue("other row stays Play",rows.get("b").getContentDescription().toString().startsWith(play));
+            rows.get("a").performClick();
+            assertFalse("tap on the playing row pauses",player.getPlayWhenReady());
+            assertTrue("row returns to Play",rows.get("a").getContentDescription().toString().startsWith(play));
+        }finally{content.rowPlayer=null;player.release();}
+    }
     @Test public void wideLibraryStartsAtTopAndDoesNotInitiallyFocusFeedEntry(){
         EditText address=ReflectionHelpers.getField(content,"address");
         LinearLayout setup=ReflectionHelpers.getField(content,"setup");assertEquals(View.GONE,setup.getVisibility());
