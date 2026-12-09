@@ -22,7 +22,7 @@ decision to preserve the installed apps. Native podcast development remains
 | Pixel · AntennaPod | Remove package/data and verify absence | **Verified absent**, J‑412d8430134e, user 0; no uninstall was needed. [Report](2026-12-07-retire-podcast-apps/pixel-antennapod-absence.json) |
 | Pixel · Host configuration | Run confirmed retirement maintenance | **Passed**, J‑160d00bf6760 on 0.1.211: zero retained references required removal; [report](2026-12-07-retire-podcast-apps/pixel-purge.json), [verified cleanup](2026-12-07-retire-podcast-apps/pixel-purge-cleanup.json) |
 | Other fleet devices | Third-party installation evidence | No completed experiment installation recorded on Cast2 or Nest; Cast2 remains outside the general test list, Nest cannot host these APKs |
-| Coordinator registrations | Retire both aliases | **Runtime classification verified** on 8 December: both uninstall previews identify retired aliases; Pixel AntennaPod receipt reports `registered: false`. Staged-APK reconciliation remains separate |
+| Coordinator registrations | Retire both aliases | **Runtime classification verified** on 8 December: both uninstall previews identify retired aliases; Pixel AntennaPod receipt reports `registered: false`. Staged APKs removed 9 December through the coordinator's reference-aware API (58,256,512 B freed; [receipt](2026-12-07-retire-podcast-apps/coordinator-staged-apk-gc-receipt.txt)) |
 | Local downloaded APKs | Delete all three experiment APK files, including uninstalled TV variant | **Removed 79,524,746 bytes** (75.84 MiB); [paths, sizes and checksums](2026-12-07-retire-podcast-apps/removed-local-apks.json) |
 | Documentation | Remove old setup guide from how-to navigation; retain archival procedures/evidence | [Historical procedure record](../investigations/2026-12-07-podcast-widget-procedures.md); native plan and TODO require full removal |
 
@@ -127,7 +127,7 @@ UI baseline.
 - [x] Run Cast1 configuration purge; inspect its emitted report and rerun for idempotence.
 - [x] Fresh Cast1 picker check: all three pages exclude both providers; no retired setup retry.
 - [x] Coordinator runtime retirement classification: both aliases retired; owned uninstall remains available.
-- [ ] Coordinator reference-aware staged-APK reconciliation/cleanup (no supported GC API confirmed). Requested 9 December: [coordinator request](../investigations/2026-12-09-coordinator-staged-apk-gc-request.md); coordinator session e9 reported it implemented on branch `feat/staged-apk-gc` on 9 December (plan `docs/plans/2026-12-09-staged-apk-gc.md` in the coordinator repo), not yet merged, released or deployed. Once deployed: `task chromecast:staged-apk:remove APP=<alias> SHA256=<hex>` previews; adding `TOKEN` from the preview and `REASON` deletes. Do not touch the database or blobs until then.
+- [x] Coordinator reference-aware staged-APK cleanup, 9 December on coordinator 0.1.386 (`ee64d39f`), through `task chromecast:staged-apk:remove`, with no direct database or filesystem edit. [Preview](2026-12-07-retire-podcast-apps/coordinator-staged-apk-gc-preview.txt) named the historical jobs (AntennaPod 6, Pocket Casts 3) and said both blobs were safe; the TV-variant hash `4e56f8f0…` was never staged. Receipt event #401154: removed `61ebc5e7…` (16,592,245 B) and `a0159a34…` (41,664,267 B), freed 58,256,512 B; kept untouched 9 jobs, 11 events, 30 evidence files, 7 recovery records and 2 retired registrations ([receipt](2026-12-07-retire-podcast-apps/coordinator-staged-apk-gc-receipt.txt)). After: a preview reads both as "already removed on request"; job J‑01d62749f4eb (completed) and J‑9d3e72e0879e (failed) still open and `evidence` downloads J‑01d62749f4eb's 17 verified artifacts; `app:register` for `podcast-antennapod` and `podcast-pocketcasts` is still refused ("Application ID names a retired registration"); the unrelated staged `homeboard-fossify-calendar` APK (8,228,441 B) is untouched and still BLOCKED by its live registration.
 - [x] Complete existing tablet recovery, install/verify 0.1.203 and remove/verify both retired apps.
 - [x] Inspect the tablet host-purge retry report (J‑89b0976726bf): status pass; restored test-session settings, no unresolved effects.
 - [x] Pixel Pocket Casts removal: completed/ready, package/data absent for user 0.
@@ -145,7 +145,7 @@ coordinator/client has since upgraded to **0.1.382 / a58064f1** and the active
 registry contains both retired aliases. The owner reports all 1,463 installed
 hashes verified and prior job owners/requests preserved. Installed retirement
 checks now pass across backend/CLI/MCP, with bounded native GUI acceptance.
-Reference-aware staged-APK cleanup is still separate; historical
+Reference-aware staged-APK cleanup is done (9 December, receipt above); historical
 recovery/job/evidence references are retained.
 
 A source sweep finds no retired podcast-controller code, recipes or app-specific

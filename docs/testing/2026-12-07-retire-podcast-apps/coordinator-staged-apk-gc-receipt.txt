@@ -1,0 +1,5 @@
+Removed 2 staged APK(s), freed 58,256,512 B
+  podcast-antennapod · 61ebc5e7fba80c671e227363dd43b62ee0a1b572a5dcb66593877a9131765b95 · 16,592,245 B
+  podcast-pocketcasts · a0159a347ba3a7411b36e08e4869f1c2b9374c07a2f9b8b62a45ec04a705e97a · 41,664,267 B
+Kept untouched: 9 job(s), 11 event(s), 30 evidence file(s), 7 recovery record(s), 2 registration(s)
+Their artifact now reads "removed on request" (receipt event #401154). No device was contacted.

@@ -27,7 +27,6 @@ Check conformance with the shared `python-tui-lib/scripts/todo-lint.py` in the b
 
 ## Open
 
-- [wip T3] **Finish retiring external podcast apps/configuration** — Will explicitly authorized deleting both apps, their data and cruft. Cast1 package/data uninstalls and two leftover tile removals passed; three downloaded APKs removed (75.84 MiB). Debug maintenance now targets retained Undo/pending/phone-result references without resetting Homeboard. 779 Android tests, lint and release bundle passed; 0.1.203 installed on Cast1, purged 14 Undo entries/seven IDs, repeat was empty, all three picker pages exclude both apps. Tablet recovery, 0.1.203 install/launch, retired-app removal and host purge now passed (two Undo entries/one ID). Pixel Pocket Casts removal and AntennaPod absence are verified; host purge J‑160d00bf6760 passed with no retained references and restored foreground/settings. Both coordinator aliases are verified retired across installed backend/CLI/MCP and bounded GUI checks, with install/re-registration refused; only staged-APK GC remains open because the coordinator has no supported reference-aware API; [request filed](docs/investigations/2026-12-09-coordinator-staged-apk-gc-request.md), implemented on the coordinator branch `feat/staged-apk-gc`, awaiting merge, release and deploy; the coordinator session will say when. [Execution and remaining checks](docs/testing/2026-12-07-retire-podcast-apps.md).
 
 - [T4] **Future native widget candidates** — Keep the five unimplemented proposals discoverable: tasks/chores, personal agenda, temperature/humidity, commute/transit and energy/solar. No new implementation order selected; transit needs a usable local source, energy needs real household data, and agenda needs a personal-event integration. Stopwatch and occasion countdowns remain follow-ons to implemented timers/alarms. Before implementation, refresh the existing mockups for current touch layouts and apply the shared Cooper filter. [Current shortlist, dependencies and original mockups](docs/investigations/2026-11-19-widget-proposals.md).
 
@@ -97,6 +96,7 @@ trigger that promotes it back to Open._
 
 ## Done
 
+- ✅ 2026‑12‑09 — [retire-podcast-apps] Podcast apps retired everywhere; staged APKs freed (58.3 MB) via coordinator API. See [testing](docs/testing/2026-12-07-retire-podcast-apps.md).
 - ✅ 2026‑11‑28 — [4k-wallpapers] Native 4K decodes still wallpapers at 3840×2160 (+10 MiB); 4K video proven; animated stays 1080p. See [plan](docs/plans/2026-11-28-4k-wallpapers-and-video.md).
 - ✅ 2026‑11‑28 — [chromecast-wrapper-gaps] `task chromecast:remote-sequence` and `uninstall-package` (with USER/YES/PACKAGE/CONFIRM/ASYNC) in Homeboard's wrapper.
 - ✅ 2026‑11‑28 — [android-app-widgets] Android widget host passes Cast1 and Cast2 native 4K; real Fossify event row (0.1.183). See [plan](docs/plans/2026-11-19-android-app-widgets.md).

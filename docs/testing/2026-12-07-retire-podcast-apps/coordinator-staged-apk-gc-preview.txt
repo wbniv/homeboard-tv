@@ -1,0 +1,16 @@
+podcast-antennapod · 61ebc5e7fba80c671e227363dd43b62ee0a1b572a5dcb66593877a9131765b95 · de.danoeh.antennapod
+  16,592,245 B · safe to delete
+  Registration podcast-antennapod (de.danoeh.antennapod) · retired
+  Jobs naming it (6, kept): J-01d62749f4eb completed, J-85afd3d0a18b failed, J-50fc5c43d138 completed, J-52d7cd6a2b9c completed, J-3b865d4c402d completed, J-1769efa4e37d completed
+  Events naming it: 7, evidence files: 19, recovery records: 4 (all kept)
+podcast-pocketcasts · a0159a347ba3a7411b36e08e4869f1c2b9374c07a2f9b8b62a45ec04a705e97a · au.com.shiftyjelly.pocketcasts
+  41,664,267 B · safe to delete
+  Registration podcast-pocketcasts (au.com.shiftyjelly.pocketcasts) · retired
+  Jobs naming it (3, kept): J-9d3e72e0879e failed, J-77224921bdb6 cancelled, J-9a8ef8ed23bf cancelled
+  Events naming it: 4, evidence files: 11, recovery records: 3 (all kept)
+4e56f8f06b62c57c6de3b0948f0cdbff8a2fcc23074a47401772c3350241c352
+  not staged · nothing staged
+  Jobs naming it (0, kept): none
+  Events naming it: 0, evidence files: 0, recovery records: 0 (all kept)
+Would free 58,256,512 B. Nothing was changed.
+Confirm: task chromecast:staged-apk:remove APP=podcast-antennapod,podcast-pocketcasts SHA256=4e56f8f06b62c57c6de3b0948f0cdbff8a2fcc23074a47401772c3350241c352 TOKEN=7577261a42129a0929114f41da6c287e247abd283f95025690dda4c903898072 REASON='reason for removal'
