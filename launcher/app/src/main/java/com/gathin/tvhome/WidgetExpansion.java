@@ -34,6 +34,8 @@ final class WidgetExpansion extends DashboardDialog {
     interface Factory { Content create(WidgetExpansion host, Bundle state); }
     final Activity activity;
     final PaletteColors palette;
+    /** Expanded views hold dense text and controls, so the dashboard behind them may show through only faintly. */
+    static final int MIN_OPACITY=90;
     final int opacity;
     final String widgetKey;
     final int originPage;
@@ -51,10 +53,10 @@ final class WidgetExpansion extends DashboardDialog {
     private boolean running, released, configuring, openingFinished;
     WidgetExpansion(Activity activity, String key, String title, PaletteColors palette, int opacity,
                     int page, Bundle saved, Factory factory, Runnable configure, Runnable restored) {
-        super(activity); this.activity=activity;this.widgetKey=key;this.palette=palette;this.opacity=opacity;
+        super(activity); this.activity=activity;this.widgetKey=key;this.palette=palette;this.opacity=Math.max(MIN_OPACITY,opacity);
         originPage=saved==null?page:saved.getInt("originPage",page);this.factory=factory;
         requestWindowFeature(Window.FEATURE_NO_TITLE);
-        root=column();root.setPadding(dp(16),dp(12),dp(16),dp(10));UiBackgroundDrawable rootFill=new UiBackgroundDrawable(palette.surface);rootFill.setFillOpacity(opacity);root.setBackground(rootFill);
+        root=column();root.setPadding(dp(16),dp(12),dp(16),dp(10));UiBackgroundDrawable rootFill=new UiBackgroundDrawable(palette.surface);rootFill.setFillOpacity(this.opacity);root.setBackground(rootFill);
         LinearLayout header=row();
         header.addView(button(R.string.hb_fs_restore,this::dismiss));
         TextView heading=text(title,20);titleView=heading;heading.setTypeface(null,android.graphics.Typeface.BOLD);
