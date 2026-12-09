@@ -249,3 +249,9 @@ the installed hash and launch with the identical frozen APK.
 
 This is installation evidence only. The attended listening and hardware checks
 listed above are still not run on this build.
+
+**Pixel re-verification, 0.1.236.** With the phone unlocked, the identical frozen
+APK was resubmitted: J‑c472fa9013df completed install and launch verification,
+health ready, test settings restored and read back (stay awake off, screen
+timeout 30 min). All three fleet targets now have a successful 0.1.236 receipt.
+Receipt: `artifacts/deployments/0.1.236/phone-pixel-8-pro/evidence-retry/`.
