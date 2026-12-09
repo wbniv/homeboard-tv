@@ -327,3 +327,36 @@ samples whether something is playing. Checks 6 to 8, the network-loss check,
 process death, reboot, and Add to queue therefore need a person at the tablet or
 new coordinator capabilities; requested in
 [the coordinator request](../investigations/2026-12-09-coordinator-tablet-ui-acceptance-capabilities-request.md).
+
+## Pause row fix, 0.1.237 (9 December)
+
+Commit `e89c64b` makes each touch episode row's button follow the player: Pause
+while that episode plays, and a tap pauses it. Before, `play(e)` on the current
+episode only called `play()`, so the playing row kept its Play icon and pressing
+it again did nothing, which is why Will could not pause from the library. The
+bottom player bar also gets a larger button (56 dp tall, 132 dp wide) and 20 dp
+of room below it. The gesture-inset explanation for the bar was a guess and is
+not confirmed; the row explanation fits Will's report.
+
+```text
+Regression test  PodcastUiTest.playingEpisodeRowShowsPauseAndPausesOnTap   PASS
+                 (real ExoPlayer: playing row shows Pause, others Play; a tap pauses)
+Focused suites   PodcastUiTest, PodcastTest, PodcastPolishTest              BUILD SUCCESSFUL
+task deploy      0.1.237  SHA-256 1d4053ee3bfbb0e83b498c5a47d118b1e9ba3d5f395c7b09fac10a847ba4b29f
+Deployment 0.1.237 on chromecast-test-01: succeeded; J-a7d62c90664c
+Deployment 0.1.237 on phone-pixel-8-pro: succeeded; J-5872fe77556a
+Deployment 0.1.237 on tablet-lenovo-tab-p11-pro-19a57145: succeeded; J-d043b6a8c237
+```
+
+PASS on hardware. Owned tablet session J‑3006d52bb39b (completed, health ready, no
+survivors): tapping the Play on the 8am ET, December 09 row, the loaded episode
+paused at 3:40, changed that row to **Pause** with the bar at **Playing · 3:40 /
+5:10**; tapping the same row again gave **Paused · 3:47 / 5:10** and the row
+returned to Play. The other rows kept Play throughout.
+
+![Playing row shows Pause, then pauses](2026-12-07-native-podcasts/row-pause-0237.png)
+
+Still open: the translucent library panel (not changed here), and the checks in
+the coordinator request (popup taps, rotation, force-stop, audio focus, media
+controls, network drop). The Pixel and Cast1 installs are verified; no pause check
+was run on them.
