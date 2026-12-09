@@ -292,3 +292,37 @@ Findings from the session:
   reproduced in two later runs.
 - `input-sample` refused scoped logs (`sample-logs-unavailable`); frames are the
   evidence.
+
+## Tablet sessions two and three, 0.1.236 (9 December)
+
+Sessions J‑f3980f0d8c5f and J‑5db21c891eba (same recipe and frozen APK as above).
+Each began with the coordinator relaunching Homeboard, so each first frame is a
+resume-after-relaunch observation. Whether the relaunch killed the process or only
+restarted the Activity is not recorded; this is not a force-stop test.
+
+| Check | Result |
+|---|---|
+| 2 Resume after relaunch | **PASS, twice.** Both relaunches came back on Home page 3 with the card **Paused · 3:20** (then **3:40**), the position saved before, no autoplay, signal widgets idle. A second card I added also persisted across the relaunch. |
+| 3 Back/Restore to the same page | **PASS.** Restore from the library returned to Home page 3 with both cards intact and paused at 3:40 / 5:10. |
+| 4 Cold seek | **PASS.** On the paused, unprepared card, +30 moved 3:20 to 3:50 and −15 moved it to 3:35; it stayed paused and nothing prepared or played. This is the 0.1.207 fix, now seen on hardware. |
+| 5 Two cards, one player | **PASS (part).** With two Podcasts cards, Play on card two put **both** at Playing 3:36 / 5:10 with live Spectrum and Oscilloscope signal; Pause on card one put **both** at Paused 3:40 with "No recent signal". Add to queue, Play now on a second show and repeated-Play duplication were **not run** (see below). |
+| 6, 7, 8, 9, process death, reboot | **Not run.** |
+
+The second card was added through Add widget and removed through its ⋮ menu →
+Delete widget; Home is back to its original four widgets (Spectrum analyzer,
+Podcasts, Temperature & humidity, Oscilloscope).
+
+Both sessions ended `failed` with health ready, no survivors and settings
+restored and read back: `touch-content-changed`, each time on a tap into a popup
+menu (the episode row's ⋮ → Add to queue). A fresh frame before the tap did not
+help (session three), so the owned touch helper cannot drive a popup-menu window.
+That is a coordinator limit, not an app failure. Receipts:
+`artifacts/deployments/0.1.236/tablet-lenovo-tab-p11-pro-19a57145/session-*/`.
+
+What the coordinator cannot do for this tablet profile (`task chromecast:support`):
+rotate the display, switch Wi-Fi (the control link is wireless), force-stop the
+app, create an audio-focus interruption, or tap inside popup windows.
+`phone-input` offers only tap, swipe, Back and Home, and `media-state` only
+samples whether something is playing. Checks 6 to 8, the network-loss check,
+process death, reboot, and Add to queue therefore need a person at the tablet or
+new coordinator capabilities.
