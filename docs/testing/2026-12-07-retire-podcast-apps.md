@@ -127,7 +127,7 @@ UI baseline.
 - [x] Run Cast1 configuration purge; inspect its emitted report and rerun for idempotence.
 - [x] Fresh Cast1 picker check: all three pages exclude both providers; no retired setup retry.
 - [x] Coordinator runtime retirement classification: both aliases retired; owned uninstall remains available.
-- [ ] Coordinator reference-aware staged-APK reconciliation/cleanup (no supported GC API confirmed).
+- [ ] Coordinator reference-aware staged-APK reconciliation/cleanup (no supported GC API confirmed). Requested 9 December: [coordinator request](../investigations/2026-12-09-coordinator-staged-apk-gc-request.md); blocked until the coordinator ships it.
 - [x] Complete existing tablet recovery, install/verify 0.1.203 and remove/verify both retired apps.
 - [x] Inspect the tablet host-purge retry report (J‑89b0976726bf): status pass; restored test-session settings, no unresolved effects.
 - [x] Pixel Pocket Casts removal: completed/ready, package/data absent for user 0.
