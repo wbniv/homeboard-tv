@@ -119,6 +119,18 @@ cut_to "$A/mp4_h264_aac.mp4" 33 0 broken_no_index.mp4; mangled broken_no_index.m
 echo "This is a text file, not a video." > "$A/broken_not_media.mp4"; mangled broken_not_media.mp4 - - - broken
 : > "$A/broken_empty.mp4"; mangled broken_empty.mp4 - - - broken
 
+# Real footage the owner supplied (docs/testing/2026-12-10-video-player.md): any file in artifacts/video-fixtures/real
+# is copied into the fixtures and listed as "play". Fetch the WorldFoundryGDK channel videos with dev/video-real-fixtures.sh.
+if compgen -G "$OUT/real/*" >/dev/null; then
+  for f in "$OUT"/real/*; do
+    [[ -f "$f" ]] || continue
+    n="$(basename "$f")"; cp "$f" "$A/$n"
+    vc=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of csv=p=0 "$f" 2>/dev/null | head -1 || true)
+    ac=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$f" 2>/dev/null | head -1 || true)
+    row "$n" "${n##*.}" "${vc:--}" "${ac:--}" - play; echo "ok $n (real)"
+  done
+fi
+
 # What an HTTP server shows for URL tests, including an HLS rendition.
 cp -a "$A/." "$S/"
 mkdir -p "$S/hls"

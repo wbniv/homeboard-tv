@@ -33,6 +33,8 @@ import org.videolan.libvlc.util.VLCVideoLayout;
  */
 public class VideoCoverageActivity extends Activity {
     private static final String TAG = "HB_VIDEO_COVERAGE";
+    /** A long file is stopped after this much playback and recorded as "limit", which counts as playing. */
+    private static final long PLAY_LIMIT_MS = 8000;
     private record Row(String name, String expect, boolean video, boolean audio) { }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -132,7 +134,7 @@ public class VideoCoverageActivity extends Activity {
         switch (e.type) {
             case MediaPlayer.Event.Playing -> { if (!playing) firstPlayingAt = SystemClock.elapsedRealtime(); playing = true; }
             case MediaPlayer.Event.Vout -> voutSeen |= e.getVoutCount() > 0;
-            case MediaPlayer.Event.TimeChanged -> timeMs = e.getTimeChanged();
+            case MediaPlayer.Event.TimeChanged -> { timeMs = e.getTimeChanged(); if (timeMs >= PLAY_LIMIT_MS) record("limit"); }
             case MediaPlayer.Event.LengthChanged -> lengthMs = e.getLengthChanged();
             case MediaPlayer.Event.EndReached -> {
                 ended = true;
