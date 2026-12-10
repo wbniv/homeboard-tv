@@ -68,7 +68,7 @@ public class AudioTapSpikeActivity extends Activity {
                 for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
             }
             engine = new VideoEngine(this);
-            engine.view(this);   // the surface is not shown; the engine plays its sound
+            ((FrameLayout) status.getParent()).addView(engine.view(this), new FrameLayout.LayoutParams(2, 2));   // in the window so libvlc attaches
             engine.open(Uri.fromFile(file), 0);
             say("playing " + name + " through libvlc");
         } catch (Exception e) {

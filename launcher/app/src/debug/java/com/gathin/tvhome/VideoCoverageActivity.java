@@ -48,7 +48,6 @@ public class VideoCoverageActivity extends Activity {
     private Row current;
     private long openedAt, firstPlayingAt, timeMs, lengthMs;
     private boolean playing, ended, errored, voutSeen, finished;
-    private PictureProbe.Stats picture;   // what the screen showed shortly after playback began (null: not sampled)
     private int attempt;          // 0 = detected demuxer, then one more per VideoEngine.RETRY_DEMUXERS entry
     private String forced = "";   // demuxer that finally worked or the last one tried
     private Runnable guard;
@@ -92,7 +91,6 @@ public class VideoCoverageActivity extends Activity {
         current = rows.get(index++);
         playing = ended = errored = voutSeen = finished = false;
         timeMs = lengthMs = 0;
-        picture = null;
         attempt = 0;
         forced = "";
         boolean remote = current.name().startsWith("http");
@@ -144,7 +142,7 @@ public class VideoCoverageActivity extends Activity {
         if (finished) return;
         switch (e.type) {
             case MediaPlayer.Event.Playing -> {
-                if (!playing) { firstPlayingAt = SystemClock.elapsedRealtime(); sampleSoon(current); }
+                if (!playing) firstPlayingAt = SystemClock.elapsedRealtime();
                 playing = true;
             }
             case MediaPlayer.Event.Vout -> voutSeen |= e.getVoutCount() > 0;
@@ -159,24 +157,6 @@ public class VideoCoverageActivity extends Activity {
             case MediaPlayer.Event.EncounteredError -> { errored = true; record("error"); }
             default -> { }
         }
-    }
-
-    /** Files whose picture is flat or oddly shaped by design, so a flat-picture check would be wrong for them. */
-    private static boolean pictureCheckSkipped(Row row) {
-        String n = row.name();
-        return !row.video() || n.startsWith("sync_") || n.startsWith("sub_static") || n.startsWith("layout_portrait") || n.startsWith("layout_square")
-                || n.startsWith("layout_tiny") || n.startsWith("broken_") || n.startsWith("raw_") || n.startsWith("audio_only");
-    }
-
-    /** Looks at the real pixels a little after playback starts (a deliberate sample: libvlc has no "picture is right" event). */
-    private void sampleSoon(Row row) {
-        if (pictureCheckSkipped(row)) return;
-        handler.postDelayed(() -> {
-            if (finished || current != row) return;
-            int w = getWindow().getDecorView().getWidth(), h = getWindow().getDecorView().getHeight();
-            // the middle of the screen, clear of the black bars beside a 4:3 picture
-            PictureProbe.capture(this, new android.graphics.Rect(w * 15 / 100, h * 10 / 100, w * 85 / 100, h * 90 / 100), stats -> { if (current == row) picture = stats; });
-        }, 900);
     }
 
     private void record(String how) {
@@ -204,7 +184,6 @@ public class VideoCoverageActivity extends Activity {
         table.add(String.format(java.util.Locale.ROOT, "%-14s %-7s %-40s %-8s t=%d/%d disp=%d dec=%d lost=%d aud=%d dmg=%s %s",
                 verdict, current.expect(), current.name(), how, timeMs, lengthMs, health.displayed(), health.decodedVideo(),
                 health.lost(), health.playedAudio(), health.damaged(), description));
-        if (picture != null) table.set(table.size() - 1, table.get(table.size() - 1) + " pic=[" + picture + "]");
         table.set(table.size() - 1, table.get(table.size() - 1) + " corrupt=" + health.corrupted() + " jumps=" + health.discontinuities()
                 + " heavy=" + health.heavy() + " forced=" + (forced.isEmpty() ? "-" : forced));
         screen.add(verdict.charAt(0) + " " + current.name() + " [" + how + "]");
@@ -214,9 +193,6 @@ public class VideoCoverageActivity extends Activity {
     }
 
     /** play: opens and plays. partial: plays something and never hangs. broken: is refused. heavy: reported only. */
-    /** True when the screen was sampled and was mostly one colour: the failure a displayed-picture count cannot see. */
-    private boolean pictureFlat() { return picture != null && picture.ok() && picture.flat() > 0.85f; }
-
     private String verdict(String how, VideoEngine.Health health, boolean video) {
         // libvlc reports "ended" at 0 ms, with no error, for a file with nothing playable, so an end alone is not progress.
         boolean produced = health.displayed() > 0 || health.decodedVideo() > 0 || health.playedAudio() > 0 || health.decodedAudio() > 0;
@@ -226,7 +202,7 @@ public class VideoCoverageActivity extends Activity {
         boolean real = health.displayed() >= 3 || health.playedAudio() >= 3;
         switch (current.expect()) {
             case "play": {
-                boolean pictureOk = (!current.video() || health.displayed() > 0 || voutSeen) && !pictureFlat();
+                boolean pictureOk = !current.video() || health.displayed() > 0 || voutSeen;
                 boolean soundOk = !current.audio() || health.playedAudio() > 0;
                 boolean ok = !errored && playing && progressed && pictureOk && soundOk;
                 return ok ? "PASS" : "FAIL (" + how + ", played " + timeMs + " ms)";

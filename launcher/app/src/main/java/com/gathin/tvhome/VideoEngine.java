@@ -71,6 +71,9 @@ final class VideoEngine implements VideoPlayback {
     private final Context context;
     private MediaPlayer player;
     private VideoPlayback.Listener listener;
+    private VLCVideoLayout hosted;     // the layout view() handed out, attached to libvlc once it is in a window
+    private boolean attached;
+    private Runnable pendingOpen;      // an open() that arrived before the layout was attached
     private ParcelFileDescriptor descriptor;   // a content: file stays open while libvlc reads it
 
     VideoEngine(Context context) {
@@ -88,9 +91,27 @@ final class VideoEngine implements VideoPlayback {
 
     // ---- VideoPlayback ------------------------------------------------------------------------------------
 
+    /**
+     * The video surface. libvlc is attached to it only once it is in a window: libvlc asks for the subtitle surface as soon
+     * as views are attached, and logged "can't get Subtitles Surface" (no subtitles, and a gray picture with hardware
+     * decoding on Cast1) when they were attached before the layout had one. An open() made earlier waits for that.
+     */
     @Override public View view(Context host) {
         VLCVideoLayout layout = new VLCVideoLayout(host);
-        attach(layout, subtitleSurface);
+        hosted = layout;
+        layout.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {
+                v.post(() -> {
+                    if (attached || player == null) return;
+                    attached = true;
+                    attach(layout, subtitleSurface);
+                    Runnable go = pendingOpen;
+                    pendingOpen = null;
+                    if (go != null) go.run();
+                });
+            }
+            @Override public void onViewDetachedFromWindow(View v) { }
+        });
         return layout;
     }
 
@@ -116,6 +137,7 @@ final class VideoEngine implements VideoPlayback {
 
     /** Opens and starts a file or URL. The format is detected from the content, not the name. */
     @Override public void open(Uri uri, long startMs, String demux) {
+        if (hosted != null && !attached) { pendingOpen = () -> open(uri, startMs, demux); return; }
         closeDescriptor();
         Media media = null;
         if ("content".equals(uri.getScheme())) {
