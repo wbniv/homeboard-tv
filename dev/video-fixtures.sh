@@ -74,12 +74,15 @@ enc audio_only_opus.ogg ogg - opus - play -- -f lavfi -i "$(TONE)" -c:a libopus
 # Resolution ladder. "heavy" marks sizes Cast1 (1080p Chromecast HD) is not expected to decode smoothly.
 for res in 1280x720:720p:play 1920x1080:1080p:play 3840x2160:2160p:heavy; do
   IFS=: read -r size label expect <<<"$res"
-  enc "ladder_h264_${label}.mp4" mp4 "h264-$label" aac - "$expect" -- -f lavfi -i "$(V "$size")" -f lavfi -i "$(TONE)" "${x264[@]}" -crf 30 -c:a aac -shortest
-  enc "ladder_hevc_${label}.mkv" matroska "hevc-$label" aac - "$expect" -- -f lavfi -i "$(V "$size")" -f lavfi -i "$(TONE)" -c:v libx265 -preset veryfast -crf 32 -pix_fmt yuv420p -c:a aac -shortest
-  enc "ladder_vp9_${label}.webm" webm "vp9-$label" opus - "$expect" -- -f lavfi -i "$(V "$size")" -f lavfi -i "$(TONE)" -c:v libvpx-vp9 -b:v 0 -crf 45 -deadline realtime -cpu-used 8 -row-mt 1 -c:a libopus -shortest
+  # Ladder clips are 1.5 s (2160p also at a high CRF): they are for the "heavy" row, and the debug APK must stay under the
+  # coordinator's 64 MiB upload limit.
+  len=(-t 1.5); crf=30; [[ "$label" == 2160p ]] && crf=40
+  enc "ladder_h264_${label}.mp4" mp4 "h264-$label" aac - "$expect" -- -f lavfi -i "$(V "$size")" -f lavfi -i "$(TONE)" "${x264[@]}" -crf "$crf" -c:a aac -shortest "${len[@]}"
+  enc "ladder_hevc_${label}.mkv" matroska "hevc-$label" aac - "$expect" -- -f lavfi -i "$(V "$size")" -f lavfi -i "$(TONE)" -c:v libx265 -preset veryfast -crf "$((crf + 2))" -pix_fmt yuv420p -c:a aac -shortest "${len[@]}"
+  enc "ladder_vp9_${label}.webm" webm "vp9-$label" opus - "$expect" -- -f lavfi -i "$(V "$size")" -f lavfi -i "$(TONE)" -c:v libvpx-vp9 -b:v 0 -crf "$((crf + 10))" -deadline realtime -cpu-used 8 -row-mt 1 -c:a libopus -shortest "${len[@]}"
 done
-enc ladder_h264_1080p60.mp4 mp4 h264-1080p60 aac - play -- -f lavfi -i "$(V 1920x1080 60)" -f lavfi -i "$(TONE)" "${x264[@]}" -crf 30 -c:a aac -shortest
-enc ladder_hevc10_2160p.mp4 mp4 hevc-main10-2160p aac - heavy -- -f lavfi -i "$(V 3840x2160)" -f lavfi -i "$(TONE)" -c:v libx265 -preset veryfast -crf 32 -pix_fmt yuv420p10le -profile:v main10 -tag:v hvc1 -c:a aac -shortest
+enc ladder_h264_1080p60.mp4 mp4 h264-1080p60 aac - play -- -f lavfi -i "$(V 1920x1080 60)" -f lavfi -i "$(TONE)" "${x264[@]}" -crf 30 -c:a aac -shortest -t 1.5
+enc ladder_hevc10_2160p.mp4 mp4 hevc-main10-2160p aac - heavy -- -f lavfi -i "$(V 3840x2160)" -f lavfi -i "$(TONE)" -c:v libx265 -preset veryfast -crf 42 -pix_fmt yuv420p10le -profile:v main10 -tag:v hvc1 -c:a aac -shortest -t 1.5
 
 # Mangled files. "partial" = the recoverable part should play; "broken" = nothing playable.
 junk() { head -c "$1" < <(yes 'GARBAGE-BYTES-NOT-MEDIA'); }       # deterministic noise (no pipe: yes dies of SIGPIPE)

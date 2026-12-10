@@ -9,6 +9,9 @@ services:
     environment:
       GRADLE_USER_HOME: /cache/gradle
       JAVA_TOOL_OPTIONS: -Duser.home=/cache/gradle
+      # Build switches read by launcher/app/build.gradle: ABI list and the debug video fixtures.
+      HB_ABIS: ${HB_ABIS:-}
+      HB_FIXTURES: ${HB_FIXTURES:-}
     volumes:
       - .:/workspace
       - gradle-cache:/cache/gradle
