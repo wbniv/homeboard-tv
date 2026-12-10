@@ -224,6 +224,16 @@ YouTube sources, which follow the [video player](2026-12-10-video-player.md) ite
    attach and what does it return; and is the native callback (route B) reachable (already shown for the exports; the
    remaining question is a working binding). Record what each yields and choose; nothing below is built before this.
    A debug-only probe activity logs `HB_SPIKE route=… peak=… Hz` lines for routes A and C.
+
+   **Result (Cast1, build 0.1.249, 10 December 2026): route B.** Route C is unavailable: `Visualizer(0)` fails with "Cannot
+   initialize Visualizer engine, error: ‑3" even with the microphone permission granted. Route A connects (the capture service
+   starts and the hub receives stereo 48 kHz PCM, about 49,000 frames a second) but **every reading is silence**: level 0.0000
+   and 0.0000 at both 440 and 880 Hz on both channels, while libvlc plays the stereo oracle. Why is not yet explained; a control
+   with the framework `MediaPlayer` would tell whether capturing the app's own playback works at all, and it is a cheap
+   follow-up, not a blocker. Route B's native functions are exported by the shipped library. The decision is **route B**: a
+   JNI binding for libvlc's audio callbacks, upstream first, our own fork until it is released (steps: an NDK in the build image;
+   the binding with a fake-PCM test; a Homeboard `AudioTrack` output fed by the callback; the hub feed; an upstream change request
+   to VideoLAN's libvlcjni). Evidence: [the spike frames](../testing/2026-12-10-video-player.md#5-the-player-screen-on-cast1-builds-0146-to-0148).
 2. **Generate and check the fixtures.** `dev/video-fixtures.sh` builds the oracle, layout, sync, seek and stress files.
    Each oracle file's tones are verified on the host by decoding the audio and finding its spectral peaks (440 and 880 Hz
    within 1 %), and `ffprobe` is recorded.

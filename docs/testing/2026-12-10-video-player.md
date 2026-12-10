@@ -268,7 +268,7 @@ decoded on the host); until then a pass means "something was shown".
 | Route | Result on Cast1 |
 |---|---|
 | C. `Visualizer(0)` on the output mix | **Fails**, even with the microphone permission granted: "Cannot initialize Visualizer engine, error: ‑3" |
-| A. System capture feeding the hub | Not measured yet: remote sessions carry no app log, so the spike now prints its measurements on screen |
+| A. System capture feeding the hub | **Connects but hears silence** (0.1.249): the hub receives stereo 48 kHz PCM, about 49,000 frames a second, and every level and every 440 and 880 Hz reading is 0.0000 on both channels while libvlc plays the stereo oracle |
 | B. libvlc audio callback | Exported by the shipped libvlc.so; needs a binding (see the plan) |
 
 **Library seeding.** The first run of the fixture installer failed: MediaStore's video collection accepts only `video/*` types and
@@ -277,4 +277,17 @@ types; a failure no longer stops the rest); to be rerun.
 
 **Harness note.** The controls auto-hide after 4 s while playing, and one remote command plus a screenshot takes longer, so
 stepping through focus needs the video paused first. My earlier "Down does nothing" was this, not a bug.
+
+### Spike, route A (build 0.1.249)
+
+<img src="2026-12-10-video-player/0249-04-A-after.png" width="700">
+
+The capture indicator appears and the hub gets PCM, so the consent and the service work; the samples are all zero. Not explained: the
+capture may exclude the app's own playback, or libvlc's output path may not be capturable. **Decision: route B** (see the plan).
+
+**Library seeding, second run:** added 17, already there 72 (from the first, aborted run), failed 1 of 90; the library holds 80
+videos and 9 audio files. Which file failed is not shown on screen; the likely one is the zero-byte `broken_empty.mp4`. The
+installer should name failures.
+
+<img src="2026-12-10-video-player/0249-01-seed.png" width="700">
 
