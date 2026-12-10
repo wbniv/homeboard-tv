@@ -1,11 +1,17 @@
 | Date | Change |
 |------|--------|
+| [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/485822b) | Forward the coordinator's LARGE_APK opt-in; record that the ceiling is not raised yet |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/60c86e0) | Move YouTube support out of the video player plan into a TODO item |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/db7f162) | Video player plan: YouTube and other sites through yt-dlp |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/e947d03) | Make the APK size override a real request, not a courtesy note |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/278b216) | Request a bounded override for the coordinator's 64 MiB APK cap |
 
 <!--history-meta v1
+485822b	author	Will Norris
+485822b	added	9
+485822b	deleted	0
+485822b	files	1
+485822b	body	Coordinator 0.1.388 adds LARGE_APK=<bytes> bounded by an administrator ceiling.\nThe Taskfile forwards it and deploy.py names the APK size when it exceeds 64 MiB,\ncovered by two tests. support still reports ceiling_bytes 67108864 and\noverride_supported false, so an APK above 64 MiB is still refused until the\nceiling is raised.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 60c86e0	author	Will Norris
 60c86e0	added	6
 60c86e0	deleted	5

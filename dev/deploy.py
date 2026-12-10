@@ -98,8 +98,8 @@ def main():
         (destination / 'deployment.json').write_text(json.dumps(record, indent=2) + '\n')
 
     save_record()
-    # The coordinator refuses an APK above its default limit unless the submitter names the size (LARGE_APK) and the
-    # administrator's ceiling allows it. Name it only when needed, so a normal deploy sends exactly what it always did.
+    # The coordinator refuses an APK above its default limit unless the submitter names the size (LARGE_APK; at most
+    # 512 MiB). Name it only when needed, so a normal deploy sends exactly what it always did.
     large = [f'LARGE_APK={apk.stat().st_size}'] if apk.stat().st_size > DEFAULT_APK_LIMIT else []
     task('app-register', f'APP={app}', f'APK={apk}',
          f'ACTIVITY={activity}', 'REPLACE=true', *large)

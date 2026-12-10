@@ -12,12 +12,15 @@ APK without anyone editing coordinator code.
 
 ## Status
 
-**Delivered in coordinator 0.1.388 (10 December 2026): the opt-in `LARGE_APK=<bytes>`**, bounded by an
-administrator ceiling (`max_apk_ceiling_bytes`, at most 256 MiB), with the policy visible in `support`.
-Homeboard forwards the parameter (`Taskfile.chromecast.yml`) and `dev/deploy.py` names the APK's size when it
-exceeds 64 MiB; two deploy tests cover both cases. **Not active yet:** the same day, `support` still reports
-`ceiling_bytes: 67108864` and `override_supported: false`, so the ceiling has not been raised and an APK above
-64 MiB is still refused. The acceptance checks below wait for that.
+**Delivered and verified (10 December 2026, coordinator 0.1.389).** The opt-in is `LARGE_APK=<bytes>`, at least the
+APK's size, on app-register, submit, install, check, profile, simpleperf and record. There is no administrator
+ceiling (Will asked for none): the one bound is a fixed 512 MiB per upload, shown by `support` as
+`apk_upload.override_max_bytes`. Each upload above 64 MiB leaves an `apk-size-override` event and every job that
+uses those bytes records `apk_size_overrides` in its receipt. Homeboard forwards the parameter
+(`Taskfile.chromecast.yml`) and `dev/deploy.py` names the APK's size when it exceeds 64 MiB. **Verified:** a
+72,734,731-byte debug build (both ABIs, all fixtures) deployed to Cast1 with `task deploy`; the receipt is recorded in
+the [video player testing record](../testing/2026-12-10-video-player.md). The sections below are the original request
+and its evidence, kept for the record; the ceiling it proposes was not adopted.
 
 ## Evidence
 

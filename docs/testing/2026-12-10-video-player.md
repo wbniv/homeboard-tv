@@ -193,3 +193,30 @@ the run was 23 MB (9 MB in run 2).
 
 All eleven videos of the WorldFoundryGDK channel are now downloaded (21 MB, all 320×240 at 30 fps, H.264 with
 AAC), including `yrW6g6VryjQ`, which the nine‑month‑old system yt‑dlp could not fetch. Only the first has run on Cast1.
+
+## 3b. APK above 64 MiB with the coordinator's override (0.1.244)
+
+Coordinator 0.1.389 (`1476a40b`) accepts `LARGE_APK=<bytes>` (fixed bound 512 MiB per upload, no ceiling). Build 0.1.244 is
+**72,734,731 bytes (69.4 MiB)**: both ABIs plus every fixture, including all eleven channel videos. `task deploy` sent
+`LARGE_APK` by itself (`dev/deploy.py`, two tests) and the install on Cast1 succeeded (job J‑6165042c197e). The job
+receipt records the override:
+
+```json
+{
+  "apk_size_overrides": [
+    {
+      "apk": "fefe5d8dfcac9dd2a5c000c46a64035d8297019096159a29b7f5664d5e29a15b.apk",
+      "at": 1796917312.996452,
+      "bytes": 72734731,
+      "declared_bytes": 72734731,
+      "default_limit_bytes": 67108864,
+      "event": 406847,
+      "owner": "91e7a66d81613eb5397d20c6"
+    }
+  ]
+}
+```
+
+**PASS**: an APK above the old 64 MiB limit registered and installed, and the receipt shows `apk_size_overrides`. The
+129,261,686-byte 0.1.240 build the coordinator mentioned was not uploaded: 0.1.244 exercises the same path.
+
