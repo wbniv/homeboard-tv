@@ -24,11 +24,19 @@ final class VideoEngine {
         static final Health NONE = new Health(0, 0, 0, 0, 0, 0, 0, 0);
         /** Corrupt or jumping data was seen: the file is damaged, even if it still plays. */
         boolean damaged() { return corrupted > 0 || discontinuities > 0; }
-        /** More than one picture in ten was dropped after at least 30 were decoded. */
-        boolean heavy() { return decodedVideo >= 30 && lost * 10 > decodedVideo; }
+        /** More than a quarter of the pictures were dropped after at least 24 were decoded. Calibrated on Cast1
+         *  (docs/testing/2026-12-10-video-player.md): 1080p60 drops 45 %, a clean 320x180 FLV 21 % at start-up. */
+        boolean heavy() { return decodedVideo >= 24 && lost * 4 > decodedVideo; }
     }
 
     private static LibVLC shared;
+
+    /**
+     * Demuxers to force, in order, when a file opens and ends at once with nothing played. libvlc picks a
+     * demuxer by probing the start of the file, so junk in front (a TS with 4,000 stray bytes) defeats the
+     * probe even though the rest is a valid stream; forcing the demuxer makes it search for the data instead.
+     */
+    static final List<String> RETRY_DEMUXERS = List.of("ts", "ps", "avi", "mkv", "mp4");
 
     /** Options for the shared libvlc instance. A missing AVI index is rebuilt without a prompt. */
     static List<String> options() {
@@ -62,10 +70,14 @@ final class VideoEngine {
     void setListener(MediaPlayer.EventListener listener) { player.setEventListener(listener); }
 
     /** Opens and starts a file or URL. The format is detected from the content, not the name. */
-    void open(Uri uri, long startMs) {
+    void open(Uri uri, long startMs) { open(uri, startMs, null); }
+
+    /** As {@link #open(Uri, long)}, forcing the named demuxer when {@code demux} is not null. */
+    void open(Uri uri, long startMs, String demux) {
         Media media = new Media(libVlc(context), uri);
         media.setHWDecoderEnabled(true, false);
         if (startMs > 0) media.addOption(":start-time=" + startMs / 1000.0);
+        if (demux != null) media.addOption(":demux=" + demux);
         player.setMedia(media);
         media.release();
         player.play();

@@ -33,7 +33,7 @@ import org.videolan.libvlc.util.VLCVideoLayout;
  */
 public class VideoCoverageActivity extends Activity {
     private static final String TAG = "HB_VIDEO_COVERAGE";
-    private record Row(String name, String expect) { }
+    private record Row(String name, String expect, boolean video, boolean audio) { }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final List<Row> rows = new ArrayList<>();
@@ -46,6 +46,8 @@ public class VideoCoverageActivity extends Activity {
     private Row current;
     private long openedAt, firstPlayingAt, timeMs, lengthMs;
     private boolean playing, ended, errored, voutSeen, finished;
+    private int attempt;          // 0 = detected demuxer, then one more per VideoEngine.RETRY_DEMUXERS entry
+    private String forced = "";   // demuxer that finally worked or the last one tried
     private Runnable guard;
 
     @Override protected void onCreate(Bundle saved) {
@@ -67,7 +69,7 @@ public class VideoCoverageActivity extends Activity {
             in.readLine(); // header
             for (String line; (line = in.readLine()) != null; ) {
                 String[] cell = line.split("\t");
-                if (cell.length >= 6 && (only == null || cell[0].contains(only))) rows.add(new Row(cell[0], cell[5]));
+                if (cell.length >= 6 && (only == null || cell[0].contains(only))) rows.add(new Row(cell[0], cell[5], !cell[2].equals("-"), !cell[3].equals("-")));
             }
         } catch (Exception e) {
             Log.e(TAG, "no manifest: " + e);
@@ -81,6 +83,8 @@ public class VideoCoverageActivity extends Activity {
         current = rows.get(index++);
         playing = ended = errored = voutSeen = finished = false;
         timeMs = lengthMs = 0;
+        attempt = 0;
+        forced = "";
         File file = new File(getCacheDir(), current.name());
         try (InputStream in = getAssets().open(current.name()); OutputStream out = new FileOutputStream(file)) {
             byte[] buffer = new byte[65536];
@@ -95,9 +99,32 @@ public class VideoCoverageActivity extends Activity {
         engine.setListener(this::onEvent);
         openedAt = SystemClock.elapsedRealtime();
         status.setText((index) + "/" + rows.size() + "  " + current.name());
+        currentFile = file;
         engine.open(Uri.fromFile(file), 0);
         guard = () -> record("timeout");
         handler.postDelayed(guard, current.expect().equals("heavy") ? 25000 : 12000);
+    }
+
+    private File currentFile;
+
+    /** Reopens the file with the next forced demuxer. Returns false when none is left. */
+    private boolean retry() {
+        if (attempt >= VideoEngine.RETRY_DEMUXERS.size()) return false;
+        forced = VideoEngine.RETRY_DEMUXERS.get(attempt++);
+        playing = ended = errored = voutSeen = false;
+        timeMs = lengthMs = 0;
+        engine.release();
+        engine = new VideoEngine(this);
+        engine.attach(layout, false);
+        engine.setListener(this::onEvent);
+        engine.open(Uri.fromFile(currentFile), 0, forced);
+        return true;
+    }
+
+    /** True once the engine has decoded anything at all. */
+    private boolean produced() {
+        VideoEngine.Health h = engine.health();
+        return h.displayed() > 0 || h.decodedVideo() > 0 || h.playedAudio() > 0 || h.decodedAudio() > 0 || timeMs >= 500;
     }
 
     private void onEvent(MediaPlayer.Event e) {
@@ -107,7 +134,12 @@ public class VideoCoverageActivity extends Activity {
             case MediaPlayer.Event.Vout -> voutSeen |= e.getVoutCount() > 0;
             case MediaPlayer.Event.TimeChanged -> timeMs = e.getTimeChanged();
             case MediaPlayer.Event.LengthChanged -> lengthMs = e.getLengthChanged();
-            case MediaPlayer.Event.EndReached -> { ended = true; record("ended"); }
+            case MediaPlayer.Event.EndReached -> {
+                ended = true;
+                // An end at once with nothing played may only mean the probe failed: try the other demuxers first.
+                if (!produced() && retry()) return;
+                record("ended");
+            }
             case MediaPlayer.Event.EncounteredError -> { errored = true; record("error"); }
             default -> { }
         }
@@ -138,6 +170,8 @@ public class VideoCoverageActivity extends Activity {
         table.add(String.format(java.util.Locale.ROOT, "%-14s %-7s %-40s %-8s t=%d/%d disp=%d dec=%d lost=%d aud=%d dmg=%s %s",
                 verdict, current.expect(), current.name(), how, timeMs, lengthMs, health.displayed(), health.decodedVideo(),
                 health.lost(), health.playedAudio(), health.damaged(), description));
+        table.set(table.size() - 1, table.get(table.size() - 1) + " corrupt=" + health.corrupted() + " jumps=" + health.discontinuities()
+                + " heavy=" + health.heavy() + " forced=" + (forced.isEmpty() ? "-" : forced));
         screen.add(verdict.charAt(0) + " " + current.name() + " [" + how + "]");
         if (screen.size() > 14) screen.remove(0);
         status.setText(String.join("\n", screen));
@@ -149,16 +183,19 @@ public class VideoCoverageActivity extends Activity {
         // libvlc reports "ended" at 0 ms, with no error, for a file with nothing playable, so an end alone is not progress.
         boolean produced = health.displayed() > 0 || health.decodedVideo() > 0 || health.playedAudio() > 0 || health.decodedAudio() > 0;
         boolean progressed = timeMs >= 500 || (ended && produced);
+        // Real playback: half a second of time, or ten pictures or audio buffers when the format carries no timing.
+        boolean real = timeMs >= 500 || health.displayed() >= 10 || health.playedAudio() >= 10;
         switch (current.expect()) {
             case "play": {
-                boolean audioOnly = !video;
-                boolean ok = !errored && playing && progressed && (audioOnly ? health.playedAudio() > 0 : health.displayed() > 0 || voutSeen);
+                boolean pictureOk = !current.video() || health.displayed() > 0 || voutSeen;
+                boolean soundOk = !current.audio() || health.playedAudio() > 0;
+                boolean ok = !errored && playing && progressed && pictureOk && soundOk;
                 return ok ? "PASS" : "FAIL (" + how + ", played " + timeMs + " ms)";
             }
             case "partial":
-                return !how.equals("timeout") && playing && progressed ? "PASS" + (health.damaged() ? " damaged" : "") : "FAIL (" + how + ", played " + timeMs + " ms)";
+                return !how.equals("timeout") && playing && real ? "PASS" + (health.damaged() ? " damaged" : "") + (forced.isEmpty() ? "" : " via-" + forced) : "FAIL (" + how + ", played " + timeMs + " ms)";
             case "broken":
-                return errored || !playing || !progressed ? "PASS refused" : "FAIL played " + timeMs + " ms";
+                return errored || !playing || !real ? "PASS refused" : "FAIL played " + timeMs + " ms";
             default:
                 return "INFO " + how + " " + (health.lost() * 100 / Math.max(1, health.decodedVideo())) + "% lost";
         }
