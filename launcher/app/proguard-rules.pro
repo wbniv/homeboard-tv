@@ -2,3 +2,7 @@
 # AndroidX code, not from renaming, and readable stack traces matter more in a sideloaded app
 # where crash reports arrive as screenshots.
 -dontobfuscate
+
+# libvlc calls these classes by name from native code.
+-keep class org.videolan.libvlc.** { *; }
+-keep class org.videolan.** { *; }

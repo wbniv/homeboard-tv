@@ -5,7 +5,10 @@
 Will, 2026‑12‑10: "i want the ability to play video files like vlc does", then: "i want
 widest format coverage and the ability to just handle whatever is thrown at it (like
 vlc)". The goal is VLC's reach, not a media library: any container, codec, audio
-format and subtitle format, opened by dropping a file on the device. First slice: a
+format and subtitle format, opened by dropping a file on the device. Will later
+clarified that the part he mostly meant was VLC's handling of **incomplete or
+mangled files** (cut-off downloads, missing indexes, corrupt stretches, junk at the
+front, a wrong extension), and that both are wanted. First slice: a
 video file stored on the device, or a URL, played on Cast1 (`chromecast-test-01`).
 Will, 2026‑12‑10: "support URLs, too, like VLC". Network shares, DLNA, and 4K are
 tracked as their own follow-ons (see **Out of scope**).
@@ -25,11 +28,14 @@ and is currently unreachable.
 
 **One engine, one player screen, four ways in.**
 
-- **Engine: libvlc, VLC's own engine** (`org.videolan.android:libvlc-all:3.7.8`, the
-  newest stable 3.x on Maven Central, published 2026‑11‑23, LGPL‑2.1; the 4.0 line is
-  still early-access and is not used). It brings VLC's demuxers and software
+- **Engine: libvlc, VLC's own engine** (`org.videolan.android:libvlc-all:3.7.2`,
+  LGPL‑2.1). It is the newest 3.x whose AAR does not demand a newer `compileSdk`:
+  3.7.3 onward declare `minCompileSdk` 36 or 37, and this project builds at 34 on
+  Android Gradle Plugin 8.5.2, so a toolchain upgrade would be a separate change.
+  3.7.8 (published 2026‑11‑23) is the newest overall; the 4.0 line is early-access
+  and is not used. It brings VLC's demuxers and software
   decoders, uses `MediaCodec` hardware decoding where the device offers it and falls
-  back to software otherwise. The 3.7.8 AAR is 92.6 MB for four ABIs; the build keeps
+  back to software otherwise. The 3.7.x AARs are around 90 MB for four ABIs (3.7.8: 92.6 MB); the build keeps
   only `armeabi-v7a` and `arm64-v8a` (the fleet is Cast1, Pixel and tablet), and the
   resulting APK growth is measured in Verification step 3, not assumed.
 - **What coverage does and does not mean.** Opening any file is expected. Playing it
@@ -67,12 +73,25 @@ and is currently unreachable.
 - **Tracks:** audio and subtitle menus from libvlc's track lists. Embedded subtitles
   (SRT, ASS/SSA, PGS, VobSub) are selectable; **Add a subtitle file…** attaches one
   through the picker. Sidecar auto-discovery needs folder grants and is a follow-on.
-- **Honest failure.** A file libvlc cannot open or demux: a full-screen explanation
-  with the file name and what libvlc reported, and Back. A video that opens but is
-  too heavy for the device (measured dropped frames): a notice with a choice to keep
-  watching. An audio track that fails to decode: the video keeps playing and a banner
-  says there is no sound, with Choose audio. All driven by libvlc `MediaPlayer`
-  events (`EncounteredError`, `Buffering`, `ESAdded`) and its statistics.
+- **Damaged files play.** The default for a mangled file is to play what can be
+  recovered, as VLC does, not to refuse it. The engine is configured for resilience:
+  error concealment on, a missing or broken AVI index rebuilt without asking (VLC
+  would ask; a TV has no good place for that dialogue), resynchronising past junk,
+  and detecting the format from the content rather than the file extension, so
+  Open with Homeboard and the picker accept any file. The exact libvlc option names
+  are confirmed against the 3.7.2 option list during implementation, and each claim
+  is tested by a fixture (Verification step 1). When the engine reports corrupt or
+  discontinuous data (the `demuxCorrupted` and `demuxDiscontinuity` statistics),
+  a quiet chip says "Damaged file: playing what could be recovered" and playback
+  carries on. A cut-off file shows its shorter duration or an unknown one and plays to
+  its end.
+- **Honest failure, only when nothing is playable.** If libvlc finds no playable
+  stream at all (an MP4 whose index is missing, a text file renamed `.mp4`, an empty
+  file), the screen says so with the file name and the engine's message, and Back. A
+  video that opens but is too heavy for the device (measured dropped frames): a notice
+  with a choice to keep watching. An audio track that fails to decode: the video keeps
+  playing and a banner says there is no sound, with Choose audio. All driven by libvlc
+  `MediaPlayer` events (`EncounteredError`, `Buffering`, `ESAdded`) and its statistics.
 - **Behaviour shared with the rest of the app:** playback holds the screen awake and
   must stop Homeboard's own screensaver and idle timer; the player requests audio
   focus, which pauses the podcast player, and the podcast does not restart when the
@@ -116,7 +135,8 @@ picture and sound, a position that advances, and a Pause that works.
 podcast stays paused. The file is deleted or access is withdrawn mid-play: the player
 says so and returns to the library without a crash. A file too heavy for Cast1 (for
 example 2160p) is flagged in the list before the person tries it and, if they do,
-plays with a notice instead of failing. A damaged file is explained, not left black.
+plays with a notice instead of failing. A damaged file plays what is recoverable and says so; only a file with nothing
+playable is refused, and it is explained, not left black.
 
 **Work that disappears.** No file-type picking, no "open with" chooser after the
 first use, no re-finding the place (resume), no hunting for why there is no sound.
@@ -124,6 +144,7 @@ first use, no re-finding the place (resume), no hunting for why there is no soun
 | Severity | Likely behaviour without design → cost | Proposed behaviour and reason |
 | --- | --- | --- |
 | Blocks goal | A format the player does not know shows a black screen or a generic error | Use VLC's engine so the unknown is rare; explain the remainder with the file name and engine message |
+| Blocks goal | A truncated, corrupt or wrongly named file is refused although most of it is playable | Play what can be recovered, as VLC does; a chip says the file is damaged; refuse only when nothing is playable |
 | Blocks goal | Controls that need a touch screen on a TV | D-pad, OK, Back and media keys cover every action |
 | Substantial risk | A heavy file stutters with no explanation | List chip before play; notice during play from measured dropped frames |
 | Substantial friction | Re-finding the file and the position each time | Continue watching and automatic resume with Start over |
@@ -152,6 +173,8 @@ flowchart TD
   A --> T{Did libvlc open it?}
   T -- no --> E["Error screen:<br/>file or URL, engine message,<br/>Retry for a URL"]
   T -- yes --> Y[Plays, resumes if saved]
+  Y --> D{Corrupt data?}
+  D -- yes --> X["Chip: damaged file,<br/>playing what is recoverable"]
   Y --> H{Dropping frames?}
   H -- yes --> S["Notice: heavy for this device<br/>keep watching"]
   Y --> Q{Audio track failed?}
@@ -203,8 +226,8 @@ stateDiagram-v2
 ## Mockups
 
 Interactive, self-contained, 1440×810 screen for a 1080p TV. States shown: library,
-no access, open a URL, playing, audio and subtitle menu, resume, silent audio,
-unreadable file.
+no access, open a URL, playing, audio and subtitle menu, resume, damaged file, silent
+audio, nothing playable.
 [Open the interactive mockup](2026-12-10-video-player/index.html).
 
 [![Library](2026-12-10-video-player/library.png)](2026-12-10-video-player/index.html)
@@ -222,7 +245,13 @@ stands in for the picture.
 
 Every track in the file is selectable; a subtitle file can be added.
 
-[![Unreadable file](2026-12-10-video-player/error.png)](2026-12-10-video-player/index.html)
+[![Damaged file, playing](2026-12-10-video-player/damaged.png)](2026-12-10-video-player/index.html)
+
+A cut-off or corrupt file plays on, with a chip that says so.
+
+[![Nothing playable](2026-12-10-video-player/error.png)](2026-12-10-video-player/index.html)
+
+Only a file with nothing playable is refused.
 
 [![Silent audio notice](2026-12-10-video-player/silent.png)](2026-12-10-video-player/index.html)
 
@@ -237,7 +266,8 @@ addresses and a resume position are kept on the TV.
 
 ## Out of scope
 
-Everything below has its own item in `TODO.md`, so none of it is lost: network
+Everything below has its own item in `TODO.md`, so none of it is lost: playing a
+file from a phone (a generic Share and upload route built on URLs), network
 shares (SMB and NFS) and DLNA and UPnP servers (libvlc supplies the protocols; the
 browse and credential screens are the work), USB and folder grants
 with sidecar subtitles, 4K and HDR on the 4K device, touch controls for tablet and
@@ -246,19 +276,29 @@ frame-rate matching, audio-only files, subtitle search).
 
 ## Verification
 
-1. **Generate the coverage fixtures.** `dev/video-fixtures.sh` builds short clips with
+1. **Generate the coverage fixtures** (below, then the **Mangled files** list). `dev/video-fixtures.sh` builds short clips with
    a burned-in timecode and a tone across the matrix: containers (MP4, MKV, AVI, MOV,
    MPEG‑TS, FLV, WMV/ASF, OGV, WebM, 3GP), video (H.264, HEVC, VP8, VP9, AV1, MPEG‑2,
    MPEG‑4 part 2, WMV3, Theora), audio (AAC, MP3, AC‑3, E‑AC‑3, DTS, FLAC, Opus,
    Vorbis, PCM), subtitles (SRT, ASS, PGS, VobSub, an interlaced clip, a
    two-audio-track clip), and a 720p, 1080p and 2160p ladder for H.264, HEVC and VP9.
    `ffprobe` output for each is recorded.
+   **Mangled files** (each expected to play its recoverable part unless marked broken):
+   a faststart MP4, a fragmented MP4, an MKV and a TS cut off at 60 % (the TS inside a
+   packet); an AVI with its index cut off; an MKV with 6 KB of noise written over its
+   middle; a TS with a 20 KB zeroed gap; an MP3 and a TS with junk in front; an MP4
+   named `.avi` and an MKV named `.mp4`; raw H.264, AAC and AC‑3 streams with no
+   container; two TS recordings joined so timestamps jump; and three that must be
+   refused with a message: an MP4 whose index was cut off, a text file named `.mp4`,
+   and an empty file.
 2. **Coverage and limits on Cast1.** In an owned `record` session with
    `APP_LOGS=required`, open every fixture and record: opened or not, picture
    advancing, audio present, hardware or software decode, dropped frames. Save the
    table under `docs/testing/2026-12-10-video-player.md`. The acceptance bar is
    "opens and plays" for every row except those the table marks as too heavy for this
-   device, which must be flagged as such.
+   device, which must be flagged as such, plus: every mangled file plays its
+   recoverable part without a crash or hang, shows the damaged chip, and every
+   `broken` one shows the nothing-playable screen.
 3. **APK size and start-up cost.** Record APK size before and after libvlc with the
    two-ABI filter, the time to first frame for the H.264 fixture, and peak memory.
 4. **Licence notice.** The third-party notices contain the libvlc LGPL‑2.1 text and
@@ -280,8 +320,10 @@ frame-rate matching, audio-only files, subtitle search).
     chip; Start over returns to 0.
 11. **Tracks.** On the two-audio fixture switch audio and watch the tone change in the
     media state; embedded subtitles (SRT, ASS, PGS) appear in captured frames.
-12. **Unreadable file.** A truncated copy of an MP4 shows the error screen naming the
-    file and the engine message, and Back returns to the library with no crash.
+12. **Damaged and broken files.** Open the cut-off, corrupt and mislabelled fixtures:
+    each plays what is recoverable, the damaged chip appears, the player never hangs
+    and Back always works. The three broken fixtures show the nothing-playable
+    screen naming the file and the engine message, and Back returns to the library.
 13. **URLs.** Serve the fixtures from the host over HTTP on the LAN (and an HLS
     rendition of the H.264 clip). Enter each URL on the paired phone; it plays on
     Cast1 with advancing timecode. A refused port, a 404 and a bad certificate each

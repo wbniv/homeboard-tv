@@ -112,14 +112,19 @@ body{margin:0;background:#0b1117;color:#e6edf3;font:16px/1.35 system-ui,sans-ser
  <div class="toast"><span>Resumed at 12:34</span><span class="chip focus">Start over</span><span class="bar"><b></b></span></div>
 </section>
 
+<section class="scene" data-name="Damaged file" data-id="damaged">
+ <div class="video"><div class="tc">00:41</div></div>
+ <div class="toast" style="bottom:40px"><span>Damaged file: playing what could be recovered</span><span class="chip">Details</span></div>
+</section>
+
 <section class="scene" data-name="Silent audio" data-id="silent">
  <div class="video"><div class="tc">03:10</div></div>
  <div class="banner"><span>No sound — audio track 1 failed to decode. Video is playing.</span><span class="btn focus">Choose audio</span></div>
 </section>
 
-<section class="scene" data-name="Unreadable file" data-id="error">
- <div class="err"><h1>Can't open this file</h1>
-  <p>Holiday drone footage.mp4 could not be read. It may be damaged or cut short.</p>
+<section class="scene" data-name="Nothing playable" data-id="error">
+ <div class="err"><h1>Nothing playable in this file</h1>
+  <p>Holiday drone footage.mp4 has no readable video or sound. It may be cut off before its index, or not a video.</p>
   <p>Engine message: “moov atom not found”. Nothing was changed; the file is still in Movies.</p>
   <div><span class="btn primary focus">Back to videos</span><span class="btn">Details</span></div></div>
 </section>
