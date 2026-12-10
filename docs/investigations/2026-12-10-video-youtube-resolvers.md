@@ -63,7 +63,8 @@ fine, and yt-dlp running as a separate service raises no licence question. Choos
   still counts against the 64 MiB cap.
 - **Stay LAN-only.** No licence change; YouTube does not work away from home.
 
-Until Will chooses, only the LAN service and the interface can be built.
+Nothing else waits on this: the `UrlResolver` interface and the LAN service are not blocked and
+can be built now; only the on-device NewPipeExtractor resolver depends on the choice.
 
 ## Honest limits
 
