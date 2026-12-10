@@ -1,8 +1,14 @@
 | Date | Change |
 |------|--------|
+| [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/e947d03) | Make the APK size override a real request, not a courtesy note |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/278b216) | Request a bounded override for the coordinator's 64 MiB APK cap |
 
 <!--history-meta v1
+e947d03	author	Will Norris
+e947d03	added	13
+e947d03	deleted	5
+e947d03	files	1
+e947d03	body	Will still wants the feature; shrinking is a stopgap. The request now says what\nthe override unlocks for video test fidelity, and TODO tracks it under Watch.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 278b216	author	Will Norris
 278b216	added	95
 278b216	deleted	0

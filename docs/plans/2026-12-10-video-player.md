@@ -66,6 +66,35 @@ and is currently unreachable.
      and `rtsp` URIs with a video MIME type, so a link opened from another app plays.
      Resume works for a seekable URL, keyed by the URL. A URL that cannot be reached
      shows the failure reason (refused, 404, timeout, certificate) with Retry.
+- **YouTube and other sites, through yt-dlp.** Will, 2026‑12‑10: "support youtube
+  urls (there's a program which downloads them, yt-something)". That is **yt-dlp**,
+  which turns a page link (YouTube, and about 1,800 other sites such as Vimeo and
+  Twitch) into direct media URLs. libvlc cannot do this itself: desktop VLC's YouTube
+  script breaks whenever YouTube changes and is not in the Android build, which is why
+  yt-dlp, updated constantly, is the maintained route. A `UrlResolver` interface turns
+  a page URL into `{title, duration, video URL, optional separate audio URL,
+  subtitles, expiry}`; `VideoEngine` plays the video URL and attaches a separate audio
+  track with libvlc's `:input-slave` option, because YouTube serves 1080p and above as
+  separate video and audio streams. Playback uses the resolved URL and never
+  downloads the video. A link is first tried directly; only a page URL that libvlc
+  cannot open goes to the resolver. Resolved links expire (hours), so resume and
+  Retry resolve again.
+  - **First implementation: a small resolver service on the LAN**, a container
+    running yt-dlp behind `GET /resolve?url=` (`dev/resolver/`, listed in the
+    container registry when it is added). Its address is set once from the paired
+    phone page and shown in Videos options. The reason is the coordinator's 64 MiB
+    APK cap: yt-dlp on the device needs a Python runtime and ffmpeg, tens of MB per
+    ABI, and one APK serves every device, so it cannot fit beside libvlc until the
+    cap can be overridden. A service also updates in one place when YouTube changes,
+    and works for every device that can reach it.
+  - **Later: on-device yt-dlp** (a library such as youtubedl-android that updates
+    itself), so the TV works away from home. It needs the size override first.
+  - **Honest limits:** extraction breaks when a site changes (the service shows
+    "Resolver out of date" and its yt-dlp version), age-restricted, private,
+    members-only and region-blocked videos fail with their own reasons, live
+    streams play as HLS, and no account login or cookies are stored. This is a
+    personal-use feature; YouTube's terms restrict extraction, and the plan does not
+    add downloading, playlists or channels.
 - **Resume:** `VideoStore` (SQLite, same pattern as `PodcastStore`) records position
   per file, keyed by URI plus size and duration, every 10 s and on pause or stop. A
   file resumes automatically when more than 30 s in and under 95 % done, with a
@@ -125,7 +154,7 @@ household, a remote with only D-pad, OK, Back and Home. The goal is to start a f
 and watch it, not to manage a library, and never to be told "wrong format".
 
 **Scenario.** Someone copies a video onto the device, opens it from another app, or
-pastes a URL on their phone.
+pastes a URL, including a YouTube link, on their phone.
 They open Videos, see it listed with its length, press OK, and it plays with sound.
 They pause, seek with ◀ ▶, change the audio language or turn subtitles on, press
 Back, and the next day Continue watching offers the same place. Recognisable finish:
@@ -167,9 +196,13 @@ flowchart TD
   V["Open with Homeboard<br/>ACTION_VIEW"] --> R
   P["Open a file…<br/>system picker"] --> R
   U["Open a URL…<br/>entered on the paired phone"] --> R
+  R --> Z{A page link,<br/>not media?}
+  Z -- yes --> YT["Resolver service runs yt-dlp<br/>returns direct stream URLs"]
+  YT -- cannot resolve --> RE["Error: reason,<br/>Retry, resolver status"]
   L -. permission denied .-> N["No access screen<br/>Allow access / Open a file"]
   N --> P
-  R --> A[VideoPlayerActivity starts libvlc]
+  Z -- no --> A[VideoPlayerActivity starts libvlc]
+  YT -- resolved --> A
   A --> T{Did libvlc open it?}
   T -- no --> E["Error screen:<br/>file or URL, engine message,<br/>Retry for a URL"]
   T -- yes --> Y[Plays, resumes if saved]
@@ -226,8 +259,8 @@ stateDiagram-v2
 ## Mockups
 
 Interactive, self-contained, 1440×810 screen for a 1080p TV. States shown: library,
-no access, open a URL, playing, audio and subtitle menu, resume, damaged file, silent
-audio, nothing playable.
+no access, open a URL, resolving a link, resolver error, playing, audio and subtitle
+menu, resume, damaged file, silent audio, nothing playable.
 [Open the interactive mockup](2026-12-10-video-player/index.html).
 
 [![Library](2026-12-10-video-player/library.png)](2026-12-10-video-player/index.html)
@@ -259,6 +292,16 @@ Only a file with nothing playable is refused.
 
 [![No access](2026-12-10-video-player/noaccess.png)](2026-12-10-video-player/index.html)
 
+[![Resolving a link](2026-12-10-video-player/resolving.png)](2026-12-10-video-player/index.html)
+
+A page link, such as YouTube, is resolved by the service first, with the title shown
+as soon as it is known.
+
+[![Resolver error](2026-12-10-video-player/resolver-error.png)](2026-12-10-video-player/index.html)
+
+The reason is named (here the service is unreachable) with Retry and the resolver's
+status.
+
 [![Open a URL](2026-12-10-video-player/url.png)](2026-12-10-video-player/index.html)
 
 URLs are entered on the paired phone, because a TV remote is a poor keyboard; recent
@@ -266,8 +309,8 @@ addresses and a resume position are kept on the TV.
 
 ## Out of scope
 
-Everything below has its own item in `TODO.md`, so none of it is lost: playing a
-file from a phone (a generic Share and upload route built on URLs), network
+Everything below has its own item in `TODO.md`, so none of it is lost: on-device
+yt-dlp (needs the APK size override), playing a file from a phone (a generic Share and upload route built on URLs), network
 shares (SMB and NFS) and DLNA and UPnP servers (libvlc supplies the protocols; the
 browse and credential screens are the work), USB and folder grants
 with sidecar subtitles, 4K and HDR on the 4K device, touch controls for tablet and
@@ -329,11 +372,17 @@ frame-rate matching, audio-only files, subtitle search).
     Cast1 with advancing timecode. A refused port, a 404 and a bad certificate each
     show their own reason with Retry. A link opened by `ACTION_VIEW` plays. A
     seekable URL resumes.
-14. **Permission paths.** Deny `READ_MEDIA_VIDEO`: the No access screen offers Open a
+14. **YouTube and other sites.** Build the resolver container and point Cast1 at it
+    from the paired phone. Open a public, stable test video link: it resolves, plays
+    with picture and sound (video and audio from separate URLs), seeks, and resumes
+    after the resolved link is allowed to expire. Stop the resolver: Videos shows
+    "Resolver unreachable" with Retry. Give it a private or region-blocked link: the
+    message names the reason. Record the resolver's yt-dlp version.
+15. **Permission paths.** Deny `READ_MEDIA_VIDEO`: the No access screen offers Open a
     file instead, and opening a file by picker or `ACTION_VIEW` still plays. Confirm
     the system file picker exists on Cast1; if it does not, record that and change the
     fallback.
-15. **Shared behaviour.** Starting a video pauses the podcast player and it stays
+16. **Shared behaviour.** Starting a video pauses the podcast player and it stays
     paused after the video ends; the screensaver does not start during playback.
 
 <!--

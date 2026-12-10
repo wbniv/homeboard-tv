@@ -66,6 +66,14 @@ Keep 64 MiB as the safe default and add an explicit, bounded opt-in.
 - **Cleanup still works.** Large staged blobs are reclaimable through the
   reference-aware staged-APK cleanup that shipped in 0.1.386.
 
+## A second large dependency already queued
+
+Will also asked for YouTube links to play, which needs yt-dlp. On the device that
+means a Python runtime, ffmpeg and yt-dlp, tens of MB per ABI, in the same single
+APK that serves every device. Next to libvlc it cannot fit under 64 MiB, so the
+first implementation is a resolver service on the LAN, and on-device yt-dlp (so a TV
+works away from home) is deferred until an override exists.
+
 ## Alternatives considered
 
 - **Split APKs or app bundles.** The common Android answer, and a larger change:

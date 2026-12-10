@@ -86,6 +86,22 @@ body{margin:0;background:#0b1117;color:#e6edf3;font:16px/1.35 system-ui,sans-ser
   <div><span class="btn">Back to videos</span></div></div>
 </section>
 
+<section class="scene" data-name="Resolving a link" data-id="resolving">
+ <div class="head"><h1>Videos</h1><span class="btn">Restore dashboard</span></div>
+ <div class="err"><h1>Finding the video…</h1>
+  <p>https://www.youtube.com/watch?v=…</p>
+  <p class="meta" style="font-size:22px">Asking your resolver at 192.168.4.10 · yt-dlp 2026.12.02</p>
+  <div><span class="btn focus">Cancel</span></div></div>
+</section>
+
+<section class="scene" data-name="Resolver error" data-id="resolver-error">
+ <div class="head"><h1>Videos</h1><span class="btn">Restore dashboard</span></div>
+ <div class="err"><h1>Can't reach the resolver</h1>
+  <p>The link needs the resolver at 192.168.4.10 to turn it into a video, and it isn't answering.</p>
+  <p class="meta" style="font-size:22px">Other reasons shown here: video is private, age-restricted or blocked in your region; resolver out of date.</p>
+  <div><span class="btn primary focus">Retry</span><span class="btn">Resolver settings</span><span class="btn">Back to videos</span></div></div>
+</section>
+
 <section class="scene" data-name="Playing" data-id="player">
  <div class="video"><div class="tc">12:34</div></div>
  <div class="overlay-top">Harbour.mkv</div>
