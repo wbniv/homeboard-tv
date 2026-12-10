@@ -38,6 +38,7 @@ public class VideoCoverageActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final List<Row> rows = new ArrayList<>();
     private final List<String> screen = new ArrayList<>();
+    private final List<String> table = new ArrayList<>();
     private VLCVideoLayout layout;
     private TextView status;
     private VideoEngine engine;
@@ -134,6 +135,9 @@ public class VideoCoverageActivity extends Activity {
         } catch (Exception e) {
             Log.e(TAG, "json: " + e);
         }
+        table.add(String.format(java.util.Locale.ROOT, "%-14s %-7s %-40s %-8s t=%d/%d disp=%d dec=%d lost=%d aud=%d dmg=%s %s",
+                verdict, current.expect(), current.name(), how, timeMs, lengthMs, health.displayed(), health.decodedVideo(),
+                health.lost(), health.playedAudio(), health.damaged(), description));
         screen.add(verdict.charAt(0) + " " + current.name() + " [" + how + "]");
         if (screen.size() > 14) screen.remove(0);
         status.setText(String.join("\n", screen));
@@ -142,7 +146,9 @@ public class VideoCoverageActivity extends Activity {
 
     /** play: opens and plays. partial: plays something and never hangs. broken: is refused. heavy: reported only. */
     private String verdict(String how, VideoEngine.Health health, boolean video) {
-        boolean progressed = timeMs >= 500 || ended;
+        // libvlc reports "ended" at 0 ms, with no error, for a file with nothing playable, so an end alone is not progress.
+        boolean produced = health.displayed() > 0 || health.decodedVideo() > 0 || health.playedAudio() > 0 || health.decodedAudio() > 0;
+        boolean progressed = timeMs >= 500 || (ended && produced);
         switch (current.expect()) {
             case "play": {
                 boolean audioOnly = !video;
@@ -152,13 +158,14 @@ public class VideoCoverageActivity extends Activity {
             case "partial":
                 return !how.equals("timeout") && playing && progressed ? "PASS" + (health.damaged() ? " damaged" : "") : "FAIL (" + how + ", played " + timeMs + " ms)";
             case "broken":
-                return errored || !playing ? "PASS refused" : "FAIL played " + timeMs + " ms";
+                return errored || !playing || !progressed ? "PASS refused" : "FAIL played " + timeMs + " ms";
             default:
                 return "INFO " + how + " " + (health.lost() * 100 / Math.max(1, health.decodedVideo())) + "% lost";
         }
     }
 
     private void summary() {
+        for (String line : table) Log.i(TAG, "ROW " + line);   // one burst at the end: libvlc's own logging pushes earlier lines out of logcat
         Log.i(TAG, "SUMMARY pass=" + pass + " fail=" + fail + " info=" + info + " of " + rows.size() + " nativeHeapMb=" + (Debug.getNativeHeapAllocatedSize() >> 20));
         screen.add("DONE pass=" + pass + " fail=" + fail + " info=" + info);
         status.setText(String.join("\n", screen));
