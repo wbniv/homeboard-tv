@@ -185,8 +185,9 @@ public class VideoCoverageActivity extends Activity {
         // libvlc reports "ended" at 0 ms, with no error, for a file with nothing playable, so an end alone is not progress.
         boolean produced = health.displayed() > 0 || health.decodedVideo() > 0 || health.playedAudio() > 0 || health.decodedAudio() > 0;
         boolean progressed = timeMs >= 500 || (ended && produced);
-        // Real playback: half a second of time, or ten pictures or audio buffers when the format carries no timing.
-        boolean real = timeMs >= 500 || health.displayed() >= 10 || health.playedAudio() >= 10;
+        // Real playback means something was shown or heard. Time alone is not enough: a forced demuxer on junk can
+        // advance the clock for seconds with no picture and no sound (mangled_ts_junk_prefix.ts, run 3).
+        boolean real = health.displayed() >= 3 || health.playedAudio() >= 3;
         switch (current.expect()) {
             case "play": {
                 boolean pictureOk = !current.video() || health.displayed() > 0 || voutSeen;

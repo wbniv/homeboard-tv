@@ -1,11 +1,17 @@
 | Date | Change |
 |------|--------|
+| [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/60c86e0) | Move YouTube support out of the video player plan into a TODO item |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/db7f162) | Video player plan: YouTube and other sites through yt-dlp |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/a4ff2fd) | Video player foundation: libvlc 3.7.2, engine wrapper, fixtures, coverage runner |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/a23c3ee) | Video player: embed libvlc for VLC-wide coverage and support URLs |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/e5a393f) | Plan the video player (on-device files, Cast1 first) and queue its follow-ons |
 
 <!--history-meta v1
+60c86e0	author	Will Norris
+60c86e0	added	10
+60c86e0	deleted	57
+60c86e0	files	1
+60c86e0	body	The plan stays about the player. A new options record holds the resolver\noptions, the implementation decisions (LAN yt-dlp service first, interface\nfor a later on-device resolver, rewrite rejected) and the licensing decision\n(NewPipeExtractor is GPL-3.0, Homeboard is MIT). The TODO item carries both\ndecisions. Also adds the coverage recipe.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 db7f162	author	Will Norris
 db7f162	added	57
 db7f162	deleted	8

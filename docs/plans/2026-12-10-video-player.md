@@ -82,10 +82,13 @@ and is currently unreachable.
   and detecting the format from the content rather than the file extension, so
   Open with Homeboard and the picker accept any file. The exact libvlc option names
   are confirmed against the 3.7.2 option list during implementation, and each claim
-  is tested by a fixture (Verification step 1). When the engine reports corrupt or
-  discontinuous data (the `demuxCorrupted` and `demuxDiscontinuity` statistics),
-  a quiet chip says "Damaged file: playing what could be recovered" and playback
-  carries on. A cut-off file shows its shorter duration or an unknown one and plays to
+  is tested by a fixture (Verification step 1). A quiet chip, "Damaged file: playing what could
+  be recovered", is wanted, but the signal for it is not yet known: on Cast1,
+  libvlc's `demuxCorrupted` statistic was 0 for every file and `demuxDiscontinuity`
+  was 2 on clean MP4, 3GP and MOV files, the same as the file with jumping timestamps
+  (see the testing record). The chip therefore waits for a reliable signal, such as
+  libvlc's demuxer log messages via `--file-logging`; until then no chip is shown and
+  playback simply carries on. A cut-off file shows its shorter duration or an unknown one and plays to
   its end.
 - **Honest failure, only when nothing is playable.** If libvlc finds no playable
   stream at all (an MP4 whose index is missing, a text file renamed `.mp4`, an empty
@@ -146,7 +149,7 @@ first use, no re-finding the place (resume), no hunting for why there is no soun
 | Severity | Likely behaviour without design → cost | Proposed behaviour and reason |
 | --- | --- | --- |
 | Blocks goal | A format the player does not know shows a black screen or a generic error | Use VLC's engine so the unknown is rare; explain the remainder with the file name and engine message |
-| Blocks goal | A truncated, corrupt or wrongly named file is refused although most of it is playable | Play what can be recovered, as VLC does; a chip says the file is damaged; refuse only when nothing is playable |
+| Blocks goal | A truncated, corrupt or wrongly named file is refused although most of it is playable | Play what can be recovered, as VLC does; a chip says the file is damaged once a reliable signal exists; refuse only when nothing is playable |
 | Blocks goal | Controls that need a touch screen on a TV | D-pad, OK, Back and media keys cover every action |
 | Substantial risk | A heavy file stutters with no explanation | List chip before play; notice during play from measured dropped frames |
 | Substantial friction | Re-finding the file and the position each time | Continue watching and automatic resume with Start over |
@@ -176,7 +179,7 @@ flowchart TD
   T -- no --> E["Error screen:<br/>file or URL, engine message,<br/>Retry for a URL"]
   T -- yes --> Y[Plays, resumes if saved]
   Y --> D{Corrupt data?}
-  D -- yes --> X["Chip: damaged file,<br/>playing what is recoverable"]
+  D -- yes --> X["Chip (needs a reliable signal):<br/>damaged file, playing on"]
   Y --> H{Dropping frames?}
   H -- yes --> S["Notice: heavy for this device<br/>keep watching"]
   Y --> Q{Audio track failed?}
@@ -249,7 +252,8 @@ Every track in the file is selectable; a subtitle file can be added.
 
 [![Damaged file, playing](2026-12-10-video-player/damaged.png)](2026-12-10-video-player/index.html)
 
-A cut-off or corrupt file plays on, with a chip that says so.
+A cut-off or corrupt file plays on, with a chip that says so once a reliable signal
+for it exists (the libvlc counters do not separate damaged from clean files).
 
 [![Nothing playable](2026-12-10-video-player/error.png)](2026-12-10-video-player/index.html)
 
@@ -323,7 +327,7 @@ frame-rate matching, audio-only files, subtitle search).
 11. **Tracks.** On the two-audio fixture switch audio and watch the tone change in the
     media state; embedded subtitles (SRT, ASS, PGS) appear in captured frames.
 12. **Damaged and broken files.** Open the cut-off, corrupt and mislabelled fixtures:
-    each plays what is recoverable, the damaged chip appears, the player never hangs
+    each plays what is recoverable, the player never hangs
     and Back always works. The three broken fixtures show the nothing-playable
     screen naming the file and the engine message, and Back returns to the library.
 13. **URLs.** Serve the fixtures from the host over HTTP on the LAN (and an HLS

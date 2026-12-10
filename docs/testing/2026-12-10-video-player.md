@@ -165,3 +165,31 @@ First picture appears 23 to 172 ms after Playing in the first run's logged rows;
 9 to 11 MB. **PASS** for size: both ABIs fit under the coordinator's 64 MiB cap with about 10 MiB of headroom
 (see the [size override request](../investigations/2026-12-10-coordinator-apk-size-override-request.md)).
 Start-up cost is only partly measured (no cold start timing yet).
+
+## 2b. Second and third runs on Cast1 (0.1.242 and 0.1.243)
+
+Run 2 (0.1.242, J‑eeac2456eb57) is the table above. Run 3 (0.1.243, J‑556120a52100) added the forced-demuxer
+retry, stricter verdicts, the corruption counts in the log and the first real clip: **pass 45, fail 4,
+information 4, of 53**. Raw rows are in `artifacts/video-coverage/0.1.243-cast1/logcat.txt` (not committed).
+
+What changed between runs, and what it means:
+
+| File | Run 2 | Run 3 | Reading |
+|---|---|---|---|
+| `real_TIk49kxEN4I.mp4` (your channel, 192 s) | not present | PASS: 252 pictures, 0 dropped, 215 audio buffers in 8.4 s | Real footage plays cleanly. |
+| `mangled_ts_junk_prefix.ts` | FAIL (nothing played) | "PASS via‑ps" | **False pass.** Forcing `ps` advanced the clock 1.8 s with 0 pictures and 0 audio buffers; the verdict accepted time alone. The `ts` retry also failed, partly because my junk bytes contain 0x47, the TS sync byte. Now treated as not recovered; the verdict needs output, not time. |
+| `mpg_mpeg2_ac3.mpg` | PASS (picture only) | FAIL: 62 pictures, 0 audio buffers | Real gap, now caught: AC‑3 in MPEG‑PS is silent. Could be libvlc's PS demuxer or my `ffmpeg -f mpeg` mux; re-muxing as `-f dvd` would tell. |
+| `mangled_mp4_faststart_truncated.mp4`, `mangled_mp4_fragmented_truncated.mp4` | generous PASS | FAIL | Honest: only 1 picture and 0.16 s are recovered from a cut-off MP4. |
+| `mov_prores_pcm.mov` | FAIL | FAIL | Sound, no picture (ProRes). |
+
+**The damaged-file signal does not exist in the counters.** Across all files `demuxCorrupted` was 0, and
+`demuxDiscontinuity` was 2 on every clean MP4, 3GP and MOV and on the file with jumping timestamps alike
+(1 on the zeroed-gap TS). The plan's idea of a chip driven by those statistics is withdrawn; a reliable signal,
+such as libvlc's demuxer log messages (`--file-logging`), is needed first.
+
+The 2160p clips: VP9 is flagged heavy by the new rule (29 % dropped); H.264 and HEVC 2160p are not, because the
+1.5 s clips decode fewer than the 24 pictures the rule needs, and 10‑bit HEVC displays nothing. Native heap after
+the run was 23 MB (9 MB in run 2).
+
+All eleven videos of the WorldFoundryGDK channel are now downloaded (21 MB, all 320×240 at 30 fps, H.264 with
+AAC), including `yrW6g6VryjQ`, which the nine‑month‑old system yt‑dlp could not fetch. Only the first has run on Cast1.
