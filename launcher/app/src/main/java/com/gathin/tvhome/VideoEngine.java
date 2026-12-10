@@ -35,9 +35,12 @@ final class VideoEngine implements VideoPlayback {
 
     private static LibVLC shared;
 
-    /** Diagnostic switches, set per launch by the player and the coverage runner from intent extras
-     *  ("software", "nosub"): hardware decoding on or off, and the subtitle surface on or off. */
-    static volatile boolean hardwareDecoding = true, subtitleSurface = true;
+    /** Diagnostic switches, set per launch by the player and the coverage runner from intent extras ("software", "sub",
+     *  "opts"). The subtitle overlay surface is OFF by default: on Cast1 hardware decoding together with that surface showed
+     *  a mostly flat gray picture (docs/testing/2026-12-10-video-player.md, section 5). */
+    static volatile boolean hardwareDecoding = true, subtitleSurface = false;
+    /** Extra libvlc media options for an experiment, for example ":no-mediacodec-dr". */
+    static volatile List<String> extraOptions = List.of();
 
     /**
      * Demuxers to force, in order, when a file opens and ends at once with nothing played. libvlc picks a
@@ -128,6 +131,7 @@ final class VideoEngine implements VideoPlayback {
         media.setHWDecoderEnabled(hardwareDecoding, false);
         if (startMs > 0) media.addOption(":start-time=" + startMs / 1000.0);
         if (demux != null) media.addOption(":demux=" + demux);
+        for (String option : extraOptions) media.addOption(option);
         player.setMedia(media);
         media.release();
         player.play();

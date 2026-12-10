@@ -62,7 +62,11 @@ public class FixtureInstallActivity extends Activity {
         if (n.endsWith(".flac")) return "audio/flac";
         if (n.endsWith(".mp3")) return "audio/mpeg";
         if (n.endsWith(".ogg")) return "audio/ogg";
-        return "application/octet-stream";   // raw streams (.h264, .aac, .ac3) keep their content-sniffed type
+        // MediaStore only takes video/* in the video collection and audio/* in the audio one, so raw streams get a nominal type
+        if (n.endsWith(".h264")) return "video/avc";
+        if (n.endsWith(".aac")) return "audio/aac";
+        if (n.endsWith(".ac3")) return "audio/ac3";
+        return isAudio(n) ? "audio/mpeg" : "video/mp4";
     }
 
     private String install() throws Exception {
@@ -86,7 +90,12 @@ public class FixtureInstallActivity extends Activity {
             values.put(MediaStore.MediaColumns.MIME_TYPE, mime(name));
             values.put(MediaStore.MediaColumns.RELATIVE_PATH, audio ? AUDIO_DIR : VIDEO_DIR);
             values.put(MediaStore.MediaColumns.IS_PENDING, 1);
-            Uri row = resolver.insert(collection, values);
+            Uri row;
+            try {
+                row = resolver.insert(collection, values);
+            } catch (RuntimeException refused) {
+                failed++; Log.w(TAG, "insert refused: " + name + " " + refused); continue;
+            }
             if (row == null) { failed++; Log.w(TAG, "insert refused: " + name); continue; }
             try (InputStream in = getAssets().open(name); OutputStream out = resolver.openOutputStream(row)) {
                 byte[] buffer = new byte[65536];

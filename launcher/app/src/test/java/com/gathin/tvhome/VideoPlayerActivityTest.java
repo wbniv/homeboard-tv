@@ -189,6 +189,18 @@ public class VideoPlayerActivityTest {
         assertTrue(showing(a, "No sound"));
     }
 
+    @Test public void aSecondVideoOpenedWhileThePlayerIsUpReplacesTheFirst() {
+        launch();
+        Uri other = Uri.parse("https://example.org/films/other.mp4");
+        controller.newIntent(new Intent(Intent.ACTION_VIEW, other));
+        assertEquals(other, fake.opened);   // switched in place
+        assertEquals(2, fake.opens.size());
+        key(controller.get(), KeyEvent.KEYCODE_DPAD_UP);   // the title is on the controls
+        assertTrue(showing(controller.get(), "other.mp4"));
+    }
+
+    @Test public void theSubtitleSurfaceIsOffByDefault() { assertFalse(VideoEngine.subtitleSurface); }
+
     @Test public void theEngineIsReleasedWhenTheScreenCloses() {
         launch();
         controller.pause().stop().destroy();

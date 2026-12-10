@@ -220,3 +220,61 @@ receipt records the override:
 **PASS**: an APK above the old 64 MiB limit registered and installed, and the receipt shows `apk_size_overrides`. The
 129,261,686-byte 0.1.240 build the coordinator mentioned was not uploaded: 0.1.244 exercises the same path.
 
+## 5. The player screen on Cast1 (builds 0.1.246 to 0.1.248)
+
+First on-device test of `VideoPlayerActivity`, opened with `ACTION_VIEW` on an HTTP link to one of the channel videos (served from
+this machine with byte ranges), driven by the coordinator's owned remote session. Frames are from the device.
+
+**Controls (0.1.248).** The overlay shows the file name, elapsed and remaining time, the seek bar and five buttons. With the
+video paused, Down puts the focus ring on a button, Right, Right reaches **Audio**, and OK opens the panel (Disable, the checked
+track, Add a subtitle file). Resume works: reopening showed "Resumed at 0:44 · Start over".
+
+<img src="2026-12-10-video-player/0248-51-paused-audio-focus.png" width="700">
+
+<img src="2026-12-10-video-player/0248-52-paused-audio-panel.png" width="700">
+
+**The gray picture, and a wrong turn.** The first frames showed 80 to 100 % flat gray (0x11) with real picture only in patches,
+though the same file plays correctly from the runner, over HTTP and from local storage (1.3 % gray). My first variant tests were
+invalid: the manifest's `singleTask` delivered every later launch to the already-running instance, so my extras were never
+applied. Redone with the player closed between runs (each run a fresh `WARM` activity), measured as the share of the 4:3
+picture area that is flat gray:
+
+| Variant | Flat gray |
+|---|---|
+| default (hardware decoding, subtitle overlay surface) | 94.0 % |
+| software decoding | **1.8 %** |
+| no subtitle overlay surface | **3.7 %** |
+| controls not built ("bare") | 43.3 % |
+| default theme ("plain") | 86.2 % |
+| open after first layout ("late") | 68.0 % |
+
+<img src="2026-12-10-video-player/0248-30-default.png" width="700">
+
+<img src="2026-12-10-video-player/0248-30-nosub.png" width="700">
+
+**Cause: hardware decoding together with the subtitle overlay surface.** Removing either fixes the picture; the controls, the
+theme and the open timing do not. The subtitle surface is now **off by default** (`VideoEngine.subtitleSurface`); a `sub` extra
+turns it on for experiments, and an `opts` extra passes libvlc options, to test whether `:no-mediacodec-dr` keeps hardware
+decoding and subtitles together. Open: embedded subtitles are not drawn without the overlay surface.
+
+**A gap in my own matrix.** The coverage runner counted pictures *displayed* and passed this file in every run, because the
+count does not say whether the pictures are right. The runner needs a pixel check on the real clips (compare against a frame
+decoded on the host); until then a pass means "something was shown".
+
+**Audio-tap spike so far (docs/plans/2026-12-10-video-widget-with-visualizers.md).**
+
+<img src="2026-12-10-video-player/0248-03-spike-C-b.png" width="700">
+
+| Route | Result on Cast1 |
+|---|---|
+| C. `Visualizer(0)` on the output mix | **Fails**, even with the microphone permission granted: "Cannot initialize Visualizer engine, error: ‑3" |
+| A. System capture feeding the hub | Not measured yet: remote sessions carry no app log, so the spike now prints its measurements on screen |
+| B. libvlc audio callback | Exported by the shipped libvlc.so; needs a binding (see the plan) |
+
+**Library seeding.** The first run of the fixture installer failed: MediaStore's video collection accepts only `video/*` types and
+my raw `.h264` file had a generic one, and one bad file aborted the run. Fixed (nominal `video/avc`, `audio/aac`, `audio/ac3`
+types; a failure no longer stops the rest); to be rerun.
+
+**Harness note.** The controls auto-hide after 4 s while playing, and one remote command plus a screenshot takes longer, so
+stepping through focus needs the video paused first. My earlier "Down does nothing" was this, not a bug.
+

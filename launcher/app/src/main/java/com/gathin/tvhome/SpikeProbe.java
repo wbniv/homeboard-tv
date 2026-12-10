@@ -10,6 +10,8 @@ import java.nio.ByteBuffer;
  */
 final class SpikeProbe {
     static volatile boolean enabled;
+    /** Also receives each report line, so a screen can show it (a remote session carries no log). */
+    static volatile java.util.function.Consumer<String> sink;
     private static long windowStart;
     private static int frames, rate, channels;
     private static final double[] SUM2 = new double[2];
@@ -47,6 +49,8 @@ final class SpikeProbe {
                 }
             }
             Log.i("HB_SPIKE", out.toString());
+            java.util.function.Consumer<String> screen = sink;
+            if (screen != null) screen.accept(out.toString());
             reset(rate, channels, now);
         }
     }

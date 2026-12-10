@@ -48,6 +48,11 @@ public class AudioTapSpikeActivity extends Activity {
         String name = getIntent().getStringExtra("file") == null ? "oracle_stereo_440_880.mp4" : getIntent().getStringExtra("file");
         say("spike: routes " + routes + ", file " + name);
         SpikeProbe.enabled = true;
+        SpikeProbe.sink = line -> runOnUiThread(() -> {
+            status.append(line + "\n");
+            String[] lines = status.getText().toString().split("\n");
+            if (lines.length > 14) status.setText(String.join("\n", java.util.Arrays.copyOfRange(lines, lines.length - 14, lines.length)) + "\n");
+        });
         play(name);
         if (routes.contains("A")) routeA();
         if (routes.contains("C")) routeC();
@@ -119,8 +124,10 @@ public class AudioTapSpikeActivity extends Activity {
                             if (mag > bestMag) { bestMag = mag; best = k; }
                         }
                         double hz = best * (visualizer.getSamplingRate() / 1000.0) / size;
-                        Log.i(TAG, String.format(java.util.Locale.ROOT, "route=C rms=%.4f peak=%.0f Hz (bin %d, magnitude %.0f)",
-                                Math.sqrt(sum / size), hz, best, bestMag));
+                        String line = String.format(java.util.Locale.ROOT, "route=C rms=%.4f peak=%.0f Hz (bin %d, magnitude %.0f)",
+                                Math.sqrt(sum / size), hz, best, bestMag);
+                        Log.i(TAG, line);
+                        say(line);
                     } catch (RuntimeException e) {
                         Log.i(TAG, "route=C read failed: " + e);
                     }
@@ -135,6 +142,7 @@ public class AudioTapSpikeActivity extends Activity {
     @Override protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         SpikeProbe.enabled = false;
+        SpikeProbe.sink = null;
         if (visualizer != null) { visualizer.setEnabled(false); visualizer.release(); }
         if (engine != null) engine.release();
         AudioSignalHub.INSTANCE.unsubscribe();

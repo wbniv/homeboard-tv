@@ -69,6 +69,9 @@ public class VideoCoverageActivity extends Activity {
         String only = getIntent().getStringExtra("only");
         String url = getIntent().getStringExtra("url");   // play one URL directly, with the runner's own surface
         VideoEngine.hardwareDecoding = !getIntent().getBooleanExtra("software", false);
+        VideoEngine.subtitleSurface = getIntent().getBooleanExtra("sub", false);
+        String opts = getIntent().getStringExtra("opts");
+        VideoEngine.extraOptions = opts == null || opts.isEmpty() ? java.util.List.of() : java.util.List.of(opts.split(","));
         try (BufferedReader in = new BufferedReader(new InputStreamReader(getAssets().open("manifest.tsv")))) {
             in.readLine(); // header
             for (String line; (line = in.readLine()) != null; ) {

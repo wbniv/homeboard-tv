@@ -71,11 +71,11 @@ public class VideoPlayerActivity extends Activity {
         uri = getIntent().getData();
         if (uri == null) { finish(); return; }
         VideoEngine.hardwareDecoding = !getIntent().getBooleanExtra("software", false);   // diagnostic, per launch
-        VideoEngine.subtitleSurface = !getIntent().getBooleanExtra("nosub", false);
+        VideoEngine.subtitleSurface = getIntent().getBooleanExtra("sub", false);
+        String opts = getIntent().getStringExtra("opts");
+        VideoEngine.extraOptions = opts == null || opts.isEmpty() ? java.util.List.of() : java.util.List.of(opts.split(","));
         store = new VideoStore(this);
-        key = uri.toString();
-        title = VideoText.displayName(this, uri);
-        startMs = store.start(key, 0);
+        setSource(uri);
         audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         build();
         playback = engineFactory.apply(this);
@@ -87,6 +87,43 @@ public class VideoPlayerActivity extends Activity {
         playback.setListener(events);
         if (getIntent().getBooleanExtra("late", false)) video.post(() -> { if (playback != null) playback.open(uri, startMs, null); });
         else playback.open(uri, startMs, null);
+    }
+
+    /** Points the screen at {@code next}: its place, its name, and a clean slate for the per-video state. */
+    private void setSource(Uri next) {
+        uri = next;
+        key = uri.toString();
+        title = VideoText.displayName(this, uri);
+        startMs = store.start(key, 0);
+        started = ended = errorShown = heavyNoted = silentNoted = false;
+        demuxIndex = 0;
+        timeMs = lengthMs = lastSaveMs = 0;
+    }
+
+    private static boolean hasDiagnosticExtras(Intent intent) {
+        for (String extra : new String[] {"software", "sub", "opts", "bare", "plain", "late"}) if (intent.hasExtra(extra)) return true;
+        return false;
+    }
+
+    /**
+     * A second video opened while the player is up replaces the first (the manifest's singleTask would otherwise hand it to
+     * this instance and drop it). The old video's place is kept; diagnostic switches need a fresh surface, so they recreate.
+     */
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent.getData() == null) return;
+        setIntent(intent);
+        if (hasDiagnosticExtras(intent)) { recreate(); return; }
+        saveNow();
+        handler.removeCallbacks(tick);
+        setSource(intent.getData());
+        titleView.setText(title);
+        error.setVisibility(View.GONE);
+        chip.setVisibility(View.GONE);
+        banner.setVisibility(View.GONE);
+        opening.setVisibility(View.VISIBLE);
+        updateSeek();
+        playback.open(uri, startMs, null);
     }
 
     // ---- engine events -------------------------------------------------------------------------------------
@@ -305,7 +342,14 @@ public class VideoPlayerActivity extends Activity {
         panel.addView(option(getString(R.string.hb_video_add_subtitle), false, this::pickSubtitle));
         panelScroll.setVisibility(View.VISIBLE);
         handler.removeCallbacks(hide);
-        for (int i = 0; i < panel.getChildCount(); i++) if (panel.getChildAt(i).isFocusable()) { panel.getChildAt(i).requestFocus(); break; }
+        View first = null, selectedOption = null;   // focus the chosen track when there is one, so OK does not change it by accident
+        for (int i = 0; i < panel.getChildCount(); i++) {
+            View child = panel.getChildAt(i);
+            if (!child.isFocusable()) continue;
+            if (first == null) first = child;
+            if (child instanceof TextView t && t.getText().toString().startsWith("✓")) { selectedOption = child; break; }
+        }
+        if (selectedOption != null) selectedOption.requestFocus(); else if (first != null) first.requestFocus();
     }
 
     private void closePanel() {
