@@ -12,15 +12,16 @@ APK without anyone editing coordinator code.
 
 ## Status
 
-**Delivered and verified (10 December 2026, coordinator 0.1.389).** The opt-in is `LARGE_APK=<bytes>`, at least the
-APK's size, on app-register, submit, install, check, profile, simpleperf and record. There is no administrator
-ceiling (Will asked for none): the one bound is a fixed 512 MiB per upload, shown by `support` as
-`apk_upload.override_max_bytes`. Each upload above 64 MiB leaves an `apk-size-override` event and every job that
+**Delivered and verified (10 December 2026, coordinator 0.1.389, then 0.1.390).** The opt-in is `LARGE_APK=<bytes>`,
+at least the APK's size, on app-register, submit, install, check, profile, simpleperf and record. There is no
+administrator ceiling (Will asked for none) and, from 0.1.390, no maximum size: an APK above 64 MiB uploads in
+8 MiB chunks and is bounded only by the coordinator's free disk (the APK plus 16 MiB). `support` shows
+`apk_upload.chunked_upload: true`. Each upload above 64 MiB leaves an `apk-size-override` event and every job that
 uses those bytes records `apk_size_overrides` in its receipt. Homeboard forwards the parameter
 (`Taskfile.chromecast.yml`) and `dev/deploy.py` names the APK's size when it exceeds 64 MiB. **Verified:** a
-72,734,731-byte debug build (both ABIs, all fixtures) deployed to Cast1 with `task deploy`; the receipt is recorded in
-the [video player testing record](../testing/2026-12-10-video-player.md). The sections below are the original request
-and its evidence, kept for the record; the ceiling it proposes was not adopted.
+72,734,731-byte debug build (both ABIs, all fixtures) deployed to Cast1 with `task deploy` on 0.1.389; the receipt is
+recorded in the [video player testing record](../testing/2026-12-10-video-player.md). The sections below are the
+original request and its evidence, kept for the record; the ceiling it proposes was not adopted.
 
 ## Evidence
 

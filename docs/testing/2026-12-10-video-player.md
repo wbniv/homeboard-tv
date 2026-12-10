@@ -196,7 +196,7 @@ AAC), including `yrW6g6VryjQ`, which the nine‑month‑old system yt‑dlp coul
 
 ## 3b. APK above 64 MiB with the coordinator's override (0.1.244)
 
-Coordinator 0.1.389 (`1476a40b`) accepts `LARGE_APK=<bytes>` (fixed bound 512 MiB per upload, no ceiling). Build 0.1.244 is
+Coordinator 0.1.389 (`1476a40b`) accepts `LARGE_APK=<bytes>` (no ceiling; 0.1.390 later removed the 512 MiB per-upload bound too, so uploads above 64 MiB are chunked and limited only by free disk). Build 0.1.244 is
 **72,734,731 bytes (69.4 MiB)**: both ABIs plus every fixture, including all eleven channel videos. `task deploy` sent
 `LARGE_APK` by itself (`dev/deploy.py`, two tests) and the install on Cast1 succeeded (job J‑6165042c197e). The job
 receipt records the override:

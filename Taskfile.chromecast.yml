@@ -13,7 +13,7 @@ env:
   WF_CC_OUT: '{{.OUT | default ""}}'
   WF_CC_APP: '{{.APP | default ""}}'
   WF_CC_APK: '{{.APK | default ""}}'
-  # The coordinator's opt-in for an APK above its default 64 MiB limit: the size in bytes, at most 512 MiB per upload.
+  # The coordinator's opt-in for an APK above its default 64 MiB limit: the size in bytes, no maximum (chunked upload, bounded by the coordinator's free disk).
   WF_CC_LARGE_APK: '{{.LARGE_APK | default ""}}'
   WF_CC_ACTIVITY: '{{.ACTIVITY | default ""}}'
   WF_CC_WORKFLOW: '{{.WORKFLOW | default ""}}'

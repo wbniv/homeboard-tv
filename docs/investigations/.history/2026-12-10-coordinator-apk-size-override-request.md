@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/2187617) | APK size override verified on Cast1; correct the notes that assumed a ceiling |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/485822b) | Forward the coordinator's LARGE_APK opt-in; record that the ceiling is not raised yet |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/60c86e0) | Move YouTube support out of the video player plan into a TODO item |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/db7f162) | Video player plan: YouTube and other sites through yt-dlp |
@@ -7,6 +8,11 @@
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/278b216) | Request a bounded override for the coordinator's 64 MiB APK cap |
 
 <!--history-meta v1
+2187617	author	Will Norris
+2187617	added	9
+2187617	deleted	6
+2187617	files	1
+2187617	body	Coordinator 0.1.389 has no administrator ceiling, only a fixed 512 MiB bound. A\n72,734,731-byte build (both ABIs, all fixtures) deployed to Cast1 with\nLARGE_APK sent automatically; the receipt's apk_size_overrides is recorded in\nthe testing record. The item moves from Watch to Done.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 485822b	author	Will Norris
 485822b	added	9
 485822b	deleted	0

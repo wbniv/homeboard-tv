@@ -107,7 +107,7 @@ trigger that promotes it back to Open._
 
 ## Done
 
-- ✅ 2026-12-10 — [apk-size-override] Coordinator 0.1.389 accepts LARGE_APK (up to 512 MiB, no ceiling); a 72,734,731-byte build deployed to Cast1 with a receipt. See [request](docs/investigations/2026-12-10-coordinator-apk-size-override-request.md).
+- ✅ 2026-12-10 — [apk-size-override] Coordinator 0.1.389/0.1.390 accept LARGE_APK with no maximum (chunked upload); a 72,734,731-byte build deployed to Cast1 with a receipt. See [request](docs/investigations/2026-12-10-coordinator-apk-size-override-request.md).
 - ✅ 2026‑12‑09 — [retire-podcast-apps] Podcast apps retired everywhere; staged APKs freed (58.3 MB) via coordinator API. See [testing](docs/testing/2026-12-07-retire-podcast-apps.md).
 - ✅ 2026‑11‑28 — [4k-wallpapers] Native 4K decodes still wallpapers at 3840×2160 (+10 MiB); 4K video proven; animated stays 1080p. See [plan](docs/plans/2026-11-28-4k-wallpapers-and-video.md).
 - ✅ 2026‑11‑28 — [chromecast-wrapper-gaps] `task chromecast:remote-sequence` and `uninstall-package` (with USER/YES/PACKAGE/CONFIRM/ASYNC) in Homeboard's wrapper.
