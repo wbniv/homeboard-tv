@@ -1,9 +1,15 @@
 | Date | Change |
 |------|--------|
+| [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/db7f162) | Video player plan: YouTube and other sites through yt-dlp |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/e947d03) | Make the APK size override a real request, not a courtesy note |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/278b216) | Request a bounded override for the coordinator's 64 MiB APK cap |
 
 <!--history-meta v1
+db7f162	author	Will Norris
+db7f162	added	8
+db7f162	deleted	0
+db7f162	files	1
+db7f162	body	A page link is resolved by a LAN service running yt-dlp and played from the\nresolved URLs (separate audio via input-slave). On-device yt-dlp is deferred\nbecause Python and ffmpeg cannot fit beside libvlc under the 64 MiB cap; the\nsize-override request now names it as a second large dependency.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 e947d03	author	Will Norris
 e947d03	added	13
 e947d03	deleted	5

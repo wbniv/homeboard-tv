@@ -1,10 +1,16 @@
 | Date | Change |
 |------|--------|
+| [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/db7f162) | Video player plan: YouTube and other sites through yt-dlp |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/a4ff2fd) | Video player foundation: libvlc 3.7.2, engine wrapper, fixtures, coverage runner |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/a23c3ee) | Video player: embed libvlc for VLC-wide coverage and support URLs |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/e5a393f) | Plan the video player (on-device files, Cast1 first) and queue its follow-ons |
 
 <!--history-meta v1
+db7f162	author	Will Norris
+db7f162	added	57
+db7f162	deleted	8
+db7f162	files	1
+db7f162	body	A page link is resolved by a LAN service running yt-dlp and played from the\nresolved URLs (separate audio via input-slave). On-device yt-dlp is deferred\nbecause Python and ffmpeg cannot fit beside libvlc under the 64 MiB cap; the\nsize-override request now names it as a second large dependency.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 a4ff2fd	author	Will Norris
 a4ff2fd	added	62
 a4ff2fd	deleted	20

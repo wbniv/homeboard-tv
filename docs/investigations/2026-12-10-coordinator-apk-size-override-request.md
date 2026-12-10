@@ -68,11 +68,12 @@ Keep 64 MiB as the safe default and add an explicit, bounded opt-in.
 
 ## A second large dependency already queued
 
-Will also asked for YouTube links to play, which needs yt-dlp. On the device that
-means a Python runtime, ffmpeg and yt-dlp, tens of MB per ABI, in the same single
-APK that serves every device. Next to libvlc it cannot fit under 64 MiB, so the
-first implementation is a resolver service on the LAN, and on-device yt-dlp (so a TV
-works away from home) is deferred until an override exists.
+Will also asked for YouTube links to play, which needs a resolver such as yt-dlp.
+On the device that means a Python runtime, ffmpeg and yt-dlp, tens of MB per ABI,
+in the same single APK that serves every device. Next to libvlc it cannot fit under
+64 MiB, so the [options record](2026-12-10-video-youtube-resolvers.md) starts with
+a resolver service on the LAN, and on-device yt-dlp (so a TV works away from home)
+waits for an override.
 
 ## Alternatives considered
 

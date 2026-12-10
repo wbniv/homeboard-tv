@@ -1,0 +1,37 @@
+{
+  "workflow": "check",
+  "app": "homeboard-tv",
+  "activity": "com.gathin.tvhome.VideoCoverageActivity",
+  "duration": 420,
+  "panel": "require-hidden",
+  "input_script": [
+    {
+      "at": 20,
+      "capture": "coverage-020s"
+    },
+    {
+      "at": 60,
+      "capture": "coverage-060s"
+    },
+    {
+      "at": 120,
+      "capture": "coverage-120s"
+    },
+    {
+      "at": 180,
+      "capture": "coverage-180s"
+    },
+    {
+      "at": 240,
+      "capture": "coverage-240s"
+    },
+    {
+      "at": 300,
+      "capture": "coverage-300s"
+    },
+    {
+      "at": 360,
+      "capture": "coverage-360s"
+    }
+  ]
+}
