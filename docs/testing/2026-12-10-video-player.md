@@ -291,3 +291,25 @@ installer should name failures.
 
 <img src="2026-12-10-video-player/0249-01-seed.png" width="700">
 
+### Subtitles on Cast1 (builds 0.1.249 to 0.1.251)
+
+Test clip: `sub_static_srt.mkv`, a flat 0x203040 picture with an SRT subtitle shown for the whole clip, so any text stands out.
+Method: `dev/player-probe.py subtitles` opens the clip in the real player over HTTP, chooses the subtitle track through the panel,
+and reads the coordinator's real screen capture on the host (in-app `PixelCopy` returns black for libvlc's video surface, so the
+earlier in-app probe and the matrix pixel check were removed). Brightness is 45 for a correct picture and about 16 for the gray
+failure; "text" counts bright pixels in the lower third.
+
+| Variant (build 0.1.251) | Picture | Subtitle text |
+|---|---|---|
+| hardware decoding, subtitle surface off | correct | not drawn (no surface to draw on) |
+| hardware decoding, subtitle surface on | **wrong (flat gray)** | not drawn |
+| hardware decoding, surface on, `:no-mediacodec-dr` | correct | not drawn |
+| software decoding, surface off | correct | not drawn |
+| software decoding, surface on | correct | **not drawn** |
+
+libvlc's own log, from a logged job on 0.1.250, had one relevant line: "libvlc vout display: can't get Subtitles Surface". Attaching
+libvlc only after the layout is in a window (0.1.251) did not change the result. A system font passed as a media option did not
+either. **Subtitles are not drawn on Cast1 in any variant; the track selects correctly.** Embedded and external subtitles are
+therefore not supported yet. The subtitle surface stays off by default because it breaks hardware decoding; with it off the
+Subtitles panel still lists tracks, which would mislead, so the panel should say subtitles are not available until this is solved.
+
