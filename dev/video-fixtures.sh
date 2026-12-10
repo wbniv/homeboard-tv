@@ -146,6 +146,31 @@ oracle seek_moov_at_end_120s.mp4 h264 aac -- -f lavfi -i "$(V30 320x240 120)" -f
 oracle seek_faststart_120s.mp4 h264 aac -- -f lavfi -i "$(V30 320x240 120)" -f lavfi -i "$(sin 440 48000 120)" "${ox[@]}" -c:a aac -b:a 64k -movflags +faststart -shortest
 oracle stress_10min_240p.mp4 h264 aac -- -f lavfi -i "$(V30 320x240 600)" -f lavfi -i "$(sin 440 48000 600)" "${ox[@]}" -crf 40 -c:a aac -b:a 48k -shortest
 
+# Subtitles that last the whole clip, so a single frame can show whether they are drawn (player screen, 11 December).
+python3 - "$T" <<'PY'
+import sys
+t=sys.argv[1]
+open(t+'/always.srt','w').write("1\n00:00:00,000 --> 00:00:30,000\nSUBTITLE LINE ONE\nSecond line of the subtitle\n")
+open(t+'/always.ass','w').write("""[Script Info]
+ScriptType: v4.00+
+PlayResX: 320
+PlayResY: 240
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,22,&H0000FFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,2,0,2,10,10,20,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:30.00,Default,,0,0,0,,ASS STYLED SUBTITLE
+""")
+PY
+oracle sub_always_on_srt.mkv h264 aac -- -f lavfi -i "$(V30)" -f lavfi -i "$(sin 440)" -i "$T/always.srt" -map 0:v -map 1:a -map 2 "${ox[@]}" -c:a aac -c:s srt -metadata:s:s:0 language=eng -shortest
+oracle sub_always_on_ass.mkv h264 aac -- -f lavfi -i "$(V30)" -f lavfi -i "$(sin 440)" -i "$T/always.ass" -map 0:v -map 1:a -map 2 "${ox[@]}" -c:a aac -c:s ass -metadata:s:s:0 language=eng -shortest
+cp "$T/always.srt" "$A/../serve/external_subtitle_en.srt" 2>/dev/null || true
+# A flat-colour clip: any subtitle text stands out against it, so a captured frame can be checked by counting bright pixels.
+oracle sub_static_srt.mkv h264 aac -- -f lavfi -i "color=c=0x203040:s=320x240:r=25:d=30" -f lavfi -i "$(sin 440)" -i "$T/always.srt" -map 0:v -map 1:a -map 2 "${ox[@]}" -c:a aac -c:s srt -metadata:s:s:0 language=eng -shortest
+
 # Mangled files. "partial" = the recoverable part should play; "broken" = nothing playable.
 junk() { head -c "$1" < <(yes 'GARBAGE-BYTES-NOT-MEDIA'); }       # deterministic noise (no pipe: yes dies of SIGPIPE)
 cut_to() { head -c "$(( $(stat -c %s "$1") * $2 / 100 + ${3:-0} ))" "$1" > "$A/$4"; }

@@ -77,6 +77,7 @@ public class FixtureInstallActivity extends Activity {
         }
         ContentResolver resolver = getContentResolver();
         int added = 0, skipped = 0, failed = 0;
+        List<String> failedNames = new ArrayList<>();
         for (String name : names) {
             boolean audio = isAudio(name);
             Uri collection = audio ? MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
@@ -94,14 +95,14 @@ public class FixtureInstallActivity extends Activity {
             try {
                 row = resolver.insert(collection, values);
             } catch (RuntimeException refused) {
-                failed++; Log.w(TAG, "insert refused: " + name + " " + refused); continue;
+                failed++; failedNames.add(name); Log.w(TAG, "insert refused: " + name + " " + refused); continue;
             }
-            if (row == null) { failed++; Log.w(TAG, "insert refused: " + name); continue; }
+            if (row == null) { failed++; failedNames.add(name); Log.w(TAG, "insert refused: " + name); continue; }
             try (InputStream in = getAssets().open(name); OutputStream out = resolver.openOutputStream(row)) {
                 byte[] buffer = new byte[65536];
                 for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
             } catch (Exception e) {
-                resolver.delete(row, null, null); failed++; Log.w(TAG, "copy failed: " + name + " " + e); continue;
+                resolver.delete(row, null, null); failed++; failedNames.add(name); Log.w(TAG, "copy failed: " + name + " " + e); continue;
             }
             ContentValues done = new ContentValues();
             done.put(MediaStore.MediaColumns.IS_PENDING, 0);
@@ -109,7 +110,8 @@ public class FixtureInstallActivity extends Activity {
             added++;
         }
         return "installed: added " + added + ", already there " + skipped + ", failed " + failed + " of " + names.size()
-                + "; library now holds " + count(resolver, false) + " videos and " + count(resolver, true) + " audio files";
+                + "; library now holds " + count(resolver, false) + " videos and " + count(resolver, true) + " audio files"
+                + (failedNames.isEmpty() ? "" : "\nfailed: " + String.join(", ", failedNames));
     }
 
     private boolean exists(ContentResolver resolver, Uri collection, String name, String dir, long size) {
