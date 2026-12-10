@@ -40,6 +40,7 @@ final class AudioSignalHub {
 
     /** PCM16 little-endian and PCM float only; ignores unsupported layouts without breaking playback. */
     void offer(Source owner, ByteBuffer data, int sampleRate, int channelCount, int pcmEncoding, long now) {
+        if (SpikeProbe.enabled) SpikeProbe.observe(owner.name(), data, sampleRate, channelCount, pcmEncoding, now);
         if (!foreground || source != owner || viewers == 0 || owner == Source.HOMEBOARD && !playing || !lock.tryLock()) return;
         try {
             if (source != owner || viewers == 0) return;

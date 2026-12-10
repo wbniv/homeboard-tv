@@ -63,6 +63,9 @@ public class VideoPlayerActivity extends Activity {
     private final Runnable hide = () -> { if (playback != null && playback.isPlaying()) hideOverlay(); }, hideChip = () -> chip.setVisibility(View.GONE), tick = this::sample;
 
     @Override protected void onCreate(Bundle saved) {
+        // Diagnostic extras (docs/diagnostics, first on-device test): "plain" uses the default theme instead of the manifest's
+        // full-screen one, "bare" builds no controls, "late" opens the file after the first layout.
+        if (getIntent().getBooleanExtra("plain", false)) setTheme(android.R.style.Theme_DeviceDefault_NoActionBar);
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         uri = getIntent().getData();
@@ -78,8 +81,12 @@ public class VideoPlayerActivity extends Activity {
         playback = engineFactory.apply(this);
         video = playback.view(this);
         root.addView(video, 0, new FrameLayout.LayoutParams(-1, -1));
+        if (getIntent().getBooleanExtra("bare", false)) {
+            for (int i = root.getChildCount() - 1; i >= 0; i--) if (root.getChildAt(i) != video) root.removeViewAt(i);
+        }
         playback.setListener(events);
-        playback.open(uri, startMs, null);
+        if (getIntent().getBooleanExtra("late", false)) video.post(() -> { if (playback != null) playback.open(uri, startMs, null); });
+        else playback.open(uri, startMs, null);
     }
 
     // ---- engine events -------------------------------------------------------------------------------------
@@ -151,7 +158,8 @@ public class VideoPlayerActivity extends Activity {
         }
         if (panelShown) {
             if (code == KeyEvent.KEYCODE_BACK) { if (down) closePanel(); return true; }
-            return super.dispatchKeyEvent(e);
+            if (focusDirection(code) != 0) { if (down) moveFocus(focusDirection(code)); return true; }
+            return super.dispatchKeyEvent(e);   // OK presses the focused option
         }
         if (code == KeyEvent.KEYCODE_BACK) {
             if (down) { if (overlayVisible) hideOverlay(); else finish(); }
@@ -162,7 +170,13 @@ public class VideoPlayerActivity extends Activity {
         // Left, right and OK seek and toggle unless a button holds focus, where they move between buttons and press
         // one. Deciding by "a button has focus", not "the seek bar has focus", keeps seeking the default when focus
         // is unset or still settling after the controls appear.
-        boolean free = !(overlayVisible && getCurrentFocus() instanceof Button);
+        boolean onButton = overlayVisible && getCurrentFocus() instanceof Button;
+        boolean free = !onButton;
+        // Focus moves here, not through Android: the first navigation key that reaches the system while the window is
+        // still in touch mode is swallowed just to leave it, which on Cast1 made the first Down do nothing.
+        if (onButton && focusDirection(code) != 0) { if (down) moveFocus(focusDirection(code)); return true; }
+        if (overlayVisible && !onButton && code == KeyEvent.KEYCODE_DPAD_DOWN) { if (down) { playPause.requestFocus(); scheduleHide(); } return true; }
+        if (overlayVisible && !onButton && code == KeyEvent.KEYCODE_DPAD_UP) { if (down) scheduleHide(); return true; }
         int direction = VideoKeys.seekDirection(code);
         if (direction != 0 && (free || code == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || code == KeyEvent.KEYCODE_MEDIA_REWIND)) {
             if (down) { seekBy(direction * VideoKeys.seekStepMs(e.getRepeatCount())); showOverlay(true); }
@@ -178,6 +192,29 @@ public class VideoPlayerActivity extends Activity {
         }
         if (down) scheduleHide();
         return super.dispatchKeyEvent(e);
+    }
+
+    /** The View focus direction for a D-pad key, or 0. */
+    private static int focusDirection(int keyCode) {
+        return switch (keyCode) {
+            case KeyEvent.KEYCODE_DPAD_UP -> View.FOCUS_UP;
+            case KeyEvent.KEYCODE_DPAD_DOWN -> View.FOCUS_DOWN;
+            case KeyEvent.KEYCODE_DPAD_LEFT -> View.FOCUS_LEFT;
+            case KeyEvent.KEYCODE_DPAD_RIGHT -> View.FOCUS_RIGHT;
+            default -> 0;
+        };
+    }
+
+    /** Moves focus one step. Up from the button row goes back to the seek bar. */
+    private void moveFocus(int direction) {
+        View current = getCurrentFocus();
+        View next = current == null ? null : current.focusSearch(direction);
+        if (next != null && next != current && next.isFocusable()) next.requestFocus(direction);
+        else if (direction == View.FOCUS_UP && current instanceof Button && !panelShown) seek.requestFocus();
+        else if (current == null && panelShown && panel.getChildCount() > 0) {
+            for (int i = 0; i < panel.getChildCount(); i++) if (panel.getChildAt(i).isFocusable()) { panel.getChildAt(i).requestFocus(); break; }
+        }
+        scheduleHide();
     }
 
     private void togglePlayback() { if (playback.isPlaying()) playback.pause(); else playback.play(); }
@@ -451,6 +488,7 @@ public class VideoPlayerActivity extends Activity {
         b.setTextSize(20);
         b.setTextColor(Color.WHITE);
         b.setBackground(focusable());
+        b.setFocusableInTouchMode(true);
         b.setPadding(dp(22), dp(10), dp(22), dp(10));
         b.setOnClickListener(v -> action.run());
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(56));
@@ -462,6 +500,7 @@ public class VideoPlayerActivity extends Activity {
     private TextView option(String label, boolean selected, Runnable action) {
         TextView t = text((selected ? "✓ " : "   ") + label, 22);
         t.setFocusable(true);
+        t.setFocusableInTouchMode(true);
         t.setClickable(true);
         t.setBackground(focusable());
         t.setPadding(dp(14), dp(12), dp(14), dp(12));

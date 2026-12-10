@@ -84,6 +84,68 @@ done
 enc ladder_h264_1080p60.mp4 mp4 h264-1080p60 aac - play -- -f lavfi -i "$(V 1920x1080 60)" -f lavfi -i "$(TONE)" "${x264[@]}" -crf 30 -c:a aac -shortest -t 1.5
 enc ladder_hevc10_2160p.mp4 mp4 hevc-main10-2160p aac - heavy -- -f lavfi -i "$(V 3840x2160)" -f lavfi -i "$(TONE)" -c:v libx265 -preset veryfast -crf 42 -pix_fmt yuv420p10le -profile:v main10 -tag:v hvc1 -c:a aac -shortest -t 1.5
 
+# New for the video widget with visualizers (docs/plans/2026-12-10-video-widget-with-visualizers.md). The oracle files carry
+# signals with a known answer, so the Spectrum analyzer and Oscilloscope can be checked numerically. All "play".
+V30() { echo "testsrc2=size=${1:-320x240}:rate=25:duration=${2:-30}"; }
+sin() { echo "sine=frequency=$1:sample_rate=${2:-48000}:duration=${3:-30}"; }
+ox=(-c:v libx264 -preset veryfast -pix_fmt yuv420p -crf 35)
+oracle() { # name video audio -- ffmpeg args...
+  local name="$1" vid="$2" aud="$3"; shift 4
+  [[ -s "$A/$name" ]] || "${F[@]}" "$@" "$A/$name"
+  row "$name" "${name##*.}" "$vid" "$aud" - play; echo "ok $name"
+}
+# the primary oracle: left 440 Hz, right 880 Hz, burned-in timecode
+oracle oracle_stereo_440_880.mp4 h264 aac -- -f lavfi -i "$(V30)" -f lavfi -i "$(sin 440)" -f lavfi -i "$(sin 880)" \
+  -filter_complex "[1:a][2:a]amerge=inputs=2[a]" -map 0:v -map "[a]" "${ox[@]}" -c:a aac -b:a 128k -shortest
+oracle oracle_mono_1k.mp4 h264 aac -- -f lavfi -i "$(V30)" -f lavfi -i "$(sin 1000)" -af "pan=stereo|c0=c0|c1=c0" "${ox[@]}" -c:a aac -shortest
+oracle oracle_sweep_20_20k.mp4 h264 aac -- -f lavfi -i "$(V30)" -f lavfi -i "aevalsrc='sin(2*PI*20*30/log(1000)*(pow(1000,t/30)-1))':d=30:s=48000" \
+  -af "pan=stereo|c0=c0|c1=c0" "${ox[@]}" -c:a aac -shortest
+oracle oracle_steps.mp4 h264 aac -- -f lavfi -i "$(V30)" -f lavfi -i "$(sin 220 48000 5)" -f lavfi -i "$(sin 440 48000 5)" -f lavfi -i "$(sin 880 48000 5)" \
+  -f lavfi -i "$(sin 1760 48000 5)" -filter_complex "[1:a][2:a][3:a][4:a]concat=n=4:v=0:a=1,aformat=channel_layouts=stereo[a]" -map 0:v -map "[a]" \
+  "${ox[@]}" -c:a aac -t 20 -shortest
+oracle oracle_silence_then_tone.mp4 h264 aac -- -f lavfi -i "$(V30 320x240 30)" -f lavfi -i "anullsrc=r=48000:cl=stereo:d=5" -f lavfi -i "$(sin 440 48000 25)" \
+  -filter_complex "[2:a]aformat=channel_layouts=stereo[t];[1:a][t]concat=n=2:v=0:a=1[a]" -map 0:v -map "[a]" "${ox[@]}" -c:a aac -shortest
+oracle oracle_square_100hz.mp4 h264 aac -- -f lavfi -i "$(V30)" -f lavfi -i "aevalsrc='if(lt(mod(t*100,1),0.5),0.7,-0.7)':d=30:s=48000" \
+  -af "pan=stereo|c0=c0|c1=c0" "${ox[@]}" -c:a aac -shortest
+oracle oracle_click_train.mp4 h264 aac -- -f lavfi -i "$(V30)" -f lavfi -i "aevalsrc='if(lt(mod(t,0.1),0.001),0.9,0)':d=30:s=48000" \
+  -af "pan=stereo|c0=c0|c1=c0" "${ox[@]}" -c:a aac -shortest
+oracle oracle_pink_noise.mp4 h264 aac -- -f lavfi -i "$(V30)" -f lavfi -i "anoisesrc=color=pink:sample_rate=48000:amplitude=0.3:duration=30" \
+  -af "pan=stereo|c0=c0|c1=c0" "${ox[@]}" -c:a aac -shortest
+oracle oracle_full_scale.mp4 h264 aac -- -f lavfi -i "$(V30)" -f lavfi -i "aevalsrc='sin(2*PI*1000*t)':d=30:s=48000" \
+  -af "pan=stereo|c0=c0|c1=c0" "${ox[@]}" -c:a aac -shortest
+oracle oracle_44k1.mp4 h264 aac -- -f lavfi -i "$(V30)" -f lavfi -i "$(sin 440 44100)" -f lavfi -i "$(sin 880 44100)" \
+  -filter_complex "[1:a][2:a]amerge=inputs=2[a]" -map 0:v -map "[a]" "${ox[@]}" -c:a aac -ar 44100 -shortest
+oracle oracle_96k.mp4 h264 aac -- -f lavfi -i "$(V30)" -f lavfi -i "$(sin 440 96000)" -f lavfi -i "$(sin 880 96000)" \
+  -filter_complex "[1:a][2:a]amerge=inputs=2[a]" -map 0:v -map "[a]" "${ox[@]}" -c:a aac -ar 96000 -shortest
+oracle oracle_51_surround.mp4 h264 aac -- -f lavfi -i "$(V30)" -f lavfi -i "$(sin 220)" -f lavfi -i "$(sin 330)" -f lavfi -i "$(sin 440)" \
+  -f lavfi -i "$(sin 550)" -f lavfi -i "$(sin 660)" -f lavfi -i "$(sin 80)" -filter_complex "[1:a][2:a][3:a][6:a][4:a][5:a]amerge=inputs=6,channelmap=channel_layout=5.1[a]" \
+  -map 0:v -map "[a]" "${ox[@]}" -c:a aac -b:a 256k -shortest
+oracle oracle_two_audio_tracks.mkv h264 "aac+aac" -- -f lavfi -i "$(V30)" -f lavfi -i "$(sin 440)" -f lavfi -i "$(sin 880)" \
+  -map 0:v -map 1:a -map 2:a "${ox[@]}" -c:a aac -metadata:s:a:0 language=eng -metadata:s:a:0 title="440 Hz" -metadata:s:a:1 language=spa -metadata:s:a:1 title="880 Hz" -shortest
+for fmt in "flac:-c:a flac" "mp3:-c:a libmp3lame" "opus:-c:a libopus"; do
+  ext="${fmt%%:*}"; enc="${fmt#*:}"; n="oracle_stereo_440_880.$ext"
+  [[ "$ext" == opus ]] && n="oracle_stereo_440_880.ogg"
+  [[ -s "$A/$n" ]] || "${F[@]}" -f lavfi -i "$(sin 440)" -f lavfi -i "$(sin 880)" -filter_complex "[0:a][1:a]amerge=inputs=2[a]" -map "[a]" $enc "$A/$n"
+  row "$n" "${n##*.}" - "${ext}" - play; echo "ok $n"
+done
+# layout: shapes and sizes the tile must letterbox
+lay() { local name="$1" size="$2" vid="$3"; oracle "$name" "$vid" aac -- -f lavfi -i "$(V30 "$size" 4)" -f lavfi -i "$(sin 440 48000 4)" "${ox[@]}" -c:a aac -shortest; }
+lay layout_4x3_320x240.mp4 320x240 h264-4x3
+lay layout_16x9_1280x720.mp4 1280x720 h264-16x9
+lay layout_21x9_2560x1080.mp4 2560x1080 h264-21x9
+lay layout_portrait_720x1280.mp4 720x1280 h264-portrait
+lay layout_square_480.mp4 480x480 h264-square
+lay layout_tiny_160x120.mp4 160x120 h264-tiny
+# sync: a white flash and a 1 kHz beep together each second
+oracle sync_flash_beep.mp4 h264 aac -- -f lavfi -i "color=c=black:s=320x240:r=25:d=30,geq=lum='if(lt(mod(T,1),0.08),235,16)':cb=128:cr=128" \
+  -f lavfi -i "aevalsrc='if(lt(mod(t,1),0.08),sin(2*PI*1000*t)*0.8,0)':d=30:s=48000" -af "pan=stereo|c0=c0|c1=c0" "${ox[@]}" -c:a aac -shortest
+oracle vfr_variable_framerate.mp4 h264 aac -- -f lavfi -i "$(V30 320x240 20)" -f lavfi -i "$(sin 440 48000 20)" -vf "select='not(eq(mod(n,3),1))'" -fps_mode vfr \
+  "${ox[@]}" -c:a aac -shortest
+# seeking: two minutes, index at the end and at the front, so range requests and seeks are real
+oracle seek_moov_at_end_120s.mp4 h264 aac -- -f lavfi -i "$(V30 320x240 120)" -f lavfi -i "$(sin 440 48000 120)" "${ox[@]}" -c:a aac -b:a 64k -shortest
+oracle seek_faststart_120s.mp4 h264 aac -- -f lavfi -i "$(V30 320x240 120)" -f lavfi -i "$(sin 440 48000 120)" "${ox[@]}" -c:a aac -b:a 64k -movflags +faststart -shortest
+oracle stress_10min_240p.mp4 h264 aac -- -f lavfi -i "$(V30 320x240 600)" -f lavfi -i "$(sin 440 48000 600)" "${ox[@]}" -crf 40 -c:a aac -b:a 48k -shortest
+
 # Mangled files. "partial" = the recoverable part should play; "broken" = nothing playable.
 junk() { head -c "$1" < <(yes 'GARBAGE-BYTES-NOT-MEDIA'); }       # deterministic noise (no pipe: yes dies of SIGPIPE)
 cut_to() { head -c "$(( $(stat -c %s "$1") * $2 / 100 + ${3:-0} ))" "$1" > "$A/$4"; }

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Video widget with Spectrum analyzer and Oscilloscope (mockups)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1117;color:#e6edf3;font:16px/1.35 system-ui,sans-serif;width:1440px}
+#tabs{display:flex;gap:8px;padding:10px 16px;height:90px;align-items:center;flex-wrap:wrap}
+#tabs button{background:#1b2733;border:1px solid #33475a;color:#e6edf3;border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer}
+#tabs button[aria-pressed=true]{background:#2f6fb3;border-color:#7db3ee}
+#screen{width:1440px;height:810px;position:relative;overflow:hidden;background:#101a23}
+.scene{display:none;position:absolute;inset:0}.scene.on{display:block}
+.title{position:absolute;left:24px;top:14px;font-size:28px}
+.tile{position:absolute;background:#18242f;border:1px solid #33475a;border-radius:12px;overflow:hidden}
+.tile h2{margin:0;padding:10px 14px;font-size:20px;font-weight:500;background:#1f2e3b}
+.tile .body{position:absolute;left:0;right:0;top:44px;bottom:0}
+.focus{outline:4px solid #7db3ee;outline-offset:2px}
+.video{background:repeating-linear-gradient(45deg,#1d2b3a 0 24px,#243648 24px 48px)}
+.tc{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);font:700 64px ui-monospace,monospace;color:#fff;text-shadow:0 0 8px #000}
+.poster{background:linear-gradient(135deg,#2c3e50,#4b6a8a)}
+.play{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;background:#000a;border:3px solid #fff;color:#fff;font-size:40px;display:flex;align-items:center;justify-content:center}
+.ctl{position:absolute;left:0;right:0;bottom:0;height:46px;background:#000b;display:flex;align-items:center;gap:14px;padding:0 14px;font-size:18px}
+.bar{flex:1;height:8px;background:#ffffff40;border-radius:4px;position:relative}.bar b{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#e8a33d}
+.note{color:#aab7c4;font-size:16px;padding:12px 14px}
+.chip{display:inline-block;background:#1b2733;border:1px solid #3b4b59;border-radius:12px;padding:2px 10px;font-size:15px;color:#cfd9e3}
+.chip.warn{border-color:#e0a030;color:#f0c060}
+svg{display:block;width:100%;height:100%}
+.btn{display:inline-block;background:#26323d;border:1px solid #3b4b59;border-radius:8px;color:#e6edf3;padding:12px 22px;font-size:20px}
+.btn.primary{background:#2f6fb3;border-color:#7db3ee}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:0 220px}
+.center h1{margin:0;font-size:36px}.center p{margin:0;font-size:22px;color:#cfd9e3}
+</style></head><body>
+<div id="tabs" role="tablist" aria-label="Scenes"></div>
+<div id="screen">
+
+<section class="scene on" data-name="Idle" data-id="idle">
+ <div class="title">Home</div>
+ <div class="tile focus" style="left:24px;top:70px;width:560px;height:360px"><h2>Video</h2><div class="body poster"><div class="play">▶</div>
+   <div class="ctl"><span>Harbour.mkv</span><span class="chip">12:34 of 21:00</span><span style="margin-left:auto">OK plays here · ▲ full screen</span></div></div></div>
+ <div class="tile" style="left:608px;top:70px;width:392px;height:360px"><h2>Spectrum analyzer</h2><div class="body"><div class="note">Play Homeboard audio to see its signal</div></div></div>
+ <div class="tile" style="left:1024px;top:70px;width:392px;height:360px"><h2>Oscilloscope</h2><div class="body"><div class="note">Play Homeboard audio to see its signal</div></div></div>
+ <div class="tile" style="left:24px;top:454px;width:560px;height:320px"><h2>Podcasts</h2><div class="body"><div class="note">NPR News Now · Paused</div></div></div>
+</section>
+
+<section class="scene" data-name="Playing with sound" data-id="playing">
+ <div class="title">Home</div>
+ <div class="tile focus" style="left:24px;top:70px;width:560px;height:360px"><h2>Video · stereo test 440 / 880 Hz</h2><div class="body video"><div class="tc">00:07</div>
+   <div class="ctl"><span>⏸</span><span>0:07</span><div class="bar"><b style="width:23%"></b></div><span>−0:23</span></div></div></div>
+ <div class="tile" style="left:608px;top:70px;width:392px;height:360px"><h2>Spectrum analyzer</h2><div class="body">
+  <svg viewBox="0 0 392 316" preserveAspectRatio="none">
+   <g stroke="#2c3e50"><line x1="10" y1="40" x2="382" y2="40"/><line x1="10" y1="100" x2="382" y2="100"/><line x1="10" y1="160" x2="382" y2="160"/><line x1="10" y1="220" x2="382" y2="220"/></g>
+   <path d="M10 220 L90 218 L100 60 L110 218 L200 219 L214 130 L226 219 L382 220" fill="none" stroke="#6fe0c0" stroke-width="3"/>
+   <path d="M10 300 L120 298 L130 250 L140 298 L230 299 L246 190 L258 299 L382 300" fill="none" stroke="#e8a33d" stroke-width="3"/>
+   <g fill="#aab7c4" font-size="14"><text x="92" y="236">440 Hz</text><text x="200" y="146">880 Hz</text><text x="10" y="20">L</text><text x="24" y="20" fill="#e8a33d">R</text></g>
+  </svg></div></div>
+ <div class="tile" style="left:1024px;top:70px;width:392px;height:360px"><h2>Oscilloscope</h2><div class="body">
+  <svg viewBox="0 0 392 316" preserveAspectRatio="none" id="scope"></svg></div></div>
+ <div class="tile" style="left:24px;top:454px;width:560px;height:320px"><h2>Podcasts</h2><div class="body"><div class="note">NPR News Now · Paused (the video took audio focus)</div></div></div>
+</section>
+
+<section class="scene" data-name="Needs capture" data-id="capture">
+ <div class="title">Home</div>
+ <div class="tile" style="left:24px;top:70px;width:560px;height:360px"><h2>Video</h2><div class="body video"><div class="tc">00:07</div></div></div>
+ <div class="tile" style="left:608px;top:70px;width:808px;height:360px"><h2>Spectrum analyzer and Oscilloscope</h2><div class="body"><div class="note" style="font-size:22px;padding:30px">Video sound is not reaching the analyzers.<br><br>Allow Homeboard to read its own playback so they can show it. Nothing is recorded or stored.<br><br><span class="btn primary">Allow</span> &nbsp; <span class="btn">Not now</span></div></div></div>
+</section>
+
+<section class="scene" data-name="Full screen" data-id="full">
+ <div class="video" style="position:absolute;inset:0"><div class="tc" style="font-size:120px">00:07</div></div>
+ <div style="position:absolute;left:0;right:0;bottom:0;height:150px;background:linear-gradient(#0000,#000d);padding:0 40px"></div>
+ <div style="position:absolute;left:40px;right:40px;bottom:96px;height:10px;background:#ffffff40;border-radius:5px"><b style="position:absolute;left:0;top:0;bottom:0;width:23%;background:#e8a33d;border-radius:5px"></b></div>
+ <div style="position:absolute;left:0;right:0;bottom:24px;text-align:center"><span class="btn">⏪ 10 s</span> <span class="btn primary">⏸ Pause</span> <span class="btn">10 s ⏩</span> <span class="btn">Audio</span> <span class="btn">Subtitles</span></div>
+ <div style="position:absolute;right:40px;top:20px;color:#aab7c4">Back returns to the dashboard; the video keeps playing in its tile</div>
+</section>
+
+</div>
+<script>
+const scenes=[...document.querySelectorAll('.scene')],tabs=document.getElementById('tabs');
+function go(id){scenes.forEach(s=>s.classList.toggle('on',s.dataset.id===id));[...tabs.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id))}
+scenes.forEach(s=>{const b=document.createElement('button');b.textContent=s.dataset.name;b.dataset.id=s.dataset.id;b.setAttribute('role','tab');b.onclick=()=>go(s.dataset.id);tabs.appendChild(b)});
+// two sine traces: left (440 Hz, teal) and right (880 Hz, amber), drawn at the same time scale
+(function(){const p=(f,y,c)=>{let d='';for(let x=0;x<=392;x+=2){const t=x/392*0.012;const v=Math.sin(2*Math.PI*f*t);d+=(x?'L':'M')+x+' '+(y-v*55).toFixed(1)+' '}return `<path d="${d}" fill="none" stroke="${c}" stroke-width="3"/>`};
+document.getElementById('scope').innerHTML=p(440,100,'#6fe0c0')+p(880,235,'#e8a33d')+'<g fill="#aab7c4" font-size="14"><text x="10" y="20">L 440 Hz</text><text x="10" y="170">R 880 Hz</text></g>'})();
+go('idle');
+</script></body></html>

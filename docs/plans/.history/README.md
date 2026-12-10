@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/a23c3ee) | Video player: embed libvlc for VLC-wide coverage and support URLs |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/a8d8ba8) | Index the video player plan |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/c3178e4) | Add temperature and humidity widget and improve podcast discovery |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/303d763) | Add initial stereo spectrum analyzer widget |
@@ -74,6 +75,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+a23c3ee	author	Will Norris
+a23c3ee	added	1
+a23c3ee	deleted	1
+a23c3ee	files	1
+a23c3ee	body	ExoPlayer plays only what the device decoders and extractors handle, which\ncontradicts the goal of playing whatever is thrown at it. The plan now embeds\nlibvlc 3.7.8 (LGPL-2.1, two ABIs), measures a format coverage matrix on Cast1,\nflags heavy files instead of rejecting them, and adds Open a URL with entry on\nthe paired phone. The fallback-engine and URL follow-on TODOs are folded in;\nthe network-share and DLNA items now describe browse and credential work.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 a8d8ba8	author	Will Norris
 a8d8ba8	added	1
 a8d8ba8	deleted	0
