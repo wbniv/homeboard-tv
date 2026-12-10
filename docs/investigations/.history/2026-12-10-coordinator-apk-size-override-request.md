@@ -1,10 +1,16 @@
 | Date | Change |
 |------|--------|
+| [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/60c86e0) | Move YouTube support out of the video player plan into a TODO item |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/db7f162) | Video player plan: YouTube and other sites through yt-dlp |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/e947d03) | Make the APK size override a real request, not a courtesy note |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/278b216) | Request a bounded override for the coordinator's 64 MiB APK cap |
 
 <!--history-meta v1
+60c86e0	author	Will Norris
+60c86e0	added	6
+60c86e0	deleted	5
+60c86e0	files	1
+60c86e0	body	The plan stays about the player. A new options record holds the resolver\noptions, the implementation decisions (LAN yt-dlp service first, interface\nfor a later on-device resolver, rewrite rejected) and the licensing decision\n(NewPipeExtractor is GPL-3.0, Homeboard is MIT). The TODO item carries both\ndecisions. Also adds the coverage recipe.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 db7f162	author	Will Norris
 db7f162	added	8
 db7f162	deleted	0

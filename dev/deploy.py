@@ -11,6 +11,10 @@ import subprocess
 import tarfile
 
 
+# The coordinator's default per-APK upload limit (apk_policy.MAX_APK). Above it, LARGE_APK must be named.
+DEFAULT_APK_LIMIT = 64 * 1024 * 1024
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--device', required=True, help='Comma-separated coordinator devices; one frozen APK for all')
@@ -54,7 +58,7 @@ def main():
         env = os.environ.copy()
         for parameter in ('REPLACE RECIPE DEVICE POOL POOL_MODE SELECTOR JOB BATCH OUT '
                           'APP APK ACTIVITY WORKFLOW VALIDATOR DURATION DRY_RUN TEXT '
-                          'RETRY SCENE REINSTALL APK_ARGS').split():
+                          'RETRY SCENE REINSTALL APK_ARGS LARGE_APK').split():
             env.pop('WF_CC_' + parameter, None)
         return subprocess.run(['task', f'chromecast:{command}', *variables], cwd=root,
                               env=env, check=True, text=True,
@@ -94,13 +98,16 @@ def main():
         (destination / 'deployment.json').write_text(json.dumps(record, indent=2) + '\n')
 
     save_record()
+    # The coordinator refuses an APK above its default limit unless the submitter names the size (LARGE_APK) and the
+    # administrator's ceiling allows it. Name it only when needed, so a normal deploy sends exactly what it always did.
+    large = [f'LARGE_APK={apk.stat().st_size}'] if apk.stat().st_size > DEFAULT_APK_LIMIT else []
     task('app-register', f'APP={app}', f'APK={apk}',
-         f'ACTIVITY={activity}', 'REPLACE=true')
+         f'ACTIVITY={activity}', 'REPLACE=true', *large)
     # Submit all targets before following any job: a held device must not prevent
     # the other device receiving its requested installation.
     for device in devices:
         result = task('submit', f'DEVICE={device}', f'APP={app}', f'APK={apk}',
-                      f'RECIPE={destination / "recipe.json"}', capture=True)
+                      f'RECIPE={destination / "recipe.json"}', *large, capture=True)
         print(result.stdout, end='', flush=True)
         match = re.search(r'Accepted (J-[0-9a-f]+):', result.stdout)
         if not match:

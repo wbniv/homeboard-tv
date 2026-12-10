@@ -18,7 +18,7 @@ spec.loader.exec_module(deploy)
 
 
 class DeploymentTest(unittest.TestCase):
-    def run_deploy(self, failure=False, variant='debug', tamper=False, missing_first_receipt=False):
+    def run_deploy(self, failure=False, variant='debug', tamper=False, missing_first_receipt=False, apk_size=None):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = Path(temporary.name)
@@ -29,6 +29,8 @@ class DeploymentTest(unittest.TestCase):
                   else root / 'launcher/app/build/outputs/apk' / variant)
         output.mkdir(parents=True)
         (output / 'homeboard.apk').write_bytes(b'one immutable APK')
+        if apk_size:   # a sparse file: only its size matters to the deploy
+            with open(output / 'homeboard.apk', 'r+b') as sparse: sparse.truncate(apk_size)
         (output / 'output-metadata.json').write_text(json.dumps({'elements': [
             {'versionCode': 100, 'versionName': '0.1.100', 'outputFile': 'homeboard.apk'}]}))
         if variant == 'release':
@@ -81,6 +83,19 @@ class DeploymentTest(unittest.TestCase):
         record = json.loads((root / 'artifacts/deployments/0.1.100/deployment.json').read_text())
         self.assertEqual({'cast1', 'cast2'}, set(record['targets']))
         self.assertTrue(all(target['status'] == 'succeeded' for target in record['targets'].values()))
+
+    def test_an_apk_above_the_default_limit_names_its_size_to_the_coordinator(self):
+        size = 70 * 1024 * 1024
+        root, calls = self.run_deploy(apk_size=size)
+        uploads = [call for call in calls if call[1] in ('chromecast:app-register', 'chromecast:submit')]
+        self.assertEqual(3, len(uploads))   # one registration, two submissions
+        for call in uploads:
+            self.assertIn(f'LARGE_APK={size}', call)
+
+    def test_a_normal_sized_apk_sends_no_large_apk_opt_in(self):
+        root, calls = self.run_deploy()
+        for call in calls:
+            self.assertFalse(any(arg.startswith('LARGE_APK') for arg in call), call)
 
     def test_first_target_failure_still_exports_the_second_target(self):
         root, calls = self.run_deploy(failure=True)

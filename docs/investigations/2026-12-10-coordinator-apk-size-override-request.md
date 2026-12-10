@@ -10,6 +10,15 @@ only answer to "this APK is too big" is a refusal with no way forward. Provide a
 explicit, bounded, visible override, so a person can deploy a legitimately large
 APK without anyone editing coordinator code.
 
+## Status
+
+**Delivered in coordinator 0.1.388 (10 December 2026): the opt-in `LARGE_APK=<bytes>`**, bounded by an
+administrator ceiling (`max_apk_ceiling_bytes`, at most 256 MiB), with the policy visible in `support`.
+Homeboard forwards the parameter (`Taskfile.chromecast.yml`) and `dev/deploy.py` names the APK's size when it
+exceeds 64 MiB; two deploy tests cover both cases. **Not active yet:** the same day, `support` still reports
+`ceiling_bytes: 67108864` and `override_supported: false`, so the ceiling has not been raised and an APK above
+64 MiB is still refused. The acceptance checks below wait for that.
+
 ## Evidence
 
 The coordinator is 0.1.387 (b0bbc992). `scripts/wf_device/apk_policy.py` defines
