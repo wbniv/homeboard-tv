@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/a8d8ba8) | Index the video player plan |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/c3178e4) | Add temperature and humidity widget and improve podcast discovery |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/303d763) | Add initial stereo spectrum analyzer widget |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/5bf2f13) | Add stereo oscilloscope widget and audio visualization plans |
@@ -73,6 +74,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+a8d8ba8	author	Will Norris
+a8d8ba8	added	1
+a8d8ba8	deleted	0
+a8d8ba8	files	1
+a8d8ba8	body	Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 c3178e4	author	Will Norris
 c3178e4	added	1
 c3178e4	deleted	0

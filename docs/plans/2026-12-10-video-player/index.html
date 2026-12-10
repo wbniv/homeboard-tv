@@ -53,7 +53,7 @@ body{margin:0;background:#0b1117;color:#e6edf3;font:16px/1.35 system-ui,sans-ser
 
 <section class="scene on" data-name="Library" data-id="library">
  <div class="head"><h1>Videos</h1><span class="btn">Restore dashboard</span></div>
- <div class="actions"><span class="btn focus">Open a file…</span><span class="btn">Refresh</span><span class="btn">Options</span></div>
+ <div class="actions"><span class="btn focus">Open a file…</span><span class="btn">Open a URL…</span><span class="btn">Options</span></div>
  <div class="side"><h2>Continue watching</h2>
   <div class="row" style="height:64px"><div class="thumb" style="width:80px;height:45px"><i style="width:60%"></i></div><div class="name" style="font-size:20px">Harbour.mkv</div></div>
   <h2 style="margin-top:18px">On this device</h2>
@@ -63,8 +63,8 @@ body{margin:0;background:#0b1117;color:#e6edf3;font:16px/1.35 system-ui,sans-ser
   <div class="row focus"><div class="thumb"><i style="width:60%"></i></div><div class="name">Harbour.mkv</div><span class="chip">12:34 of 21:00</span><span class="meta">1080p · HEVC · 2 audio</span></div>
   <div class="row"><div class="thumb"></div><div class="name">Birthday 2026.mp4</div><span class="meta">4:12 · 1080p · H.264</span></div>
   <div class="row"><div class="thumb"></div><div class="name">Nature documentary S01E01.webm</div><span class="meta">48:20 · 1080p · VP9</span></div>
-  <div class="row"><div class="thumb"></div><div class="name">Holiday drone footage.mp4</div><span class="chip warn">Not supported here</span><span class="meta">0:58 · 2160p · HEVC 10-bit</span></div>
-  <div class="row"><div class="thumb"></div><div class="name">Concert.mkv</div><span class="chip warn">No sound: DTS</span><span class="meta">1:42:10 · 1080p · H.264</span></div>
+  <div class="row"><div class="thumb"></div><div class="name">Holiday drone footage.mp4</div><span class="chip warn">Heavy: may stutter</span><span class="meta">0:58 · 2160p · HEVC 10-bit</span></div>
+  <div class="row"><div class="thumb"></div><div class="name">Concert.mkv</div><span class="meta">1:42:10 · 1080p · H.264 · DTS</span></div>
  </div>
 </section>
 
@@ -73,6 +73,17 @@ body{margin:0;background:#0b1117;color:#e6edf3;font:16px/1.35 system-ui,sans-ser
  <div class="err"><h1>Allow Homeboard to see videos on this device</h1>
   <p>Homeboard only reads video files to list and play them. You can also open one file without giving access to the rest.</p>
   <div><span class="btn primary focus">Allow access</span><span class="btn">Open a file instead…</span></div></div>
+</section>
+
+<section class="scene" data-name="Open a URL" data-id="url">
+ <div class="head"><h1>Videos · Open a URL</h1><span class="btn">Restore dashboard</span></div>
+ <div class="err" style="justify-content:flex-start;padding-top:140px;gap:22px"><h1>Enter the address on your phone</h1>
+  <p>Open the Homeboard page on your phone, choose Videos, and paste or type a link.</p>
+  <div style="display:flex;gap:40px;align-items:center"><div style="width:220px;height:220px;background:repeating-conic-gradient(#e6edf3 0 25%,#101a23 0 50%) 0 0/44px 44px;border:12px solid #e6edf3;border-radius:6px"></div>
+  <div style="text-align:left;font-size:22px"><div class="meta" style="font-size:18px">Waiting for the phone…</div><div style="margin-top:14px">Recent</div>
+   <div class="row focus" style="margin:8px 0;height:58px"><span class="name" style="font-size:20px">https://example.org/streams/launch.m3u8</span><span class="chip">live</span></div>
+   <div class="row" style="margin:8px 0;height:58px"><span class="name" style="font-size:20px">https://example.org/films/harbour.mkv</span><span class="chip">4:12 of 21:00</span></div></div></div>
+  <div><span class="btn">Back to videos</span></div></div>
 </section>
 
 <section class="scene" data-name="Playing" data-id="player">
@@ -89,10 +100,10 @@ body{margin:0;background:#0b1117;color:#e6edf3;font:16px/1.35 system-ui,sans-ser
  <div class="video"><div class="tc">12:34</div></div>
  <div class="panel"><h2>Audio</h2>
   <div class="opt sel focus"><span>English · AAC 5.1</span></div>
-  <div class="opt dis"><span>Director's commentary · AC-3</span><span>not supported here</span></div>
+  <div class="opt"><span>Director's commentary · AC-3</span></div>
   <h2 style="margin-top:22px">Subtitles</h2>
   <div class="opt"><span>Off</span></div><div class="opt sel"><span>English · SRT (in file)</span></div>
-  <div class="opt"><span>Spanish · SRT (in file)</span></div><div class="opt"><span>Add a subtitle file…</span></div>
+  <div class="opt"><span>Spanish · ASS (in file)</span></div><div class="opt"><span>Add a subtitle file…</span></div>
  </div>
 </section>
 
@@ -103,13 +114,13 @@ body{margin:0;background:#0b1117;color:#e6edf3;font:16px/1.35 system-ui,sans-ser
 
 <section class="scene" data-name="Silent audio" data-id="silent">
  <div class="video"><div class="tc">03:10</div></div>
- <div class="banner"><span>No sound — this device cannot play audio track 1 (DTS). Video is playing.</span><span class="btn focus">Choose audio</span></div>
+ <div class="banner"><span>No sound — audio track 1 failed to decode. Video is playing.</span><span class="btn focus">Choose audio</span></div>
 </section>
 
-<section class="scene" data-name="Unsupported" data-id="error">
- <div class="err"><h1>Can't play this video on this device</h1>
-  <p>Holiday drone footage.mp4 is HEVC Main 10 at 3840×2160. This Chromecast decodes video up to 1920×1080.</p>
-  <p>Nothing was changed. The file is still in Movies.</p>
+<section class="scene" data-name="Unreadable file" data-id="error">
+ <div class="err"><h1>Can't open this file</h1>
+  <p>Holiday drone footage.mp4 could not be read. It may be damaged or cut short.</p>
+  <p>Engine message: “moov atom not found”. Nothing was changed; the file is still in Movies.</p>
   <div><span class="btn primary focus">Back to videos</span><span class="btn">Details</span></div></div>
 </section>
 
