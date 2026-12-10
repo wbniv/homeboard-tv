@@ -67,6 +67,8 @@ public class VideoPlayerActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         uri = getIntent().getData();
         if (uri == null) { finish(); return; }
+        VideoEngine.hardwareDecoding = !getIntent().getBooleanExtra("software", false);   // diagnostic, per launch
+        VideoEngine.subtitleSurface = !getIntent().getBooleanExtra("nosub", false);
         store = new VideoStore(this);
         key = uri.toString();
         title = VideoText.displayName(this, uri);

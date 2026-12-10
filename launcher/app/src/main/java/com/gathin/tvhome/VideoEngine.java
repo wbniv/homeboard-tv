@@ -35,6 +35,10 @@ final class VideoEngine implements VideoPlayback {
 
     private static LibVLC shared;
 
+    /** Diagnostic switches, set per launch by the player and the coverage runner from intent extras
+     *  ("software", "nosub"): hardware decoding on or off, and the subtitle surface on or off. */
+    static volatile boolean hardwareDecoding = true, subtitleSurface = true;
+
     /**
      * Demuxers to force, in order, when a file opens and ends at once with nothing played. libvlc picks a
      * demuxer by probing the start of the file, so junk in front (a TS with 4,000 stray bytes) defeats the
@@ -83,7 +87,7 @@ final class VideoEngine implements VideoPlayback {
 
     @Override public View view(Context host) {
         VLCVideoLayout layout = new VLCVideoLayout(host);
-        attach(layout, true);
+        attach(layout, subtitleSurface);
         return layout;
     }
 
@@ -121,7 +125,7 @@ final class VideoEngine implements VideoPlayback {
             }
         }
         if (media == null) media = new Media(libVlc(context), uri);
-        media.setHWDecoderEnabled(true, false);
+        media.setHWDecoderEnabled(hardwareDecoding, false);
         if (startMs > 0) media.addOption(":start-time=" + startMs / 1000.0);
         if (demux != null) media.addOption(":demux=" + demux);
         player.setMedia(media);

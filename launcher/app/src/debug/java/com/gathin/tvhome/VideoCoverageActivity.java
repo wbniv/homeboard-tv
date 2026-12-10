@@ -67,6 +67,8 @@ public class VideoCoverageActivity extends Activity {
         root.addView(status, new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.BOTTOM));
         setContentView(root);
         String only = getIntent().getStringExtra("only");
+        String url = getIntent().getStringExtra("url");   // play one URL directly, with the runner's own surface
+        VideoEngine.hardwareDecoding = !getIntent().getBooleanExtra("software", false);
         try (BufferedReader in = new BufferedReader(new InputStreamReader(getAssets().open("manifest.tsv")))) {
             in.readLine(); // header
             for (String line; (line = in.readLine()) != null; ) {
@@ -76,7 +78,8 @@ public class VideoCoverageActivity extends Activity {
         } catch (Exception e) {
             Log.e(TAG, "no manifest: " + e);
         }
-        Log.i(TAG, "start files=" + rows.size() + " options=" + VideoEngine.options());
+        if (url != null) { rows.clear(); rows.add(new Row(url, "play", true, true)); }
+        Log.i(TAG, "start files=" + rows.size() + " options=" + VideoEngine.options() + " hw=" + VideoEngine.hardwareDecoding);
         next();
     }
 
@@ -87,13 +90,16 @@ public class VideoCoverageActivity extends Activity {
         timeMs = lengthMs = 0;
         attempt = 0;
         forced = "";
-        File file = new File(getCacheDir(), current.name());
-        try (InputStream in = getAssets().open(current.name()); OutputStream out = new FileOutputStream(file)) {
-            byte[] buffer = new byte[65536];
-            for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
-        } catch (Exception e) {
-            record("copy-failed: " + e);
-            return;
+        boolean remote = current.name().startsWith("http");
+        File file = new File(getCacheDir(), remote ? "remote.bin" : current.name());
+        if (!remote) {
+            try (InputStream in = getAssets().open(current.name()); OutputStream out = new FileOutputStream(file)) {
+                byte[] buffer = new byte[65536];
+                for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
+            } catch (Exception e) {
+                record("copy-failed: " + e);
+                return;
+            }
         }
         if (engine != null) engine.release();
         engine = new VideoEngine(this);
@@ -102,7 +108,7 @@ public class VideoCoverageActivity extends Activity {
         openedAt = SystemClock.elapsedRealtime();
         status.setText((index) + "/" + rows.size() + "  " + current.name());
         currentFile = file;
-        engine.open(Uri.fromFile(file), 0);
+        engine.open(remote ? Uri.parse(current.name()) : Uri.fromFile(file), 0);
         guard = () -> record("timeout");
         handler.postDelayed(guard, current.expect().equals("heavy") ? 25000 : 12000);
     }
@@ -111,7 +117,7 @@ public class VideoCoverageActivity extends Activity {
 
     /** Reopens the file with the next forced demuxer. Returns false when none is left. */
     private boolean retry() {
-        if (attempt >= VideoEngine.RETRY_DEMUXERS.size()) return false;
+        if (attempt >= VideoEngine.RETRY_DEMUXERS.size() || current.name().startsWith("http")) return false;
         forced = VideoEngine.RETRY_DEMUXERS.get(attempt++);
         playing = ended = errored = voutSeen = false;
         timeMs = lengthMs = 0;
