@@ -32,7 +32,17 @@ public class SubtitleLogProbeActivity extends Activity {
         root.setBackgroundColor(Color.BLACK);
         setContentView(root);
         String name = getIntent().getStringExtra("file") == null ? "sub_static_srt.mkv" : getIntent().getStringExtra("file");
-        VideoEngine.recreateLibVlc(this, List.of("--avi-index=3", "-vv"));
+        // The first run died at start-up with no log, most likely the short "-vv" being refused at creation. The long form,
+        // with a fallback to default options and every step reported, cannot take the activity down.
+        for (List<String> options : List.of(List.of("--avi-index=3", "--verbose=2"), List.of("--avi-index=3"))) {
+            try {
+                VideoEngine.recreateLibVlc(this, options);
+                Log.i(TAG, "libvlc created with " + options);
+                break;
+            } catch (RuntimeException refused) {
+                Log.i(TAG, "libvlc refused " + options + ": " + refused);
+            }
+        }
         VideoEngine.hardwareDecoding = false;
         VideoEngine.subtitleSurface = true;
         VideoEngine.extraOptions = List.of();
@@ -46,7 +56,7 @@ public class SubtitleLogProbeActivity extends Activity {
             engine = new VideoEngine(this);
             root.addView(engine.view(this), new FrameLayout.LayoutParams(-1, -1));
             engine.open(Uri.fromFile(cached), 0);
-        } catch (Exception e) {
+        } catch (Throwable e) {
             Log.i(TAG, "failed: " + e);
             return;
         }
