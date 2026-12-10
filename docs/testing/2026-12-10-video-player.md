@@ -1,0 +1,167 @@
+# Video player: verification record
+
+10 December 2026 · [plan](../plans/2026-12-10-video-player.md) · Cast1 (`chromecast-test-01`, Chromecast HD,
+Android 14, armeabi-v7a) · libvlc 3.7.2 · build 0.1.242 (`dev/video-fixtures.sh` fixtures, coverage runner
+`VideoCoverageActivity`). Only steps 1 to 3 have run. Everything else in the plan is not built yet.
+
+## 1. Generate the coverage fixtures
+
+`bash dev/video-fixtures.sh` produced 52 files (18 mangled, 3 of them meant to be refused). `ffprobe` output:
+
+```text
+3gp_mpeg4_aac.3gp	mpeg4,video,320,180 aac,audio 
+audio_only_flac.flac	flac,audio 
+audio_only_mp3.mp3	mp3,audio 
+audio_only_opus.ogg	opus,audio 
+avi_mpeg4_mp3.avi	mpeg4,video,320,180 mp3,audio 
+avi_msmpeg4v3_mp3.avi	msmpeg4v3,video,320,180 mp3,audio 
+broken_empty.mp4	[mov,mp4,m4a,3gp,3g2,mj2 @ 0x6294dba74280] moov atom not found /home/will/homeboard-tv/artifacts/video-fixtures/assets/broken_empty.mp4: Invalid data found when processing input 
+broken_no_index.mp4	[mov,mp4,m4a,3gp,3g2,mj2 @ 0x5bb76c3f7280] moov atom not found /home/will/homeboard-tv/artifacts/video-fixtures/assets/broken_no_index.mp4: Invalid data found when processing input 
+broken_not_media.mp4	[mov,mp4,m4a,3gp,3g2,mj2 @ 0x589dd0db5280] moov atom not found /home/will/homeboard-tv/artifacts/video-fixtures/assets/broken_not_media.mp4: Invalid data found when processing input 
+flv_h264_aac.flv	h264,video,320,180 aac,audio 
+ladder_h264_1080p60.mp4	h264,video,1920,1080 aac,audio 
+ladder_h264_1080p.mp4	h264,video,1920,1080 aac,audio 
+ladder_h264_2160p.mp4	h264,video,3840,2160 aac,audio 
+ladder_h264_720p.mp4	h264,video,1280,720 aac,audio 
+ladder_hevc10_2160p.mp4	hevc,video,3840,2160 aac,audio 
+ladder_hevc_1080p.mkv	hevc,video,1920,1080 aac,audio 
+ladder_hevc_2160p.mkv	hevc,video,3840,2160 aac,audio 
+ladder_hevc_720p.mkv	hevc,video,1280,720 aac,audio 
+ladder_vp9_1080p.webm	vp9,video,1920,1080 opus,audio 
+ladder_vp9_2160p.webm	vp9,video,3840,2160 opus,audio 
+ladder_vp9_720p.webm	vp9,video,1280,720 opus,audio 
+mangled_avi_missing_index.avi	mpeg4,video,320,180 mp3,audio 
+mangled_mkv_corrupt_middle.mkv	h264,video,320,180 flac,audio 
+mangled_mkv_named_mp4.mp4	h264,video,320,180 flac,audio 
+mangled_mkv_truncated.mkv	h264,video,320,180 flac,audio 
+mangled_mp3_junk_prefix.mp3	mp3,audio 
+mangled_mp4_faststart_truncated.mp4	h264,video,320,180 aac,audio 
+mangled_mp4_fragmented_truncated.mp4	[mov,mp4,m4a,3gp,3g2,mj2 @ 0x58cba4eb9240] stream 1, offset 0x157f3: partial file h264,video,320,180 aac,audio 
+mangled_mp4_named_avi.avi	h264,video,320,180 aac,audio 
+mangled_ts_junk_prefix.ts	h264,video,320,180 aac,audio  h264,video,320,180 aac,audio 
+mangled_ts_timestamp_jump.ts	h264,video,320,180 aac,audio  h264,video,320,180 aac,audio 
+mangled_ts_truncated_mid_packet.ts	h264,video,320,180 aac,audio  h264,video,320,180 aac,audio 
+mangled_ts_zeroed_gap.ts	h264,video,320,180 aac,audio  h264,video,320,180 aac,audio 
+mkv_av1_opus.mkv	av1,video,320,180 opus,audio 
+mkv_h264_ac3.mkv	h264,video,320,180 ac3,audio 
+mkv_h264_dts.mkv	h264,video,320,180 dts,audio 
+mkv_h264_eac3.mkv	h264,video,320,180 eac3,audio 
+mkv_h264_flac.mkv	h264,video,320,180 flac,audio 
+mkv_hevc_aac_2audio_srt_ass.mkv	hevc,video,320,180 aac,audio aac,audio subrip,subtitle,N/A,N/A ass,subtitle,N/A,N/A 
+mov_prores_pcm.mov	prores,video,320,180 pcm_s16le,audio 
+mp4_h264_aac.mp4	h264,video,320,180 aac,audio 
+mp4_h264_interlaced.mp4	h264,video,320,180 aac,audio 
+mpg_mpeg2_ac3.mpg	mpeg2video,video,320,180, ac3,audio 
+ogv_theora_vorbis.ogv	theora,video,320,180 vorbis,audio 
+raw_aac.aac	aac,audio 
+raw_ac3.ac3	ac3,audio 
+raw_h264.h264	h264,video,320,180 
+ts_h264_aac.ts	h264,video,320,180 aac,audio  h264,video,320,180 aac,audio 
+ts_mpeg2_mp2.ts	mpeg2video,video,320,180, mp2,audio  mpeg2video,video,320,180, mp2,audio 
+webm_vp8_vorbis.webm	vp8,video,320,180 vorbis,audio 
+webm_vp9_opus.webm	vp9,video,320,180 opus,audio 
+wmv_wmv2_wma.wmv	wmv2,video,320,180 wmav2,audio
+```
+
+**PASS**: every clip has the codecs it claims. Not generated: PGS and VobSub subtitle clips (ffmpeg cannot make
+bitmap subtitles from text), so those two formats are untested.
+
+## 2. Coverage and limits on Cast1
+
+Owned `check` job J‑eeac2456eb57, recipe `dev/device/video-coverage.json`, activity `VideoCoverageActivity`.
+`disp` is pictures displayed, `lost` pictures dropped, `aud` audio buffers played, `dmg` the damaged flag.
+Raw table from the app log (descriptions cut at 175 characters):
+
+```text
+PASS           play    mp4_h264_aac.mp4                         ended    t=2903/3000 disp=67 dec=151 lost=0 aud=141 dmg=true video:H264 - MPEG-4 AVC (part 10) 320x180 audio:MP
+PASS           play    mkv_hevc_aac_2audio_srt_ass.mkv          ended    t=2147/2517 disp=47 dec=123 lost=3 aud=118 dmg=false video:MPEG-H Part2/HEVC (H.265) 320x180 audio:MPE
+PASS           play    webm_vp9_opus.webm                       ended    t=2769/3008 disp=62 dec=151 lost=0 aud=151 dmg=false video:Google/On2's VP9 Video 320x180 audio:Opus A
+PASS           play    webm_vp8_vorbis.webm                     ended    t=2766/3003 disp=59 dec=151 lost=0 aud=142 dmg=false video:Google/On2's VP8 Video 320x180 audio:Vorbis
+PASS           play    mkv_av1_opus.mkv                         ended    t=2769/3008 disp=62 dec=151 lost=0 aud=151 dmg=false video:AOMedia's AV1 Video 320x180 audio:Opus Audi
+PASS           play    avi_mpeg4_mp3.avi                        ended    t=2952/3000 disp=63 dec=151 lost=0 aud=126 dmg=false video:MPEG-4 Video 320x180 audio:MPEG Audio layer
+PASS           play    avi_msmpeg4v3_mp3.avi                    ended    t=2753/3000 disp=59 dec=151 lost=0 aud=126 dmg=false video:MS MPEG-4 Video v3 320x180 audio:MPEG Audio
+PASS           play    wmv_wmv2_wma.wmv                         ended    t=2903/3043 disp=58 dec=149 lost=0 aud=69 dmg=false video:Windows Media Video 8 320x180 audio:Windows 
+PASS           play    mpg_mpeg2_ac3.mpg                        ended    t=2960/2960 disp=62 dec=152 lost=0 aud=0 dmg=false video:MPEG-1/2 Video 320x180 audio:DTS Audio 0ch te
+PASS           play    ts_h264_aac.ts                           ended    t=2960/2960 disp=64 dec=150 lost=0 aud=142 dmg=false video:H264 - MPEG-4 AVC (part 10) 320x180 audio:M
+PASS           play    ts_mpeg2_mp2.ts                          ended    t=2960/2960 disp=61 dec=150 lost=0 aud=125 dmg=false video:MPEG-1/2 Video 320x180 audio:MPEG Audio lay
+PASS           play    flv_h264_aac.flv                         ended    t=2709/3080 disp=52 dec=151 lost=14 aud=142 dmg=false video:H264 - MPEG-4 AVC (part 10) 320x180 audio:
+PASS           play    ogv_theora_vorbis.ogv                    ended    t=361/3000 disp=59 dec=151 lost=0 aud=140 dmg=false video:Xiph.org's Theora Video 320x180 audio:Vorbis
+PASS           play    3gp_mpeg4_aac.3gp                        ended    t=2702/3000 disp=62 dec=151 lost=0 aud=141 dmg=true video:MPEG-4 Video 320x180 audio:MPEG AAC Audio 1c
+FAIL (ended, played 2705 ms) play    mov_prores_pcm.mov                       ended    t=2705/3000 disp=0 dec=76 lost=0 aud=141 dmg=true video:Apple ProRes 320x180 audio:PCM S
+PASS           play    mkv_h264_ac3.mkv                         ended    t=2688/3000 disp=65 dec=151 lost=0 aud=94 dmg=false video:H264 - MPEG-4 AVC (part 10) 320x180 audio:A5
+PASS           play    mkv_h264_eac3.mkv                        ended    t=2688/3000 disp=65 dec=151 lost=0 aud=94 dmg=false video:H264 - MPEG-4 AVC (part 10) 320x180 audio:A/
+PASS           play    mkv_h264_dts.mkv                         ended    t=2684/3000 disp=65 dec=151 lost=0 aud=282 dmg=false video:H264 - MPEG-4 AVC (part 10) 320x180 audio:D
+PASS           play    mkv_h264_flac.mkv                        ended    t=2784/3000 disp=65 dec=151 lost=0 aud=32 dmg=false video:H264 - MPEG-4 AVC (part 10) 320x180 audio:FL
+PASS           play    mp4_h264_interlaced.mp4                  ended    t=2902/3000 disp=119 dec=226 lost=18 aud=141 dmg=true video:H264 - MPEG-4 AVC (part 10) 320x180 audio:
+PASS           play    audio_only_flac.flac                     ended    t=2591/3000 disp=0 dec=0 lost=0 aud=30 dmg=false audio:FLAC (Free Lossless Audio Codec) 1ch
+PASS           play    audio_only_mp3.mp3                       ended    t=2729/3048 disp=0 dec=0 lost=0 aud=126 dmg=false audio:MPEG Audio layer 1/2 1ch
+PASS           play    audio_only_opus.ogg                      ended    t=0/2927 disp=0 dec=0 lost=0 aud=147 dmg=false audio:Opus Audio 1ch
+PASS           play    ladder_h264_720p.mp4                     ended    t=1393/1500 disp=27 dec=75 lost=0 aud=71 dmg=true video:H264 - MPEG-4 AVC (part 10) 1280x720 audio:MPE
+PASS           play    ladder_hevc_720p.mkv                     ended    t=1381/1521 disp=26 dec=75 lost=0 aud=72 dmg=false video:MPEG-H Part2/HEVC (H.265) 1280x720 audio:MPEG
+PASS           play    ladder_vp9_720p.webm                     ended    t=1395/1508 disp=24 dec=75 lost=0 aud=76 dmg=false video:Google/On2's VP9 Video 1280x720 audio:Opus Au
+PASS           play    ladder_h264_1080p.mp4                    ended    t=1392/1500 disp=27 dec=75 lost=0 aud=71 dmg=true video:H264 - MPEG-4 AVC (part 10) 1920x1080 audio:MP
+PASS           play    ladder_hevc_1080p.mkv                    ended    t=1381/1521 disp=26 dec=75 lost=0 aud=72 dmg=false video:MPEG-H Part2/HEVC (H.265) 1920x1080 audio:MPE
+PASS           play    ladder_vp9_1080p.webm                    ended    t=1392/1508 disp=24 dec=75 lost=0 aud=76 dmg=false video:Google/On2's VP9 Video 1920x1080 audio:Opus A
+INFO ended 26% lost heavy   ladder_h264_2160p.mp4                    ended    t=1193/1500 disp=16 dec=46 lost=12 aud=71 dmg=true video:H264 - MPEG-4 AVC (part 10) 3840x2160 au
+INFO ended 14% lost heavy   ladder_hevc_2160p.mkv                    ended    t=1381/1521 disp=22 dec=42 lost=6 aud=72 dmg=false video:MPEG-H Part2/HEVC (H.265) 3840x2160 audi
+INFO ended 34% lost heavy   ladder_vp9_2160p.webm                    ended    t=1194/1508 disp=16 dec=58 lost=20 aud=76 dmg=false video:Google/On2's VP9 Video 3840x2160 audio:
+PASS           play    ladder_h264_1080p60.mp4                  ended    t=1293/1500 disp=42 dec=175 lost=34 aud=71 dmg=true video:H264 - MPEG-4 AVC (part 10) 1920x1080 audio:
+INFO ended 0% lost heavy   ladder_hevc10_2160p.mp4                  ended    t=1193/1500 disp=0 dec=4 lost=0 aud=71 dmg=true video:MPEG-H Part2/HEVC (H.265) 3840x2160 audio:MP
+PASS damaged   partial mangled_mp4_faststart_truncated.mp4      ended    t=0/3000 disp=1 dec=13 lost=0 aud=1 dmg=true video:H264 - MPEG-4 AVC (part 10) 320x180 audio:MPEG AAC 
+PASS           partial mangled_mp4_fragmented_truncated.mp4     ended    t=161/3080 disp=1 dec=15 lost=0 aud=0 dmg=false video:H264 - MPEG-4 AVC (part 10) 320x180 audio:MPEG A
+PASS           partial mangled_mkv_truncated.mkv                ended    t=1632/3000 disp=36 dec=93 lost=0 aud=18 dmg=false video:H264 - MPEG-4 AVC (part 10) 320x180 audio:FLA
+PASS           partial mangled_ts_truncated_mid_packet.ts       ended    t=1840/1840 disp=36 dec=94 lost=0 aud=73 dmg=false video:H264 - MPEG-4 AVC (part 10) 320x180 audio:MPE
+PASS           partial mangled_avi_missing_index.avi            ended    t=2452/2000 disp=51 dec=130 lost=0 aud=108 dmg=false video:MPEG-4 Video 320x180 audio:MPEG Audio layer
+PASS           partial mangled_mkv_corrupt_middle.mkv           ended    t=1344/3000 disp=29 dec=78 lost=0 aud=15 dmg=false video:H264 - MPEG-4 AVC (part 10) 320x180 audio:FLA
+PASS damaged   partial mangled_ts_zeroed_gap.ts                 ended    t=2960/2960 disp=28 dec=78 lost=0 aud=112 dmg=true video:H264 - MPEG-4 AVC (part 10) 320x180 audio:MPE
+PASS           partial mangled_mp3_junk_prefix.mp3              ended    t=2730/3048 disp=0 dec=0 lost=0 aud=126 dmg=false audio:MPEG Audio layer 1/2 1ch
+FAIL (ended, played 0 ms) partial mangled_ts_junk_prefix.ts                ended    t=0/0 disp=0 dec=0 lost=0 aud=0 dmg=false
+PASS damaged   partial mangled_mp4_named_avi.avi                ended    t=2902/3000 disp=65 dec=151 lost=0 aud=141 dmg=true video:H264 - MPEG-4 AVC (part 10) 320x180 audio:MP
+PASS           partial mangled_mkv_named_mp4.mp4                ended    t=2783/3000 disp=65 dec=151 lost=0 aud=32 dmg=false video:H264 - MPEG-4 AVC (part 10) 320x180 audio:FL
+PASS           play    raw_h264.h264                            ended    t=0/0 disp=101 dec=151 lost=15 aud=0 dmg=false video:H264 - MPEG-4 AVC (part 10) 320x180
+PASS           play    raw_aac.aac                              ended    t=2612/3142 disp=0 dec=0 lost=0 aud=142 dmg=false audio:MPEG AAC Audio 1ch
+PASS           play    raw_ac3.ac3                              ended    t=2781/3008 disp=0 dec=0 lost=0 aud=94 dmg=false audio:A52 Audio (aka AC3) 1ch
+PASS damaged   partial mangled_ts_timestamp_jump.ts             ended    t=2960/2960 disp=81 dec=208 lost=0 aud=251 dmg=true video:H264 - MPEG-4 AVC (part 10) 320x180 audio:MP
+PASS refused   broken  broken_no_index.mp4                      ended    t=0/0 disp=0 dec=0 lost=0 aud=0 dmg=false
+PASS refused   broken  broken_not_media.mp4                     ended    t=0/0 disp=0 dec=0 lost=0 aud=0 dmg=false
+PASS refused   broken  broken_empty.mp4                         error    t=0/0 disp=0 dec=0 lost=0 aud=0 dmg=false
+SUMMARY pass=46 fail=2 info=4 of 52 nativeHeapMb=9
+```
+
+**Result: not yet a PASS.** 46 pass, 2 fail, 4 information. What the numbers show:
+
+- **Plays:** every container and codec in the matrix except those below: MP4, MKV, AVI, TS, MPEG‑PS, FLV, WMV,
+  OGV, WebM, 3GP, MOV; H.264, HEVC, VP8, VP9, AV1, MPEG‑2, MPEG‑4, MS‑MPEG4v3, WMV2, Theora; AAC, MP3, MP2,
+  AC‑3, E‑AC‑3, DTS, FLAC, Opus, Vorbis, WMA, PCM; raw H.264, AAC and AC‑3 with no container; a Matroska
+  file named `.mp4` and an MP4 named `.avi`. 1080p H.264, HEVC and VP9 at 30 fps play with no drops.
+- **Fail: `mov_prores_pcm.mov`** plays its sound (141 buffers) and displays no picture (0 pictures). ProRes video
+  is not decoded in this libvlc build or on this device.
+- **Fail: `mangled_ts_junk_prefix.ts`** (4,000 bytes of junk before a TS) is not recovered: it ends at once with
+  nothing played. A retry that forces the transport-stream demuxer is the likely fix.
+- **Silent: `mpg_mpeg2_ac3.mpg`** shows its picture and plays no audio (0 buffers), so AC‑3 inside MPEG‑PS is
+  not heard; the verdict passes it because it only checks the picture for video files.
+- **Heavy, as expected:** the four 2160p clips drop frames or show almost none (HEVC Main 10 displays 0); 1080p60
+  drops 34 of 76 pictures and the interlaced 50 fps clip 18 of 137. These need the plan's "may stutter" notice.
+- **Refused correctly:** the three files with nothing playable end at 0 ms with no picture or sound; libvlc raises
+  an error only for the empty file.
+- **Weak recovery:** the cut‑off faststart MP4 shows one picture and the cut‑off fragmented MP4 about 0.16 s, so
+  those two "partial" passes are generous.
+- **The damaged flag is not reliable yet:** clean MP4, 3GP and ladder files report `dmg=Y`, so the
+  `demuxCorrupted`/`demuxDiscontinuity` test would show a false "Damaged file" chip. The next run logs the counts
+  so a threshold can be chosen from data.
+- **Start-up drops:** a 320×180 FLV reports 14 of 66 pictures lost, so the "heavy" rule (more than a tenth lost)
+  needs a longer clip or a warm-up allowance before it is used.
+
+## 3. APK size and start-up cost
+
+```text
+before libvlc (0.1.239, debug)                      9,402,524 bytes
+libvlc 3.7.2, both ABIs, native libs stored plain  129,261,686 bytes  (0.1.240, refused: over the 64 MiB cap)
+libvlc 3.7.2, both ABIs, libs compressed, no fixtures 56,456,221 bytes (53.8 MiB)
+coverage build: armeabi-v7a only, with fixtures       42,039,153 bytes (0.1.242)
+```
+
+First picture appears 23 to 172 ms after Playing in the first run's logged rows; native heap after the matrix
+9 to 11 MB. **PASS** for size: both ABIs fit under the coordinator's 64 MiB cap with about 10 MiB of headroom
+(see the [size override request](../investigations/2026-12-10-coordinator-apk-size-override-request.md)).
+Start-up cost is only partly measured (no cold start timing yet).
