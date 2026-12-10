@@ -1,0 +1,21 @@
+<resources>
+    <string name="hb_video_title">วิดีโอ</string>
+    <string name="hb_video_pause">หยุดชั่วคราว</string>
+    <string name="hb_video_play">เล่น</string>
+    <string name="hb_video_back10">⏪ 10 วิ</string>
+    <string name="hb_video_forward10">10 วิ ⏩</string>
+    <string name="hb_video_audio">เสียง</string>
+    <string name="hb_video_subtitles">คำบรรยาย</string>
+    <string name="hb_video_subtitles_off">ปิด</string>
+    <string name="hb_video_add_subtitle">เพิ่มไฟล์คำบรรยาย…</string>
+    <string name="hb_video_resumed">เล่นต่อจาก %1$s</string>
+    <string name="hb_video_start_over">เริ่มใหม่</string>
+    <string name="hb_video_opening">กำลังเปิด…</string>
+    <string name="hb_video_nothing_title">ไม่พบสิ่งที่เล่นได้ในไฟล์นี้</string>
+    <string name="hb_video_nothing_body">%1$s ไม่มีวิดีโอหรือเสียงที่อ่านได้ ไฟล์อาจถูกตัดก่อนถึงดัชนี หรือไม่ใช่วิดีโอ</string>
+    <string name="hb_video_back">กลับ</string>
+    <string name="hb_video_heavy">วิดีโอนี้หนักเกินไปสำหรับอุปกรณ์นี้ และอาจสะดุด</string>
+    <string name="hb_video_silent">ไม่มีเสียง: เล่นแทร็กเสียงนี้ไม่ได้</string>
+    <string name="hb_video_choose_audio">เลือกเสียง</string>
+    <string name="hb_video_no_picker">อุปกรณ์นี้ไม่มีตัวเลือกไฟล์</string>
+</resources>

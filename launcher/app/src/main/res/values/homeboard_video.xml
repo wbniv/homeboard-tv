@@ -1,0 +1,21 @@
+<resources>
+    <string name="hb_video_title">Videos</string>
+    <string name="hb_video_pause">Pause</string>
+    <string name="hb_video_play">Play</string>
+    <string name="hb_video_back10">⏪ 10 s</string>
+    <string name="hb_video_forward10">10 s ⏩</string>
+    <string name="hb_video_audio">Audio</string>
+    <string name="hb_video_subtitles">Subtitles</string>
+    <string name="hb_video_subtitles_off">Off</string>
+    <string name="hb_video_add_subtitle">Add a subtitle file…</string>
+    <string name="hb_video_resumed">Resumed at %1$s</string>
+    <string name="hb_video_start_over">Start over</string>
+    <string name="hb_video_opening">Opening…</string>
+    <string name="hb_video_nothing_title">Nothing playable in this file</string>
+    <string name="hb_video_nothing_body">%1$s has no readable video or sound. It may be cut off before its index, or not a video.</string>
+    <string name="hb_video_back">Back</string>
+    <string name="hb_video_heavy">This video is heavy for this device and may stutter.</string>
+    <string name="hb_video_silent">No sound: the audio track could not be played.</string>
+    <string name="hb_video_choose_audio">Choose audio</string>
+    <string name="hb_video_no_picker">No file picker is available on this device.</string>
+</resources>

@@ -1,0 +1,502 @@
+package com.gathin.tvhome;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.util.List;
+import java.util.function.Function;
+
+/**
+ * Full-screen video player (docs/plans/2026-12-10-video-player.md). Opened by ACTION_VIEW on a video, audio or URL
+ * (Open with Homeboard) and, later, by the Videos widget. D-pad first: with the controls hidden, left and right
+ * seek, OK pauses; up or down shows the controls; Back hides them, then closes. The engine is behind
+ * {@link VideoPlayback}, so the logic here runs in tests against a fake.
+ */
+public class VideoPlayerActivity extends Activity {
+    /** Replaced by tests with a fake engine. */
+    static Function<Context, VideoPlayback> engineFactory = VideoEngine::new;
+
+    private static final long HIDE_MS = 4_000, SAVE_MS = 10_000, CHIP_MS = 5_000, TICK_MS = 2_000;
+    private static final int BACKGROUND = 0xFF26323D, STROKE = 0xFF3B4B59, FOCUS = 0xFF7DB3EE, ACCENT = 0xFFE8A33D;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private VideoPlayback playback;
+    private VideoStore store;
+    private Uri uri;
+    private String key, title;
+    private long startMs, timeMs, lengthMs, lastSaveMs;
+    private int demuxIndex;
+    private boolean started, ended, errorShown, overlayVisible, panelShown, heavyNoted, silentNoted, resumeOnGain;
+    private FrameLayout root;
+    private View video;
+    private LinearLayout top, bottom, chip, banner, error, panel;
+    private ScrollView panelScroll;
+    private TextView titleView, elapsed, remaining, opening, bannerText, errorTitle, errorBody;
+    private SeekView seek;
+    private Button playPause, bannerAction;
+    private AudioManager audio;
+    private AudioFocusRequest focusRequest;
+    private final Runnable hide = () -> { if (playback != null && playback.isPlaying()) hideOverlay(); }, hideChip = () -> chip.setVisibility(View.GONE), tick = this::sample;
+
+    @Override protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        uri = getIntent().getData();
+        if (uri == null) { finish(); return; }
+        store = new VideoStore(this);
+        key = uri.toString();
+        title = VideoText.displayName(this, uri);
+        startMs = store.start(key, 0);
+        audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        build();
+        playback = engineFactory.apply(this);
+        video = playback.view(this);
+        root.addView(video, 0, new FrameLayout.LayoutParams(-1, -1));
+        playback.setListener(events);
+        playback.open(uri, startMs, null);
+    }
+
+    // ---- engine events -------------------------------------------------------------------------------------
+
+    private final VideoPlayback.Listener events = new VideoPlayback.Listener() {
+        @Override public void onPlaying() {
+            ended = false;
+            updatePlayButton();
+            if (!started) {
+                started = true;
+                opening.setVisibility(View.GONE);
+                requestAudioFocus();
+                if (startMs > 0) showChip();
+                handler.postDelayed(tick, TICK_MS);
+            }
+            scheduleHide();
+        }
+        @Override public void onPaused() { updatePlayButton(); showOverlay(false); saveNow(); }
+        @Override public void onTime(long ms) {
+            timeMs = ms;
+            updateSeek();
+            if (ms - lastSaveMs >= SAVE_MS) saveNow();
+        }
+        @Override public void onLength(long ms) { lengthMs = ms; updateSeek(); }
+        @Override public void onEnded() {
+            if (producedOutput()) { store.forget(key); finish(); return; }
+            // Ended at once with nothing played: libvlc may only have failed to recognise the start of the file.
+            if (demuxIndex < VideoEngine.RETRY_DEMUXERS.size()) {
+                playback.open(uri, startMs, VideoEngine.RETRY_DEMUXERS.get(demuxIndex++));
+                return;
+            }
+            showNothingPlayable();
+        }
+        @Override public void onError() { showNothingPlayable(); }
+    };
+
+    /** True once the engine has decoded anything at all. */
+    private boolean producedOutput() {
+        VideoEngine.Health h = playback.health();
+        return h.displayed() > 0 || h.decodedVideo() > 0 || h.playedAudio() > 0 || h.decodedAudio() > 0 || timeMs >= 500;
+    }
+
+    /** Notices that rest on measured numbers: sampled, because libvlc's statistics have no events. */
+    private void sample() {
+        if (errorShown || isFinishing()) return;
+        VideoEngine.Health h = playback.health();
+        if (!heavyNoted && h.heavy()) { heavyNoted = true; showBanner(getString(R.string.hb_video_heavy), null); }
+        if (!silentNoted && timeMs > 3_000 && h.playedAudio() == 0 && realAudioTracks() > 0) {
+            silentNoted = true;
+            showBanner(getString(R.string.hb_video_silent), getString(R.string.hb_video_choose_audio));
+        }
+        handler.postDelayed(tick, TICK_MS);
+    }
+
+    private int realAudioTracks() {
+        int n = 0;
+        for (VideoEngine.Track t : playback.audioTracks()) if (t.id() >= 0) n++;
+        return n;
+    }
+
+    // ---- keys ----------------------------------------------------------------------------------------------
+
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        int code = e.getKeyCode();
+        boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        if (errorShown) {
+            if (code == KeyEvent.KEYCODE_BACK) { if (down) finish(); return true; }
+            return super.dispatchKeyEvent(e);
+        }
+        if (panelShown) {
+            if (code == KeyEvent.KEYCODE_BACK) { if (down) closePanel(); return true; }
+            return super.dispatchKeyEvent(e);
+        }
+        if (code == KeyEvent.KEYCODE_BACK) {
+            if (down) { if (overlayVisible) hideOverlay(); else finish(); }
+            return true;
+        }
+        if (code == KeyEvent.KEYCODE_MEDIA_PLAY) { if (down) playback.play(); return true; }
+        if (code == KeyEvent.KEYCODE_MEDIA_PAUSE) { if (down) playback.pause(); return true; }
+        // Left, right and OK seek and toggle unless a button holds focus, where they move between buttons and press
+        // one. Deciding by "a button has focus", not "the seek bar has focus", keeps seeking the default when focus
+        // is unset or still settling after the controls appear.
+        boolean free = !(overlayVisible && getCurrentFocus() instanceof Button);
+        int direction = VideoKeys.seekDirection(code);
+        if (direction != 0 && (free || code == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || code == KeyEvent.KEYCODE_MEDIA_REWIND)) {
+            if (down) { seekBy(direction * VideoKeys.seekStepMs(e.getRepeatCount())); showOverlay(true); }
+            return true;
+        }
+        if (VideoKeys.toggles(code) && (free || code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)) {
+            if (down && e.getRepeatCount() == 0) { togglePlayback(); showOverlay(true); }
+            return true;
+        }
+        if ((code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) && !overlayVisible) {
+            if (down) showOverlay(true);
+            return true;
+        }
+        if (down) scheduleHide();
+        return super.dispatchKeyEvent(e);
+    }
+
+    private void togglePlayback() { if (playback.isPlaying()) playback.pause(); else playback.play(); }
+
+    private void seekBy(long deltaMs) {
+        if (!playback.seekable()) return;
+        long target = timeMs + deltaMs;
+        if (lengthMs > 0) target = Math.min(target, lengthMs - 1_000);
+        playback.seekTo(Math.max(0, target));
+    }
+
+    // ---- overlay, notices, panel ---------------------------------------------------------------------------
+
+    private void showOverlay(boolean focusSeek) {
+        if (errorShown) return;
+        overlayVisible = true;
+        top.setVisibility(View.VISIBLE);
+        bottom.setVisibility(View.VISIBLE);
+        if (focusSeek) seek.requestFocus();
+        scheduleHide();
+    }
+
+    /** Hides the controls now. The automatic hide only calls this while playing; Back always may. */
+    private void hideOverlay() {
+        handler.removeCallbacks(hide);
+        overlayVisible = false;
+        top.setVisibility(View.GONE);
+        bottom.setVisibility(View.GONE);
+        banner.setVisibility(View.GONE);
+    }
+
+    private void scheduleHide() {
+        handler.removeCallbacks(hide);
+        if (overlayVisible && playback != null && playback.isPlaying()) handler.postDelayed(hide, HIDE_MS);
+    }
+
+    private void updatePlayButton() {
+        playPause.setText(getString(playback != null && playback.isPlaying() ? R.string.hb_video_pause : R.string.hb_video_play));
+    }
+
+    private void updateSeek() {
+        seek.set(lengthMs > 0 ? timeMs / (float) lengthMs : 0f);
+        elapsed.setText(VideoText.time(timeMs));
+        remaining.setText(lengthMs > 0 ? "−" + VideoText.time(lengthMs - timeMs) : "");
+    }
+
+    private void showChip() {
+        chip.setVisibility(View.VISIBLE);
+        ((TextView) chip.getChildAt(0)).setText(getString(R.string.hb_video_resumed, VideoText.time(startMs)));
+        handler.postDelayed(hideChip, CHIP_MS);
+    }
+
+    private void showBanner(String text, String action) {
+        bannerText.setText(text);
+        bannerAction.setVisibility(action == null ? View.GONE : View.VISIBLE);
+        if (action != null) bannerAction.setText(action);
+        banner.setVisibility(View.VISIBLE);
+        showOverlay(false);
+    }
+
+    private void showNothingPlayable() {
+        if (errorShown) return;
+        errorShown = true;
+        handler.removeCallbacksAndMessages(null);
+        top.setVisibility(View.GONE);
+        bottom.setVisibility(View.GONE);
+        banner.setVisibility(View.GONE);
+        chip.setVisibility(View.GONE);
+        opening.setVisibility(View.GONE);
+        errorTitle.setText(R.string.hb_video_nothing_title);
+        errorBody.setText(getString(R.string.hb_video_nothing_body, title));
+        error.setVisibility(View.VISIBLE);
+        error.getChildAt(error.getChildCount() - 1).requestFocus();
+    }
+
+    private void openPanel() {
+        panelShown = true;
+        panel.removeAllViews();
+        panel.addView(heading(R.string.hb_video_audio));
+        int selected = playback.audioTrack();
+        for (VideoEngine.Track t : playback.audioTracks())
+            panel.addView(option(t.name(), t.id() == selected, () -> { playback.setAudioTrack(t.id()); closePanel(); }));
+        panel.addView(heading(R.string.hb_video_subtitles));
+        int spu = playback.subtitleTrack();
+        for (VideoEngine.Track t : playback.subtitleTracks())
+            panel.addView(option(t.id() < 0 ? getString(R.string.hb_video_subtitles_off) : t.name(), t.id() == spu,
+                    () -> { playback.setSubtitleTrack(t.id()); closePanel(); }));
+        panel.addView(option(getString(R.string.hb_video_add_subtitle), false, this::pickSubtitle));
+        panelScroll.setVisibility(View.VISIBLE);
+        handler.removeCallbacks(hide);
+        for (int i = 0; i < panel.getChildCount(); i++) if (panel.getChildAt(i).isFocusable()) { panel.getChildAt(i).requestFocus(); break; }
+    }
+
+    private void closePanel() {
+        panelShown = false;
+        panelScroll.setVisibility(View.GONE);
+        showOverlay(true);
+    }
+
+    private void pickSubtitle() {
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 7);
+        } catch (ActivityNotFoundException noPicker) {
+            Toast.makeText(this, R.string.hb_video_no_picker, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == 7 && result == RESULT_OK && data != null && data.getData() != null) playback.addSubtitle(data.getData(), true);
+        closePanel();
+    }
+
+    // ---- audio focus, saving, lifecycle --------------------------------------------------------------------
+
+    private void requestAudioFocus() {
+        focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE).build())
+                .setOnAudioFocusChangeListener(change -> {
+                    if (change == AudioManager.AUDIOFOCUS_LOSS) playback.pause();
+                    else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT && playback.isPlaying()) { resumeOnGain = true; playback.pause(); }
+                    else if (change == AudioManager.AUDIOFOCUS_GAIN && resumeOnGain) { resumeOnGain = false; playback.play(); }
+                }).build();
+        audio.requestAudioFocus(focusRequest);
+    }
+
+    private void saveNow() {
+        if (key == null || timeMs < 5_000 || errorShown) return;
+        lastSaveMs = timeMs;
+        store.save(key, title, timeMs, lengthMs);
+    }
+
+    @Override protected void onStop() {
+        super.onStop();
+        if (playback != null) { saveNow(); playback.pause(); }
+    }
+
+    @Override protected void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        if (audio != null && focusRequest != null) audio.abandonAudioFocusRequest(focusRequest);
+        if (playback != null) { playback.release(); playback = null; }
+        if (store != null) store.close();
+        super.onDestroy();
+    }
+
+    // ---- views ---------------------------------------------------------------------------------------------
+
+    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+
+    private void build() {
+        root = new FrameLayout(this);
+        root.setBackgroundColor(Color.BLACK);
+        setContentView(root);
+        top = column(0xCC000000);
+        titleView = text(title, 30);
+        top.addView(titleView);
+        top.setPadding(dp(40), dp(24), dp(40), dp(40));
+        root.addView(top, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+        bottom = column(0xCC000000);
+        bottom.setPadding(dp(40), dp(40), dp(40), dp(32));
+        LinearLayout times = new LinearLayout(this);
+        elapsed = text("0:00", 22);
+        remaining = text("", 22);
+        remaining.setGravity(Gravity.END);
+        times.addView(elapsed, new LinearLayout.LayoutParams(0, -2, 1));
+        times.addView(remaining, new LinearLayout.LayoutParams(0, -2, 1));
+        bottom.addView(times);
+        seek = new SeekView(this);
+        bottom.addView(seek, new LinearLayout.LayoutParams(-1, dp(36)));
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setGravity(Gravity.CENTER);
+        buttons.addView(button(getString(R.string.hb_video_back10), () -> seekBy(-10_000)));
+        playPause = button(getString(R.string.hb_video_play), this::togglePlayback);
+        buttons.addView(playPause);
+        buttons.addView(button(getString(R.string.hb_video_forward10), () -> seekBy(10_000)));
+        buttons.addView(button(getString(R.string.hb_video_audio), this::openPanel));
+        buttons.addView(button(getString(R.string.hb_video_subtitles), this::openPanel));
+        bottom.addView(buttons);
+        root.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        top.setVisibility(View.GONE);
+        bottom.setVisibility(View.GONE);
+
+        opening = text(getString(R.string.hb_video_opening), 26);
+        root.addView(opening, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+
+        chip = new LinearLayout(this);
+        chip.setGravity(Gravity.CENTER_VERTICAL);
+        chip.setBackground(rounded(0xF0101A23, STROKE, 1));
+        chip.setPadding(dp(20), dp(8), dp(12), dp(8));
+        chip.addView(text("", 22));
+        chip.addView(button(getString(R.string.hb_video_start_over), () -> { playback.seekTo(0); chip.setVisibility(View.GONE); }));
+        FrameLayout.LayoutParams chipParams = new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.BOTTOM);
+        chipParams.setMargins(dp(40), 0, 0, dp(220));
+        root.addView(chip, chipParams);
+        chip.setVisibility(View.GONE);
+
+        banner = new LinearLayout(this);
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.setBackground(rounded(0xEE3A2F12, 0xFFE0A030, 1));
+        banner.setPadding(dp(20), dp(12), dp(12), dp(12));
+        bannerText = text("", 22);
+        banner.addView(bannerText, new LinearLayout.LayoutParams(0, -2, 1));
+        bannerAction = button("", this::openPanel);
+        banner.addView(bannerAction);
+        FrameLayout.LayoutParams bannerParams = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        bannerParams.setMargins(dp(40), dp(110), dp(40), 0);
+        root.addView(banner, bannerParams);
+        banner.setVisibility(View.GONE);
+
+        panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackgroundColor(0xF2101A23);
+        panel.setPadding(dp(28), dp(28), dp(28), dp(28));
+        panelScroll = new ScrollView(this);
+        panelScroll.addView(panel);
+        root.addView(panelScroll, new FrameLayout.LayoutParams(dp(520), -1, Gravity.END));
+        panelScroll.setVisibility(View.GONE);
+
+        error = new LinearLayout(this);
+        error.setOrientation(LinearLayout.VERTICAL);
+        error.setGravity(Gravity.CENTER);
+        error.setBackgroundColor(0xFF101A23);
+        error.setPadding(dp(160), 0, dp(160), 0);
+        errorTitle = text("", 38);
+        errorTitle.setGravity(Gravity.CENTER);
+        errorBody = text("", 22);
+        errorBody.setGravity(Gravity.CENTER);
+        error.addView(errorTitle);
+        error.addView(errorBody);
+        error.addView(button(getString(R.string.hb_video_back), this::finish));
+        root.addView(error, new FrameLayout.LayoutParams(-1, -1));
+        error.setVisibility(View.GONE);
+    }
+
+    private LinearLayout column(int color) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackgroundColor(color);
+        return c;
+    }
+
+    private TextView text(String s, int sp) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setTextSize(sp);
+        t.setTextColor(Color.WHITE);
+        return t;
+    }
+
+    private TextView heading(int res) {
+        TextView t = text(getString(res), 22);
+        t.setTextColor(0xFFAAB7C4);
+        t.setPadding(0, dp(16), 0, dp(8));
+        return t;
+    }
+
+    private GradientDrawable rounded(int fill, int stroke, int strokeDp) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(fill);
+        d.setCornerRadius(dp(8));
+        d.setStroke(dp(strokeDp), stroke);
+        return d;
+    }
+
+    /** A button that shows a clear focus ring, which is the only pointer a remote has. */
+    private Button button(String label, Runnable action) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(20);
+        b.setTextColor(Color.WHITE);
+        b.setBackground(focusable());
+        b.setPadding(dp(22), dp(10), dp(22), dp(10));
+        b.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(56));
+        p.setMargins(dp(8), dp(8), dp(8), dp(8));
+        b.setLayoutParams(p);
+        return b;
+    }
+
+    private TextView option(String label, boolean selected, Runnable action) {
+        TextView t = text((selected ? "✓ " : "   ") + label, 22);
+        t.setFocusable(true);
+        t.setClickable(true);
+        t.setBackground(focusable());
+        t.setPadding(dp(14), dp(12), dp(14), dp(12));
+        t.setOnClickListener(v -> action.run());
+        return t;
+    }
+
+    private StateListDrawable focusable() {
+        StateListDrawable states = new StateListDrawable();
+        states.addState(new int[] {android.R.attr.state_focused}, rounded(BACKGROUND, FOCUS, 3));
+        states.addState(new int[] {android.R.attr.state_pressed}, rounded(BACKGROUND, FOCUS, 3));
+        states.addState(new int[] {}, rounded(BACKGROUND, STROKE, 1));
+        return states;
+    }
+
+    /** The progress bar: a track, the played part and a thumb. Focusable, so the remote's ◀ ▶ can seek it. */
+    private final class SeekView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float fraction;
+        SeekView(Context context) {
+            super(context);
+            setFocusable(true);
+            setFocusableInTouchMode(true);   // the first remote key arrives while the window may still be in touch mode
+        }
+        void set(float value) { fraction = Math.max(0f, Math.min(1f, value)); invalidate(); }
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), mid = getHeight() / 2f, track = dp(10);
+            paint.setColor(0x40FFFFFF);
+            c.drawRoundRect(0, mid - track / 2, w, mid + track / 2, track / 2, track / 2, paint);
+            paint.setColor(ACCENT);
+            c.drawRoundRect(0, mid - track / 2, w * fraction, mid + track / 2, track / 2, track / 2, paint);
+            paint.setColor(isFocused() ? FOCUS : Color.WHITE);
+            c.drawCircle(w * fraction, mid, isFocused() ? dp(14) : dp(10), paint);
+        }
+        @Override protected void onFocusChanged(boolean gained, int direction, android.graphics.Rect previous) {
+            super.onFocusChanged(gained, direction, previous);
+            invalidate();
+        }
+    }
+}

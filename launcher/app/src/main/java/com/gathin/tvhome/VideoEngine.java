@@ -2,6 +2,9 @@ package com.gathin.tvhome;
 
 import android.content.Context;
 import android.net.Uri;
+import android.os.ParcelFileDescriptor;
+import android.view.View;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import org.videolan.libvlc.LibVLC;
@@ -11,10 +14,10 @@ import org.videolan.libvlc.interfaces.IMedia;
 import org.videolan.libvlc.util.VLCVideoLayout;
 
 /**
- * One playback session on libvlc, VLC's own engine. The rest of the app, and its tests, use this class
+ * One playback session on libvlc, VLC's own engine. The rest of the app, and its tests, use {@link VideoPlayback}
  * and {@link Health} and never touch libvlc types, so the engine can be swapped or faked.
  */
-final class VideoEngine {
+final class VideoEngine implements VideoPlayback {
     /** A track the person can choose. {@code id} is libvlc's; -1 is "Disable". */
     record Track(int id, String name) { }
 
@@ -22,10 +25,11 @@ final class VideoEngine {
     record Health(int corrupted, int discontinuities, int decodedVideo, int displayed, int lost,
                   int decodedAudio, int playedAudio, int lostAudio) {
         static final Health NONE = new Health(0, 0, 0, 0, 0, 0, 0, 0);
-        /** Corrupt or jumping data was seen: the file is damaged, even if it still plays. */
+        /** Corrupt or jumping data was seen. Not used to warn the person: on Cast1 these counters did not separate
+         *  damaged from clean files (docs/testing/2026-12-10-video-player.md). */
         boolean damaged() { return corrupted > 0 || discontinuities > 0; }
-        /** More than a quarter of the pictures were dropped after at least 24 were decoded. Calibrated on Cast1
-         *  (docs/testing/2026-12-10-video-player.md): 1080p60 drops 45 %, a clean 320x180 FLV 21 % at start-up. */
+        /** More than a quarter of the pictures were dropped after at least 24 were decoded. Calibrated on Cast1:
+         *  1080p60 drops 45 %, a clean 320x180 FLV 21 % at start-up. */
         boolean heavy() { return decodedVideo >= 24 && lost * 4 > decodedVideo; }
     }
 
@@ -59,22 +63,64 @@ final class VideoEngine {
 
     private final Context context;
     private MediaPlayer player;
+    private VideoPlayback.Listener listener;
+    private ParcelFileDescriptor descriptor;   // a content: file stays open while libvlc reads it
 
     VideoEngine(Context context) {
         this.context = context.getApplicationContext();
         player = new MediaPlayer(libVlc(this.context));
     }
 
+    // ---- the debug coverage runner's view of the engine ----------------------------------------------------
+
     void attach(VLCVideoLayout layout, boolean subtitles) { player.attachViews(layout, null, subtitles, false); }
 
-    void setListener(MediaPlayer.EventListener listener) { player.setEventListener(listener); }
+    void setListener(MediaPlayer.EventListener raw) { player.setEventListener(raw); }
 
-    /** Opens and starts a file or URL. The format is detected from the content, not the name. */
     void open(Uri uri, long startMs) { open(uri, startMs, null); }
 
-    /** As {@link #open(Uri, long)}, forcing the named demuxer when {@code demux} is not null. */
-    void open(Uri uri, long startMs, String demux) {
-        Media media = new Media(libVlc(context), uri);
+    // ---- VideoPlayback ------------------------------------------------------------------------------------
+
+    @Override public View view(Context host) {
+        VLCVideoLayout layout = new VLCVideoLayout(host);
+        attach(layout, true);
+        return layout;
+    }
+
+    @Override public void setListener(VideoPlayback.Listener events) {
+        listener = events;
+        player.setEventListener(this::dispatch);
+    }
+
+    private void dispatch(MediaPlayer.Event e) {
+        VideoPlayback.Listener l = listener;
+        if (l == null) return;
+        switch (e.type) {
+            case MediaPlayer.Event.Playing -> l.onPlaying();
+            case MediaPlayer.Event.Paused -> l.onPaused();
+            case MediaPlayer.Event.EndReached -> l.onEnded();
+            case MediaPlayer.Event.EncounteredError -> l.onError();
+            case MediaPlayer.Event.TimeChanged -> l.onTime(e.getTimeChanged());
+            case MediaPlayer.Event.LengthChanged -> l.onLength(e.getLengthChanged());
+            case MediaPlayer.Event.Vout -> { if (e.getVoutCount() > 0) l.onVideo(); }
+            default -> { }
+        }
+    }
+
+    /** Opens and starts a file or URL. The format is detected from the content, not the name. */
+    @Override public void open(Uri uri, long startMs, String demux) {
+        closeDescriptor();
+        Media media = null;
+        if ("content".equals(uri.getScheme())) {
+            // libvlc cannot open a content: URI itself; hand it the file descriptor the provider gives us.
+            try {
+                descriptor = context.getContentResolver().openFileDescriptor(uri, "r");
+                if (descriptor != null) media = new Media(libVlc(context), descriptor.getFileDescriptor());
+            } catch (IOException | RuntimeException unreadable) {
+                closeDescriptor();
+            }
+        }
+        if (media == null) media = new Media(libVlc(context), uri);
         media.setHWDecoderEnabled(true, false);
         if (startMs > 0) media.addOption(":start-time=" + startMs / 1000.0);
         if (demux != null) media.addOption(":demux=" + demux);
@@ -83,23 +129,22 @@ final class VideoEngine {
         player.play();
     }
 
-    void play() { player.play(); }
-    void pause() { player.pause(); }
-    boolean isPlaying() { return player.isPlaying(); }
-    boolean seekable() { return player.isSeekable(); }
-    long timeMs() { return player.getTime(); }
-    long lengthMs() { return player.getLength(); }
-    void seekTo(long ms) { player.setTime(Math.max(0, ms)); }
-    void seekBy(long deltaMs) { seekTo(player.getTime() + deltaMs); }
+    @Override public void play() { player.play(); }
+    @Override public void pause() { player.pause(); }
+    @Override public boolean isPlaying() { return player.isPlaying(); }
+    @Override public boolean seekable() { return player.isSeekable(); }
+    @Override public long timeMs() { return player.getTime(); }
+    @Override public long lengthMs() { return player.getLength(); }
+    @Override public void seekTo(long ms) { player.setTime(Math.max(0, ms)); }
 
-    List<Track> audioTracks() { return tracks(player.getAudioTracks()); }
-    List<Track> subtitleTracks() { return tracks(player.getSpuTracks()); }
-    int audioTrack() { return player.getAudioTrack(); }
-    int subtitleTrack() { return player.getSpuTrack(); }
-    void setAudioTrack(int id) { player.setAudioTrack(id); }
-    void setSubtitleTrack(int id) { player.setSpuTrack(id); }
+    @Override public List<Track> audioTracks() { return tracks(player.getAudioTracks()); }
+    @Override public List<Track> subtitleTracks() { return tracks(player.getSpuTracks()); }
+    @Override public int audioTrack() { return player.getAudioTrack(); }
+    @Override public int subtitleTrack() { return player.getSpuTrack(); }
+    @Override public void setAudioTrack(int id) { player.setAudioTrack(id); }
+    @Override public void setSubtitleTrack(int id) { player.setSpuTrack(id); }
     /** Attaches a subtitle file; {@code select} shows it at once. */
-    boolean addSubtitle(Uri uri, boolean select) { return player.addSlave(IMedia.Slave.Type.Subtitle, uri, select); }
+    @Override public boolean addSubtitle(Uri uri, boolean select) { return player.addSlave(IMedia.Slave.Type.Subtitle, uri, select); }
 
     private static List<Track> tracks(MediaPlayer.TrackDescription[] raw) {
         List<Track> out = new ArrayList<>();
@@ -122,7 +167,7 @@ final class VideoEngine {
         return text.toString();
     }
 
-    Health health() {
+    @Override public Health health() {
         IMedia media = player.getMedia();
         IMedia.Stats stats = media == null ? null : media.getStats();
         if (stats == null) return Health.NONE;
@@ -132,12 +177,19 @@ final class VideoEngine {
 
     void stop() { if (player != null) player.stop(); }
 
-    void release() {
+    @Override public void release() {
         if (player == null) return;
         player.setEventListener(null);
         player.stop();
         player.detachViews();
         player.release();
         player = null;
+        closeDescriptor();
+    }
+
+    private void closeDescriptor() {
+        if (descriptor == null) return;
+        try { descriptor.close(); } catch (IOException ignored) { /* nothing more to do */ }
+        descriptor = null;
     }
 }
