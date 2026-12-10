@@ -88,8 +88,16 @@ above the ceiling is refused. `support` shows the cap, the ceiling and
 refusal. Record the receipt in `docs/testing/2026-12-10-video-player.md` and
 remove the size caveat from the video player plan.
 
-## Not blocking
+## Priority
 
-The video player work continues by shrinking the APK, so no deadline is attached.
-The coordinator owner has passed the 64 MiB limit to Will as a possible policy
-change; this request is the concrete version of that decision.
+Will still wants this feature; shrinking is a stopgap, not the answer. The
+shrunken builds keep video work moving, so there is no hard deadline, but it is a
+real request and not a courtesy note. The coordinator owner has passed the 64 MiB
+limit to Will as a possible policy change; this request is the concrete version of
+that decision.
+
+**What the override unlocks.** Once it exists, Homeboard raises the fidelity of its
+video tests instead of working around the cap: one build with both ABIs and the
+fixtures together, longer and higher-bitrate clips, real 2160p and 4K HDR samples
+for the 4K device, and a full coverage matrix on every device in one deploy. Until
+then the coverage build uses one ABI and short low-bitrate clips.
