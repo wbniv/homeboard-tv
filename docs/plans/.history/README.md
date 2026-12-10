@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/c3178e4) | Add temperature and humidity widget and improve podcast discovery |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/303d763) | Add initial stereo spectrum analyzer widget |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/5bf2f13) | Add stereo oscilloscope widget and audio visualization plans |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/d4efc8f) | Add noticeboards, shared widget appearance and touch sizing fix |
@@ -72,6 +73,10 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+c3178e4	author	Will Norris
+c3178e4	added	1
+c3178e4	deleted	0
+c3178e4	files	1
 303d763	author	Will Norris
 303d763	added	1
 303d763	deleted	1
