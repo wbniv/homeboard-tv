@@ -11,7 +11,7 @@ final class FakePlayback implements VideoPlayback {
     Listener listener;
     final List<String> opens = new ArrayList<>();   // "start@demux" per open
     Uri opened;
-    boolean playing, released, seekable = true;
+    boolean playing, released, seekable = true, subtitlesAvailable = true;
     long time, length = 600_000;
     int audio = 0, subtitle = -1;
     VideoEngine.Health health = VideoEngine.Health.NONE;
@@ -35,6 +35,7 @@ final class FakePlayback implements VideoPlayback {
     @Override public void setAudioTrack(int id) { audio = id; }
     @Override public void setSubtitleTrack(int id) { subtitle = id; }
     @Override public boolean addSubtitle(Uri uri, boolean select) { return true; }
+    @Override public boolean subtitlesAvailable() { return subtitlesAvailable; }
     @Override public VideoEngine.Health health() { return health; }
     @Override public void release() { released = true; }
 }

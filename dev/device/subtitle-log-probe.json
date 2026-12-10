@@ -1,0 +1,13 @@
+{
+  "workflow": "check",
+  "app": "homeboard-tv",
+  "activity": "com.gathin.tvhome.SubtitleLogProbeActivity",
+  "duration": 16,
+  "panel": "require-hidden",
+  "input_script": [
+    {
+      "at": 9,
+      "capture": "subtitle-probe"
+    }
+  ]
+}

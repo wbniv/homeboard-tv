@@ -17,5 +17,6 @@
     <string name="hb_video_heavy">This video is heavy for this device and may stutter.</string>
     <string name="hb_video_silent">No sound: the audio track could not be played.</string>
     <string name="hb_video_choose_audio">Choose audio</string>
+    <string name="hb_video_subtitles_unavailable">Subtitles are not available on this device yet.</string>
     <string name="hb_video_no_picker">No file picker is available on this device.</string>
 </resources>

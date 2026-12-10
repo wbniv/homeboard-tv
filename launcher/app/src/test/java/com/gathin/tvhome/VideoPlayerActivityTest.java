@@ -201,6 +201,23 @@ public class VideoPlayerActivityTest {
 
     @Test public void theSubtitleSurfaceIsOffByDefault() { assertFalse(VideoEngine.subtitleSurface); }
 
+    @Test public void thePanelListsSubtitleTracksWhenTheEngineCanDrawThem() {
+        VideoPlayerActivity a = launch();
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(a, "openPanel");
+        assertTrue(showing(a, "English"));
+        assertTrue(showing(a, "Add a subtitle file"));
+        assertFalse(showing(a, "not available"));
+    }
+
+    @Test public void thePanelSaysSubtitlesAreUnavailableWhenTheEngineCannotDrawThem() {
+        fake.subtitlesAvailable = false;
+        VideoPlayerActivity a = launch();
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(a, "openPanel");
+        assertTrue(showing(a, "Subtitles are not available on this device yet."));
+        assertFalse(showing(a, "Add a subtitle file"));
+        assertTrue(showing(a, "Audio"));   // audio choices are unaffected
+    }
+
     @Test public void theEngineIsReleasedWhenTheScreenCloses() {
         launch();
         controller.pause().stop().destroy();

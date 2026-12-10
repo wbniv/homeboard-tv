@@ -56,6 +56,12 @@ final class VideoEngine implements VideoPlayback {
         return options;
     }
 
+    /** For diagnostics only: replaces the shared libvlc instance, for example to turn on verbose logging. Call before any engine exists. */
+    static synchronized void recreateLibVlc(Context context, List<String> options) {
+        if (shared != null) shared.release();
+        shared = new LibVLC(context.getApplicationContext(), options);
+    }
+
     static synchronized LibVLC libVlc(Context context) {
         if (shared == null) {
             try {
@@ -174,6 +180,8 @@ final class VideoEngine implements VideoPlayback {
     @Override public void setAudioTrack(int id) { player.setAudioTrack(id); }
     @Override public void setSubtitleTrack(int id) { player.setSpuTrack(id); }
     /** Attaches a subtitle file; {@code select} shows it at once. */
+    /** libvlc draws subtitles on a separate overlay surface; without it (off by default, see subtitleSurface) none can be shown. */
+    @Override public boolean subtitlesAvailable() { return subtitleSurface; }
     @Override public boolean addSubtitle(Uri uri, boolean select) { return player.addSlave(IMedia.Slave.Type.Subtitle, uri, select); }
 
     private static List<Track> tracks(MediaPlayer.TrackDescription[] raw) {

@@ -37,6 +37,8 @@ interface VideoPlayback {
     void setAudioTrack(int id);
     void setSubtitleTrack(int id);
     boolean addSubtitle(Uri uri, boolean select);
+    /** False when this engine cannot draw subtitles on this device, so the screen must not offer them. */
+    boolean subtitlesAvailable();
     VideoEngine.Health health();
     void release();
 }

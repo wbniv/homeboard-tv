@@ -17,5 +17,6 @@
     <string name="hb_video_heavy">วิดีโอนี้หนักเกินไปสำหรับอุปกรณ์นี้ และอาจสะดุด</string>
     <string name="hb_video_silent">ไม่มีเสียง: เล่นแทร็กเสียงนี้ไม่ได้</string>
     <string name="hb_video_choose_audio">เลือกเสียง</string>
+    <string name="hb_video_subtitles_unavailable">อุปกรณ์นี้ยังไม่รองรับคำบรรยาย</string>
     <string name="hb_video_no_picker">อุปกรณ์นี้ไม่มีตัวเลือกไฟล์</string>
 </resources>

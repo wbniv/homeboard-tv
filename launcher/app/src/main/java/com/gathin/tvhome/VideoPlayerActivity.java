@@ -335,11 +335,19 @@ public class VideoPlayerActivity extends Activity {
         for (VideoEngine.Track t : playback.audioTracks())
             panel.addView(option(t.name(), t.id() == selected, () -> { playback.setAudioTrack(t.id()); closePanel(); }));
         panel.addView(heading(R.string.hb_video_subtitles));
-        int spu = playback.subtitleTrack();
-        for (VideoEngine.Track t : playback.subtitleTracks())
-            panel.addView(option(t.id() < 0 ? getString(R.string.hb_video_subtitles_off) : t.name(), t.id() == spu,
-                    () -> { playback.setSubtitleTrack(t.id()); closePanel(); }));
-        panel.addView(option(getString(R.string.hb_video_add_subtitle), false, this::pickSubtitle));
+        if (playback.subtitlesAvailable()) {
+            int spu = playback.subtitleTrack();
+            for (VideoEngine.Track t : playback.subtitleTracks())
+                panel.addView(option(t.id() < 0 ? getString(R.string.hb_video_subtitles_off) : t.name(), t.id() == spu,
+                        () -> { playback.setSubtitleTrack(t.id()); closePanel(); }));
+            panel.addView(option(getString(R.string.hb_video_add_subtitle), false, this::pickSubtitle));
+        } else {
+            // Cast1 draws no subtitle text in any libvlc variant (docs/testing/2026-12-10-video-player.md), so say so rather than offer a choice that does nothing.
+            TextView note = text(getString(R.string.hb_video_subtitles_unavailable), 20);
+            note.setTextColor(0xFFAAB7C4);
+            note.setPadding(dp(14), dp(8), dp(14), dp(8));
+            panel.addView(note);
+        }
         panelScroll.setVisibility(View.VISIBLE);
         handler.removeCallbacks(hide);
         View first = null, selectedOption = null;   // focus the chosen track when there is one, so OK does not change it by accident
