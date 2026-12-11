@@ -2492,12 +2492,12 @@ public class MainActivity extends NativeDashboardActivity {
     boolean trelloPairingVisible(){return phonePanelOpen;}
     long phonePanelIdentity(){return phonePanelIdentity;}
     void trelloSetupFinished(){if(expandedWidget!=null&&expandedWidget.configuring()&&HomeLayout.TRELLO.equals(expandedWidget.widgetKey))expandedWidget.resumeAfterConfiguration();}
-    void phonePanel(String title,String message,android.graphics.Bitmap bitmap,String[] choices,java.util.function.IntConsumer action){
+    void phonePanel(String title,CharSequence message,android.graphics.Bitmap bitmap,String[] choices,java.util.function.IntConsumer action){
         dismissMenu();cancelOk();activeMenu=null;menuStack.clear();touchSettingsRoot=null;phonePanelOpen=true;phonePanelIdentity++;
         surface.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         overlay=new FrameLayout(this);overlay.setBackgroundColor(paletteColors.scrim);
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(24),dp(18),dp(24),dp(18));panel.setBackground(shape(paletteColors.raised,paletteColors.edge,1));
-        panel.addView(text(title,23));TextView detail=text(message,17);detail.setPadding(0,dp(8),0,dp(8));panel.addView(detail);
+        panel.addView(text(title,23));TextView detail=text("",17);detail.setText(message);detail.setPadding(0,dp(8),0,dp(8));panel.addView(detail);
         if(bitmap!=null){ImageView qr=new ImageView(this);qr.setImageBitmap(bitmap);qr.setContentDescription(getString(R.string.hb_phone_scan));panel.addView(qr,new LinearLayout.LayoutParams(dp(160),dp(160)));}
         LinearLayout buttons=new LinearLayout(this);View first=null;
         for(int i=0;i<choices.length;i++){final int index=i;View button=infoButton(choices[i],()->action.accept(index));buttons.addView(button,new LinearLayout.LayoutParams(0,dp(48),1));if(first==null)first=button;}

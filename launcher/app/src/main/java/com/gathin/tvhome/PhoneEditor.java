@@ -64,7 +64,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
     @Override public void pairing(String request,String code){activity.runOnUiThread(()->{
         if(server==null||!session.pending())return;
         if(!activity.phoneCanPair()){session.approve(request,false);return;}
-        activity.phonePanel(activity.getString(R.string.hb_phone_allow),activity.phoneName()+"\n"+code+"\n"+activity.getString(R.string.hb_phone_match),null,
+        activity.phonePanel(activity.getString(R.string.hb_phone_allow),PhonePairingText.message(activity.phoneName(),code,activity.getString(R.string.hb_phone_match)),null,
                 new String[]{activity.getString(R.string.hb_phone_accept),activity.getString(R.string.hb_phone_deny)},i->{session.approve(request,i==0);activity.phoneDismiss();activity.phoneConnectionChanged(i==0);});
     });}
     @Override public JSONObject command(String path,JSONObject body,String credential)throws Exception {
