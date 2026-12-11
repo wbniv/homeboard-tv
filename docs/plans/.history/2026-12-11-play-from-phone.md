@@ -1,8 +1,14 @@
 | Date | Change |
 |------|--------|
+| [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/593b0f0) | Play from a phone: record Will's decisions (all as recommended) |
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/c1ab0f6) | Plan: play a video from a phone (paired-phone upload, Android Share) |
 
 <!--history-meta v1
+593b0f0	author	Will Norris
+593b0f0	added	24
+593b0f0	deleted	8
+593b0f0	files	1
+593b0f0	body	Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 c1ab0f6	author	Will Norris
 c1ab0f6	added	589
 c1ab0f6	deleted	0

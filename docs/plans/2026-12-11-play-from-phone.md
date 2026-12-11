@@ -67,7 +67,7 @@ flowchart TD
   A["TV: Home settings<br/>Configure from phone"] --> B["Phone scans QR,<br/>TV asks Allow"]
   B --> C["Page: Play on the TV"]
   C --> D{"Link or file?"}
-  D -- "link" --> L["POST /api/video-url"]
+  D -- "link" --> L["POST /api/video-play<br/>url"]
   D -- "file" --> E["Choose a video<br/>input type=file"]
   E --> F["POST /api/video-upload/start<br/>name, size, type"]
   F --> G{"Fits on the TV?"}
@@ -89,11 +89,12 @@ All on the existing listener, all behind the existing Host, Origin and session c
 
 | Request | Body | Answer |
 |---|---|---|
+| `POST /api/video-upload/space` | `{}` | `{maxBytes}`, shown before a file is chosen. (Added while building.) |
 | `POST /api/video-upload/start` | JSON `{name, size, type, lastModified}` | `{uploadId, offset, fits, maxBytes}`. `offset` is non-zero when a partial with the same name, size and `lastModified` exists, so a dropped upload resumes. Refuses while another upload is running. |
 | `PUT /api/video-upload/<uploadId>` | Raw bytes, `Content-Type: application/octet-stream`, `Content-Range: bytes a-b/size`, at most 8 MiB | `{offset}`. `a` must equal the stored offset, otherwise `409` with the real offset. Chunked bodies refused. |
 | `POST /api/video-upload/status` | `{uploadId}` | `{offset, size, state}` for a page that reloaded. |
 | `POST /api/video-upload/cancel` | `{uploadId}` | Deletes the partial. |
-| `POST /api/video-play` | `{uploadId}` or, Phase 0, `{url}` | Starts the player on the UI thread, then the session ends with `onPause`. |
+| `POST /api/video-play` | `{uploadId}` or, Phase 0, `{url}` | Answers `{ok}`, then starts the player once that answer has been written and the connection closed (`PhoneEditorServer.afterResponse`, run from NanoHTTPD's `closed` callback); the session then ends with `onPause`. One endpoint serves both, so there is no separate `/api/video-url`. |
 
 Details that follow from the current server:
 
@@ -130,18 +131,23 @@ Cast1's real figure is unknown until Verification step 1 records it.
   without progress.
 - **Sweep:** on app start and when the phone editor opens: delete partials older than 1 h,
   finished files older than 24 h, and anything in the folder that is not tracked.
-- **Names:** stored as `<uploadId>.<ext>`; the person's file name (control characters and
-  path separators removed, at most 120 characters) is only a display title. The extension is
-  a hint; libvlc detects the format from content.
-- **Resume key:** `sent:` plus name and size, not the file path, so a re-sent copy of the same
-  file resumes.
+- **Names and resume (as built):** each file lives at `sent-videos/<key>/<name>`, where
+  `<key>` is 16 hex characters of SHA‑256 over the cleaned name and the size, and `<name>` is
+  the person's file name with control characters and path separators removed, at most 120 characters.
+  The path is therefore stable for the same file, so the player's existing resume (keyed by
+  URI) resumes a re-sent copy, and the player's title (the last path segment) is the person's
+  file name. This replaces the planned `sent:` resume-key extra for layer 1, so layer 1 needs
+  no change to `VideoPlayerActivity`. The extension is a hint; libvlc detects the format from
+  content.
 
 ### What the TV shows during layer 1
 
-While receiving, the phone panel on the TV (the one that shows the QR code and then the
-connection) adds one line: "Receiving `holiday.mp4` from the phone · 45 %". The person can
-keep using Home. When it completes, the player opens on its own with the title and "Sent
-from your phone". If someone presses Home or opens another app mid-upload, the session ends
+While receiving, a one-line label sits under the phone-connected dot at the top right of
+Home: "Receiving `holiday.mp4` from the phone · 45 %" (`MainActivity.phoneReceiving`; the
+QR panel is already closed by then, so the label replaces the planned panel line). The person
+can keep using Home. When it completes, the player opens on its own with the file's name as
+its title. The "Sent from your phone" label waits for the player change in Phase 4, because
+`VideoPlayerActivity` was being edited by another agent when this was built. If someone presses Home or opens another app mid-upload, the session ends
 as it does today; the partial is kept for 1 h and the page offers **Continue sending** after
 the TV's editor is opened again.
 
@@ -331,6 +337,8 @@ battery-optimisation exemption (Question 6).
 
 ## Player changes shared by both layers
 
+Layer 1 needs none of these (see Names and resume); they are built with layer 2 in Phase 4.
+
 - **Resume key extra** (`EXTRA_RESUME_KEY`): when present, `VideoStore` keys by it instead of
   `uri.toString()`, so neither a token URL nor an app-private path is stored, and a re-share or
   re-send resumes.
@@ -378,7 +386,7 @@ battery-optimisation exemption (Question 6).
   TalkBack.
 - **Phone page.** The file chooser is a real `<input type=file>` behind a labelled 48 px
   button; progress is a `<progress>` with `aria-valuetext` ("45 percent, about 2 minutes
-  left"), announced in the existing live region at 25 % steps, not every tick; errors appear
+  left"), announced in the existing live region at 25 % steps, not every tick; errors appear
   in the existing `role=status` area next to the action that fixes them; the layout holds at
   320 px; reduced motion stops the progress shimmer. English and Thai strings.
 - **Share target.** One clear label, a TV chooser only when there is a real choice, and a
@@ -390,7 +398,7 @@ battery-optimisation exemption (Question 6).
 | Situation | Layer | What the person sees |
 |---|---|---|
 | File larger than the TV can hold | 1 | Before sending: "`film.mkv` is 3.4 GB; this TV has room for 2.1 GB." Choose another, or use Share from Homeboard on Android, which needs no space. |
-| Upload interrupted (phone slept, Wi‑Fi blip) | 1 | "Sending paused at 38 %." **Continue sending**; the partial waits 1 h. |
+| Upload interrupted (phone slept, Wi‑Fi blip) | 1 | "Sending paused at 38 %." **Continue sending**; the partial waits 1 h. |
 | TV editor closed mid-upload (Home pressed, TV off) | 1 | "The TV closed the connection. Open Configure from phone on the TV, then Continue sending." |
 | Another upload already running | 1 | "The TV is receiving another video. Wait for it or cancel it on that phone." |
 | Nothing playable after upload | 1, 2 | The player's existing nothing-playable screen with the name. |
@@ -488,15 +496,15 @@ manual run by Will with Chrome. The numbered steps are under **Verification**.
 
 | Phase | Work | Size (estimate) | Depends on |
 |---|---|---|---|
-| 0 | `PhoneVideos` URL entry: page section, `POST /api/video-url`, player launch with resume key; resume-key and source-label extras, log redaction | S to M, about 300 lines with tests | Video player (landed) |
+| 0 | `PhoneVideos` URL entry: page section, `POST /api/video-play` with a URL, player launch after the answer. (The resume-key and source-label extras and log redaction moved to Phase 4.) | S to M, about 300 lines with tests | Video player (landed) |
 | 1 | Layer 1: `SentVideoStore`, upload endpoints, `videos.js` and strings (English, Thai), TV panel progress line, hand-off, sweep | M to L, about 800 lines with tests | Phase 0 |
 | 2 | Layer 1 on hardware: storage and throughput, Pixel on-device client upload, Will's Chrome run | S | Phase 1, coordinator |
 | 3 | Layer 2 phone side: `ShareToTvActivity`, `PhoneShareService`, `PhoneShareServer` with Range and token, notification, `TvDirectory` | L, about 900 lines with tests | Phase 0 (resume key) |
-| 4 | Layer 2 TV side: `video.play` verb, `ShareWatch`, the player's share states, `DELETE` on close | M, about 500 lines with tests | Control interface stages 1 and 2 (listener, Add a device) |
+| 4 | Layer 2 TV side: `video.play` verb, `ShareWatch`, the player's share states, `DELETE` on close; the player's resume-key and source-label extras and log redaction (moved from Phase 0) | M, about 500 lines with tests | Control interface stages 1 and 2 (listener, Add a device) |
 | 5 | Layer 2 on hardware: Pixel ↔ Cast1 scenarios | M | Phases 3 and 4 |
 | 6 | Polish, only if Will wants it: re-point after the phone's address changes, copy-first for sources that cannot seek, a "Keep on TV" choice | S each | Phase 5 |
 
-Phases 0 to 2 have no outside dependency and can start on approval. Phase 3 can be built and
+**Status 2026‑12‑11:** ~~Phase 0~~ and ~~Phase 1~~ are built and host-tested (`SentVideoStoreTest`, `PhoneVideosTest`, `dev/video-phone-check.cjs`; run them with `task video:send-check`). Phase 2 is the runbook below and has not run. Phases 0 to 2 have no outside dependency. Phase 3 can be built and
 host-tested in parallel, but cannot play anything until Phase 4's listener exists.
 
 ## Decisions
@@ -556,6 +564,54 @@ sharing several files at once; casting the phone's screen; DLNA, SMB and other n
 shares (their own TODO items); YouTube and other sites (resolver item); magnet links (the
 magnet sharing plan); touch remote controls on the phone page (Question 2).
 
+## Phase 2 hardware runbook (prepared 2026‑12‑11, not run)
+
+Phases 0 and 1 are built and host-tested (`task video:send-check`). Nothing below has run on a
+device. Every device step goes through the coordinator as the Chromecast how-to requires;
+none may run while another agent holds Cast1. Each step maps to a numbered Verification
+step.
+
+1. **Install.** `task deploy` with the commit that carries Phases 0 and 1 (Cast1, the Pixel
+   and the tablet get the same frozen APK). Record the version code.
+2. **Storage figure (step 1).** Open Home on Cast1 (a passive app-logs job is enough): the
+   app-start sweep logs `HB_SENT sweep removed=<n> allocatable=<bytes>`. The same line
+   appears each time Configure from phone opens. Record the bytes beside `dumpsys
+   diskstats` from a passive job. Expect allocatable to be Android's figure less the 1 GiB
+   reserve; if it is under 2 GB, raise it with Will before anyone sends a film.
+3. **Reachability (precondition for steps 5 and 6).** The coordinator restricts host
+   traffic to enrolled devices, so the browser leg needs a phone on the household Wi‑Fi.
+   Will opens Configure from phone on Cast1, scans the QR code with the Pixel's camera and
+   accepts the code with the remote. If the page never loads, stop and record the network
+   result: the phone cannot reach the TV there.
+4. **A link (Phase 0).** On the paired page: ▶ Play on the TV → paste the H.264 fixture's
+   LAN URL (served from the host as in the video player plan's step 13) → Play link. Expect
+   the page to show "Playing on <TV>", Cast1's player to open with the file name and an
+   advancing timecode, and the phone session to end. Repeat with a `magnet:` link and a
+   YouTube page: each shows its own message and nothing plays.
+5. **A file (step 5).** Will repeats the pairing, chooses a 200 MB fixture in Chrome on the
+   Pixel, and presses Send and play. Expect: the Fits line before sending; on Cast1 the
+   "Receiving … · n %" label under the phone dot; on completion the player opens with the
+   file name. Record the MB/s the page shows (step 2's throughput figure). Then a 1 GB
+   fixture the same way.
+6. **Interruptions (step 6).** During a 1 GB send, turn the Pixel's Wi‑Fi off at about 40 %:
+   the page shows Sending paused; Wi‑Fi on, Continue sending resumes from the TV's offset.
+   During another send, press Home on Cast1: the page shows The TV stopped this connection;
+   reopen Configure from phone, pair, Continue sending completes.
+7. **Kept file and clean-up (step 7).** Send the same file again within the day: it plays
+   at once (no upload) and resumes where it stopped. Choose a file larger than the logged
+   figure: the page refuses it before sending. The 24 h and 1 h ages are host-tested
+   (`SentVideoStoreTest`); on Cast1 confirm only that the folder holds one entry after a
+   second, different file is sent (an app-files listing from a passive job, if the
+   coordinator offers one; otherwise record it as not observable).
+8. **Explicit file intent.** Steps 5 to 7 also prove that the explicit `file:` intent to
+   `VideoPlayerActivity` passes Android's file-URI exposure check (same package) and that
+   libvlc opens a percent-encoded path, including a Thai file name. If the player refuses
+   the file, switch the launch to a `FileProvider` `content:` URI.
+
+Not built and needed before this can be automated: a debug on-device client on the Pixel
+(like `PhoneEditorProbeActivity`, but in the phone's copy of the APK and pointed at Cast1's
+address) so steps 5 to 7 can run as coordinator jobs without Will's hands.
+
 ## Verification
 
 1. **Cast1 storage.** Coordinator passive job records `dumpsys diskstats` and the debug log
@@ -572,7 +628,7 @@ magnet sharing plan); touch remote controls on the phone page (Question 2).
    client: TV panel shows progress; on completion the player opens with "Sent from your
    phone"; picture advances. Then Will repeats it once with Chrome on the Pixel and records
    the result.
-6. **Layer 1 interruptions.** Turn the Pixel's Wi‑Fi off at about 40 %: page shows Sending
+6. **Layer 1 interruptions.** Turn the Pixel's Wi‑Fi off at about 40 %: page shows Sending
    paused; on again → Continue sending resumes from the stored offset (log shows the `409`
    check passing at the right offset). Press Home on the TV mid-upload: page says the TV
    closed the connection; reopen the editor, Continue sending completes.
