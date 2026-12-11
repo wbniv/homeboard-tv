@@ -52,4 +52,43 @@ public class VideoTextAndKeysTest {
         assertEquals(1, VideoText.chapterAt(chapters, 60_000));
         assertEquals(2, VideoText.chapterAt(chapters, 9_000_000));
     }
+
+    @Test public void anAudioTitleTagIsUsedUnlessItOnlyEchoesALocation() {
+        assertEquals("Cold Wind", VideoText.audioTitle(" Cold Wind ", "track.mp3"));
+        assertEquals("track.mp3", VideoText.audioTitle("fd://57", "track.mp3"));
+        assertEquals("track.mp3", VideoText.audioTitle("https://example.org/track.mp3", "track.mp3"));
+        assertEquals("track.mp3", VideoText.audioTitle("", "track.mp3"));
+        assertEquals("track.mp3", VideoText.audioTitle(null, "track.mp3"));
+    }
+
+    @Test public void libvlcCodecDescriptionsBecomeShortNames() {   // descriptions as logged on Cast1
+        assertEquals("AAC", VideoText.codecName("MPEG AAC Audio"));
+        assertEquals("AC-3", VideoText.codecName("A52 Audio (aka AC3)"));
+        assertEquals("FLAC", VideoText.codecName("FLAC (Free Lossless Audio Codec)"));
+        assertEquals("MP2", VideoText.codecName("MPEG Audio layer 1/2"));
+        assertEquals("MP3", VideoText.codecName("MPEG Audio layer 3"));
+        assertEquals("Opus", VideoText.codecName("Opus Audio"));
+        assertEquals("DTS", VideoText.codecName("DTS Audio"));
+        assertEquals("TrueHD", VideoText.codecName("TrueHD Audio"));
+        assertNull(VideoText.codecName(" "));
+    }
+
+    @Test public void sampleRatesReadInKilohertz() {
+        assertEquals("44.1\u00a0kHz", VideoText.sampleRate(44_100));
+        assertEquals("48\u00a0kHz", VideoText.sampleRate(48_000));
+        assertEquals("", VideoText.sampleRate(0));
+    }
+
+    @Test public void theAudioLineLeavesOutWhatIsUnknown() {
+        var context = RuntimeEnvironment.getApplication();
+        assertEquals("Track 3 of 12 · AAC · 48\u00a0kHz · 5.1", VideoText.audioLine(context, new VideoPlayback.Meta(null, null, null, "3", "12", "MPEG AAC Audio", 48_000, 6)));
+        assertEquals("Track 7 · mono", VideoText.audioLine(context, new VideoPlayback.Meta(null, null, null, "7", null, null, 0, 1)));
+        assertEquals("", VideoText.audioLine(context, VideoPlayback.Meta.NONE));
+    }
+
+    @Test public void largeCoverArtIsDecodedAtMost512PixelsAcross() {
+        assertEquals(1, VideoArt.sampleSize(500, 500));
+        assertEquals(2, VideoArt.sampleSize(1000, 800));
+        assertEquals(8, VideoArt.sampleSize(3000, 3000));   // 375 px
+    }
 }

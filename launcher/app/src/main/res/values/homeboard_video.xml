@@ -39,4 +39,9 @@
     <string name="hb_video_chapter_n">Chapter %1$d</string>
     <string name="hb_video_chapter_named">Chapter %1$d · %2$s</string>
     <string name="hb_video_item_of">%1$d of %2$d</string>
+    <string name="hb_video_unknown_artist">Unknown artist</string>
+    <string name="hb_video_track_of">Track %1$s of %2$s</string>
+    <string name="hb_video_track">Track %1$s</string>
+    <string name="hb_video_mono">mono</string>
+    <string name="hb_video_stereo">stereo</string>
 </resources>

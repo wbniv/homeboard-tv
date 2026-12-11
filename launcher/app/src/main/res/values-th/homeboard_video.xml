@@ -39,4 +39,9 @@
     <string name="hb_video_chapter_n">บทที่ %1$d</string>
     <string name="hb_video_chapter_named">บทที่ %1$d · %2$s</string>
     <string name="hb_video_item_of">%1$d จาก %2$d</string>
+    <string name="hb_video_unknown_artist">ไม่ทราบศิลปิน</string>
+    <string name="hb_video_track_of">แทร็ก %1$s จาก %2$s</string>
+    <string name="hb_video_track">แทร็ก %1$s</string>
+    <string name="hb_video_mono">โมโน</string>
+    <string name="hb_video_stereo">สเตอริโอ</string>
 </resources>

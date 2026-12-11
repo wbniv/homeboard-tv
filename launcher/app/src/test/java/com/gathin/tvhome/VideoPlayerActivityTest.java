@@ -29,8 +29,14 @@ public class VideoPlayerActivityTest {
         RuntimeEnvironment.getApplication().deleteDatabase("videos.db");
         fake = new FakePlayback();
         VideoPlayerActivity.engineFactory = context -> fake;
+        VideoPlayerActivity.artLoader = (context, uri) -> null;
+        VideoPlayerActivity.artExecutor = Runnable::run;
     }
-    @After public void tearDown() { VideoPlayerActivity.engineFactory = VideoEngine::new; }
+    @After public void tearDown() {
+        VideoPlayerActivity.engineFactory = VideoEngine::new;
+        VideoPlayerActivity.artLoader = VideoArt::load;
+        VideoPlayerActivity.artExecutor = java.util.concurrent.Executors.newSingleThreadExecutor();
+    }
 
     private VideoPlayerActivity launch() { return launch(new Intent(Intent.ACTION_VIEW, CLIP)); }
 
@@ -542,5 +548,92 @@ public class VideoPlayerActivityTest {
         layOut(a);
         assertFalse(showing(a, "Chapters"));
         assertFalse(showing(a, "Chapter 1"));
+    }
+
+    // ---- audio-only screen (docs/plans/2026-12-11-video-vlc-parity-extras.md, "Audio-only files") ----
+
+    private static final VideoPlayback.Meta TAGGED = new VideoPlayback.Meta("Sunday Morning Market", "Bangkok Brass Collective",
+            "Field Recordings, Vol. 2", "3", "12", "FLAC (Free Lossless Audio Codec)", 44_100, 2);
+
+    private static void idle(long ms) { org.robolectric.shadows.ShadowLooper.idleMainLooper(ms, java.util.concurrent.TimeUnit.MILLISECONDS); }
+
+    private static View audioContent(VideoPlayerActivity a) { return (View) org.robolectric.util.ReflectionHelpers.getField(a, "audioContent"); }
+
+    @Test public void aFileWithSoundAndNoPictureGetsTheAudioScreen() {
+        fake.hasVideo = false;
+        fake.meta = TAGGED;
+        VideoPlayerActivity a = launch();
+        fake.listener.onTracksChanged();
+        layOut(a);
+        assertTrue(showing(a, "Sunday Morning Market"));
+        assertTrue(showing(a, "Bangkok Brass Collective"));
+        assertTrue(showing(a, "Field Recordings, Vol. 2"));
+        assertTrue(showing(a, "Track 3 of 12 · FLAC · 44.1\u00a0kHz · stereo"));
+        assertTrue(showing(a, "♪"));                             // no cover art: the generated tile
+    }
+
+    @Test public void theCheckAlsoRunsASecondAfterPlayingStarts() {
+        fake.hasVideo = false;
+        VideoPlayerActivity a = launch();
+        assertFalse(showing(a, "Unknown artist"));
+        idle(1_100);
+        layOut(a);
+        assertTrue(showing(a, "clip.mp4"));                      // no tags: the file name
+        assertTrue(showing(a, "Unknown artist"));
+    }
+
+    @Test public void aVideoNeverShowsTheAudioScreen() {
+        VideoPlayerActivity a = launch();
+        fake.listener.onTracksChanged();
+        idle(1_100);
+        layOut(a);
+        assertFalse(showing(a, "Unknown artist"));
+    }
+
+    @Test public void aPictureArrivingLaterHidesTheAudioScreen() {
+        fake.hasVideo = false;
+        VideoPlayerActivity a = launch();
+        fake.listener.onTracksChanged();
+        fake.hasVideo = true;
+        fake.listener.onTracksChanged();
+        layOut(a);
+        assertFalse(showing(a, "Unknown artist"));
+    }
+
+    @Test public void coverArtReplacesTheTile() {
+        android.graphics.Bitmap cover = android.graphics.Bitmap.createBitmap(8, 8, android.graphics.Bitmap.Config.ARGB_8888);
+        VideoPlayerActivity.artLoader = (context, uri) -> cover;
+        fake.hasVideo = false;
+        VideoPlayerActivity a = launch();
+        fake.listener.onTracksChanged();
+        idle(10);
+        layOut(a);
+        View art = (View) org.robolectric.util.ReflectionHelpers.getField(a, "art");
+        assertEquals(View.VISIBLE, art.getVisibility());
+        assertFalse(showing(a, "♪"));
+    }
+
+    @Test public void theAudioScreenDriftsEachMinuteAndDimsAfterTwoIdleMinutes() {
+        fake.hasVideo = false;
+        VideoPlayerActivity a = launch();
+        fake.listener.onTracksChanged();
+        idle(61_000);
+        assertNotEquals(0f, audioContent(a).getTranslationX(), 0f);
+        assertEquals(1f, audioContent(a).getAlpha(), 0f);
+        idle(60_000);                                             // two minutes without a key
+        assertEquals(0.35f, audioContent(a).getAlpha(), 0.001f);
+        key(a, KeyEvent.KEYCODE_DPAD_UP);
+        assertEquals(1f, audioContent(a).getAlpha(), 0f);
+    }
+
+    @Test public void theAudioScreenProgressFollowsTheTime() {
+        fake.hasVideo = false;
+        VideoPlayerActivity a = launch();
+        fake.listener.onTracksChanged();
+        fake.listener.onLength(350_000);
+        fake.listener.onTime(161_000);
+        layOut(a);
+        assertTrue(showing(a, "2:41"));
+        assertTrue(showing(a, "−3:09"));
     }
 }

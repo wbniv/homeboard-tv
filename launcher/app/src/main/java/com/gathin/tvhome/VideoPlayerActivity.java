@@ -40,6 +40,9 @@ import java.util.function.Function;
 public class VideoPlayerActivity extends Activity {
     /** Replaced by tests with a fake engine. */
     static Function<Context, VideoPlayback> engineFactory = VideoEngine::new;
+    /** Cover art for the audio-only screen, and where it is loaded; tests replace both. */
+    static java.util.function.BiFunction<Context, Uri, android.graphics.Bitmap> artLoader = VideoArt::load;
+    static java.util.concurrent.Executor artExecutor = java.util.concurrent.Executors.newSingleThreadExecutor();
     /** Boolean intent extra: play from the beginning and ignore the saved place. VLC for Android uses the same name. Scripted
      *  checks pass it, because otherwise each run resumes wherever the previous one left (docs/plans/2026-12-11-player-closes-early.md). */
     static final String EXTRA_FROM_START = "from_start";
@@ -47,6 +50,8 @@ public class VideoPlayerActivity extends Activity {
     static final String TAG = "HB_PLAYER";
 
     private static final long HIDE_MS = 4_000, SAVE_MS = 10_000, CHIP_MS = 5_000, TICK_MS = 2_000;
+    /** Audio-only screen: look for a picture this long after playing starts; drift every minute; dim after 2 minutes idle. */
+    static final long AUDIO_CHECK_MS = 1_000, DRIFT_MS = 60_000, DIM_AFTER_MS = 120_000;
     /** Panel width: 440 dp leaves more than half of Cast1's 960 dp picture visible while a value changes live. */
     static final int PANEL_DP = 440;
     private static final int BACKGROUND = 0xFF26323D, STROKE = 0xFF3B4B59, FOCUS = 0xFF7DB3EE, ACCENT = 0xFFE8A33D;
@@ -82,6 +87,15 @@ public class VideoPlayerActivity extends Activity {
     /** The open file's chapters; empty unless it has two or more. */
     private List<VideoPlayback.Chapter> chapters = List.of();
     private TextView chapterView;
+    private boolean audioOnly;
+    private FrameLayout audioScreen;
+    private LinearLayout audioContent;
+    private android.widget.ImageView art;
+    private TextView artTile, audioTitle, audioArtist, audioAlbum, audioLine, audioElapsed, audioRemaining;
+    private SeekView audioSeek;
+    private long lastKeyAt;
+    private int driftStep;
+    private final Runnable checkAudio = this::checkAudioOnly, drift = this::driftAndDim;
     private AudioManager audio;
     private AudioFocusRequest focusRequest;
     private final Runnable hide = () -> { if (playback != null && playback.isPlaying()) hideOverlay(); }, hideChip = () -> chip.setVisibility(View.GONE), tick = this::sample;
@@ -137,6 +151,7 @@ public class VideoPlayerActivity extends Activity {
         settings = store.settings(key);
         settingsDirty = false;
         chapters = List.of();
+        if (audioScreen != null) leaveAudioOnly();
         started = ended = errorShown = heavyNoted = silentNoted = false;
         demuxIndex = 0;
         timeMs = lengthMs = lastSaveMs = 0;
@@ -181,6 +196,7 @@ public class VideoPlayerActivity extends Activity {
                 started = true;
                 applySettings();
                 loadChapters();
+                handler.postDelayed(checkAudio, AUDIO_CHECK_MS);   // a picture can arrive a moment after the sound
                 opening.setVisibility(View.GONE);
                 requestAudioFocus();
                 if (startMs > 0) showChip();
@@ -209,6 +225,7 @@ public class VideoPlayerActivity extends Activity {
             showNothingPlayable();
         }
         @Override public void onError() { Log.i(TAG, "error at=" + timeMs); showNothingPlayable(); }
+        @Override public void onTracksChanged() { checkAudioOnly(); }
     };
 
     /**
@@ -225,6 +242,7 @@ public class VideoPlayerActivity extends Activity {
     private void sample() {
         if (errorShown || isFinishing()) return;
         VideoEngine.Health h = playback.health();
+        if (audioOnly) fillAudioMeta();   // tags can arrive after playback starts
         if (!heavyNoted && h.heavy()) { heavyNoted = true; showBanner(getString(R.string.hb_video_heavy), null); }
         if (!silentNoted && timeMs > 3_000 && h.playedAudio() == 0 && realAudioTracks() > 0) {
             silentNoted = true;
@@ -244,6 +262,7 @@ public class VideoPlayerActivity extends Activity {
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         int code = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        if (down) noteKey();
         if (errorShown) {
             if (code == KeyEvent.KEYCODE_BACK) { if (down) close("Back on the nothing-playable screen"); return true; }
             return super.dispatchKeyEvent(e);
@@ -366,6 +385,11 @@ public class VideoPlayerActivity extends Activity {
         seek.set(lengthMs > 0 ? timeMs / (float) lengthMs : 0f);
         elapsed.setText(VideoText.time(timeMs));
         chapterView.setText(chapters.isEmpty() ? "" : chapterLabel(VideoText.chapterAt(chapters, timeMs)));
+        if (audioOnly) {
+            audioSeek.set(lengthMs > 0 ? timeMs / (float) lengthMs : 0f);
+            audioElapsed.setText(VideoText.time(timeMs));
+            audioRemaining.setText(lengthMs > 0 ? "−" + VideoText.time(lengthMs - timeMs) : "");
+        }
         remaining.setText(lengthMs > 0 ? "−" + VideoText.time(lengthMs - timeMs) : "");
     }
 
@@ -516,6 +540,89 @@ public class VideoPlayerActivity extends Activity {
         panel.addView(reset);
         refreshMore();
         showPanel(focusChapters && chapterRow != null ? chapterRow : speed);
+    }
+
+    // ---- audio-only screen (docs/plans/2026-12-11-video-vlc-parity-extras.md, "Audio-only files") -------------------
+
+    /** Shows the audio-only screen when the file has sound and no picture, and hides it if a picture turns up. */
+    private void checkAudioOnly() {
+        if (errorShown || playback == null) return;
+        boolean next = !playback.hasVideo() && realAudioTracks() > 0;
+        if (next == audioOnly) { if (audioOnly) fillAudioMeta(); return; }
+        if (next) enterAudioOnly(); else leaveAudioOnly();
+    }
+
+    private void enterAudioOnly() {
+        audioOnly = true;
+        Log.i(TAG, "audio only: " + uri);
+        audioScreen.setVisibility(View.VISIBLE);
+        fillAudioMeta();
+        updateSeek();
+        loadArt();
+        lastKeyAt = android.os.SystemClock.uptimeMillis();
+        driftStep = 0;
+        handler.removeCallbacks(drift);
+        handler.postDelayed(drift, DRIFT_MS);
+    }
+
+    private void leaveAudioOnly() {
+        audioOnly = false;
+        handler.removeCallbacks(drift);
+        handler.removeCallbacks(checkAudio);
+        audioScreen.setVisibility(View.GONE);
+        audioContent.setAlpha(1f);
+        audioContent.setTranslationX(0);
+        audioContent.setTranslationY(0);
+    }
+
+    private void fillAudioMeta() {
+        VideoPlayback.Meta meta = playback.meta();
+        audioTitle.setText(VideoText.audioTitle(meta.title(), title));
+        audioArtist.setText(meta.artist() == null || meta.artist().isBlank() ? getString(R.string.hb_video_unknown_artist) : meta.artist().trim());
+        boolean album = meta.album() != null && !meta.album().isBlank();
+        audioAlbum.setText(album ? meta.album().trim() : "");
+        audioAlbum.setVisibility(album ? View.VISIBLE : View.GONE);
+        String line = VideoText.audioLine(this, meta);
+        audioLine.setText(line);
+        audioLine.setVisibility(line.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    /** Starts with a tile coloured from the name, then swaps in the file's cover art if there is any. */
+    private void loadArt() {
+        String name = title == null ? "" : title;
+        float hue = (name.hashCode() & 0x7fffffff) % 360;
+        artTile.setBackground(rounded(Color.HSVToColor(new float[] {hue, 0.45f, 0.55f}), 0x00000000, 0));
+        artTile.setVisibility(View.VISIBLE);
+        art.setVisibility(View.GONE);
+        Uri source = uri;
+        Context app = getApplicationContext();
+        artExecutor.execute(() -> {
+            android.graphics.Bitmap picture = artLoader.apply(app, source);
+            if (picture != null) handler.post(() -> {
+                if (!audioOnly || !source.equals(uri)) return;   // the screen moved on
+                art.setImageBitmap(picture);
+                art.setVisibility(View.VISIBLE);
+                artTile.setVisibility(View.GONE);
+            });
+        });
+    }
+
+    /** Any key brings a dimmed audio screen back. */
+    private void noteKey() {
+        lastKeyAt = android.os.SystemClock.uptimeMillis();
+        if (audioContent != null && audioContent.getAlpha() < 1f) audioContent.setAlpha(1f);
+    }
+
+    /** Moves the audio screen a little each minute and dims it after 2 minutes without a key: the screensaver is held off
+     *  during playback, and a still layout would mark the panel (Will, 2026-12-11: drift and dim now). */
+    private void driftAndDim() {
+        if (!audioOnly) return;
+        int[][] offsets = {{0, 0}, {12, -8}, {-10, 10}, {8, 12}, {-12, -6}};
+        int[] o = offsets[++driftStep % offsets.length];
+        audioContent.setTranslationX(dp(o[0]));
+        audioContent.setTranslationY(dp(o[1]));
+        if (android.os.SystemClock.uptimeMillis() - lastKeyAt >= DIM_AFTER_MS) audioContent.setAlpha(0.35f);
+        handler.postDelayed(drift, DRIFT_MS);
     }
 
     // ---- chapters ----------------------------------------------------------------------------------------------
@@ -768,6 +875,7 @@ public class VideoPlayerActivity extends Activity {
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
         setContentView(root);
+        buildAudioScreen();   // first child, so it lies above the video (added at 0 later) and below the controls
         top = column(0xCC000000);
         LinearLayout titleRow = new LinearLayout(this);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -869,6 +977,65 @@ public class VideoPlayerActivity extends Activity {
         error.addView(button(getString(R.string.hb_video_back), () -> close("Back button on the nothing-playable screen")));
         root.addView(error, new FrameLayout.LayoutParams(-1, -1));
         error.setVisibility(View.GONE);
+    }
+
+    /** Cover art left, tags right, progress underneath; hidden until a file turns out to have no picture. */
+    private void buildAudioScreen() {
+        audioScreen = new FrameLayout(this);
+        audioScreen.setBackgroundColor(0xFF1C150F);
+        audioContent = new LinearLayout(this);
+        audioContent.setOrientation(LinearLayout.VERTICAL);
+        audioContent.setPadding(dp(100), dp(60), dp(100), dp(48));
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout artFrame = new FrameLayout(this);
+        art = new android.widget.ImageView(this);
+        art.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        art.setClipToOutline(true);
+        art.setBackground(rounded(0xFF26323D, 0x00000000, 0));
+        artTile = text("♪", 72);
+        artTile.setGravity(Gravity.CENTER);
+        artFrame.addView(art, new FrameLayout.LayoutParams(-1, -1));
+        artFrame.addView(artTile, new FrameLayout.LayoutParams(-1, -1));
+        row.addView(artFrame, new LinearLayout.LayoutParams(dp(240), dp(240)));
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setPadding(dp(40), 0, 0, 0);
+        audioTitle = singleLine(text("", 34));
+        audioTitle.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        audioArtist = singleLine(text("", 24));
+        audioArtist.setTextColor(0xFFF0D9B8);
+        audioAlbum = singleLine(text("", 20));
+        audioAlbum.setTextColor(0xFFCDB79A);
+        audioLine = singleLine(text("", 16));
+        audioLine.setTextColor(0xFFAA9A86);
+        audioLine.setPadding(0, dp(16), 0, 0);
+        info.addView(audioTitle);
+        info.addView(audioArtist);
+        info.addView(audioAlbum);
+        info.addView(audioLine);
+        row.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
+        audioContent.addView(row, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout times = new LinearLayout(this);
+        audioElapsed = text("0:00", 22);
+        audioRemaining = text("", 22);
+        audioRemaining.setGravity(Gravity.END);
+        times.addView(audioElapsed, new LinearLayout.LayoutParams(0, -2, 1));
+        times.addView(audioRemaining, new LinearLayout.LayoutParams(0, -2, 1));
+        audioContent.addView(times);
+        audioSeek = new SeekView(this);
+        audioSeek.setFocusable(false);
+        audioSeek.setFocusableInTouchMode(false);
+        audioContent.addView(audioSeek, new LinearLayout.LayoutParams(-1, dp(36)));
+        audioScreen.addView(audioContent, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(audioScreen, new FrameLayout.LayoutParams(-1, -1));
+        audioScreen.setVisibility(View.GONE);
+    }
+
+    private static TextView singleLine(TextView t) {
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return t;
     }
 
     private LinearLayout column(int color) {
