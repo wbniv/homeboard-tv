@@ -407,3 +407,7 @@ Object.assign(window.PhoneStrings.th,{pvNowPlaying:'กำลังเล่น�
  pvClosed:'ทีวีปิดการเชื่อมต่อนี้: Homeboard ออกจากหน้าจอทีวี มีการเปิด ตั้งค่าจากโทรศัพท์ ใหม่ หรือไม่ได้ใช้งาน 15 นาที ไฟล์ {name} อยู่บนทีวีแล้ว {percent}%',pvClosedStep1:'บนทีวี เปิด ตั้งค่าหน้าหลัก → ตั้งค่าจากโทรศัพท์',pvClosedStep2:'สแกนรหัสอีกครั้งแล้วยอมรับ',pvClosedStep3:'กลับมาที่หน้านี้แล้วกด ส่งต่อ',
  pvWaitingTv:'ส่งต่อ (รอทีวี)',pvBusy:'ทีวีกำลังรับวิดีโออื่นอยู่ รอให้เสร็จ หรือยกเลิกจากโทรศัพท์เครื่องนั้น',pvGone:'ทีวีไม่มีวิดีโอนี้แล้ว กรุณาส่งอีกครั้ง',pvError:'เกิดข้อผิดพลาด ลองอีกครั้ง',pvAnnounce:'ส่งแล้ว {percent} เปอร์เซ็นต์',pvMB:'{n} MB',pvGB:'{n} GB',pvMin:'{n} นาที',pvSec:'{n} วินาที',
  videoUrlEmpty:'วางที่อยู่วิดีโอ',videoUrlScheme:'นี่ไม่ใช่ที่อยู่วิดีโอ ใช้ลิงก์ที่ขึ้นต้นด้วย http, https, rtsp หรือ ftp',videoUrlPassword:'ไม่รองรับที่อยู่ที่มีรหัสผ่าน Homeboard ไม่เก็บรหัสผ่าน',videoUrlPage:'ยังเล่นหน้า YouTube ไม่ได้ ใช้ลิงก์ตรงไปยังไฟล์วิดีโอ',videoFile:'เลือกไฟล์วิดีโอ'});
+
+// Overview: one schematic per dashboard page (docs/plans/2026-11-17-phone-widget-editor.md).
+Object.assign(window.PhoneStrings.en,{pageOf:'Page {page} of {pages}'});
+Object.assign(window.PhoneStrings.th,{pageOf:'หน้า {page} จาก {pages}'});

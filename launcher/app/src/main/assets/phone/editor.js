@@ -100,7 +100,11 @@
   }
   function overview(parent){
     topBar(parent);
-    const intro=section(parent,t('dashboard'));diagram(intro);note(intro,t('tap'));
+    const intro=section(parent,t('dashboard'));
+    // Every page of the dashboard, stacked; a single page looks as before, with no caption (Will: "only shows 1 page").
+    const pages=Math.max(1,...draft.widgets.map(w=>w.page+1));
+    for(let page=0;page<pages;page++){if(pages>1)intro.append(el('h3',t('pageOf',{page:page+1,pages}),'diagram-page'));diagram(intro,{page});}
+    note(intro,t('tap'));
     const list=el('div',undefined,'widget-list');intro.append(list);
     for(const w of draft.widgets){const row=button('',()=>navigate({name:w.type==='favorites'?'favorites':'widget',key:w.key}),'widget-row');row.append(el('span',icon(w),'widget-icon'),el('span',undefined,'widget-copy'));
       row.lastChild.append(el('strong',title(w)),el('span',summary(w),'muted'));row.append(el('span','›','chevron'));list.append(row);}
