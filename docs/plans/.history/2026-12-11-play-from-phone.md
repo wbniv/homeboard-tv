@@ -1,9 +1,15 @@
 | Date | Change |
 |------|--------|
+| [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/da9bc84) | Play from a phone: record what was built, mockups to match, Phase 2 runbook |
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/593b0f0) | Play from a phone: record Will's decisions (all as recommended) |
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/c1ab0f6) | Plan: play a video from a phone (paired-phone upload, Android Share) |
 
 <!--history-meta v1
+da9bc84	author	Will Norris
+da9bc84	added	73
+da9bc84	deleted	17
+da9bc84	files	1
+da9bc84	body	- Plan: the upload protocol as built (/api/video-upload/space added, one\n  /api/video-play for links and uploads, the reply-then-play hook), the\n  stable sent-videos/<hash>/<name> path that replaces the resume-key extra\n  for layer 1, the receiving label under the phone dot, the player extras\n  and log redaction moved to Phase 4, a status line, and a Phase 2\n  hardware runbook (prepared, not run).\n- Mockups follow the built page: no Share hint until layer 2 exists, no\n  duration, no link card while sending, the TV's receiving label.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 593b0f0	author	Will Norris
 593b0f0	added	24
 593b0f0	deleted	8

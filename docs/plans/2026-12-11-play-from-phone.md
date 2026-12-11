@@ -119,8 +119,8 @@ Details that follow from the current server:
 **Assumption:** a Chromecast HD has 8 GB of storage with a few GB free after system and apps;
 Cast1's real figure is unknown until Verification step 1 records it.
 
-- **What fits:** `StorageManager.getAllocatableBytes` for the data volume, minus a 1 GiB
-  reserve so the TV keeps working. The page shows the figure before a file is chosen ("Up
+- **What fits:** `StorageManager.getAllocatableBytes` for the data volume, minus a 128 MiB
+  reserve (Decision 9; the plan first said 1 GiB, which left Cast1 nothing) so the TV keeps working. The page shows the figure before a file is chosen ("Up
   to 2.1 GB fits on this TV right now"). On `start`, `allocateBytes` claims the space, which
   may clear other apps' caches as Android allows; if it fails, the answer is "too big" with
   the figure.
@@ -522,6 +522,7 @@ and this plan is the contract.
 | 6 | Ask for the battery-optimisation exemption only if the screen-off test (step 11) fails. |
 | 7 | A shared video follows the control interface's Decision 1. |
 | 8 | Audio files go through the same flows. |
+| 9 | Will, 2026‑12‑11, after Phase 2 step 2: the free-space reserve is **128 MiB**, not 1 GiB ("#1 but also i'm sure we can free up space by deleting unused apps"). Cast1 showed allocatable 638 783 488 bytes of a 4.67 GB data partition, so 1 GiB left nothing; with 128 MiB and Will's app removals it takes up to 724 MB (18:53). Commit `a8fb027`. |
 
 ## Open questions for Will
 
@@ -611,6 +612,116 @@ step.
 Not built and needed before this can be automated: a debug on-device client on the Pixel
 (like `PhoneEditorProbeActivity`, but in the phone's copy of the APK and pointed at Cast1's
 address) so steps 5 to 7 can run as coordinator jobs without Will's hands.
+
+### Phase 2 results on Cast1 (2026‑12‑11)
+
+The Pixel was not used: it is Will's personal phone and he was using it, so nothing drove
+it (coordinator's instruction). Cast1 was exercised by the debug `SentVideoProbeActivity`
+(commit `0727cfe`), which pairs with Cast1's own phone listener over its LAN address
+([http://192.168.4.61:8765](http://192.168.4.61:8765)) as a phone would, and sends the same requests the page sends.
+It proves the TV side on the hardware: listener, storage, slices, resume, the hand-off and
+libvlc opening the file. It does not prove a phone's browser or Wi‑Fi speed. Every check
+job ends `failed: runtime-log-failure` because Cast1's log buffer still holds an older
+`SubtitleLogProbeActivity` crash from 01:13 (another investigation); each job's own lines
+are clean and its evidence and logcat exported normally.
+
+1. ~~**Install.**~~ 0.1.263 to 0.1.268 deployed to Cast1 with `HB_FIXTURES=1
+   HB_ABIS=armeabi-v7a task deploy DEVICE=chromecast-test-01`; the final run used 0.1.268,
+   which carries the committed 128 MiB reserve (`a8fb027`). (0.1.265 and 0.1.267 reported
+   `install-foreground-changed`, but the next check job found the frozen APK installed and
+   reused it.)
+2. ~~**Storage figure.**~~ Raw lines (`HB_SENT_PROBE: STORAGE …`):
+
+    ```text
+    17:52 J-ca991089be83 (0.1.264): allocatable=638783488 usable=872353792 free=880742400 total=4671406080 reserve=1073741824
+          SPACE maxBytes=0 (0 MB) · STORAGE_BLOCKED · 1 MB refused before any byte
+    18:53 J-823f8716c2e8 (0.1.268): allocatable=855703552 usable=1089273856 free=1097662464 total=4671406080 reserve=134217728
+          SPACE maxBytes=724558609 (724 MB)
+    ```
+
+    **FAIL, then fixed.** With the planned 1 GiB reserve Cast1 could take nothing: Android's
+    allocatable figure (639 MB of a 4.67 GB data partition) already leaves out Android's own
+    margin, and the reserve on top took the rest. Will chose 128 MiB (Decision 9 below);
+    with it and the space his app removals freed, Cast1 takes up to 724 MB now. Clips fit,
+    films do not; films need layer 2.
+3. **Reachability (Pixel to Cast1).** Not run: needs Will (instructions below).
+4. ~~**A link (Phase 0).**~~ **PASS** on Cast1 through the on-device client,
+   J‑8f62b68ccdd7 (0.1.263):
+
+    ```text
+    17:41:28.172 HB_SENT_PROBE: refused magnet:?xt=urn:btih:abc as videoUrlScheme
+    17:41:28.243 HB_SENT_PROBE: refused https://www.youtube.com/watch?v=abc as videoUrlPage
+    17:41:28.317 HB_SENT_PROBE: refused http://user:secret@192.168.4.25:8099/x.mp4 as videoUrlPassword
+    17:41:28.387 HB_SENT_PROBE: LINK_PASS play answered {"ok":true}; the player should open http://192.168.4.25:8099/real_MFUa0ZCAS50.mp4
+    17:41:28.966 HB_PLAYER: open http://192.168.4.25:8099/real_MFUa0ZCAS50.mp4 start=0 demux=null
+    17:42:35.470 HB_PLAYER: ended at=64750 length=65109 … displayed=1942, lost=0, … playedAudio=1401
+    ```
+
+    The answer reached the client 0.6 s before the player opened, as `afterResponse`
+    intends. The phone-browser half of this step needs Will.
+5. **A file.** TV side **PASS** on 0.1.268 (production reserve), J‑823f8716c2e8; the
+   phone-browser half and real Wi‑Fi speed need Will:
+
+    ```text
+    18:53:52.157 HB_SENT_PROBE: THROUGHPUT 64 MiB in 2.69 s = 25.0 MB/s (on-device client, not Wi-Fi)
+    18:53:53.289 HB_SENT_PROBE: TOO_BIG refused 724549633 bytes, maxBytes=724549632
+    18:53:54.392 HB_SENT_PROBE: receiving label: Receiving ทดสอบ วิดีโอ seek_faststart_120s.mp4 from the phone · 32%
+    18:53:54.468 HB_SENT_PROBE: RESUME 409 offset=1000000 matches 1000000
+    18:53:54.844 HB_SENT_PROBE: KEPT re-send answered complete with the same id
+    18:53:54.911 HB_SENT_PROBE: SENT_PASS play answered {"ok":true}; the player should open ทดสอบ วิดีโอ seek_faststart_120s.mp4
+    18:53:55.486 HB_PLAYER: open file:///data/user/0/net.biohack.homeboard.debug/files/sent-videos/c74889b84343d000/%E0%B8%97…%20seek_faststart_120s.mp4 start=0 demux=null
+    18:55:56.988 HB_PLAYER: ended at=119703 length=120000 … displayed=2991, lost=0, … playedAudio=5625, lostAudio=0
+    ```
+
+    Earlier runs agree: J‑4f489a5c3d62 44.5 MB/s, J‑e831fd08f6d2 43.0 MB/s,
+    J‑ed089b15816e 23.0 MB/s for 64 MiB into the TV. The device writes far faster than
+    a phone's Wi‑Fi will deliver, so storage is not the bottleneck.
+6. **Interruptions.** The 409-and-continue path passed above. The Wi‑Fi-off and Home-pressed
+   cases need Will (instructions below).
+7. ~~**Kept file and clean-up.**~~ **PASS** for the kept re-send (above) and for "a new
+   upload replaces the finished file": the 18:53 throughput upload removed the Thai file
+   kept from the 18:25 run, so the re-send had to upload again. The 24 h and 1 h ages
+   are host-tested only.
+8. ~~**Explicit file intent.**~~ **PASS**: the explicit `file:` intent to
+   `VideoPlayerActivity` raised no `FileUriExposedException`, and libvlc opened the
+   percent-encoded Thai path and played it to the end (above). No `FileProvider` needed.
+
+**Apps removed from Cast1 during the run.** While a coordinator Remote session
+(J‑c95cf002d81e) was reading app sizes in Settings, Will removed apps on purpose with the
+physical remote; his presses and the session's Up/Down presses interleaved on the same
+screen. Package lists from inspect J‑4fa349953218 (18:28) and J‑89257fe71b69 (18:40)
+differ by seven packages, all removed:
+
+| Package | App | Size in Settings |
+|---|---|---|
+| `net.biohack.homeboard.dashboardproof` | Homeboard 4K Dashboard Test | 11.22 MB |
+| `org.worldfoundry.adventatl` | Tide Harbour spike | 10.95 MB |
+| `org.worldfoundry.adventspk` | Tide Harbour spike | 7.72 MB |
+| `org.worldfoundry.game.aquarium` | World Foundry Aquarium Screensaver | 27.45 MB |
+| `org.worldfoundry.nativetests` | WF Native Tests | 2.90 MB |
+| `org.worldfoundry.wf_game` | Cat-Boom! (assumed from the list position) | 7.24 MB |
+| `org.worldfoundry.wf_game.qbert` | WF Q*bert | 32.95 MB |
+
+Allocatable space went from 638.8 MB (17:52) to 855.7 MB (18:53). Lesson kept for
+later runs: read storage through the probe or inspect, never by navigating Settings, since
+a person may be using the physical remote.
+
+### Pixel steps that need Will (about two minutes)
+
+Nothing here can be driven by the coordinator without taking over Will's phone.
+
+1. On Cast1, with the TV remote: open Homeboard's menu → **Configure from phone**. A QR
+   code appears.
+2. On the Pixel, point the camera at the QR code and open the link. On the TV, press OK on
+   **Accept** when the code matches.
+3. On the phone page tap **▶ Play on the TV**, paste
+   [http://192.168.4.25:8099/real_MFUa0ZCAS50.mp4](http://192.168.4.25:8099/real_MFUa0ZCAS50.mp4) into **Video address**, tap **Play link**.
+   Expect: the page says "Playing on …", the TV plays the clip. (Steps 3 and 4.)
+4. Repeat 1 and 2, tap **▶ Play on the TV** → **Choose a video**, pick any video under
+   700 MB from the Pixel, tap **Send and play**. Note the MB/s the page shows. Expect: the
+   "Receiving … %" label on the TV, then the player. (Step 5.)
+5. Optional, step 6: during a send, turn the Pixel's Wi‑Fi off for five seconds and back on,
+   then tap **Continue sending**.
 
 ## Verification
 
