@@ -499,9 +499,25 @@ manual run by Will with Chrome. The numbered steps are under **Verification**.
 Phases 0 to 2 have no outside dependency and can start on approval. Phase 3 can be built and
 host-tested in parallel, but cannot play anything until Phase 4's listener exists.
 
+## Decisions
+
+Will, 2026‑12‑11: "as u recommend". Every open question below is decided as recommended,
+and this plan is the contract.
+
+| # | Decision |
+|---|---|
+| 1 | Build layer 1 now. Layer 2 waits for the control interface's listener; control interface stage 2 is **not** pulled forward. |
+| 2 | The phone page does not stay connected during playback; it ends with "use the remote". |
+| 3 | The TV keeps the most recent sent file for 24 h, then deletes it. |
+| 4 | No playing while uploading; the TV plays when the upload is complete. |
+| 5 | A phone source that cannot seek plays from the start with a notice. |
+| 6 | Ask for the battery-optimisation exemption only if the screen-off test (step 11) fails. |
+| 7 | A shared video follows the control interface's Decision 1. |
+| 8 | Audio files go through the same flows. |
+
 ## Open questions for Will
 
-1. **How should the phone tell the TV to play (layer 2)?** Options: (a) wait for the control
+1. ~~**How should the phone tell the TV to play (layer 2)?**~~ Decided 2026‑12‑11 as recommended (Decision 1). Options: (a) wait for the control
    interface's listener (stages 1 and 2) and add `video.play` to it; (b) pull stage 2 forward
    now, scoped to Add a device plus `video.play`, which also forces your Decisions 1 and 3
    from that plan; (c) a share-only listener or a TV that browses for phones, both a second
@@ -509,28 +525,28 @@ host-tested in parallel, but cannot play anything until Phase 4's listener exist
    switching to (b) only if you want the Pixel route before the control interface is
    otherwise scheduled.** Not doing layer 2 at all is also coherent: layer 1 covers any
    phone, at the cost of an upload and TV space.
-2. **Should the phone page stay connected while the video plays?** Today the phone session
+2. ~~**Should the phone page stay connected while the video plays?**~~ Decided 2026‑12‑11 as recommended (Decision 2). Today the phone session
    ends whenever Homeboard leaves the screen, which the player does. Keeping a narrow "now
    playing" link (pause, stop, position) would be the first exception to that rule.
    **Recommendation: no for now.** The page ends with "Playing on Living room TV, use the
    remote"; revisit with the touch-controls item.
-3. **Keep the sent file?** **Recommendation: keep the most recent one up to 24 h** so you can
+3. ~~**Keep the sent file?**~~ Decided 2026‑12‑11 as recommended (Decision 3). **Recommendation: keep the most recent one up to 24 h** so you can
    resume it the same evening, then delete; never build a library of sent files. The
    alternative, delete when the player closes, saves space but loses resume.
-4. **Play while still uploading?** **Recommendation: no**, play when complete; revisit only if
+4. ~~**Play while still uploading?**~~ Decided 2026‑12‑11 as recommended (Decision 4). **Recommendation: no**, play when complete; revisit only if
    step 2 shows uploads are slow enough to matter.
-5. **A phone source that cannot seek** (a pipe from some apps). **Recommendation: play from the
+5. ~~**A phone source that cannot seek**~~ Decided 2026‑12‑11 as recommended (Decision 5). (a pipe from some apps). **Recommendation: play from the
    start with a notice** for now; add copy-to-phone-first only if real sharing apps hit it
    (step 9 records which do).
-6. **If the Pixel stops serving with the screen off**, may Homeboard ask Android to exempt it
+6. ~~**If the Pixel stops serving with the screen off**~~ Decided 2026‑12‑11 as recommended (Decision 6)., may Homeboard ask Android to exempt it
    from battery optimisation? **Recommendation: only if step 11 fails**, and then only at the
    moment of the first Share, with the reason.
-7. **Should a shared video start at once, or ask on the TV first?** For a phone you have
+7. ~~**Should a shared video start at once, or ask on the TV first?**~~ Decided 2026‑12‑11 as recommended (Decision 7). For a phone you have
    already added: **Recommendation: start at once** with "From Will's Pixel" shown, consistent
    with the control interface's recommended answer to Decision 1. If Decision 1 is "never take
    the screen", `video.play` answers `not_on_home` while another app is in front, and the
    phone says so.
-8. **Audio files too?** The player already accepts `audio/*`. **Recommendation: yes**, same
+8. ~~**Audio files too?**~~ Decided 2026‑12‑11 as recommended (Decision 8). The player already accepts `audio/*`. **Recommendation: yes**, same
    flow, no extra screens.
 
 ## Out of scope
