@@ -50,6 +50,9 @@ def start(device):
 
 def launch(job, url, extras, tries=25):
     mime = MIMES.get(Path(url.split('?')[0]).suffix.lower(), 'video/*')
+    # Always from the beginning: the player resumes a saved place, so without this each run starts wherever the last left
+    # (docs/plans/2026-12-11-player-closes-early.md).
+    extras = {'from_start': True, **extras}
     for _ in range(tries):
         r = task('remote-launch', JOB=job, APP='homeboard-tv', ACTION='android.intent.action.VIEW', DATA=url, MIME_TYPE=mime, EXTRAS=json.dumps(extras))
         if 'Opened' in r.stdout:

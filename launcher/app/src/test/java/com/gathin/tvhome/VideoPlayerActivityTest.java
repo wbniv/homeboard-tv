@@ -32,8 +32,10 @@ public class VideoPlayerActivityTest {
     }
     @After public void tearDown() { VideoPlayerActivity.engineFactory = VideoEngine::new; }
 
-    private VideoPlayerActivity launch() {
-        controller = Robolectric.buildActivity(VideoPlayerActivity.class, new Intent(Intent.ACTION_VIEW, CLIP));
+    private VideoPlayerActivity launch() { return launch(new Intent(Intent.ACTION_VIEW, CLIP)); }
+
+    private VideoPlayerActivity launch(Intent intent) {
+        controller = Robolectric.buildActivity(VideoPlayerActivity.class, intent);
         VideoPlayerActivity activity = controller.create().start().resume().visible().get();
         controller.windowFocusChanged(true);   // a real window has focus; without it the seek bar cannot take it
         fake.listener.onPlaying();
@@ -85,6 +87,44 @@ public class VideoPlayerActivityTest {
         launch();
         assertEquals("125000@null", fake.opens.get(0));
         assertTrue(showing(controller.get(), "Resumed at 2:05"));
+    }
+
+    // Cast1, 2026-12-11 (docs/plans/2026-12-11-player-closes-early.md): a scripted check "lost" the player 25 s into a 65 s
+    // clip. It had resumed at 33 s, where an earlier run left it, and closed at the end of the clip as designed.
+    @Test public void aResumedClipClosesWhenItReachesItsEnd() {
+        VideoStore store = new VideoStore(RuntimeEnvironment.getApplication());
+        store.save(CLIP.toString(), "clip.mp4", 33_000, 65_000);
+        VideoPlayerActivity a = launch();
+        assertEquals("33000@null", fake.opens.get(0));
+        fake.listener.onLength(65_000);
+        fake.listener.onTime(65_000);
+        fake.health = new VideoEngine.Health(0, 0, 960, 960, 0, 1400, 1400, 0);
+        fake.listener.onEnded();
+        assertTrue(a.isFinishing());
+        assertEquals(0, store.start(CLIP.toString(), 0));   // forgotten, so the next opening starts at the beginning
+        store.close();
+    }
+
+    @Test public void fromStartIgnoresTheSavedPlace() {
+        VideoStore store = new VideoStore(RuntimeEnvironment.getApplication());
+        store.save(CLIP.toString(), "clip.mp4", 33_000, 65_000);
+        VideoPlayerActivity a = launch(new Intent(Intent.ACTION_VIEW, CLIP).putExtra(VideoPlayerActivity.EXTRA_FROM_START, true));
+        assertEquals("0@null", fake.opens.get(0));
+        assertFalse(showing(a, "Resumed at"));
+        store.close();
+    }
+
+    @Test public void fromStartOnASecondVideoIgnoresItsSavedPlace() {
+        Uri other = Uri.parse("https://example.org/films/other.mp4");
+        VideoStore store = new VideoStore(RuntimeEnvironment.getApplication());
+        store.save(other.toString(), "other.mp4", 125_000, 600_000);
+        launch();
+        controller.newIntent(new Intent(Intent.ACTION_VIEW, other).putExtra(VideoPlayerActivity.EXTRA_FROM_START, true));
+        assertEquals(other, fake.opened);
+        assertEquals("0@null", fake.opens.get(1));
+        controller.newIntent(new Intent(Intent.ACTION_VIEW, other));   // without the extra the place is still used
+        assertEquals("125000@null", fake.opens.get(2));
+        store.close();
     }
 
     @Test public void okPausesAndShowsTheControls() {
@@ -141,6 +181,33 @@ public class VideoPlayerActivityTest {
         fake.listener.onEnded();                    // all demuxers tried
         assertTrue(showing(a, "Nothing playable in this file"));
         assertTrue(showing(a, "clip.mp4"));
+    }
+
+    // Cast1, 2026-12-11: mangled_ts_junk_prefix.ts ended at once, forced "ts" ended at once, forced "ps" ran the clock to 1.8 s
+    // decoding nothing, and the screen closed as if the file had played instead of saying nothing was playable.
+    @Test public void aForcedDemuxerThatOnlyMovesTheClockIsNotPlayback() {
+        VideoPlayerActivity a = launch();
+        fake.listener.onEnded();                     // own demuxer: nothing
+        fake.listener.onEnded();                     // forced ts: nothing
+        assertEquals("0@ps", fake.opens.get(2));
+        fake.listener.onLength(2_960);
+        fake.listener.onTime(1_801);                 // forced ps: the clock moves, no picture or sound decoded
+        fake.listener.onEnded();
+        assertFalse(a.isFinishing());
+        assertEquals("0@avi", fake.opens.get(3));    // so the next demuxer is tried
+        for (int i = 3; i < VideoEngine.RETRY_DEMUXERS.size(); i++) fake.listener.onEnded();
+        fake.listener.onEnded();
+        assertFalse(a.isFinishing());
+        assertTrue(showing(a, "Nothing playable in this file"));
+    }
+
+    @Test public void aForcedDemuxerThatDecodesCountsAsPlayback() {
+        VideoPlayerActivity a = launch();
+        fake.listener.onEnded();
+        fake.listener.onTime(1_801);
+        fake.health = new VideoEngine.Health(0, 0, 40, 40, 0, 0, 0, 0);
+        fake.listener.onEnded();
+        assertTrue(a.isFinishing());
     }
 
     @Test public void backClosesTheNothingPlayableScreen() {

@@ -16,6 +16,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -39,6 +40,11 @@ import java.util.function.Function;
 public class VideoPlayerActivity extends Activity {
     /** Replaced by tests with a fake engine. */
     static Function<Context, VideoPlayback> engineFactory = VideoEngine::new;
+    /** Boolean intent extra: play from the beginning and ignore the saved place. VLC for Android uses the same name. Scripted
+     *  checks pass it, because otherwise each run resumes wherever the previous one left (docs/plans/2026-12-11-player-closes-early.md). */
+    static final String EXTRA_FROM_START = "from_start";
+    /** Logcat tag for the screen's open, end, error and close decisions, so a failed device job's log says why it closed. */
+    static final String TAG = "HB_PLAYER";
 
     private static final long HIDE_MS = 4_000, SAVE_MS = 10_000, CHIP_MS = 5_000, TICK_MS = 2_000;
     private static final int BACKGROUND = 0xFF26323D, STROKE = 0xFF3B4B59, FOCUS = 0xFF7DB3EE, ACCENT = 0xFFE8A33D;
@@ -75,7 +81,7 @@ public class VideoPlayerActivity extends Activity {
         String opts = getIntent().getStringExtra("opts");
         VideoEngine.extraOptions = opts == null || opts.isEmpty() ? java.util.List.of() : java.util.List.of(opts.split(","));
         store = new VideoStore(this);
-        setSource(uri);
+        setSource(uri, getIntent().getBooleanExtra(EXTRA_FROM_START, false));
         audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         build();
         playback = engineFactory.apply(this);
@@ -85,16 +91,31 @@ public class VideoPlayerActivity extends Activity {
             for (int i = root.getChildCount() - 1; i >= 0; i--) if (root.getChildAt(i) != video) root.removeViewAt(i);
         }
         playback.setListener(events);
-        if (getIntent().getBooleanExtra("late", false)) video.post(() -> { if (playback != null) playback.open(uri, startMs, null); });
-        else playback.open(uri, startMs, null);
+        if (getIntent().getBooleanExtra("late", false)) video.post(() -> { if (playback != null) open(null); });
+        else open(null);
     }
 
-    /** Points the screen at {@code next}: its place, its name, and a clean slate for the per-video state. */
-    private void setSource(Uri next) {
+    /** Opens the current source at {@link #startMs}, forcing {@code demux} when not null. */
+    private void open(String demux) {
+        Log.i(TAG, "open " + uri + " start=" + startMs + " demux=" + demux);
+        playback.open(uri, startMs, demux);
+    }
+
+    /** Closes the screen, logging why. */
+    private void close(String why) {
+        Log.i(TAG, "close: " + why + " at=" + timeMs + " length=" + lengthMs);
+        finish();
+    }
+
+    /**
+     * Points the screen at {@code next}: its place, its name, and a clean slate for the per-video state. {@code fromStart}
+     * ignores the saved place.
+     */
+    private void setSource(Uri next, boolean fromStart) {
         uri = next;
         key = uri.toString();
         title = VideoText.displayName(this, uri);
-        startMs = store.start(key, 0);
+        startMs = fromStart ? 0 : store.start(key, 0);
         started = ended = errorShown = heavyNoted = silentNoted = false;
         demuxIndex = 0;
         timeMs = lengthMs = lastSaveMs = 0;
@@ -116,14 +137,14 @@ public class VideoPlayerActivity extends Activity {
         if (hasDiagnosticExtras(intent)) { recreate(); return; }
         saveNow();
         handler.removeCallbacks(tick);
-        setSource(intent.getData());
+        setSource(intent.getData(), intent.getBooleanExtra(EXTRA_FROM_START, false));
         titleView.setText(title);
         error.setVisibility(View.GONE);
         chip.setVisibility(View.GONE);
         banner.setVisibility(View.GONE);
         opening.setVisibility(View.VISIBLE);
         updateSeek();
-        playback.open(uri, startMs, null);
+        open(null);
     }
 
     // ---- engine events -------------------------------------------------------------------------------------
@@ -149,21 +170,29 @@ public class VideoPlayerActivity extends Activity {
         }
         @Override public void onLength(long ms) { lengthMs = ms; updateSeek(); }
         @Override public void onEnded() {
-            if (producedOutput()) { store.forget(key); finish(); return; }
+            VideoEngine.Health h = playback.health();
+            boolean output = producedOutput(h);
+            Log.i(TAG, "ended at=" + timeMs + " length=" + lengthMs + " start=" + startMs + " demuxRetries=" + demuxIndex
+                    + " output=" + output + " " + h);
+            if (output) { store.forget(key); close("end of media"); return; }
             // Ended at once with nothing played: libvlc may only have failed to recognise the start of the file.
             if (demuxIndex < VideoEngine.RETRY_DEMUXERS.size()) {
-                playback.open(uri, startMs, VideoEngine.RETRY_DEMUXERS.get(demuxIndex++));
+                open(VideoEngine.RETRY_DEMUXERS.get(demuxIndex++));
                 return;
             }
             showNothingPlayable();
         }
-        @Override public void onError() { showNothingPlayable(); }
+        @Override public void onError() { Log.i(TAG, "error at=" + timeMs); showNothingPlayable(); }
     };
 
-    /** True once the engine has decoded anything at all. */
-    private boolean producedOutput() {
-        VideoEngine.Health h = playback.health();
-        return h.displayed() > 0 || h.decodedVideo() > 0 || h.playedAudio() > 0 || h.decodedAudio() > 0 || timeMs >= 500;
+    /**
+     * True once the engine has decoded anything at all. A clock that moved counts as well, but only with the file's own
+     * demuxer: on Cast1 a forced "ps" ran the clock of a TS with a junk prefix to 1.8 s while decoding nothing, and the
+     * screen then closed as if the file had played (docs/testing/2026-12-10-video-player.md, "Cast1 coverage gaps").
+     */
+    private boolean producedOutput(VideoEngine.Health h) {
+        boolean decoded = h.displayed() > 0 || h.decodedVideo() > 0 || h.playedAudio() > 0 || h.decodedAudio() > 0;
+        return decoded || (demuxIndex == 0 && timeMs >= 500);
     }
 
     /** Notices that rest on measured numbers: sampled, because libvlc's statistics have no events. */
@@ -190,7 +219,7 @@ public class VideoPlayerActivity extends Activity {
         int code = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
         if (errorShown) {
-            if (code == KeyEvent.KEYCODE_BACK) { if (down) finish(); return true; }
+            if (code == KeyEvent.KEYCODE_BACK) { if (down) close("Back on the nothing-playable screen"); return true; }
             return super.dispatchKeyEvent(e);
         }
         if (panelShown) {
@@ -199,7 +228,7 @@ public class VideoPlayerActivity extends Activity {
             return super.dispatchKeyEvent(e);   // OK presses the focused option
         }
         if (code == KeyEvent.KEYCODE_BACK) {
-            if (down) { if (overlayVisible) hideOverlay(); else finish(); }
+            if (down) { if (overlayVisible) hideOverlay(); else close("Back"); }
             return true;
         }
         if (code == KeyEvent.KEYCODE_MEDIA_PLAY) { if (down) playback.play(); return true; }
@@ -321,6 +350,7 @@ public class VideoPlayerActivity extends Activity {
         banner.setVisibility(View.GONE);
         chip.setVisibility(View.GONE);
         opening.setVisibility(View.GONE);
+        Log.i(TAG, "nothing playable: " + uri);
         errorTitle.setText(R.string.hb_video_nothing_title);
         errorBody.setText(getString(R.string.hb_video_nothing_body, title));
         error.setVisibility(View.VISIBLE);
@@ -402,10 +432,12 @@ public class VideoPlayerActivity extends Activity {
 
     @Override protected void onStop() {
         super.onStop();
+        Log.i(TAG, "stop at=" + timeMs + " finishing=" + isFinishing());
         if (playback != null) { saveNow(); playback.pause(); }
     }
 
     @Override protected void onDestroy() {
+        Log.i(TAG, "destroy finishing=" + isFinishing());
         handler.removeCallbacksAndMessages(null);
         if (audio != null && focusRequest != null) audio.abandonAudioFocusRequest(focusRequest);
         if (playback != null) { playback.release(); playback = null; }
@@ -497,7 +529,7 @@ public class VideoPlayerActivity extends Activity {
         errorBody.setGravity(Gravity.CENTER);
         error.addView(errorTitle);
         error.addView(errorBody);
-        error.addView(button(getString(R.string.hb_video_back), this::finish));
+        error.addView(button(getString(R.string.hb_video_back), () -> close("Back button on the nothing-playable screen")));
         root.addView(error, new FrameLayout.LayoutParams(-1, -1));
         error.setVisibility(View.GONE);
     }

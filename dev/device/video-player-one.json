@@ -21,6 +21,9 @@
   "intent": {
     "action": "android.intent.action.VIEW",
     "data": "http://192.168.4.25:8099/real_MFUa0ZCAS50.mp4",
-    "mime_type": "video/mp4"
+    "mime_type": "video/mp4",
+    "extras": {
+      "from_start": true
+    }
   }
 }
