@@ -59,7 +59,7 @@ final class VideoEngine implements VideoPlayback {
     /** For diagnostics only: replaces the shared libvlc instance, for example to turn on verbose logging. Call before any engine exists. */
     static synchronized void recreateLibVlc(Context context, List<String> options) {
         if (shared != null) shared.release();
-        shared = new LibVLC(context.getApplicationContext(), options);
+        shared = new LibVLC(context.getApplicationContext(), new java.util.ArrayList<>(options));
     }
 
     static synchronized LibVLC libVlc(Context context) {
