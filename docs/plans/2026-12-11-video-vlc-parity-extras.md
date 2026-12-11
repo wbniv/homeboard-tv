@@ -848,3 +848,32 @@ each step. The new player logs `audio only: <uri>` when the audio-only screen ap
   of the audio screen for each file, then one after 61 s (drifted) and one after 2 minutes without a key (dimmed).
 - **Not covered on the host:** the libvlc behaviour behind A1 to A4 and A6, the real focus ring and label positions on a
   1080p panel, and whether `Fill screen` and `Stretch` look the way their names say.
+
+## Cast1 results, build 0.1.269 (2026‑12‑11 20:29 to 20:50)
+
+The committed parity build (ff67108 plus docs) installed on Cast1 from a clean checkout and driven through a coordinator Remote session over HTTP fixtures from
+`dev/video-parity-fixtures.sh`. Frames are under `docs/diagnostics/parity/` (git-ignored). Each remote key call takes several seconds, so a 59 s clip can end
+before a long key path finishes: send the whole path in one `remote-sequence` call.
+
+| Step | Result | Evidence |
+|---|---|---|
+| Icon transport, merged "Audio and subtitles" button, More button | **PASS** | `p1-controls.png`: Back 10, Pause, Forward 10 as icons, labelled text buttons fit at 1080p |
+| Chapters: ticks on the seek bar, name under the time | **PASS** | Ticks at 0:15, 0:30, 0:45; "Chapter 1 · Opening" at 0:08, "Chapter 2 · Arrival" at 0:23, "Chapter 3 · The heist" at 0:37, "Chapter 4 · Credits" at 0:59 |
+| Chapters list in More, jump (A4) | **PASS** | List shows four names with 0:00, 0:15, 0:30, 0:45 and ✓ on the playing one; OK on "The heist" landed at 0:31 (burned-in timecode 32.0 s) in Chapter 3; focus returned to the More button |
+| Speed 2× | **PASS** | Badge "2×" in the top bar; the panel gained "Reset this video to normal"; burned-in timecode 31.72 s then 50.52 s over 9.22 s of wall time = 2.04× (tolerance ±5 %) |
+| Speed 0.5× and 1.5×, dropped pictures, pitch (A1) | not run | |
+| Picture size: forced 16:9 on a 4:3 card (A2) | **PASS for the stretch case** | `na-down.png`: badge "16:9", the circle is drawn as a wide ellipse; Fit keeps it round (`pic-6.png`). The other presets (Fill screen, Original size, 4:3 and so on) were not cycled |
+| Audio delay (A3) | not run | Cast1 has no audio output; audible only |
+| Audio-only screen (step 8), dim after 2 minutes | not run | |
+| Play next automatically, playlists (A5) | deferred | |
+
+**Bugs found.**
+1. **The "No sound" banner steals focus from the More panel.** With the silent-audio banner showing, Down from Speed made the focus ring vanish and Right changed nothing
+   (`focus-test.png`: ring on Speed after Up, none after Down, Picture size still "Fit"). The banner's "Choose audio" button sits faintly behind the panel between the two rows;
+   the same panel on an audio-free copy of the card navigates normally. Likely cause: the banner's button stays focusable under an open panel. Fix: hide or disable the banner
+   (and the heavy-video notice) while a panel is open, with a test that a Down in the panel reaches Picture size with the banner visible.
+2. **A video whose audio cannot be played freezes on its first frame on Cast1.** `card_4x3.mp4` (mono 44.1 kHz AAC) showed "No sound: the audio track could not be played" and the picture
+   stayed at timecode 00:00:00.040 through seven captures about 30 s apart, while `chapters.mp4` (with audio) played normally. Cast1 has no audio output, so this may be an artefact of no sink,
+   but a stalled picture is worse than silence: libvlc should keep the picture going. To check on the tablet, which has speakers.
+3. **Minor:** after Up then Down in the controls, no transport button showed a focus ring in two frames (the ring does show on More after a panel closes). Not reproduced in isolation.
+
