@@ -1,0 +1,6 @@
+{
+  "workflow": "check",
+  "app": "homeboard-tv",
+  "activity": "com.gathin.tvhome.SubtitleLogProbeActivity",
+  "duration": 8
+}

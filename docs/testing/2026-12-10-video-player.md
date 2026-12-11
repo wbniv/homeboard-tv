@@ -361,3 +361,9 @@ failed-job evidence carries no logcat. Suspect the end-of-media or error path cl
 TextureView with the overlay off, TextureView with it on, and TextureView with `android_display`. **None draws the marquee or the subtitle**
 (0 yellow pixels in all four frames). Seven variants in all (video output, overlay surface, font, view type) show nothing. The remaining
 discriminator is the Pixel (arm64): if libvlc draws the marquee there, the cause is specific to the armeabi-v7a build or Cast1.
+
+**Pixel 8 Pro (arm64-v8a, Android 17), build 0.1.259, baseline variant (SurfaceView, software decoding, marquee on, subtitle track selected).**
+Recipe `dev/device/subtitle-log-probe-phone.json` (a phone profile cannot take timed captures, so it keeps the final screenshot only). The picture
+plays (229 frames in 9 s) and **neither the marquee nor the subtitle is drawn**, as on Cast1. So the cause is not the armeabi-v7a build or
+Cast1: libvlc 3.7.2 draws nothing over the video in this app on either device. Suspects left: how this app sets libvlc up (options, the
+layout and surface order) or libvlc 3.7.2 itself. Cheapest reference test: official VLC for Android playing `sub_static_srt.mkv` on Cast1.
