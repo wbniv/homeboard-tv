@@ -83,6 +83,25 @@ public class SentVideoStoreTest {
         assertEquals(0, root.listFiles().length);
     }
 
+    /** Regression: on Cast1 (639 MB allocatable, 2026-12-11) the first 1 GiB reserve refused every upload. */
+    @Test public void castOnesFreeSpaceLeavesRoomForAClip() throws Exception {
+        SentVideoStore cast1 = new SentVideoStore(root, now::get, new SentVideoStore.Space() {
+            public long allocatable() { return 638_783_488L; }
+            public void allocate(long bytes) { }
+        });
+        assertEquals(638_783_488L - 128L * 1024 * 1024, cast1.maxBytes());
+        assertTrue(cast1.start("clip.mp4", 300_000_000L, 1).fits);
+    }
+
+    @Test public void aSmallerReserveLetsMoreFit() throws Exception {
+        SentVideoStore lean = new SentVideoStore(root, now::get, new SentVideoStore.Space() {
+            public long allocatable() { return 500; }
+            public void allocate(long bytes) { }
+        }, 100);
+        assertEquals(400, lean.maxBytes());
+        assertTrue(lean.start("clip.mp4", 400, 1).fits);
+    }
+
     @Test public void anotherActiveUploadIsBusyButAStaleOneIsReplaced() throws Exception {
         SentVideoStore.Upload first = store.start("one.mp4", 10, 1);
         assertThrows(SentVideoStore.Busy.class, () -> store.start("two.mp4", 10, 1));

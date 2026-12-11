@@ -28,7 +28,11 @@ import java.util.function.LongSupplier;
  */
 final class SentVideoStore {
     static final long SLICE = 8L * 1024 * 1024;
-    static final long RESERVE = 1024L * 1024 * 1024;
+    /**
+     * Kept free beyond what Android already holds back: its allocatable figure excludes its own low-storage margin. Will,
+     * 2026-12-11: 128 MiB, after Cast1 showed 639 MB allocatable of a 4.67 GB data partition (a 1 GiB reserve left 0).
+     */
+    static final long RESERVE = 128L * 1024 * 1024;
     static final long KEEP_FINISHED = 24 * 3_600_000L, KEEP_PARTIAL = 3_600_000L, BUSY = 60_000L;
     static final int NAME_LIMIT = 120;
 
@@ -60,8 +64,12 @@ final class SentVideoStore {
     private final LongSupplier clock;
     private final Space space;
     private final Set<String> writing = new HashSet<>();
+    private final long reserve;
 
-    SentVideoStore(File root, LongSupplier clock, Space space) { this.root = root; this.clock = clock; this.space = space; }
+    SentVideoStore(File root, LongSupplier clock, Space space) { this(root, clock, space, RESERVE); }
+
+    /** {@code reserve}: bytes kept free beyond what Android already holds back (its allocatable figure excludes its own margin). */
+    SentVideoStore(File root, LongSupplier clock, Space space, long reserve) { this.root = root; this.clock = clock; this.space = space; this.reserve = reserve; }
 
     /** How many bytes a new file may have right now: what Android can give, less the reserve, plus what sending would free. */
     synchronized long maxBytes() throws IOException { return maxBytes(null); }
@@ -69,7 +77,7 @@ final class SentVideoStore {
     private long maxBytes(String keep) throws IOException {
         long freeable = 0;
         for (File entry : entries()) if (!entry.getName().equals(keep)) freeable += bytes(entry);
-        return Math.max(0, space.allocatable() - RESERVE + freeable);
+        return Math.max(0, space.allocatable() - reserve + freeable);
     }
 
     /** Begin or resume receiving a file. A file that is already complete answers complete, so the page can play it at once. */
