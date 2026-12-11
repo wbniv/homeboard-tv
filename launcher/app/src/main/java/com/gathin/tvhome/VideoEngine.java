@@ -205,12 +205,17 @@ final class VideoEngine implements VideoPlayback {
             else if (track instanceof IMedia.AudioTrack audio) text.append("audio:").append(track.codec).append(' ').append(audio.channels).append("ch");
             else if (track.type == IMedia.Track.Type.Text) text.append("text:").append(track.codec);
         }
+        media.release();
         return text.toString();
     }
 
+    /** Sampled every 2 s by the player. getMedia() retains the Media (its bytecode calls retain()), so each call releases
+     *  it again; before this, every sample leaked a reference and kept each file's native Media alive after the next one. */
     @Override public Health health() {
         IMedia media = player.getMedia();
-        IMedia.Stats stats = media == null ? null : media.getStats();
+        if (media == null) return Health.NONE;
+        IMedia.Stats stats = media.getStats();
+        media.release();
         if (stats == null) return Health.NONE;
         return new Health(stats.demuxCorrupted, stats.demuxDiscontinuity, stats.decodedVideo, stats.displayedPictures,
                 stats.lostPictures, stats.decodedAudio, stats.playedAbuffers, stats.lostAbuffers);
