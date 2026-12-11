@@ -82,12 +82,17 @@ def metrics(image):
             'dominant': ((dominant >> 8) * 17, ((dominant >> 4) & 15) * 17, (dominant & 15) * 17)}
 
 
-def wait_for_picture(job, path, timeout=14):
-    """Polls until the screen is not black (the player has something to show), then returns its metrics."""
+def has_picture(m):
+    """Something is drawn: brighter than black, or not one uniform fill (a dark video is mostly black but not uniform)."""
+    return m['mean'] > 3 or m['flat'] < 0.97
+
+
+def wait_for_picture(job, path, timeout=30):
+    """Polls until the screen shows something (some videos start with seconds of black), then returns its metrics."""
     deadline = time.time() + timeout
     while True:
         m = metrics(frame(job, path))
-        if m['mean'] > 3 or time.time() > deadline:
+        if has_picture(m) or time.time() > deadline:
             return m
         time.sleep(2)
 
@@ -145,7 +150,8 @@ def matrix(job, base, only, out, device):
         elif name.startswith(skip_flat):
             verdict = 'PASS shown' if m['mean'] > 3 else 'FAIL blank'
         else:
-            verdict = 'PASS' if m['mean'] > 3 and m['flat'] < 0.85 else 'FAIL flat/blank'
+            dark = sum(m['dominant']) < 40          # a dark video is mostly black; only a near-uniform fill is a failure then
+            verdict = 'PASS' if has_picture(m) and m['flat'] < (0.97 if dark else 0.85) else 'FAIL flat/blank'
         table.append(f"{name}\t{expect}\t{m['flat']}\t{m['mean']}\t{m['dominant']}\t{verdict}")
         print(table[-1], flush=True)
         (out / 'table.tsv').write_text('\n'.join(table) + '\n')

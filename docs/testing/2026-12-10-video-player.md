@@ -313,3 +313,26 @@ either. **Subtitles are not drawn on Cast1 in any variant; the track selects cor
 therefore not supported yet. The subtitle surface stays off by default because it breaks hardware decoding; with it off the
 Subtitles panel still lists tracks, which would mislead, so the panel should say subtitles are not available until this is solved.
 
+
+### Subtitles on Cast1: libvlc log and marquee probe (builds 0.1.253 to 0.1.257)
+
+Probe: `SubtitleLogProbeActivity` (debug), recipe `dev/device/subtitle-log-probe.json`. It plays `sub_static_srt.mkv` with libvlc's verbose
+log on, a subtitle track selected, and libvlc's own marquee (`--sub-source=marq`, yellow "MARQUEE TEST") switched on. The marquee goes
+through the same text renderer and subpicture path as subtitles but needs no track. Each variant was captured 7 s in.
+
+| Variant (software decoding) | Marquee drawn | Subtitle drawn |
+|---|---|---|
+| `gles2` video output, overlay surface off | no | no |
+| `android_display` video output, overlay off | no | no |
+| `android_display` video output, overlay on | no | no |
+| `gles2`, explicit font `Roboto-Regular.ttf` | no | no |
+
+What libvlc's log says in every variant: the track is decoded by `subsdec` (UTF-8; the ffmpeg decoder's "refusing to decode non validated
+subtitle codec" is its fallback skipping), the `freetype` text renderer loads and reads `/system/etc/fonts.xml`, the `marq` filter joins
+the subpicture chain, and the picture plays (218 to 231 frames in 9 s). One warning, "subpicture: original picture size is undefined",
+appears each time. No error names the text renderer. "can't get Subtitles Surface" appears only with the overlay surface on.
+
+**Conclusion:** overlay surface, video output module and font are ruled out. libvlc's own marquee is invisible too, so on Cast1 (armeabi-v7a)
+nothing from libvlc's subpicture pipeline reaches the screen. Not yet separated: a libvlc 3.7.2 armeabi-v7a build problem versus
+something about this device. Next: the same probe on the Pixel (arm64-v8a). **Subtitles stay unavailable on Cast1.**
+Evidence frames: `docs/diagnostics/subtitle-variants.png` (git-ignored).
