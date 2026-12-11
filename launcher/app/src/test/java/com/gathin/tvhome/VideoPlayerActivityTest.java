@@ -69,6 +69,13 @@ public class VideoPlayerActivityTest {
         return false;
     }
 
+    /** The visible view whose content description is {@code text}, or null. */
+    static View described(VideoPlayerActivity a, String text) {
+        for (View v : views(a.findViewById(android.R.id.content)))
+            if (v.getContentDescription() != null && text.contentEquals(v.getContentDescription()) && isShown(v)) return v;
+        return null;
+    }
+
     private static boolean isShown(View v) {
         for (View p = v; p != null; p = p.getParent() instanceof View parent ? parent : null) if (p.getVisibility() != View.VISIBLE) return false;
         return true;
@@ -132,7 +139,7 @@ public class VideoPlayerActivityTest {
         assertFalse(showing(a, "0:00"));   // controls hidden
         assertTrue(key(a, KeyEvent.KEYCODE_DPAD_CENTER));
         assertFalse(fake.playing);
-        assertTrue(showing(a, "Play"));
+        assertNotNull(described(a, "Play"));   // the play button is an icon now; its name is its description
     }
 
     @Test public void rightSeeksTenSecondsAndLeftSeeksBack() {
@@ -289,5 +296,52 @@ public class VideoPlayerActivityTest {
         launch();
         controller.pause().stop().destroy();
         assertTrue(fake.released);
+    }
+
+    // ---- the button row (docs/plans/2026-12-11-video-vlc-parity-extras.md, "The overlay and its button row") ----
+
+    @Test public void theRowHasIconTransportAndOneButtonForAudioAndSubtitles() {
+        VideoPlayerActivity a = launch();
+        key(a, KeyEvent.KEYCODE_DPAD_UP);
+        assertNotNull(described(a, "Back 10\u00a0s"));
+        assertNotNull(described(a, "Pause"));
+        assertNotNull(described(a, "Forward 10\u00a0s"));
+        assertTrue(showing(a, "Audio and subtitles"));
+        assertFalse(showing(a, "Subtitles"));   // no separate Subtitles button any more
+    }
+
+    @Test public void theFocusedIconButtonShowsItsNameAboveIt() {
+        VideoPlayerActivity a = launch();
+        key(a, KeyEvent.KEYCODE_DPAD_UP);
+        key(a, KeyEvent.KEYCODE_DPAD_DOWN);    // seek bar to the button row: Play/Pause
+        assertTrue(described(a, "Pause").isFocused());
+        assertTrue(showing(a, "Pause"));
+        key(a, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertTrue(showing(a, "Forward 10\u00a0s"));
+        assertFalse(showing(a, "Pause"));
+    }
+
+    @Test public void closingThePanelFocusesTheButtonThatOpenedIt() {
+        VideoPlayerActivity a = launch();
+        key(a, KeyEvent.KEYCODE_DPAD_UP);
+        key(a, KeyEvent.KEYCODE_DPAD_DOWN);
+        key(a, KeyEvent.KEYCODE_DPAD_RIGHT);
+        key(a, KeyEvent.KEYCODE_DPAD_RIGHT);   // Audio and subtitles
+        View tracks = described(a, "Audio and subtitles");
+        assertTrue(tracks.isFocused());
+        tracks.performClick();
+        layOut(a);
+        assertTrue(showing(a, "Commentary"));  // the panel lists the audio tracks
+        key(a, KeyEvent.KEYCODE_BACK);
+        assertFalse(showing(a, "Commentary"));
+        assertTrue(tracks.isFocused());
+    }
+
+    @Test public void thePanelIs440DpWide() {
+        VideoPlayerActivity a = launch();
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(a, "openPanel");
+        layOut(a);
+        View panel = (View) org.robolectric.util.ReflectionHelpers.getField(a, "panelScroll");
+        assertEquals(440, panel.getWidth());   // the test screen's density is 1
     }
 }

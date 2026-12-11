@@ -2,8 +2,8 @@
     <string name="hb_video_title">Videos</string>
     <string name="hb_video_pause">Pause</string>
     <string name="hb_video_play">Play</string>
-    <string name="hb_video_back10">⏪ 10 s</string>
-    <string name="hb_video_forward10">10 s ⏩</string>
+    <string name="hb_video_back10">Back 10 s</string>
+    <string name="hb_video_forward10">Forward 10 s</string>
     <string name="hb_video_audio">Audio</string>
     <string name="hb_video_subtitles">Subtitles</string>
     <string name="hb_video_subtitles_off">Off</string>
@@ -23,4 +23,5 @@
     <string name="hb_video_picture_fill">Fill screen</string>
     <string name="hb_video_picture_stretch">Stretch</string>
     <string name="hb_video_picture_original">Original size</string>
+    <string name="hb_video_tracks">Audio and subtitles</string>
 </resources>

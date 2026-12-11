@@ -47,6 +47,8 @@ public class VideoPlayerActivity extends Activity {
     static final String TAG = "HB_PLAYER";
 
     private static final long HIDE_MS = 4_000, SAVE_MS = 10_000, CHIP_MS = 5_000, TICK_MS = 2_000;
+    /** Panel width: 440 dp leaves more than half of Cast1's 960 dp picture visible while a value changes live. */
+    static final int PANEL_DP = 440;
     private static final int BACKGROUND = 0xFF26323D, STROKE = 0xFF3B4B59, FOCUS = 0xFF7DB3EE, ACCENT = 0xFFE8A33D;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -64,6 +66,9 @@ public class VideoPlayerActivity extends Activity {
     private TextView titleView, elapsed, remaining, opening, bannerText, errorTitle, errorBody;
     private SeekView seek;
     private Button playPause, bannerAction;
+    private ButtonRow buttons;
+    private TextView focusLabel;
+    private View panelOpener;   // the button that opened the panel, focused again when it closes
     private AudioManager audio;
     private AudioFocusRequest focusRequest;
     private final Runnable hide = () -> { if (playback != null && playback.isPlaying()) hideOverlay(); }, hideChip = () -> chip.setVisibility(View.GONE), tick = this::sample;
@@ -236,7 +241,7 @@ public class VideoPlayerActivity extends Activity {
         // Left, right and OK seek and toggle unless a button holds focus, where they move between buttons and press
         // one. Deciding by "a button has focus", not "the seek bar has focus", keeps seeking the default when focus
         // is unset or still settling after the controls appear.
-        boolean onButton = overlayVisible && getCurrentFocus() instanceof Button;
+        boolean onButton = overlayVisible && focused() instanceof Button;
         boolean free = !onButton;
         // Focus moves here, not through Android: the first navigation key that reaches the system while the window is
         // still in touch mode is swallowed just to leave it, which on Cast1 made the first Down do nothing.
@@ -260,6 +265,10 @@ public class VideoPlayerActivity extends Activity {
         return super.dispatchKeyEvent(e);
     }
 
+    /** The focused view. Same as getCurrentFocus() on a device; read from the window so host tests see it too (Robolectric
+     *  replaces Activity.getCurrentFocus with a field of its own, so the button-row logic never saw a focused button). */
+    private View focused() { return getWindow().getDecorView().findFocus(); }
+
     /** The View focus direction for a D-pad key, or 0. */
     private static int focusDirection(int keyCode) {
         return switch (keyCode) {
@@ -273,7 +282,7 @@ public class VideoPlayerActivity extends Activity {
 
     /** Moves focus one step. Up from the button row goes back to the seek bar. */
     private void moveFocus(int direction) {
-        View current = getCurrentFocus();
+        View current = focused();
         View next = current == null ? null : current.focusSearch(direction);
         if (next != null && next != current && next.isFocusable()) next.requestFocus(direction);
         else if (direction == View.FOCUS_UP && current instanceof Button && !panelShown) seek.requestFocus();
@@ -310,6 +319,7 @@ public class VideoPlayerActivity extends Activity {
         top.setVisibility(View.GONE);
         bottom.setVisibility(View.GONE);
         banner.setVisibility(View.GONE);
+        focusLabel.setVisibility(View.GONE);
     }
 
     private void scheduleHide() {
@@ -318,7 +328,10 @@ public class VideoPlayerActivity extends Activity {
     }
 
     private void updatePlayButton() {
-        playPause.setText(getString(playback != null && playback.isPlaying() ? R.string.hb_video_pause : R.string.hb_video_play));
+        boolean playing = playback != null && playback.isPlaying();
+        playPause.setText(playing ? "⏸" : "▶");
+        playPause.setContentDescription(getString(playing ? R.string.hb_video_pause : R.string.hb_video_play));
+        if (playPause.isFocused()) showFocusLabel(playPause);
     }
 
     private void updateSeek() {
@@ -358,6 +371,7 @@ public class VideoPlayerActivity extends Activity {
     }
 
     private void openPanel() {
+        rememberOpener();
         panelShown = true;
         panel.removeAllViews();
         panel.addView(heading(R.string.hb_video_audio));
@@ -393,7 +407,33 @@ public class VideoPlayerActivity extends Activity {
     private void closePanel() {
         panelShown = false;
         panelScroll.setVisibility(View.GONE);
-        showOverlay(true);
+        View opener = panelOpener;
+        panelOpener = null;
+        boolean back = opener != null && opener.getVisibility() == View.VISIBLE && opener.isShown();
+        showOverlay(!back);
+        if (back) opener.requestFocus();   // so the same button reopens it with one OK
+    }
+
+    /** Remembers the focused button, if any, as the one to return to when the panel closes. */
+    private void rememberOpener() {
+        View focused = focused();
+        if (focused instanceof Button) panelOpener = focused;
+    }
+
+    /** Shows {@code button}'s name above it: the icon buttons carry no text of their own (plan, "The overlay and its button row"). */
+    private void showFocusLabel(View button) {
+        CharSequence label = button.getContentDescription();
+        if (label == null || !overlayVisible) { focusLabel.setVisibility(View.GONE); return; }
+        focusLabel.setText(label);
+        focusLabel.setVisibility(View.VISIBLE);
+        focusLabel.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        int[] at = new int[2], origin = new int[2];
+        button.getLocationInWindow(at);
+        root.getLocationInWindow(origin);
+        float x = at[0] - origin[0] + (button.getWidth() - focusLabel.getMeasuredWidth()) / 2f;
+        float max = Math.max(0, root.getWidth() - focusLabel.getMeasuredWidth());
+        focusLabel.setTranslationX(Math.max(0, Math.min(max, x)));
+        focusLabel.setTranslationY(at[1] - origin[1] - focusLabel.getMeasuredHeight() - dp(10));
     }
 
     private void pickSubtitle() {
@@ -469,14 +509,14 @@ public class VideoPlayerActivity extends Activity {
         bottom.addView(times);
         seek = new SeekView(this);
         bottom.addView(seek, new LinearLayout.LayoutParams(-1, dp(36)));
-        LinearLayout buttons = new LinearLayout(this);
+        buttons = new ButtonRow(this);
         buttons.setGravity(Gravity.CENTER);
-        buttons.addView(button(getString(R.string.hb_video_back10), () -> seekBy(-10_000)));
-        playPause = button(getString(R.string.hb_video_play), this::togglePlayback);
+        buttons.addView(iconButton(seekIcon("⏪", true), R.string.hb_video_back10, () -> seekBy(-10_000)));
+        playPause = iconButton("▶", R.string.hb_video_play, this::togglePlayback);
         buttons.addView(playPause);
-        buttons.addView(button(getString(R.string.hb_video_forward10), () -> seekBy(10_000)));
-        buttons.addView(button(getString(R.string.hb_video_audio), this::openPanel));
-        buttons.addView(button(getString(R.string.hb_video_subtitles), this::openPanel));
+        buttons.addView(iconButton(seekIcon("⏩", false), R.string.hb_video_forward10, () -> seekBy(10_000)));
+        // Audio and Subtitles were two buttons for one panel (Will, 2026-12-11: merge them).
+        buttons.addCollapsible(button(getString(R.string.hb_video_tracks), this::openPanel), "🎧");
         bottom.addView(buttons);
         root.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         top.setVisibility(View.GONE);
@@ -515,7 +555,13 @@ public class VideoPlayerActivity extends Activity {
         panel.setPadding(dp(28), dp(28), dp(28), dp(28));
         panelScroll = new ScrollView(this);
         panelScroll.addView(panel);
-        root.addView(panelScroll, new FrameLayout.LayoutParams(dp(520), -1, Gravity.END));
+        root.addView(panelScroll, new FrameLayout.LayoutParams(dp(PANEL_DP), -1, Gravity.END));
+
+        focusLabel = text("", 18);
+        focusLabel.setBackground(rounded(0xF0101A23, FOCUS, 1));
+        focusLabel.setPadding(dp(12), dp(4), dp(12), dp(4));
+        root.addView(focusLabel, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START));
+        focusLabel.setVisibility(View.GONE);
         panelScroll.setVisibility(View.GONE);
 
         error = new LinearLayout(this);
@@ -579,6 +625,87 @@ public class VideoPlayerActivity extends Activity {
         p.setMargins(dp(8), dp(8), dp(8), dp(8));
         b.setLayoutParams(p);
         return b;
+    }
+
+    /** A square transport button: an icon, with its name as the content description and the focus label. */
+    private Button iconButton(CharSequence icon, int label, Runnable action) {
+        Button b = button("", action);
+        b.setText(icon);
+        b.setContentDescription(getString(label));
+        b.setTextSize(22);
+        b.setPadding(0, 0, 0, 0);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        LinearLayout.LayoutParams square = new LinearLayout.LayoutParams(dp(56), dp(56));
+        square.setMargins(dp(8), dp(8), dp(8), dp(8));
+        b.setLayoutParams(square);
+        b.setOnFocusChangeListener((v, gained) -> { if (gained) showFocusLabel(v); else focusLabel.setVisibility(View.GONE); });
+        return b;
+    }
+
+    /** ⏪ or ⏩ with a small 10 beside it. */
+    private static CharSequence seekIcon(String arrow, boolean numberAfter) {
+        String text = numberAfter ? arrow + "10" : "10" + arrow;
+        android.text.SpannableString s = new android.text.SpannableString(text);
+        int start = numberAfter ? arrow.length() : 0;
+        s.setSpan(new android.text.style.RelativeSizeSpan(0.55f), start, start + 2, 0);
+        return s;
+    }
+
+    /**
+     * The overlay's button row. Text buttons collapse to an icon when the labelled row is wider than the screen (the Pixel
+     * in landscape is about 855 dp; the labelled row needs about 840 dp plus the 80 dp of side padding). Decided by
+     * measuring the row, not by device type.
+     */
+    static final class ButtonRow extends LinearLayout {
+        /** A text button that can collapse: its label, its icon and its padding with the label. */
+        private record Collapsible(String label, String icon, int padStart, int padEnd) { }
+        private final java.util.Map<Button, Collapsible> collapsible = new java.util.LinkedHashMap<>();
+        private boolean compact;
+        ButtonRow(Context context) { super(context); }
+
+        void addCollapsible(Button b, String icon) {
+            collapsible.put(b, new Collapsible(b.getText().toString(), icon, b.getPaddingLeft(), b.getPaddingRight()));
+            b.setContentDescription(b.getText());
+            b.setMinWidth(0);
+            b.setMinimumWidth(0);
+            addView(b);
+        }
+
+        boolean compact() { return compact; }
+
+        /** Width of the row with every button labelled, margins included. */
+        private float labelledWidth() {
+            float needed = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View child = getChildAt(i);
+                if (child.getVisibility() == GONE) continue;
+                LayoutParams lp = (LayoutParams) child.getLayoutParams();
+                needed += lp.leftMargin + lp.rightMargin;
+                Collapsible c = collapsible.get(child);
+                if (c != null) needed += ((Button) child).getPaint().measureText(c.label()) + c.padStart() + c.padEnd();
+                else needed += Math.max(lp.width, 0);
+            }
+            return needed;
+        }
+
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            if (MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED) {
+                boolean next = labelledWidth() > MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
+                if (next != compact) {
+                    compact = next;
+                    for (java.util.Map.Entry<Button, Collapsible> e : collapsible.entrySet()) {
+                        Button b = e.getKey();
+                        Collapsible c = e.getValue();
+                        b.setText(compact ? c.icon() : c.label());
+                        b.setPadding(compact ? 0 : c.padStart(), b.getPaddingTop(), compact ? 0 : c.padEnd(), b.getPaddingBottom());
+                        LayoutParams lp = (LayoutParams) b.getLayoutParams();
+                        lp.width = compact ? lp.height : LayoutParams.WRAP_CONTENT;
+                    }
+                }
+            }
+            super.onMeasure(widthSpec, heightSpec);
+        }
     }
 
     private TextView option(String label, boolean selected, Runnable action) {

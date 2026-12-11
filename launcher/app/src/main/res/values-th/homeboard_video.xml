@@ -2,8 +2,8 @@
     <string name="hb_video_title">วิดีโอ</string>
     <string name="hb_video_pause">หยุดชั่วคราว</string>
     <string name="hb_video_play">เล่น</string>
-    <string name="hb_video_back10">⏪ 10 วิ</string>
-    <string name="hb_video_forward10">10 วิ ⏩</string>
+    <string name="hb_video_back10">ย้อนกลับ 10 วิ</string>
+    <string name="hb_video_forward10">ข้ามไป 10 วิ</string>
     <string name="hb_video_audio">เสียง</string>
     <string name="hb_video_subtitles">คำบรรยาย</string>
     <string name="hb_video_subtitles_off">ปิด</string>
@@ -23,4 +23,5 @@
     <string name="hb_video_picture_fill">เต็มจอ (ตัดขอบ)</string>
     <string name="hb_video_picture_stretch">ยืดเต็มจอ</string>
     <string name="hb_video_picture_original">ขนาดจริง</string>
+    <string name="hb_video_tracks">เสียงและคำบรรยาย</string>
 </resources>
