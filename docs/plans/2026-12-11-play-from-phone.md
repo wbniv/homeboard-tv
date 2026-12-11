@@ -782,13 +782,12 @@ First run of the phone-browser half, by Will on his Pixel 8 Pro with the TV side
 | Pairing (code, Allow) | **PASS**, twice | TV codes 949102 then 471207; Will confirmed the first matched; Allow pressed on the TV |
 | Send a file, TV shows progress | **PASS** | Cast1 showed "Receiving PXL_20261127_130945662.mp4 from the phone · 93%" |
 | Play after the upload | **PASS** | The Pixel page showed "Playing on Bedroom TV · 8c39" and Will watched it play |
-| Play a link from the phone | not recorded | Not confirmed whether the first Play link played |
+| Play a link from the phone | **not tried** | Will did not try it (his words: "i didn't try") |
 | Real Wi‑Fi upload speed | **not measured** | The page does not show a speed after completion; the file's size was not recorded. The whole send took under a minute (Allow at about 20:05:40, label gone by 20:06:35) |
 | Interruption: Wi‑Fi off and Continue | not run | |
 
 **Finding, from Will: "disconnected after playing once".** The phone page disconnects when the video starts, as Decision 2 specified ("use the remote"), and
-sending anything more means doing Configure from phone, a new code and Allow again. Earlier in the same session a first attempt to send showed
-"The TV stopped this connection … 0% … is on the TV" because the player had already started from the link, which ended the session. In practice this is
+sending anything more means doing Configure from phone, a new code and Allow again. Separately, after the first pairing (code 949102, Allow at about 20:02:17), a send showed "The TV stopped this connection … 0% … is on the TV" about one to two minutes later. **Nothing had played before it, and Will had not tried a link**, so the cause is not established: the TV was on Home, the only key sent to it was Allow, and the Pixel's page had been loaded before the TV's listener was restarted (a stale page against a new listener instance is a candidate). Reconnecting (code 471207) made the send work. No TV log was available. In practice this is
 the roughest part of the experience: one video per pairing. **This reverses the tradeoff in Decision 2.** Tracked as its own item in `TODO.md`
 ("Phone page stays connected while the TV plays").
 
