@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/33c7a05) | Plan index: add the VLC parity extras plan |
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/156a07e) | Record the Cast1 coverage gaps: player close was resume, junk TS clock, ProRes, flash clip |
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/c1ab0f6) | Plan: play a video from a phone (paired-phone upload, Android Share) |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/8020ae8) | Video widget plan, audio-tap spike, library seeding, 27 new fixtures, focus fix |
@@ -78,6 +79,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+33c7a05	author	Will Norris
+33c7a05	added	1
+33c7a05	deleted	0
+33c7a05	files	1
+33c7a05	body	Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 156a07e	author	Will Norris
 156a07e	added	1
 156a07e	deleted	0
