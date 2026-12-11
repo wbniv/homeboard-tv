@@ -693,8 +693,7 @@ one dead entry. Steps are in Verification.
 **Note on 6, the audio-reactive screensaver.** Homeboard already has its own screensaver (`ScreensaverActivity`, `ScreensaverDream`) and widgets that
 react to sound (Spectrum analyzer and Oscilloscope, fed by `AudioSignalHub`). What is missing is the sound itself: the system audio tap does not hear libvlc on
 Cast1 (the [audio-tap spike](2026-12-10-video-widget-with-visualizers.md)), and the native binding that would give the hub libvlc's audio (route B) is not built. So
-the audio-only screen ships with drift and dim, and an audio-reactive screensaver mode becomes a follow-on that depends on route B. Whether a screensaver may
-host those widgets has not been checked in the code and is an assumption.
+the audio-only screen ships with drift and dim, and an audio-reactive screensaver mode becomes a follow-on that depends on route B. How the two could fit together is researched in [Audio and the screensaver](../investigations/2026-12-11-audio-and-the-screensaver.md): a screensaver scene can read the same audio layer; the first step needs no route B.
 
 Each says what changes; not doing it is always an option.
 
