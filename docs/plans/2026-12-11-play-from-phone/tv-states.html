@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<!-- Plan mockup: docs/plans/2026-12-11-play-from-phone.md. Self-contained, 1440x900. TV states for both layers; each cell is a 1080p TV at 1/4.3 scale. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup — TV states when playing from a phone</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;width:1440px;height:900px;overflow:hidden;background:#05090c;color:#eef4f6;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .top{display:flex;align-items:center;gap:12px;padding:12px 26px;border-bottom:1px solid #1d2a32}
+  .top h1{margin:0;font-size:17px;font-weight:650}
+  .top .tag{margin-left:auto;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.04em;color:#8fa3ad;border:1px solid #33454f;border-radius:10px;padding:2px 8px}
+  .grid{display:grid;grid-template-columns:repeat(3,448px);gap:14px 22px;padding:12px 26px;justify-content:center}
+  .cap{font-size:12px;color:#99e1c6;font-weight:650;margin:0 0 5px;text-transform:uppercase;letter-spacing:.05em}
+  .cap.e{color:#ffd1b0}
+  .tv{width:448px;height:252px;border-radius:6px;border:6px solid #1b1f22;position:relative;overflow:hidden;background:#000}
+  .home{position:absolute;inset:0;background:linear-gradient(135deg,#17303d,#0e1b23)}
+  .w{position:absolute;background:#203947;border-radius:6px}
+  .panel{position:absolute;right:12px;top:12px;width:170px;background:#101a23ee;border:1px solid #2d4250;border-radius:8px;padding:8px;font-size:9px}
+  .panel b{font-size:10px}
+  .bar{height:5px;border-radius:3px;background:#23343f;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:#99e1c6}
+  .film{position:absolute;inset:0;background:linear-gradient(160deg,#3f6f7f,#1a3540 55%,#0b161c)}
+  .dim{position:absolute;inset:0;background:#000a}
+  .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 40px}
+  .t{font-size:15px;font-weight:650}
+  .s{font-size:10px;color:#b9cad1;margin-top:3px}
+  .spin{width:24px;height:24px;border-radius:50%;border:3px solid #ffffff33;border-top-color:#99e1c6;margin-bottom:10px}
+  .ctrl{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:linear-gradient(transparent,#000c)}
+  .ttl{font-size:11px;font-weight:650}.src{font-size:8.5px;color:#99e1c6}
+  .track{height:4px;background:#ffffff33;border-radius:2px;margin-top:6px;position:relative}.track i{position:absolute;left:0;top:0;bottom:0;background:#99e1c6;border-radius:2px}.track u{position:absolute;top:0;bottom:0;background:#ffffff66}
+  .times{display:flex;justify-content:space-between;font-size:8px;color:#c9d6db;margin-top:3px}
+  .banner{position:absolute;left:14px;top:12px;background:#2a1f1bdd;color:#ffd1b0;border-radius:6px;padding:5px 8px;font-size:9px}
+  .card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:300px;background:#101a23f2;border:1px solid #3b4f5c;border-radius:10px;padding:14px 16px}
+  .card .t{font-size:13px}
+  .btns{display:flex;gap:8px;margin-top:10px}
+  .b{flex:1;text-align:center;font-size:10px;padding:6px;border-radius:6px;background:#23343f;border:1px solid #3b4f5c}
+  .b.f{background:#99e1c6;color:#102b22;font-weight:700;border-color:#fff;box-shadow:0 0 0 2px #99e1c6}
+  .chip{position:absolute;right:14px;top:12px;background:#99e1c6;color:#102b22;font-weight:700;font-size:10px;border-radius:12px;padding:4px 10px}
+  .legend{font-size:11px;color:#9fb1b8;margin-top:4px;height:30px}
+</style>
+</head>
+<body>
+<div class="top"><h1>TV (Cast1, remote only) · states when playing from a phone</h1><span class="tag">MOCKUP — NOT SHIPPED</span></div>
+<div class="grid">
+
+  <div><p class="cap">Layer 1 · receiving (Home stays usable)</p>
+  <div class="tv"><div class="home"></div>
+    <div class="w" style="left:12px;top:12px;width:120px;height:70px"></div><div class="w" style="left:140px;top:12px;width:120px;height:70px"></div>
+    <div class="w" style="left:12px;top:90px;width:248px;height:80px"></div><div class="w" style="left:12px;top:178px;width:410px;height:52px"></div>
+    <div class="panel"><b>Configure from phone</b><div style="color:#b9cad1">Connected: Will’s phone</div>
+      <div style="margin-top:6px">Receiving <b>holiday-krabi-2026.mp4</b> · 45%</div><div class="bar"><i style="width:45%"></i></div>
+      <div style="color:#b9cad1;margin-top:5px">It plays when it has arrived.</div></div>
+  </div><p class="legend">One line in the existing phone panel. Pressing Home ends the session; the part received is kept 1 h.</p></div>
+
+  <div><p class="cap">Both · preparing</p>
+  <div class="tv"><div class="film" style="filter:brightness(.25)"></div>
+    <div class="center"><div class="spin"></div><div class="t">Opening holiday-krabi-2026.mp4</div><div class="s">From Will’s Pixel</div></div>
+  </div><p class="legend">The player’s Opening screen with the source label. Back cancels.</p></div>
+
+  <div><p class="cap">Layer 2 · buffering after a seek</p>
+  <div class="tv"><div class="film"></div><div class="dim" style="background:#0006"></div>
+    <div class="center"><div class="spin"></div><div class="t" style="font-size:12px">Loading from Will’s Pixel…</div></div>
+    <div class="ctrl"><div class="ttl">holiday-krabi-2026.mp4</div><div class="src">From Will’s Pixel</div>
+      <div class="track"><u style="left:50%;width:6%"></u><i style="width:52%"></i></div><div class="times"><span>12:41</span><span>−11:29</span></div></div>
+  </div><p class="legend">Normal libvlc buffering; probes still answer, so no warning.</p></div>
+
+  <div><p class="cap e">Layer 2 · phone went away (asleep or off Wi‑Fi)</p>
+  <div class="tv"><div class="film" style="filter:brightness(.35)"></div>
+    <div class="card"><div class="t">Will’s Pixel isn’t answering</div>
+      <div class="s" style="text-align:left">It may be asleep or off this Wi‑Fi. Paused at 12:41. Trying again in 8 s…</div>
+      <div class="btns"><div class="b">Close</div><div class="b f">Try now</div></div></div>
+  </div><p class="legend">Focus on Try now while retrying, so a stray OK never closes the film. Recovers by itself.</p></div>
+
+  <div><p class="cap e">Layer 2 · stopped on the phone / link ended</p>
+  <div class="tv"><div class="film" style="filter:brightness(.35)"></div>
+    <div class="card"><div class="t">Will’s Pixel stopped sharing</div>
+      <div class="s" style="text-align:left">holiday-krabi-2026.mp4 stopped at 12:41. Share it again from the phone to carry on from there.</div>
+      <div class="btns"><div class="b f">Close</div><div class="b">Keep waiting</div></div></div>
+    <div class="banner">Buffered video plays on until this shows</div>
+  </div><p class="legend">410 → “stopped sharing”; refused → “no longer sharing”; 403/404 → “this share has ended”.</p></div>
+
+  <div><p class="cap">Both · done</p>
+  <div class="tv"><div class="film" style="filter:brightness(.6)"></div><div class="chip">Finished</div>
+    <div class="ctrl"><div class="ttl">holiday-krabi-2026.mp4</div><div class="src">From Will’s Pixel · the phone has stopped sharing</div>
+      <div class="track"><i style="width:100%"></i></div><div class="times"><span>24:10</span><span>0:00</span></div></div>
+  </div><p class="legend">At the known length the TV sends DELETE; the phone’s notification says Finished. Sent files stay 24 h.</p></div>
+
+</div>
+</body>
+</html>

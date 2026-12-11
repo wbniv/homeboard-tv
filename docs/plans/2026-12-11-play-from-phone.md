@@ -1,0 +1,589 @@
+# Video: play from a phone (generic, Pixel first)
+
+**Status: plan for review, 2026‑12‑11. Nothing is built.** TODO entry: "[T4] Video: play
+from a phone (generic, Pixel first)" (`TODO.md`, Open). Builds on the
+[video player](2026-12-10-video-player.md) and, for its second layer, on the
+[control interface](2026-11-20-control-interface.md).
+
+## Context
+
+Will, 2026‑12‑10: "can we play from my pixel? (in a generic way)". The TODO item splits that
+into two layers on top of URL playback:
+
+1. **Any phone or computer** sends a file from the paired-phone page: the browser uploads it
+   to the TV, then the TV plays it.
+2. **An Android phone running Homeboard** adds Share → **Play on Homeboard TV**: the phone
+   serves the file over HTTP with Range support, so the TV streams and seeks it with no
+   upload.
+
+Both need an unguessable, expiring link, LAN only, and a clear message when the phone sleeps
+or leaves. Hardware targets: Cast1 (`chromecast-test-01`, Chromecast HD, Android 14,
+`armeabi-v7a`) is the TV; the Pixel (`phone-pixel-8-pro`) is the phone.
+
+## What exists today (read from the code at `5e2e019`)
+
+Every claim below was checked in the source; anything not checked is marked **Assumption**
+later in the plan.
+
+| Fact | Where | Consequence for this plan |
+|---|---|---|
+| The TV's only network listener is the phone editor: NanoHTTPD 2.3.1 on the site-local IPv4 address, port 8765 (then 8765 to 8775), started from Home settings → Configure from phone. | `PhoneEditor.open`, `PhoneEditor.address`, `launcher/app/build.gradle` (`org.nanohttpd:nanohttpd:2.3.1`) | Layer 1 extends this listener. No new library on either side. |
+| Pairing: a QR code carries a one-use invitation in the URL fragment; the phone gets a pending token and a 6‑digit code; the TV asks Allow; the token then lives only in the phone tab's memory. 15 min idle expiry, 2 min pending expiry. | `PhoneEditorSession` (`IDLE`, `PENDING`, `request`, `approve`) | Uploads ride on that approved session. No new credential for layer 1. |
+| The listener stops whenever Homeboard leaves the foreground. | `MainActivity.onPause` calls `phoneEditor.stop()`; every command checks `phoneForeground()` | Starting `VideoPlayerActivity` ends the phone session. The page cannot show live "now playing" without changing that rule (Question 2). |
+| Requests are JSON only, `Content-Length` 2 B to 512 KB, parsed with `Integer.parseInt`, chunked refused, `Connection: close`, 4 worker threads with a queue of 8, socket read timeout 5000 ms. Host and Origin must match. The class comment says "no file server". | `PhoneEditorServer.serve`, `PhoneEditorServer.open` (`start(5000,false)`) | A file body needs its own path ahead of the JSON check, a `long` length, and slices short enough to survive the 5 s read timeout. The TV still never serves a file back. |
+| Commands run on the UI thread with an 8 s timeout; podcast search and lookup run on the worker thread instead. | `PhoneEditor.command` | Upload slices are written on the worker thread, like podcast search, never through the UI thread. |
+| The phone page is `index.html` plus one script per feature (`podcasts.js`, `timers.js`, …), calling `fetch('/api/'+path)` with `X-Homeboard-Session`. Dark theme, 48 px minimum controls, `role=status` message area, reduced-motion rule. | `assets/phone/index.html`, `editor.js` (`api`), `editor.css` | A new `videos.js` module and strings in `strings.js` (English and Thai). |
+| The paired-phone **URL entry** (`PhoneVideos`) named in the video player plan is **not built**: no `PhoneVideos.java`, no video section in `assets/phone/`. | file listing of `launcher/app/src/main/java/com/gathin/tvhome/` and `assets/phone/` | Phase 0 below builds it here unless the video player work lands it first. |
+| `VideoPlayerActivity` opens `ACTION_VIEW` with `content:`, `file:`, `http`, `https` and `rtsp` URIs; it is `singleTask` and takes a new URI in `onNewIntent`. | `AndroidManifest.xml` (two `VIEW` filters), `VideoPlayerActivity.onCreate`, `onNewIntent` | Both layers launch the existing player with an explicit intent. |
+| The player keys resume by `uri.toString()`, stores the title with it, and logs `open <uri>` at info level. | `VideoPlayerActivity.setSource` (`key = uri.toString()`), `VideoStore.save`, `Log.i(TAG, "open " + uri …)` | A share URL contains its token, so the player needs a separate resume key and must redact the token from logs and storage. |
+| libvlc 3.7.2 opens network URLs itself (`new Media(libVlc, uri)`); the only global option set is `--avi-index=3`. | `VideoEngine.options`, `VideoEngine` open path | Range and seeking are libvlc's HTTP access module's job. Reconnect options are unconfigured. |
+| Homeboard is one APK (`:app`) and `task deploy` installs it on Cast1, the Pixel and the tablet. It has no `ACTION_SEND` filter and no phone-specific module. | `launcher/settings.gradle`, `AndroidManifest.xml`, `AGENTS.md` | The Share target is a new activity in the same APK. On a TV it is inert (nothing shares video to a TV). |
+| The control interface (`ControlHub`, `ControlServer` on port 8780, per-device keys, `_homeboard._tcp` NSD announcement) is **planned, not built**. Stage 1 waits on Will's Decision 1 (may a command take the screen); stage 2, the listener, waits on Decision 3 (plain HTTP or TLS). | `TODO.md` "Control interface stage 1/2"; [control interface plan](2026-11-20-control-interface.md#transports) | Layer 2 needs a way to tell the TV "play this". That way is the control listener (Approach, Question 1). |
+| A real phone browser has never reached a TV listener in testing: the coordinator restricts host traffic to enrolled devices, and on-device probes stand in. | `TODO.md` Watch "Phone editor over the real LAN"; [scale acceptance](../testing/2026-11-26-dashboard-scale-acceptance.md#phone-transport-and-isolated-probes) | Pixel ↔ Cast1 reachability is the first hardware step, not an assumption to build on. |
+| Storage: `getCacheDir()` and `getExternalFilesDir()` are used elsewhere; nothing measures free space. | `StationMapView`, `Config` | Cast1's free space is **unmeasured**. The plan measures it first. |
+
+## Approach
+
+| Question | Decision | Rejected, in one line |
+|---|---|---|
+| Layer 1 transport | Extend the phone editor's listener with a resumable upload: `PUT` slices of 8 MiB with `Content-Range`, authenticated by the existing session header. | NanoHTTPD's multipart `parseBody`: it buffers to a temp file of its own choosing, cannot resume, and reports no progress per slice. |
+| Layer 1 storage | One app-private folder, `files/sent-videos/`, managed by a new `SentVideoStore`: a space check before sending, at most one finished file and one partial, swept by age. | `getCacheDir()`: Android may evict a multi‑GB cache file between "upload finished" and "play", which would read as a random failure. |
+| Layer 1 playback | Play after the upload completes, through the existing `VideoPlayerActivity` with an explicit intent. | Play while uploading: an MP4 with its index at the end cannot start anyway, and a growing file needs a blocking reader that libvlc does not have (Question 4). |
+| Layer 2 server | The phone serves exactly one shared file per share from a short-lived NanoHTTPD listener inside a foreground service, with single-range `206` responses. | Upload from the phone app instead: the TODO asks for no upload, and a 3 GB film would need 3 GB on Cast1. |
+| Layer 2 "play this" | The phone, once added as a device through the control interface's **Add a device**, sends a new `video.play` command to the control listener with the share URL. | A second, share-only listener on the TV: another standing surface and a third pairing story, which the control interface plan exists to prevent. |
+| Layer 2 alternatives | Not used: Google Cast's default receiver (plays outside Homeboard with the Chromecast's narrow format list) and a DLNA renderer (UPnP AVTransport has no authentication). | Both named here so they are not rediscovered. |
+| Liveness | The TV probes the share URL with `HEAD` every 5 s while the player is open and classifies failures; it tells the phone when it is done (`DELETE`). | Trusting libvlc's events alone: a dropped HTTP connection may surface as end of stream, and "the film ended" would then be shown when the phone fell asleep. |
+| Magnet links | Out of scope here. A shared `magnet:` text is handed to the [magnet sharing](2026-12-10-magnet-sharing.md) feature once it exists; torrent files are never accepted (`AGENTS.md`). | Accepting `.torrent` in the Share target: against the project rule. |
+
+## Layer 1: send a file from the paired-phone page
+
+Works from any phone or computer with a browser, because it is only the existing page with a
+new section. The person opens **Configure from phone** on the TV, scans the QR code, accepts
+the code, and finds **Play on the TV** on the page, with two entries: **Play a link** (Phase 0,
+the planned URL entry) and **Send a video from this phone**.
+
+```mermaid
+flowchart TD
+  A["TV: Home settings<br/>Configure from phone"] --> B["Phone scans QR,<br/>TV asks Allow"]
+  B --> C["Page: Play on the TV"]
+  C --> D{"Link or file?"}
+  D -- "link" --> L["POST /api/video-url"]
+  D -- "file" --> E["Choose a video<br/>input type=file"]
+  E --> F["POST /api/video-upload/start<br/>name, size, type"]
+  F --> G{"Fits on the TV?"}
+  G -- "no" --> H["Too big: says how much fits"]
+  G -- "yes" --> I["PUT 8 MiB slices<br/>Content-Range, session header"]
+  I --> J{"All bytes received?"}
+  J -- "connection lost" --> K["Paused: Continue sending<br/>partial kept 1 h"]
+  K --> I
+  J -- "yes" --> M["TV: SentVideoStore<br/>marks file complete"]
+  M --> N["TV starts VideoPlayerActivity<br/>explicit intent, resume key"]
+  L --> N
+  N --> O["MainActivity.onPause<br/>ends the phone session"]
+  O --> P["Page: Playing on the TV,<br/>use the remote"]
+```
+
+### The upload protocol
+
+All on the existing listener, all behind the existing Host, Origin and session checks:
+
+| Request | Body | Answer |
+|---|---|---|
+| `POST /api/video-upload/start` | JSON `{name, size, type, lastModified}` | `{uploadId, offset, fits, maxBytes}`. `offset` is non-zero when a partial with the same name, size and `lastModified` exists, so a dropped upload resumes. Refuses while another upload is running. |
+| `PUT /api/video-upload/<uploadId>` | Raw bytes, `Content-Type: application/octet-stream`, `Content-Range: bytes a-b/size`, at most 8 MiB | `{offset}`. `a` must equal the stored offset, otherwise `409` with the real offset. Chunked bodies refused. |
+| `POST /api/video-upload/status` | `{uploadId}` | `{offset, size, state}` for a page that reloaded. |
+| `POST /api/video-upload/cancel` | `{uploadId}` | Deletes the partial. |
+| `POST /api/video-play` | `{uploadId}` or, Phase 0, `{url}` | Starts the player on the UI thread, then the session ends with `onPause`. |
+
+Details that follow from the current server:
+
+- The `PUT` path is matched **before** the 512 KB JSON gate, parses `Content-Length` as a
+  `long`, and copies straight from `request.getInputStream()` to the file on the worker
+  thread. Each slice holds one of the 4 workers for a few seconds at most, so status polls
+  still get through.
+- Each slice counts as activity (`session.authorized(token, true)`), so a long upload does not
+  hit the 15 min idle limit.
+- 8 MiB keeps a slice well inside the 5000 ms read timeout on a working link and makes resume
+  cheap. **Assumption:** Cast1 receives at several MB/s over Wi‑Fi; Verification step 2
+  measures it, and the slice size changes if it does not.
+- The page uses `XMLHttpRequest`, because `fetch` reports no upload progress.
+- The TV never serves the file back. The "no file server" property of `PhoneEditorServer`
+  stays true.
+- The page cannot keep the phone awake: the Screen Wake Lock API needs a secure context, and
+  a plain-HTTP page on a `192.168…` address is not one. The page says so plainly ("Keep this page open until the
+  video is on the TV") and resumes after the phone wakes.
+
+### Space, limits and clean-up on the TV
+
+**Assumption:** a Chromecast HD has 8 GB of storage with a few GB free after system and apps;
+Cast1's real figure is unknown until Verification step 1 records it.
+
+- **What fits:** `StorageManager.getAllocatableBytes` for the data volume, minus a 1 GiB
+  reserve so the TV keeps working. The page shows the figure before a file is chosen ("Up
+  to 2.1 GB fits on this TV right now"). On `start`, `allocateBytes` claims the space, which
+  may clear other apps' caches as Android allows; if it fails, the answer is "too big" with
+  the figure.
+- **One at a time:** one upload in progress per TV, one finished file kept. A new upload
+  deletes the previous finished file once it starts.
+- **Kept for resume:** the finished file stays up to 24 h so Continue watching can resume it
+  the same evening, then a sweep deletes it (Question 3). A partial is deleted after 1 h
+  without progress.
+- **Sweep:** on app start and when the phone editor opens: delete partials older than 1 h,
+  finished files older than 24 h, and anything in the folder that is not tracked.
+- **Names:** stored as `<uploadId>.<ext>`; the person's file name (control characters and
+  path separators removed, at most 120 characters) is only a display title. The extension is
+  a hint; libvlc detects the format from content.
+- **Resume key:** `sent:` plus name and size, not the file path, so a re-sent copy of the same
+  file resumes.
+
+### What the TV shows during layer 1
+
+While receiving, the phone panel on the TV (the one that shows the QR code and then the
+connection) adds one line: "Receiving `holiday.mp4` from the phone · 45 %". The person can
+keep using Home. When it completes, the player opens on its own with the title and "Sent
+from your phone". If someone presses Home or opens another app mid-upload, the session ends
+as it does today; the partial is kept for 1 h and the page offers **Continue sending** after
+the TV's editor is opened again.
+
+## Layer 2: Share → Play on Homeboard TV
+
+```mermaid
+flowchart TD
+  A["Phone: any app's Share sheet<br/>video or audio file"] --> B["Play on Homeboard TV<br/>ShareToTvActivity"]
+  B --> C{"A TV added on this phone?"}
+  C -- "none" --> D["Add a TV: shows the steps<br/>(control interface Add a device)"]
+  C -- "one or more" --> E["TVs found by NSD<br/>_homeboard._tcp"]
+  E --> F{"Phone on Wi-Fi with<br/>a site-local address?"}
+  F -- "no" --> G["Join the TV's Wi-Fi"]
+  F -- "yes" --> H["PhoneShareService starts<br/>foreground, notification"]
+  H --> I["Phone server on its LAN address<br/>/s/token/name"]
+  I --> J["POST video.play to the TV<br/>device key, URL, title, size"]
+  J --> K{"TV accepts?"}
+  K -- "refused" --> L["Notification says why,<br/>share ends"]
+  K -- "done" --> M["TV: VideoPlayerActivity<br/>libvlc fetches with Range"]
+  M --> N["TV probes HEAD every 5 s"]
+  N --> O["Player closes: DELETE share,<br/>phone stops serving"]
+```
+
+### How the phone reaches the TV
+
+The phone must tell the TV a URL, and the TV has no standing way in today. The control
+interface plan already designs that way: an opt-in listener on port 8780, devices added on the
+TV with a code and an Allow question, per-device keys, a device list with Remove, rate limits,
+and an NSD announcement of `_homeboard._tcp` with the TV id and name. The phone running
+Homeboard becomes one more device ("Will's Pixel"), added once. Layer 2 then adds one verb:
+
+`video.play {url, title, size, mime, shareId, from}`, class **navigation** (it takes the
+screen, so Decision 1 governs it). The TV accepts it only when:
+
+- the URL scheme is `http`, the host is a private IPv4 address and **equals the requesting
+  device's source address**, so a device can only ask the TV to fetch from itself and the TV
+  never becomes a fetcher for other hosts on the LAN;
+- the path has the share shape `/s/<43 base64url characters>/<name>`;
+- `size` is present and positive, or `0` for a source that cannot seek (see below).
+
+On success the TV starts `VideoPlayerActivity` with the URL, a resume key (`share:` plus
+device id, name and size), the label "From Will's Pixel", and the probe settings. It never
+adds the URL to recent URLs, because it dies with the share.
+
+### The phone side
+
+All new, in the same APK, active only on a phone or tablet:
+
+- `ShareToTvActivity`: exported, `ACTION_SEND` for `video/*` and `audio/*` with
+  `EXTRA_STREAM`; label **Play on Homeboard TV**. It chooses the TV (skipped when only one is
+  added and found), forwards the stream URI's read grant to the service in the start
+  intent's `ClipData` with `FLAG_GRANT_READ_URI_PERMISSION`, and finishes. A shared
+  `text/plain` that is an `http(s)` link is sent as a link (the URL path); a `magnet:` link is
+  left to the magnet feature; anything else is refused with a message.
+- `PhoneShareService`: foreground service with a notification ("Playing `holiday.mp4` on
+  Living room TV", **Stop**), a partial wake lock and a Wi‑Fi lock while sharing. Type
+  `dataSync` (`FOREGROUND_SERVICE_DATA_SYNC`), since the phone transfers data and plays
+  nothing. Homeboard targets API 34, so Android 15's 6 h daily cap on `dataSync` for apps
+  targeting 35 does not apply yet; the next target bump must revisit this.
+- `PhoneShareServer`: NanoHTTPD bound to the phone's site-local IPv4 Wi‑Fi address only
+  (the same selection as `PhoneEditor.address`), on an ephemeral port.
+- `TvDirectory` and `TvClient`: NSD discovery and the control-interface client, sharing the
+  device key store the Add a device flow creates.
+
+The service opens the URI once with `openAssetFileDescriptor(uri, "r")` and keeps the
+descriptor for the share. Each request reads with positional reads (`FileChannel.read(buffer,
+position)`), because two concurrent ranges on one descriptor would otherwise fight over its
+shared offset. **Assumption:** the forwarded grant lets a service open the URI after the
+activity has finished; Verification step 9 checks it on the Pixel with Files, Photos and a
+Downloads item.
+
+### Range
+
+- `GET` and `HEAD` only, only the share's own path. `Accept-Ranges: bytes`, `Content-Type`
+  from `ContentResolver.getType`, `Content-Length` from the descriptor.
+- One range per request: `bytes=a-b`, `bytes=a-` and `bytes=-n` give `206` with
+  `Content-Range`; a range past the end gives `416` with `Content-Range: bytes */size`; a
+  multi-range header is answered with `200` and the whole body, which RFC 9110 permits.
+- A source whose length is unknown (a pipe, not a file) is served whole with `Accept-Ranges:
+  none` and `video.play` carries `size: 0`; the TV then says "This video can't be skipped
+  through because the phone can't jump within it" and plays from the start (Question 5).
+- At most 4 concurrent connections per share; libvlc opens a new range per seek.
+
+### The share link
+
+`http://<phone-ip>:<port>/s/<token>/<name>`, where `name` is the sanitised display name so
+libvlc and `VideoText.displayName` see a sensible last segment.
+
+| Property | How |
+|---|---|
+| Unguessable | 32 bytes from `SecureRandom`, base64url (43 characters), compared in constant time as `PhoneEditorSession.equal` does. |
+| Single purpose | One token, one file, `GET` and `HEAD` only, nothing else served. `DELETE` on the same path ends the share. |
+| Pinned to the TV | Requests are accepted only from the address the phone sent `video.play` to. If NSD reports a new address for the same TV id during a share (a DHCP change on the TV), the pin moves with it. |
+| LAN only | Bound to the phone's site-local IPv4 address; requests from non-private addresses dropped; never bound on mobile data or a VPN interface; no relay, no cloud, no port mapping. |
+| Expiring | Ends at the first of: the TV's `DELETE` when its player closes; **Stop** in the notification; 10 min without a request from the TV (its probe runs every 5 s while the player is open, so this means the TV is gone); 12 h after the share started; a change of the phone's network. |
+| Revoked cleanly | After Stop the listener answers `410 Gone` for 60 s, so the TV can say "stopped on the phone" rather than guess, then closes. The token is in memory only; the process dying revokes it. |
+| Not stored | The TV keeps the token only in the running player; the resume key and logs never contain it (see Player changes). |
+
+**DHCP changes.** The TV's address changing mid-share: the pin follows NSD, and the probe's
+next success moves playback on. The phone's address changing: the URL host is dead; the
+phone ends the share with "Wi‑Fi changed, sharing stopped" and the TV shows the phone went
+away; sharing again resumes at the saved place because the resume key does not depend on the
+URL. Re-pointing the TV to the phone's new address automatically is Phase 6 polish.
+
+### Sequence
+
+```mermaid
+sequenceDiagram
+  participant U as Person
+  participant P as Phone: Homeboard
+  participant S as Phone: share server
+  participant T as TV: control listener
+  participant V as TV: player and libvlc
+  U->>P: Share, Play on Homeboard TV
+  P->>S: start, token, bind LAN address
+  P->>T: POST video.play, device key, URL, size
+  T->>T: check URL host equals sender address
+  T->>V: start player with URL and resume key
+  T-->>P: done
+  V->>S: GET Range bytes=0-
+  S-->>V: 206 Partial Content
+  U->>V: right three times on the remote
+  V->>S: GET Range bytes=N-
+  S-->>V: 206 from N
+  loop every 5 s while the player is open
+    V->>S: HEAD share URL
+    S-->>V: 200
+  end
+  Note over P,S: phone screen off, Wi-Fi drops
+  V->>S: HEAD share URL
+  S--xV: timeout, three times
+  V->>V: pause, show phone isn't answering
+  Note over P,S: phone back on Wi-Fi
+  V->>S: HEAD share URL
+  S-->>V: 200
+  V->>S: GET Range from saved position
+  U->>V: Back, player closes
+  V->>S: DELETE share URL
+  S-->>V: 204
+  P->>U: notification, Finished on Living room TV
+```
+
+### Share session states
+
+```mermaid
+stateDiagram-v2
+  [*] --> Starting: Share chosen
+  Starting --> Refused: TV said no, or no Wi-Fi
+  Starting --> Serving: video.play done
+  Serving --> Streaming: TV fetching
+  Streaming --> Serving: TV paused, probes only
+  Serving --> Streaming: TV fetching again
+  Streaming --> Unreachable: TV probes stop for 30 s
+  Unreachable --> Streaming: TV fetching again
+  Unreachable --> Ended: 10 min without the TV
+  Streaming --> Ended: TV sent DELETE
+  Serving --> Ended: TV sent DELETE
+  Streaming --> Stopping: Stop pressed
+  Serving --> Stopping: Stop pressed
+  Stopping --> Ended: 60 s answering 410
+  Serving --> Ended: phone network changed or 12 h
+  Streaming --> Ended: phone network changed or 12 h
+  Refused --> [*]
+  Ended --> [*]
+```
+
+### When the phone sleeps, leaves, or stops sharing
+
+The TV's probe sees one of four outcomes, and each maps to its own words. Three failures in
+a row (15 s) count as a failure; while libvlc still has buffered video it plays on under a
+quiet banner, and when it runs dry the full panel appears and playback pauses with the
+position saved.
+
+| What happened | What the TV sees | What the TV shows | What the phone shows |
+|---|---|---|---|
+| Stop pressed on the phone | `410 Gone` | "Will's Pixel stopped sharing `holiday.mp4`." **Close** (focused), **Keep waiting** | Notification gone; a toast "Stopped" |
+| Homeboard on the phone killed | Connection refused | "Homeboard on Will's Pixel is no longer sharing. Share the video again to carry on from 42:10." **Close**, **Keep waiting** | Nothing (the process is gone) |
+| Phone asleep, out of range or off this Wi‑Fi | Timeout or no route | "Will's Pixel isn't answering. It may be asleep or off this Wi‑Fi. Trying again…" with a countdown; recovers on its own when the probe succeeds. **Close**, **Try now** | On return: notification back to "Playing on Living room TV" |
+| Link no longer valid (pin moved, 12 h passed) | `403` or `404` | "This share has ended. Share the video again from the phone." **Close** | Notification gone |
+| Film finished | libvlc end of stream at the known length, probe still `200` | "Finished" chip, then the player closes as it does for any file; `DELETE` sent | "Finished on Living room TV", then gone |
+
+**Assumption:** with a foreground service, a partial wake lock and a Wi‑Fi lock, a Pixel with
+its screen off keeps serving through Doze. Android exempts foreground-service processes from
+Doze's network restrictions, but whether the Pixel keeps the radio responsive for a 2 h film
+is measured, not assumed (Verification step 11). If it fails, the fallback is asking for the
+battery-optimisation exemption (Question 6).
+
+## Player changes shared by both layers
+
+- **Resume key extra** (`EXTRA_RESUME_KEY`): when present, `VideoStore` keys by it instead of
+  `uri.toString()`, so neither a token URL nor an app-private path is stored, and a re-share or
+  re-send resumes.
+- **Source label extra**: "From Will's Pixel" or "Sent from your phone" under the title, on
+  the Opening screen and in the controls.
+- **Log redaction**: the `open <uri>` info line and any error text print `/s/…/<name>`
+  instead of the token.
+- **Share probe**: a small `ShareWatch` owned by the player runs the `HEAD` probe, classifies
+  the result, drives the banner and panel above, and sends `DELETE` in `onDestroy`
+  (best effort, 2 s timeout).
+- **libvlc reconnect**: whether libvlc 3.7.2's HTTP module offers a usable reconnect option
+  (VLC has had `http-reconnect`) is checked against the 3.7.2 option list during Phase 4, the
+  same way the video player plan confirms its options; the probe and reopen-at-position work
+  without it.
+
+## Security and privacy
+
+- **Nothing leaves the LAN.** No cloud service, relay, account, push channel or telemetry in
+  either layer. Both listeners bind only to a site-local IPv4 address and drop non-private
+  sources.
+- **No new credentials for layer 1**: the upload uses the phone editor's TV-approved session
+  and inherits its Host, Origin, same-origin and expiry rules.
+- **One credential per phone for layer 2**: the control interface's device key, created after
+  Allow on the TV, listed and removable there. The share token is a capability for one file
+  for one TV, short-lived and in memory.
+- **The TV cannot be steered at other hosts**: `video.play` URLs must point back at the device
+  that sent them.
+- **Plain HTTP**, as for the phone editor and the control interface (its Decision 3): someone
+  sniffing the home network during a share could read the token and fetch the same file while
+  the share lives. Pinning to the TV's address makes casual reuse fail; it does not stop an
+  attacker who can spoof addresses on the LAN. This is the same posture as the rest of
+  Homeboard's local surfaces, stated so it is a choice, not an oversight.
+- **Minimal retention**: the TV keeps one sent file for at most 24 h, never the share token;
+  the phone keeps nothing after a share.
+- **Android 16+ local network permission**: the phone editor plan records the coming
+  permission for apps targeting API 37. When Homeboard targets it, the phone asks at the first
+  Share, not at install. Homeboard targets 34 today.
+
+## Accessibility and the D-pad and phone UX
+
+- **TV, remote only.** Every TV state has a default focus and works with D-pad, OK and Back:
+  the "isn't answering" panel focuses **Close** only after the automatic retries end, so a
+  stray OK during a short Wi‑Fi blip does not close the film. Text at the player's existing
+  sizes, never colour alone (an icon and words for each state), content descriptions for
+  TalkBack.
+- **Phone page.** The file chooser is a real `<input type=file>` behind a labelled 48 px
+  button; progress is a `<progress>` with `aria-valuetext` ("45 percent, about 2 minutes
+  left"), announced in the existing live region at 25 % steps, not every tick; errors appear
+  in the existing `role=status` area next to the action that fixes them; the layout holds at
+  320 px; reduced motion stops the progress shimmer. English and Thai strings.
+- **Share target.** One clear label, a TV chooser only when there is a real choice, and a
+  notification with a single **Stop** action that a screen reader announces with the file
+  and TV names.
+
+## Failure states
+
+| Situation | Layer | What the person sees |
+|---|---|---|
+| File larger than the TV can hold | 1 | Before sending: "`film.mkv` is 3.4 GB; this TV has room for 2.1 GB." Choose another, or use Share from Homeboard on Android, which needs no space. |
+| Upload interrupted (phone slept, Wi‑Fi blip) | 1 | "Sending paused at 38 %." **Continue sending**; the partial waits 1 h. |
+| TV editor closed mid-upload (Home pressed, TV off) | 1 | "The TV closed the connection. Open Configure from phone on the TV, then Continue sending." |
+| Another upload already running | 1 | "The TV is receiving another video. Wait for it or cancel it on that phone." |
+| Nothing playable after upload | 1, 2 | The player's existing nothing-playable screen with the name. |
+| No TV added on this phone | 2 | Share target opens **Add a TV** with the steps on the TV. |
+| TV not found on this network | 2 | "Living room TV isn't on this Wi‑Fi right now." |
+| Phone on mobile data only | 2 | "Join the same Wi‑Fi as the TV to play on it." |
+| TV refuses (`not_on_home`, `busy`, `limited`, control off) | 2 | The notification names the reason in the control interface's words. |
+| Phone sleeps, leaves, stops | 2 | The table above. |
+| Source cannot seek | 2 | Plays from the start with "can't skip through" notice. |
+
+## Cooper design review
+
+Applied the [shared Alan Cooper design filter](/home/will/docs/howtos/alan-cooper-design-filter.md).
+
+**Scope and baseline.** The paired-phone page at `5e2e019`, the `VideoPlayerActivity` screens
+in the video player plan's mockups, Android's Share sheet, and the control interface's Add a
+device flow. Platforms: Cast1 with a remote; the Pixel's Chrome and Share sheet; any laptop
+browser.
+
+**Profile and goal.** Observed: Will has a video on his Pixel and wants it on the TV now,
+without copying files around or typing addresses with a remote. Assumptions, not evidence:
+the household also has visitors with iPhones or laptops (hence layer 1), and films run up to
+2 to 3 hours. The goal is "it's playing on the TV", never "manage files on the TV".
+
+**Scenarios.** Ordinary: Share → Play on Homeboard TV → it plays; seek with the remote.
+Variation: a guest's iPhone uses the page to send a short clip. Interruption: the phone sleeps
+or walks out of range mid-film; the TV explains and recovers on its own. Finish: the film
+ends, the phone's notification goes away, nothing is left on the TV after a day.
+
+| Severity | Likely behaviour without design → cost | Proposed behaviour and reason |
+|---|---|---|
+| Blocks goal | The TV stops with a generic error or "Ended" when the phone sleeps | Probe-based states that name the phone and what to do; automatic recovery |
+| Blocks goal | A big file fails after minutes of uploading because the TV is full | The space check before the first byte, with the figure |
+| Substantial risk | A share link works for anyone, forever | 256-bit token, pinned to the TV, ended by Stop, `DELETE`, idle and 12 h limits |
+| Substantial friction | The page loses a 1 GB upload on a Wi‑Fi blip | Resumable slices; **Continue sending** |
+| Substantial friction | Re-finding the place after a re-share | Resume key independent of the URL |
+| Substantial risk | Sent files fill the TV over months | One file kept, 24 h sweep |
+| Polish | A long file name crowds the TV title | One line with ellipsis, as the player already does |
+
+**Disposition: conditional.** The mockups are reviewable. Pixel ↔ Cast1 reachability,
+Cast1's free space and Wi‑Fi throughput, the Pixel's behaviour with the screen off, and URI
+grant lifetime are unverified until the steps below run on hardware. Layer 2's entry depends
+on the control interface's Decisions 1 and 3.
+
+## Mockups
+
+Self-contained, 1440×900, inline CSS only. States: empty, loaded, error and narrow on the
+phone page; the Share entry, TV chooser, sharing status and its errors on Android; and the
+TV's receiving, preparing, buffering, phone-went-away, link-ended and done states.
+
+[![Paired-phone page: empty, file chosen, sending, playing on the TV](2026-12-11-play-from-phone/phone-page.png)](2026-12-11-play-from-phone/phone-page.html)
+
+The page's new section, left to right: empty (how much fits), a file chosen, sending with
+progress, and the hand-off once the TV plays it.
+
+[![Paired-phone page errors and the narrow layout](2026-12-11-play-from-phone/phone-page-errors.png)](2026-12-11-play-from-phone/phone-page-errors.html)
+
+Too big for the TV, sending paused with Continue sending, the TV closed the connection, and
+the 320 px layout.
+
+[![Android Share sheet entry, TV chooser and sharing status](2026-12-11-play-from-phone/share-sheet.png)](2026-12-11-play-from-phone/share-sheet.html)
+
+Play on Homeboard TV in the Share sheet, the TV chooser (only with two TVs), the sharing
+notification and status, no TV added, and not on Wi‑Fi.
+
+[![TV states: receiving, preparing, buffering, phone went away, ended, done](2026-12-11-play-from-phone/tv-states.png)](2026-12-11-play-from-phone/tv-states.html)
+
+The TV's states for both layers, with the remote's default focus marked.
+
+## Test plan
+
+### Host-testable with fakes (`task check`, `task phone:check`)
+
+| Test | What it proves | Fake |
+|---|---|---|
+| `RangeHeaderTest` | `a-b`, `a-`, `-n`, past-the-end `416`, multi-range → `200`, empty file, malformed headers | none (pure parser) |
+| `PhoneShareServerTest` | Real NanoHTTPD on loopback: `206` bytes match, `HEAD`, wrong token `404`, wrong source `403`, `410` for 60 s after Stop, idle expiry, 4-connection cap, concurrent ranges stay correct | byte-array source, injectable clock and source-address check |
+| `ShareTokenTest` | Length and alphabet, constant-time compare, redaction helper | none |
+| `SentVideoStoreTest` | Space rule with reserve, one-file policy, sweep ages, partial resume offset, name sanitising, resume key | fake allocatable bytes, fake clock, temp folder |
+| `PhoneVideosUploadTest` | Upload path on `PhoneEditorServer`: session and Origin required, octet-stream only, `Content-Range` continuity and `409`, chunked refused, lengths over 2 GB parsed, session closed mid-upload → `403`, resume after a new session | fake `Host`, loopback client |
+| `ShareWatchTest` | Probe outcomes `200`/`410`/refused/timeout/`403` → states; three-failure threshold; recovery; `DELETE` on close | fake prober, fake clock |
+| `VideoPlayVerbTest` | URL host must equal sender, private range, `http` only, path shape, `size` rules | fake request source (needs `ControlHub` from control stage 1) |
+| `phone-video-check.cjs` in `task phone:check` | Page states in Chromium and WebKit: chooser, progress text, paused/continue, errors, 320 px, no external request | a fake upload server in the script |
+| Mockup check, like the video player's `check.cjs` | Every mockup renders without overflow or external requests | Playwright container |
+
+### On hardware (through the coordinator only, never direct)
+
+Cast1 is the TV and the Pixel is the phone; every device step is a submitted coordinator
+job, as the Chromecast how-to requires. A real phone **browser** reaching a TV listener has
+never passed in this project (coordinator host-traffic restriction), so the browser leg uses
+an on-device client on the Pixel, like the existing debug `PhoneEditorProbeActivity`, plus one
+manual run by Will with Chrome. The numbered steps are under **Verification**.
+
+## Build order
+
+| Phase | Work | Size (estimate) | Depends on |
+|---|---|---|---|
+| 0 | `PhoneVideos` URL entry: page section, `POST /api/video-url`, player launch with resume key; resume-key and source-label extras, log redaction | S to M, about 300 lines with tests | Video player (landed) |
+| 1 | Layer 1: `SentVideoStore`, upload endpoints, `videos.js` and strings (English, Thai), TV panel progress line, hand-off, sweep | M to L, about 800 lines with tests | Phase 0 |
+| 2 | Layer 1 on hardware: storage and throughput, Pixel on-device client upload, Will's Chrome run | S | Phase 1, coordinator |
+| 3 | Layer 2 phone side: `ShareToTvActivity`, `PhoneShareService`, `PhoneShareServer` with Range and token, notification, `TvDirectory` | L, about 900 lines with tests | Phase 0 (resume key) |
+| 4 | Layer 2 TV side: `video.play` verb, `ShareWatch`, the player's share states, `DELETE` on close | M, about 500 lines with tests | Control interface stages 1 and 2 (listener, Add a device) |
+| 5 | Layer 2 on hardware: Pixel ↔ Cast1 scenarios | M | Phases 3 and 4 |
+| 6 | Polish, only if Will wants it: re-point after the phone's address changes, copy-first for sources that cannot seek, a "Keep on TV" choice | S each | Phase 5 |
+
+Phases 0 to 2 have no outside dependency and can start on approval. Phase 3 can be built and
+host-tested in parallel, but cannot play anything until Phase 4's listener exists.
+
+## Open questions for Will
+
+1. **How should the phone tell the TV to play (layer 2)?** Options: (a) wait for the control
+   interface's listener (stages 1 and 2) and add `video.play` to it; (b) pull stage 2 forward
+   now, scoped to Add a device plus `video.play`, which also forces your Decisions 1 and 3
+   from that plan; (c) a share-only listener or a TV that browses for phones, both a second
+   way in with their own pairing. **Recommendation: build layer 1 now, and (a) for layer 2,
+   switching to (b) only if you want the Pixel route before the control interface is
+   otherwise scheduled.** Not doing layer 2 at all is also coherent: layer 1 covers any
+   phone, at the cost of an upload and TV space.
+2. **Should the phone page stay connected while the video plays?** Today the phone session
+   ends whenever Homeboard leaves the screen, which the player does. Keeping a narrow "now
+   playing" link (pause, stop, position) would be the first exception to that rule.
+   **Recommendation: no for now.** The page ends with "Playing on Living room TV, use the
+   remote"; revisit with the touch-controls item.
+3. **Keep the sent file?** **Recommendation: keep the most recent one up to 24 h** so you can
+   resume it the same evening, then delete; never build a library of sent files. The
+   alternative, delete when the player closes, saves space but loses resume.
+4. **Play while still uploading?** **Recommendation: no**, play when complete; revisit only if
+   step 2 shows uploads are slow enough to matter.
+5. **A phone source that cannot seek** (a pipe from some apps). **Recommendation: play from the
+   start with a notice** for now; add copy-to-phone-first only if real sharing apps hit it
+   (step 9 records which do).
+6. **If the Pixel stops serving with the screen off**, may Homeboard ask Android to exempt it
+   from battery optimisation? **Recommendation: only if step 11 fails**, and then only at the
+   moment of the first Share, with the reason.
+7. **Should a shared video start at once, or ask on the TV first?** For a phone you have
+   already added: **Recommendation: start at once** with "From Will's Pixel" shown, consistent
+   with the control interface's recommended answer to Decision 1. If Decision 1 is "never take
+   the screen", `video.play` answers `not_on_home` while another app is in front, and the
+   phone says so.
+8. **Audio files too?** The player already accepts `audio/*`. **Recommendation: yes**, same
+   flow, no extra screens.
+
+## Out of scope
+
+iPhone or desktop "share" apps (layer 1 covers them through the browser); playlists or
+sharing several files at once; casting the phone's screen; DLNA, SMB and other network
+shares (their own TODO items); YouTube and other sites (resolver item); magnet links (the
+magnet sharing plan); touch remote controls on the phone page (Question 2).
+
+## Verification
+
+1. **Cast1 storage.** Coordinator passive job records `dumpsys diskstats` and the debug log
+   line `SentVideoStore allocatable=<bytes>` on Cast1. Record free and allocatable bytes;
+   adjust the reserve if Cast1 has under 2 GB to give.
+2. **Throughput.** From the Pixel's on-device client, upload a 200 MB and a 1 GB fixture to
+   Cast1 through the phone editor; record MB/s and time; confirm each slice completes inside
+   the read timeout.
+3. **Unit and page tests pass** in `task check` and `task phone:check`: the tests in the
+   host-testable table, raw output pasted.
+4. **Mockup check:** a `check.cjs` in this plan's bundle renders every mockup with no overflow
+   and no external request, in the Playwright container.
+5. **Layer 1 end to end on Cast1.** Upload the H.264 fixture from the Pixel's on-device
+   client: TV panel shows progress; on completion the player opens with "Sent from your
+   phone"; picture advances. Then Will repeats it once with Chrome on the Pixel and records
+   the result.
+6. **Layer 1 interruptions.** Turn the Pixel's Wi‑Fi off at about 40 %: page shows Sending
+   paused; on again → Continue sending resumes from the stored offset (log shows the `409`
+   check passing at the right offset). Press Home on the TV mid-upload: page says the TV
+   closed the connection; reopen the editor, Continue sending completes.
+7. **Layer 1 limits and clean-up.** A fixture larger than the allocatable figure is refused
+   before any byte; after a fake-clock advance in a debug action of 24 h the finished file is
+   gone and the folder is empty.
+8. **Reachability.** Pixel → Cast1 port 8780 and Cast1 → Pixel share port both connect on the
+   household LAN. If client isolation blocks either, stop and record it: layer 2 cannot work
+   on that network.
+9. **Grant and seekability.** On the Pixel, share from Files, Photos (a local item and a
+   cloud-only item) and Downloads; record for each whether the service can open the URI after
+   the activity finished and whether the descriptor is seekable.
+10. **Layer 2 end to end.** Coordinator starts `ACTION_SEND` with a fixture's content URI into
+    `ShareToTvActivity` on the Pixel; Cast1 plays it with "From Will's Pixel"; three ▶ presses
+    move the timecode about 30 s and the phone's log shows the matching `Range` requests;
+    Back on the TV → phone log shows `DELETE`, the notification shows Finished, and a probe to
+    the share URL is refused.
+11. **Phone asleep.** Share a 30 min fixture, turn the Pixel's screen off; record whether
+    playback reaches the end with no "isn't answering" panel.
+12. **Phone leaves and stops.** Pixel Wi‑Fi off for 60 s mid-play: TV shows "isn't answering"
+    within 15 s plus buffered time, then resumes at the saved place when Wi‑Fi returns. Stop
+    on the phone: TV shows "stopped sharing" (the `410` path). Force-stop Homeboard on the
+    Pixel: TV shows "no longer sharing" (the refused path).
+13. **Nothing stored.** After steps 10 to 12, `VideoStore` on Cast1 has no row whose key or
+    title contains a token, and Homeboard's log lines show `/s/…/` only.
+
+<!--
+When the work lands, this section becomes the permanent record: keep each step as
+written, paste the raw output below it, then PASS or FAIL.
+-->

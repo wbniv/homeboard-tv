@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<!-- Plan mockup: docs/plans/2026-12-11-play-from-phone.md. Self-contained, 1440x900. Error and narrow states of the paired-phone page. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup — Paired-phone page: errors and narrow</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;width:1440px;height:900px;overflow:hidden;background:#0a1117;color:#edf5f7;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .top{display:flex;align-items:center;gap:12px;padding:14px 28px;border-bottom:1px solid #22313b}
+  .top h1{margin:0;font-size:17px;font-weight:650}
+  .top .tag{margin-left:auto;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.04em;color:#8fa3ad;border:1px solid #33454f;border-radius:10px;padding:2px 8px}
+  .row{display:flex;gap:24px;padding:20px 28px 0;justify-content:center;align-items:flex-start}
+  .col{width:322px}.col.n{width:300px}
+  .cap{font-size:13px;color:#ffd1b0;font-weight:650;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em}
+  .cap.ok{color:#99e1c6}
+  .phone{width:322px;height:760px;border-radius:30px;border:2px solid #2c3d48;background:#101a23;overflow:hidden}
+  .phone.narrow{width:300px}
+  .phone.narrow .inner{width:320px;transform:scale(.9375);transform-origin:0 0}
+  .bar{height:26px;display:flex;justify-content:space-between;padding:4px 18px;font-size:11px;color:#b5c6cd}
+  .url{margin:0 12px 6px;background:#1b2933;border-radius:14px;padding:5px 12px;font-size:11px;color:#b5c6cd}
+  .pg{padding:4px 16px}
+  .narrow .pg{padding:4px 10px}
+  .tv{font-size:12px;color:#b5c6cd}
+  h2{font-size:19px;margin:6px 0 2px}
+  .muted{color:#b5c6cd;font-size:13px}
+  .card{background:#1b2933;border-radius:16px;padding:14px;margin:12px 0}
+  .card h3{margin:0 0 6px;font-size:15px}
+  .btn{display:block;width:100%;min-height:48px;border:1px solid #354651;border-radius:13px;background:#23343f;color:#edf5f7;font:inherit;font-weight:600;margin-top:10px;text-align:center;padding:12px}
+  .primary{background:#99e1c6;color:#102b22;border-color:transparent;font-weight:700}
+  .quiet{background:transparent;border:0;color:#99e1c6}
+  .file{display:flex;gap:10px;align-items:center;background:#182630;border-radius:12px;padding:10px;margin-top:8px}
+  .thumb{width:54px;height:38px;border-radius:6px;background:linear-gradient(135deg,#3b6b80,#22404f);flex-shrink:0;display:grid;place-items:center}
+  .fn{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .err{color:#ffd1b0;font-size:13.5px;border-left:3px solid #eeb098;padding:6px 10px;background:#2a1f1b;border-radius:0 8px 8px 0;margin-top:10px}
+  .prog{height:12px;border-radius:7px;background:#23343f;overflow:hidden;margin-top:12px}
+  .prog i{display:block;height:100%;width:38%;background:#c9b77a}
+  .big{font-size:24px;font-weight:700}
+  .status{background:#2a1f1b;color:#ffd1b0;border-radius:10px;padding:8px 10px;font-size:12.5px;margin:4px 0 8px}
+  .p3{width:100%;height:12px;border-radius:7px;background:#23343f;overflow:hidden;margin-top:10px}.p3 i{display:block;height:100%;width:62%;background:#c9b77a}
+</style>
+</head>
+<body>
+<div class="top"><h1>Paired-phone page · error states and the 320 px layout</h1><span class="tag">MOCKUP — NOT SHIPPED</span></div>
+<div class="row">
+
+  <div class="col"><p class="cap">Error · too big for the TV</p>
+  <div class="phone"><div class="bar"><span>20:10</span><span>Wi‑Fi ▂▄▆ 77%</span></div><div class="url">192.168.1.40:8765</div>
+  <div class="pg"><div class="tv">Connected to Living room TV</div><h2>Play on the TV</h2>
+    <div class="card"><h3>Send a video from this phone</h3>
+      <div class="file"><div class="thumb">▶</div><div style="min-width:0"><div class="fn">the-long-film-1080p.mkv</div><div class="muted">3.4 GB · 2:21:05</div></div></div>
+      <div class="err" role="status">This video is 3.4 GB. Living room TV has room for 2.1 GB right now, so it can’t be copied there.</div>
+      <button class="btn primary">Choose another video</button>
+      <p class="muted" style="margin-top:12px">On an Android phone with Homeboard, Share → <b>Play on Homeboard TV</b> plays it without copying, so size doesn’t matter.</p>
+    </div></div></div></div>
+
+  <div class="col"><p class="cap">Error · sending paused</p>
+  <div class="phone"><div class="bar"><span>20:14</span><span>Wi‑Fi ▂▄▆ 76%</span></div><div class="url">192.168.1.40:8765</div>
+  <div class="pg"><div class="status" role="status">Lost touch with the TV at 38%. Nothing is lost.</div><h2>Play on the TV</h2>
+    <div class="card"><h3>Sending paused</h3>
+      <div class="file"><div class="thumb">▶</div><div style="min-width:0"><div class="fn">holiday-krabi-2026.mp4</div><div class="muted">321 of 846 MB</div></div></div>
+      <div class="prog"><i></i></div>
+      <p><span class="big">38%</span> <span class="muted">The phone slept or Wi‑Fi dropped.</span></p>
+      <button class="btn primary">Continue sending</button>
+      <button class="btn">Cancel and delete from TV</button>
+      <p class="muted">The TV keeps the part it has for 1 hour.</p>
+    </div></div></div></div>
+
+  <div class="col"><p class="cap">Error · the TV closed the connection</p>
+  <div class="phone"><div class="bar"><span>20:20</span><span>Wi‑Fi ▂▄▆ 75%</span></div><div class="url">192.168.1.40:8765</div>
+  <div class="pg"><div class="status" role="status">Disconnected from Living room TV</div><h2>Play on the TV</h2>
+    <div class="card"><h3>The TV stopped this connection</h3>
+      <p class="muted">Someone pressed Home or opened another app on the TV, or it was turned off. 62% of <b>holiday-krabi-2026.mp4</b> is on the TV.</p>
+      <div class="p3"><i></i></div>
+      <ol class="muted" style="padding-left:18px">
+        <li>On the TV, open <b>Home settings → Configure from phone</b>.</li>
+        <li>Scan the code again and accept it.</li>
+        <li>Come back here and press <b>Continue sending</b>.</li>
+      </ol>
+      <button class="btn" disabled style="opacity:.45">Continue sending (waiting for the TV)</button>
+    </div></div></div></div>
+
+  <div class="col n"><p class="cap ok">Narrow · 320 px, sending</p>
+  <div class="phone narrow"><div class="inner"><div class="bar"><span>20:31</span><span>▂▄▆ 74%</span></div><div class="url">192.168.1.40:8765</div>
+  <div class="pg"><div class="tv">Connected to Living room TV</div><h2>Play on the TV</h2>
+    <div class="card"><h3>Sending to Living room TV</h3>
+      <div class="file"><div class="thumb">▶</div><div style="min-width:0"><div class="fn">holiday-krabi-2026-family-edit-final.mp4</div><div class="muted">846 MB</div></div></div>
+      <div class="prog"><i style="width:71%;background:#99e1c6"></i></div>
+      <p><span class="big">71%</span><br><span class="muted">600 of 846 MB · about 30 s left</span></p>
+      <button class="btn">Cancel</button>
+    </div>
+    <div class="card"><h3>Play a link</h3><p class="muted">Paused while a video is being sent.</p></div>
+  </div></div></div></div>
+
+</div>
+</body>
+</html>

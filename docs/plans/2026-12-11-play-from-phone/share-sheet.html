@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<!-- Plan mockup: docs/plans/2026-12-11-play-from-phone.md. Self-contained, 1440x900. Android Share target and sharing status (layer 2). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup — Share → Play on Homeboard TV</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;width:1440px;height:900px;overflow:hidden;background:#0a1117;color:#e8eef0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .top{display:flex;align-items:center;gap:12px;padding:14px 28px;border-bottom:1px solid #22313b}
+  .top h1{margin:0;font-size:17px;font-weight:650}
+  .top .tag{margin-left:auto;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.04em;color:#8fa3ad;border:1px solid #33454f;border-radius:10px;padding:2px 8px}
+  .row{display:flex;gap:12px;padding:18px 16px 0;justify-content:center;align-items:flex-start}
+  .col{width:222px}
+  .cap{font-size:12px;color:#99e1c6;font-weight:650;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em;min-height:34px}
+  .cap.e{color:#ffd1b0}
+  .phone{width:222px;height:640px;border-radius:26px;border:2px solid #2c3d48;background:#1c1f22;overflow:hidden;position:relative}
+  .bar{height:24px;display:flex;justify-content:space-between;padding:4px 16px;font-size:10.5px;color:#c9d1d4}
+  .photo{position:absolute;inset:24px 0 0 0;background:linear-gradient(160deg,#2f5566,#18323e 60%,#0f1e26)}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:#2a2e32;border-radius:22px 22px 0 0;padding:12px 14px 16px}
+  .grab{width:36px;height:4px;border-radius:2px;background:#5b6268;margin:0 auto 10px}
+  .ptitle{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+  .pt{width:40px;height:40px;border-radius:8px;background:#3b6b80}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 4px;text-align:center;font-size:9.5px;color:#d6dde0}
+  .ic{width:38px;height:38px;border-radius:50%;margin:0 auto 4px;background:#3c4349;display:grid;place-items:center;font-size:18px}
+  .hb .ic{background:#101a23;border:2px solid #99e1c6;color:#99e1c6;font-weight:800;font-size:15px}
+  .hb{outline:2px solid #99e1c6;outline-offset:2px;border-radius:12px}
+  .dialog{position:absolute;left:14px;right:14px;top:150px;background:#2a2e32;border-radius:22px;padding:18px}
+  .dialog h3{margin:0 0 4px;font-size:17px}
+  .muted{color:#aab4b9;font-size:12.5px}
+  .opt{display:flex;gap:10px;align-items:center;padding:12px 6px;border-radius:12px;margin-top:6px;background:#33383d}
+  .opt b{font-size:14px}
+  .dot{width:10px;height:10px;border-radius:50%;background:#99e1c6;flex-shrink:0}
+  .dot.off{background:#6b747a}
+  .btn{display:block;width:100%;min-height:44px;border-radius:22px;background:#99e1c6;color:#102b22;font-weight:700;text-align:center;padding:11px;margin-top:12px;font-size:14px}
+  .btn.s{background:transparent;color:#99e1c6;border:1px solid #5b6268}
+  .shade{position:absolute;inset:24px 0 0 0;background:#14181b;padding:12px}
+  .notif{background:#2a2e32;border-radius:18px;padding:12px;margin-bottom:10px}
+  .nh{display:flex;gap:8px;align-items:center;font-size:11px;color:#aab4b9}
+  .nh .a{width:18px;height:18px;border-radius:50%;background:#101a23;border:1.5px solid #99e1c6;color:#99e1c6;font-size:10px;display:grid;place-items:center;font-weight:800}
+  .nt{font-weight:650;font-size:13.5px;margin-top:6px}
+  .actions{display:flex;gap:14px;margin-top:8px;font-size:13px;color:#99e1c6;font-weight:650}
+  .app{position:absolute;inset:24px 0 0 0;background:#101a23;padding:16px}
+  .app h2{font-size:18px;margin:8px 0}
+  .stat{background:#1b2933;border-radius:14px;padding:12px;margin:10px 0}
+  .kv{display:flex;gap:10px;justify-content:space-between;font-size:12.5px;padding:3px 0;color:#c9d6db}
+  .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#99e1c6;margin-right:6px}
+  .warn{background:#2a1f1b;color:#ffd1b0;border-radius:12px;padding:10px;font-size:12.5px;margin-top:8px}
+  ol{padding-left:18px;margin:6px 0}
+</style>
+</head>
+<body>
+<div class="top"><h1>Android phone with Homeboard · Share → Play on Homeboard TV (layer 2)</h1><span class="tag">MOCKUP — NOT SHIPPED</span></div>
+<div class="row">
+
+  <div class="col"><p class="cap">1 · Share sheet entry</p>
+  <div class="phone"><div class="bar"><span>21:02</span><span>▂▄▆ 64%</span></div><div class="photo"></div>
+    <div class="sheet"><div class="grab"></div>
+      <div class="ptitle"><div class="pt"></div><div><b style="font-size:13px">holiday-krabi-2026.mp4</b><div class="muted">Video · 846 MB</div></div></div>
+      <div class="grid">
+        <div class="hb"><div class="ic">HB</div>Play on Homeboard TV</div>
+        <div><div class="ic">✉</div>Gmail</div><div><div class="ic">💬</div>LINE</div><div><div class="ic">⇪</div>Drive</div>
+        <div><div class="ic">⎘</div>Nearby Share</div><div><div class="ic">📁</div>Files</div><div><div class="ic">▣</div>Photos</div><div><div class="ic">⋯</div>More</div>
+      </div>
+    </div></div></div>
+
+  <div class="col"><p class="cap">2 · Choose a TV (only with two or more)</p>
+  <div class="phone"><div class="bar"><span>21:02</span><span>▂▄▆ 64%</span></div><div class="photo" style="filter:brightness(.4)"></div>
+    <div class="dialog"><h3>Play on which TV?</h3><p class="muted">holiday-krabi-2026.mp4</p>
+      <div class="opt"><span class="dot"></span><div><b>Living room TV</b><div class="muted">On this Wi‑Fi</div></div></div>
+      <div class="opt"><span class="dot"></span><div><b>Kitchen TV</b><div class="muted">On this Wi‑Fi</div></div></div>
+      <div class="opt" style="opacity:.55"><span class="dot off"></span><div><b>Spain TV</b><div class="muted">Not on this Wi‑Fi</div></div></div>
+      <div class="btn s">Cancel</div>
+    </div></div></div>
+
+  <div class="col"><p class="cap">3 · Sharing: notification</p>
+  <div class="phone"><div class="bar"><span>21:03</span><span>▂▄▆ 63%</span></div>
+    <div class="shade">
+      <div class="notif"><div class="nh"><span class="a">HB</span>Homeboard · now</div>
+        <div class="nt">Playing on Living room TV</div><div class="muted">holiday-krabi-2026.mp4 · 12:41 of 24:10</div>
+        <div class="actions"><span>Stop</span><span>Open</span></div></div>
+      <div class="notif" style="opacity:.6"><div class="nh"><span class="a" style="border-color:#888;color:#888">G</span>Gmail · 2 min</div><div class="nt">3 new messages</div></div>
+      <p class="muted" style="margin-top:14px">While sharing, the phone keeps Wi‑Fi awake. The screen can be off.</p>
+    </div></div></div>
+
+  <div class="col"><p class="cap">4 · Sharing: status in the app</p>
+  <div class="phone"><div class="bar"><span>21:03</span><span>▂▄▆ 63%</span></div>
+    <div class="app"><div class="muted">Homeboard</div><h2>Playing on Living room TV</h2>
+      <div class="stat"><div><span class="live"></span><b style="font-size:13.5px">TV is streaming</b></div>
+        <div class="kv"><span>Video</span><span>holiday-krabi-2026.mp4</span></div>
+        <div class="kv"><span>Where</span><span>12:41 of 24:10</span></div>
+        <div class="kv"><span>Ends</span><span>when the TV closes it</span></div>
+      </div>
+      <p class="muted">Only Living room TV can read this video, and only while this screen says it is sharing. Nothing goes outside your home network.</p>
+      <div class="btn">Stop sharing</div>
+    </div></div></div>
+
+  <div class="col"><p class="cap e">Error · no TV added yet</p>
+  <div class="phone"><div class="bar"><span>21:05</span><span>▂▄▆ 62%</span></div>
+    <div class="app"><div class="muted">Homeboard</div><h2>Add a TV first</h2>
+      <p class="muted">This phone hasn’t been added to a Homeboard TV yet. It takes a minute, once.</p>
+      <ol class="muted"><li>On the TV: <b>Home settings → Control from other devices → Add a device</b>.</li><li>Type the code the TV shows here.</li><li>Press <b>Allow</b> on the TV.</li></ol>
+      <div class="stat"><div class="muted">Code from the TV</div><div style="font:700 24px ui-monospace,monospace;letter-spacing:.2em;color:#7f939c">______</div></div>
+      <div class="btn">Continue</div><div class="btn s">Cancel</div>
+    </div></div></div>
+
+  <div class="col"><p class="cap e">Error · not on Wi‑Fi / TV gone</p>
+  <div class="phone"><div class="bar"><span>21:20</span><span>5G ▂▄▆ 60%</span></div>
+    <div class="app"><div class="muted">Homeboard</div><h2>Can’t reach the TV</h2>
+      <div class="warn">This phone is on mobile data. Join the same Wi‑Fi as Living room TV to play on it.</div>
+      <div class="warn">Earlier share: Wi‑Fi changed at 21:18, so sharing <b>holiday-krabi-2026.mp4</b> stopped. The TV kept your place (12:41).</div>
+      <div class="btn">Open Wi‑Fi settings</div><div class="btn s">Share again</div>
+    </div></div></div>
+
+</div>
+</body>
+</html>
