@@ -421,8 +421,7 @@ clock past 500&nbsp;ms as output, so it showed about 5&nbsp;s of black and close
 only with the file's own demuxer, so the remaining demuxers are tried and the screen then says "Nothing playable" (unit test
 `aForcedDemuxerThatOnlyMovesTheClockIsNotPlayback`, which fails on the old rule). **Not verified on Cast1 yet:** a deploy of the
 fix needs a build, and the working tree now carries another session's unfinished phone-video work, which I did not ship. The
-file is still **not recovered**: forced `ts` ends in 75&nbsp;ms with nothing, while desktop VLC 3.0.23 skips the junk ("skipping
-1728 bytes of garbage"). Finding why needs libvlc's own log for that open.
+file is still **not recovered, and desktop VLC cannot play it either** (corrected 2026‑12‑11: an earlier note said desktop VLC skips the junk; its log shows the same "lost synchro" and "skipping 1728 bytes of garbage" lines but no stream is ever created). Evidence: the fixture is 4000 junk bytes plus a valid TS, so the real packets start at byte 4000 (alignment 52 of 188); both Android libvlc 3.7.2 (Cast1, `--verbose=2`, J‑6066da56a11e) and desktop VLC 3.0.23 resync at byte 9349, a wrong alignment, lose the PAT and PMT and reach end of file with no elementary stream. Control on the PC: `cvlc … --sout '#std{access=file,mux=mp4}'` writes 160 bytes for this file and a 111 KB MP4 with H.264 and AAC for the clean `ts_h264_aac.ts`; `ffprobe` and `ffmpeg` read the junk file fine. So the player matches VLC here; recovering it would go beyond VLC (strip the junk before libvlc sees it).
 
 **3. `mov_prores_pcm.mov`: no picture, a ProRes decode gap.** The player plays the 3&nbsp;s clip and closes at its end
 (`ended at=2702 length=3000 output=true`, J‑88a98c9641a4), which is why every scripted capture shows Home. The coverage runner

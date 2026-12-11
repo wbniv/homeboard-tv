@@ -70,6 +70,11 @@ public class VideoCoverageActivity extends Activity {
         String url = getIntent().getStringExtra("url");   // play one URL directly, with the runner's own surface
         VideoEngine.hardwareDecoding = !getIntent().getBooleanExtra("software", false);
         VideoEngine.subtitleSurface = getIntent().getBooleanExtra("sub", false);
+        // "verbose" turns libvlc's own log on (--verbose=2) for the whole run; "opts" only reaches the media, not libvlc.
+        if (getIntent().getBooleanExtra("verbose", false)) {
+            try { VideoEngine.recreateLibVlc(this, java.util.List.of("--avi-index=3", "--verbose=2")); }
+            catch (RuntimeException refused) { Log.i(TAG, "verbose libvlc refused: " + refused); }
+        }
         String opts = getIntent().getStringExtra("opts");
         VideoEngine.extraOptions = opts == null || opts.isEmpty() ? java.util.List.of() : java.util.List.of(opts.split(","));
         try (BufferedReader in = new BufferedReader(new InputStreamReader(getAssets().open("manifest.tsv")))) {
