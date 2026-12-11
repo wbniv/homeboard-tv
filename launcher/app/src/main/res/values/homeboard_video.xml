@@ -19,4 +19,8 @@
     <string name="hb_video_choose_audio">Choose audio</string>
     <string name="hb_video_subtitles_unavailable">Subtitles are not available on this device yet.</string>
     <string name="hb_video_no_picker">No file picker is available on this device.</string>
+    <string name="hb_video_picture_fit">Fit</string>
+    <string name="hb_video_picture_fill">Fill screen</string>
+    <string name="hb_video_picture_stretch">Stretch</string>
+    <string name="hb_video_picture_original">Original size</string>
 </resources>

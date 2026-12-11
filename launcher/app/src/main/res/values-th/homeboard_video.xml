@@ -19,4 +19,8 @@
     <string name="hb_video_choose_audio">เลือกเสียง</string>
     <string name="hb_video_subtitles_unavailable">อุปกรณ์นี้ยังไม่รองรับคำบรรยาย</string>
     <string name="hb_video_no_picker">อุปกรณ์นี้ไม่มีตัวเลือกไฟล์</string>
+    <string name="hb_video_picture_fit">พอดีจอ</string>
+    <string name="hb_video_picture_fill">เต็มจอ (ตัดขอบ)</string>
+    <string name="hb_video_picture_stretch">ยืดเต็มจอ</string>
+    <string name="hb_video_picture_original">ขนาดจริง</string>
 </resources>

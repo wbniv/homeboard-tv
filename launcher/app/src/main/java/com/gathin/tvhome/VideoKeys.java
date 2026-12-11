@@ -9,6 +9,9 @@ final class VideoKeys {
     /** Seek step for a held key: 10 s, then 30 s after 5 repeats, then 60 s after 15. */
     static long seekStepMs(int repeatCount) { return repeatCount < 5 ? 10_000 : repeatCount < 15 ? 30_000 : 60_000; }
 
+    /** Audio delay step for a held key in the More panel: 50 ms, then 250 ms after 10 repeats. */
+    static long delayStepMs(int repeatCount) { return repeatCount < 10 ? 50 : 250; }
+
     /** +1 to seek forward, -1 back, 0 for any other key. */
     static int seekDirection(int keyCode) {
         return switch (keyCode) {

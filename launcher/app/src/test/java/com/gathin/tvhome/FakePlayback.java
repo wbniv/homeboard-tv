@@ -37,5 +37,21 @@ final class FakePlayback implements VideoPlayback {
     @Override public boolean addSubtitle(Uri uri, boolean select) { return true; }
     @Override public boolean subtitlesAvailable() { return subtitlesAvailable; }
     @Override public VideoEngine.Health health() { return health; }
+
+    float rate = 1f;
+    final List<Float> rates = new ArrayList<>();
+    VideoPicture picture = VideoPicture.FIT;
+    long audioDelayMs;
+    List<Chapter> chapters = List.of();
+    int chapterSet = -1;
+    boolean hasVideo = true;
+    Meta meta = Meta.NONE;
+    @Override public void setRate(float r) { rate = r; rates.add(r); }
+    @Override public void setPicture(VideoPicture p) { picture = p; }
+    @Override public void setAudioDelayMs(long ms) { audioDelayMs = ms; }
+    @Override public List<Chapter> chapters() { return chapters; }
+    @Override public void setChapter(int index) { chapterSet = index; }
+    @Override public boolean hasVideo() { return hasVideo; }
+    @Override public Meta meta() { return meta; }
     @Override public void release() { released = true; }
 }

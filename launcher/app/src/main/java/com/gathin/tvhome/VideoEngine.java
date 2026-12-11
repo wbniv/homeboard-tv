@@ -139,6 +139,7 @@ final class VideoEngine implements VideoPlayback {
             case MediaPlayer.Event.TimeChanged -> l.onTime(e.getTimeChanged());
             case MediaPlayer.Event.LengthChanged -> l.onLength(e.getLengthChanged());
             case MediaPlayer.Event.Vout -> { if (e.getVoutCount() > 0) l.onVideo(); }
+            case MediaPlayer.Event.ESAdded, MediaPlayer.Event.ESDeleted -> l.onTracksChanged();
             default -> { }
         }
     }
@@ -213,6 +214,56 @@ final class VideoEngine implements VideoPlayback {
         if (stats == null) return Health.NONE;
         return new Health(stats.demuxCorrupted, stats.demuxDiscontinuity, stats.decodedVideo, stats.displayedPictures,
                 stats.lostPictures, stats.decodedAudio, stats.playedAbuffers, stats.lostAbuffers);
+    }
+
+    // ---- More panel and audio-only screen (docs/plans/2026-12-11-video-vlc-parity-extras.md) -------------------
+
+    @Override public void setRate(float rate) { player.setRate(rate); }
+
+    @Override public void setPicture(VideoPicture picture) { player.setVideoScale(scaleType(picture)); }
+
+    /** libvlc's scale type for a preset. Fill screen crops to fill and Stretch distorts, as VLC for Android names them
+     *  (plan assumption A2, checked on Cast1 with a circle test card). */
+    static MediaPlayer.ScaleType scaleType(VideoPicture picture) {
+        return switch (picture) {
+            case FIT -> MediaPlayer.ScaleType.SURFACE_BEST_FIT;
+            case FILL -> MediaPlayer.ScaleType.SURFACE_FIT_SCREEN;
+            case STRETCH -> MediaPlayer.ScaleType.SURFACE_FILL;
+            case RATIO_16_9 -> MediaPlayer.ScaleType.SURFACE_16_9;
+            case RATIO_4_3 -> MediaPlayer.ScaleType.SURFACE_4_3;
+            case RATIO_235_1 -> MediaPlayer.ScaleType.SURFACE_235_1;
+            case ORIGINAL -> MediaPlayer.ScaleType.SURFACE_ORIGINAL;
+        };
+    }
+
+    /** libvlc takes the delay in microseconds (plan assumption A3: libvlc_audio_set_delay); the Java wrapper passes the
+     *  value through unchanged. */
+    @Override public void setAudioDelayMs(long ms) { player.setAudioDelay(ms * 1000); }
+
+    /** The current title's chapters (-1 asks for the current title, plan assumption A4). */
+    @Override public List<Chapter> chapters() {
+        List<Chapter> out = new ArrayList<>();
+        MediaPlayer.Chapter[] raw = player.getChapters(-1);
+        if (raw != null) for (MediaPlayer.Chapter c : raw) out.add(new Chapter(c.timeOffset, c.duration, c.name == null ? "" : c.name));
+        return out;
+    }
+
+    @Override public void setChapter(int index) { player.setChapter(index); }
+
+    @Override public boolean hasVideo() { return player.getVideoTracksCount() > 0; }
+
+    @Override public Meta meta() {
+        IMedia media = player.getMedia();
+        if (media == null) return Meta.NONE;
+        String codec = null;
+        int rate = 0, channels = 0;
+        for (int i = 0; i < media.getTrackCount(); i++) {
+            if (media.getTrack(i) instanceof IMedia.AudioTrack audio) { codec = audio.codec; rate = audio.rate; channels = audio.channels; break; }
+        }
+        Meta meta = new Meta(media.getMeta(IMedia.Meta.Title), media.getMeta(IMedia.Meta.Artist), media.getMeta(IMedia.Meta.Album),
+                media.getMeta(IMedia.Meta.TrackNumber), media.getMeta(IMedia.Meta.TrackTotal), codec, rate, channels);
+        media.release();
+        return meta;
     }
 
     void stop() { if (player != null) player.stop(); }

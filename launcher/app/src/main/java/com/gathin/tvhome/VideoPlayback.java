@@ -16,6 +16,17 @@ interface VideoPlayback {
         default void onTime(long ms) { }
         default void onLength(long ms) { }
         default void onVideo() { }
+        /** A track was added or removed (libvlc's ESAdded and ESDeleted), so whether there is a picture may have changed. */
+        default void onTracksChanged() { }
+    }
+
+    /** A chapter of the open file: where it starts, how long it runs, and its name (may be empty). */
+    record Chapter(long startMs, long durationMs, String name) { }
+
+    /** Tags and audio format of the open file, for the audio-only screen. Any text may be null; numbers are 0 when unknown. */
+    record Meta(String title, String artist, String album, String trackNumber, String trackTotal,
+                String audioCodec, int sampleRate, int channels) {
+        static final Meta NONE = new Meta(null, null, null, null, null, null, 0, 0);
     }
 
     /** The surface to add to the screen. Call once. */
@@ -40,5 +51,16 @@ interface VideoPlayback {
     /** False when this engine cannot draw subtitles on this device, so the screen must not offer them. */
     boolean subtitlesAvailable();
     VideoEngine.Health health();
+    /** Playback speed, 1 for normal. Applies to the open file; the screen sets it again after each open. */
+    void setRate(float rate);
+    void setPicture(VideoPicture picture);
+    /** Positive delays the sound, negative brings it earlier. */
+    void setAudioDelayMs(long ms);
+    /** The open file's chapters in order; empty when it has none. */
+    List<Chapter> chapters();
+    void setChapter(int index);
+    /** True when the open file has a video track. */
+    boolean hasVideo();
+    Meta meta();
     void release();
 }
