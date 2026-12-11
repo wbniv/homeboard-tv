@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/7b33809) | Play from a phone: correct the record (the link was not tried; the first send failure is unexplained) |
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/d56d8af) | Play from a phone: first real Pixel run (pairing, upload, play pass), 'disconnected after playing once' finding, new TODO |
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/382c345) | Play from a phone: Phase 2 evidence on Cast1, Decision 9 (128 MiB reserve) |
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/da9bc84) | Play from a phone: record what was built, mockups to match, Phase 2 runbook |
@@ -7,6 +8,11 @@
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/c1ab0f6) | Plan: play a video from a phone (paired-phone upload, Android Share) |
 
 <!--history-meta v1
+7b33809	author	Will Norris
+7b33809	added	2
+7b33809	deleted	3
+7b33809	files	1
+7b33809	body	Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 d56d8af	author	Will Norris
 d56d8af	added	25
 d56d8af	deleted	0

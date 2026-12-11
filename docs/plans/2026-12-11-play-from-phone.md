@@ -79,8 +79,8 @@ flowchart TD
   J -- "yes" --> M["TV: SentVideoStore<br/>marks file complete"]
   M --> N["TV starts VideoPlayerActivity<br/>explicit intent, resume key"]
   L --> N
-  N --> O["MainActivity.onPause<br/>ends the phone session"]
-  O --> P["Page: Playing on the TV,<br/>use the remote"]
+  N --> O["Player in front: the session stays<br/>(Decision 2 reversed)"]
+  O --> P["Page: Playing on TV, pause, play, stop,<br/>send another"]
 ```
 
 ### The upload protocol
@@ -452,7 +452,7 @@ TV's receiving, preparing, buffering, phone-went-away, link-ended and done state
 [![Paired-phone page: empty, file chosen, sending, playing on the TV](2026-12-11-play-from-phone/phone-page.png)](2026-12-11-play-from-phone/phone-page.html)
 
 The page's new section, left to right: empty (how much fits), a file chosen, sending with
-progress, and the hand-off once the TV plays it.
+progress, and what the page shows while the TV plays (it stays connected: pause, play, stop, send another).
 
 [![Paired-phone page errors and the narrow layout](2026-12-11-play-from-phone/phone-page-errors.png)](2026-12-11-play-from-phone/phone-page-errors.html)
 
@@ -515,7 +515,7 @@ and this plan is the contract.
 | # | Decision |
 |---|---|
 | 1 | Build layer 1 now. Layer 2 waits for the control interface's listener; control interface stage 2 is **not** pulled forward. |
-| 2 | The phone page does not stay connected during playback; it ends with "use the remote". |
+| 2 | ~~The phone page does not stay connected during playback; it ends with "use the remote".~~ **Reversed 2026‑12‑11** after Will's first Pixel run: "disconnected after playing once". See [Phone page stays connected while the TV plays](#phone-page-stays-connected-while-the-tv-plays). |
 | 3 | The TV keeps the most recent sent file for 24 h, then deletes it. |
 | 4 | No playing while uploading; the TV plays when the upload is complete. |
 | 5 | A phone source that cannot seek plays from the start with a notice. |
@@ -523,6 +523,70 @@ and this plan is the contract.
 | 7 | A shared video follows the control interface's Decision 1. |
 | 8 | Audio files go through the same flows. |
 | 9 | Will, 2026‑12‑11, after Phase 2 step 2: the free-space reserve is **128 MiB**, not 1 GiB ("#1 but also i'm sure we can free up space by deleting unused apps"). Cast1 showed allocatable 638 783 488 bytes of a 4.67 GB data partition, so 1 GiB left nothing; with 128 MiB and Will's app removals it takes up to 724 MB (18:53). Commit `a8fb027`. |
+
+## Phone page stays connected while the TV plays
+
+**TODO entry:** "Phone page stays connected while the TV plays" (`TODO.md`). Will, 2026‑12‑11, after the
+first real Pixel run: **"disconnected after playing once"**. Every further video needed Configure from phone, a new
+code and Allow, because `MainActivity.onPause` stopped the listener as soon as the player took the screen. This
+reverses Decision 2.
+
+**Decided: the listener and the paired session live while any Homeboard screen is in front (Home or the player),
+because the player is Homeboard's own screen started by the phone, and Homeboard leaving the screen is still the
+moment nothing on the TV is attached to the phone.** Rejected: a foreground service (a standing listener and
+notification with nothing on screen to show for it, plus battery and Play-policy cost, for no gain over the screen
+rule); a separate narrow now-playing link (a second credential and listener, the thing the control interface plan
+exists to avoid).
+
+**When the listener stops (all of these, each enough on its own):**
+
+| Event | Why it ends |
+|---|---|
+| The phone taps Done (`/api/stop`) or the TV's Stop | Someone said so |
+| 15 min without an action from the phone | The existing idle rule. Reading what plays (`/api/video-status`, polled every 2 s) does **not** count as activity, like `/api/status`; sending, playing, pause, play and stop do |
+| No Homeboard screen is in front | `HomeboardScreens` counts activity starts and stops; when the last one stops (Home key, another app over Home or over the player), the session ends. `MainActivity.onStop` checks the same rule |
+| Home's activity is destroyed | `MainActivity.onDestroy` stops it |
+| The TV's network address changes | The existing 5 s check |
+
+So the listener never runs with nothing of Homeboard on the screen, and an unattended phone drops off 15 min after
+its last action whatever the page polls. The exposure is unchanged: unencrypted, LAN only, the same pairing code and
+Allow, the same Host and Origin checks; what is new is only that the session survives Homeboard's own player. Battery
+and wake: the listener is idle between requests and the TV is already awake while the player runs.
+
+**What the page shows.** A "Playing on <TV>" or "Paused on <TV>" card at the top with the title, a progress bar,
+"0:12 of 1:00", **Pause** or **Play**, and **Stop on the TV**, read every 2 s while the page is open
+(`/api/video-status`, `/api/video-control`, through `NowPlaying`, which the player attaches to while it is open). The
+link and file cards stay below, so another video can be sent at any time; after a send the file card says "Sent
+<name>. The TV keeps it for 24 hours so you can carry on later." When the session has ended the page says
+"Disconnected from <TV>. The TV ends the connection when Homeboard leaves its screen or after 15 minutes without use
+from this phone. Open Configure from phone on the TV to reconnect." A send cut off by a 403 now names all three
+causes instead of only "Someone pressed Home". Editing the dashboard from the phone still needs Home in front: those
+requests answer "TV unavailable or busy" while the player is up, as before.
+
+[![Paired-phone page: empty, file chosen, sending, playing with controls](2026-12-11-play-from-phone/phone-page.png)](2026-12-11-play-from-phone/phone-page.html)
+
+**Tests:** `HomeboardScreensTest` (a fake player launch over Home does not end the session; Home key from the player
+does), `PhoneVideosTest` (a send after a play works; status polls do not keep an idle phone attached, actions do, and
+15 min after the last action the session ends; now playing reads and controls a fake player),
+`NowPlayingPlayerTest` (the real player screen attaches, obeys pause, play and stop, and detaches when closed), and
+`dev/video-phone-check.cjs` (the page's now-playing card, controls, and a second send).
+
+### Separate finding: a page left over from an earlier listener
+
+Will's first send on 2026‑12‑11 failed with "The TV stopped this connection … 0%", one to two minutes after the
+first Allow, with the TV on Home and no video played; his page had been loaded before Configure from phone was
+reopened (the coordinator's Remote session had expired and Home had closed). Reading `PhoneEditor` and
+`PhoneEditorServer`: each opening makes a new `PhoneEditorSession` with new random invitation and token, usually on
+the same port (the saved one). A page paired with the earlier listener therefore holds a token the new one has never
+seen, and the new listener refuses it cleanly: `/api/status` answers `expired` (the page's 10 s poll then shows
+"Editing access ended … reconnect"), any action answers 403, and the old QR invitation answers 422 "Invitation
+expired; scan the current QR code". A send that starts before the next poll gets the 403, which is exactly the "TV
+stopped this connection" card; reconnecting (code 471207) fixed it, as expected. Cause, as far as the code shows:
+the listener restart, not a stale-state bug. No token or editing state can carry over. Accepting the old page would
+mean persisting tokens across listener lifetimes, which the phone editor plan rejects; refusing it is right. The
+page's 403 text now names "Configure from phone was opened again" among the causes.
+`PhoneEditorRestartTest` pins it: a restarted listener on the same port answers `expired` and 403 to the old token,
+422 to the old invitation, and accepts a fresh pairing. Not proven on the device: there is no TV log from that run.
 
 ## Open questions for Will
 
