@@ -6,6 +6,7 @@
 <rect x="24" y="110" width="326" height="902" rx="28" fill="#13263a" stroke="#718ba0"/>
 <text x="42" y="150" class="h">Your dashboard</text>
 <text x="42" y="180" class="m">Bedroom TV  ▾    ·    Connected</text>
+<text x="44" y="200" class="tiny">Page 1 of 2 · page 2 follows below</text>
 <rect x="44" y="205" width="286" height="160" rx="8" fill="#0b192a" stroke="#56758d"/>
 <rect x="52" y="213" width="270" height="31" rx="5" fill="#35627e" stroke="#56758d"/>
 <text x="60" y="234" class="tiny">Rain · next 24 hours</text>

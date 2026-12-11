@@ -318,3 +318,25 @@ After implementation, deploy one newly numbered frozen APK to both Cast1 and
 Cast2 with `task deploy`, preserving data/settings and Personal use. Separate
 installed-hash proof from foreground/device acceptance. Update the phone how-to,
 original editor plan and validation record to describe the final interaction.
+
+## Every dashboard page in the overview (2026‑12‑11)
+
+**Will, first real Pixel run: "phone editor only shows 1 page of the dashboard".** Cause, confirmed in
+`assets/phone/editor.js`: `overview()` called `diagram(intro)` with its default `page=0`, so the schematic and its
+tap-to-edit tiles showed page 1 only, although the widget list below it already named every widget's page and
+Arrange already had a page choice.
+
+**Fix (as built):** the overview draws one schematic per page, stacked, each captioned "Page n of N" (Thai "หน้า n จาก
+N"); a single-page dashboard looks exactly as before, with no caption. Every tile on every page opens its widget.
+Rejected: a page switcher, because it hides the other pages again and adds a control to learn; stacking reads at
+320 px by scrolling. Checked for other page-1 assumptions: Arrange lists every page that holds a widget; "Use this
+layout in my draft" puts the four recommended cards on page 1 and any extras on pages 2 onward, then opens Arrange on
+page 1; a new widget from Add widget goes to the first free place, page 1 first, and can be moved to any page with the
+Page field in Arrange's advanced placement (no page choice at add time, unchanged); the fixed header clock is page 1 by
+definition. The mockup's overview schematic now carries a "Page 1 of 2" caption.
+
+Evidence: `dev/phone-pages-check.cjs` (real editor, fake TV, draft with widgets on pages 1 to 4: four captioned
+schematics each holding exactly its page's tiles, a page-3 tile opens its widget, Arrange lists four pages, Use layout
+returns to one schematic with no caption, Thai at 320 px), run in host Chrome; `dev/phone-browser-check.cjs` and
+`dev/phone-model-check.cjs` still pass.
+
