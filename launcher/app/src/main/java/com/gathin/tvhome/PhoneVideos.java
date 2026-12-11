@@ -1,0 +1,166 @@
+package com.gathin.tvhome;
+
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.storage.StorageManager;
+import android.util.Log;
+import org.json.JSONObject;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.Locale;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * "Play on the TV" from the paired-phone page (docs/plans/2026-12-11-play-from-phone.md): play a link (Phase 0), and
+ * receive a video in resumable slices, then play it (layer 1). Runs on the phone server's worker threads, never the UI
+ * thread; the player starts only after the answer has reached the phone.
+ */
+final class PhoneVideos {
+    private static final String TAG = "HB_SENT";
+    static final Set<String> SCHEMES = Set.of("http", "https", "rtsp", "ftp");
+    private static final Pattern RANGE = Pattern.compile("bytes (\\d{1,15})-(\\d{1,15})/(\\d{1,15})");
+
+    /** What the TV does with an accepted request; the Android implementation starts the player and shows progress. */
+    interface Screen {
+        void play(Uri uri);
+        /** {@code percent} of {@code name} received, or {@code name == null} when nothing is arriving. */
+        void receiving(String name, int percent);
+    }
+
+    private final SentVideoStore store;
+    private final Screen screen;
+
+    PhoneVideos(SentVideoStore store, Screen screen) { this.store = store; this.screen = screen; }
+
+    static File folder(Context context) { return new File(context.getFilesDir(), "sent-videos"); }
+
+    static SentVideoStore store(Context context) {
+        File dir = folder(context);
+        StorageManager storage = context.getSystemService(StorageManager.class);
+        return new SentVideoStore(dir, System::currentTimeMillis, new SentVideoStore.Space() {
+            public long allocatable() throws IOException { return storage.getAllocatableBytes(storage.getUuidForPath(existing(dir))); }
+            public void allocate(long bytes) throws IOException { storage.allocateBytes(storage.getUuidForPath(existing(dir)), bytes); }
+        });
+    }
+
+    private static File existing(File dir) throws IOException {
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create " + dir);
+        return dir;
+    }
+
+    /** Clean up off the main thread: on app start and whenever the phone editor opens. Logs what fits, for hardware checks. */
+    static void sweepLater(Context context) {
+        Context app = context.getApplicationContext();
+        new Thread(() -> {
+            try {
+                SentVideoStore store = store(app);
+                int removed = store.sweep();
+                Log.i(TAG, "sweep removed=" + removed + " allocatable=" + store.maxBytes());
+            } catch (IOException | RuntimeException unavailable) {
+                Log.w(TAG, "sweep failed", unavailable);
+            }
+        }, "sent-video-sweep").start();
+    }
+
+    /**
+     * One JSON request. {@code after} runs a step once the answer has been sent (the player start), because starting it
+     * pauses Home and that stops the server.
+     */
+    JSONObject command(String path, JSONObject body, Consumer<Runnable> after) throws Exception {
+        switch (path) {
+            case "/api/video-upload/start": {
+                long size = body.optLong("size", -1);
+                if (size <= 0) throw new PhoneConfiguration.Invalid("videoFile", "Choose a video file");
+                try {
+                    return store.start(PhoneConfiguration.bounded(body, "name", 1024), size, body.optLong("lastModified", 0)).json();
+                } catch (SentVideoStore.Busy busy) {
+                    throw new PhoneEditorServer.Rejected(409, "videoBusy", "The TV is receiving another video", null);
+                }
+            }
+            case "/api/video-upload/space":
+                return new JSONObject().put("maxBytes", store.maxBytes());
+            case "/api/video-upload/status":
+                try { return store.status(body.optString("uploadId")).json(); } catch (SentVideoStore.Unknown gone) { throw unknown(); }
+            case "/api/video-upload/cancel":
+                try { store.cancel(body.optString("uploadId")); } catch (SentVideoStore.Unknown gone) { /* already gone */ }
+                screen.receiving(null, 0);
+                return new JSONObject().put("ok", true);
+            case "/api/video-play": {
+                Uri uri;
+                if (body.has("uploadId")) {
+                    File file;
+                    try { file = store.finished(body.optString("uploadId")); } catch (SentVideoStore.Unknown gone) { throw unknown(); }
+                    if (file == null) throw new PhoneEditorServer.Rejected(409, "videoIncomplete", "The video has not all arrived yet", null);
+                    uri = Uri.fromFile(file);
+                } else {
+                    uri = Uri.parse(checkUrl(body.optString("url")));
+                }
+                screen.receiving(null, 0);
+                after.accept(() -> screen.play(uri));
+                return new JSONObject().put("ok", true);
+            }
+            default: throw new IllegalArgumentException("Unknown action");
+        }
+    }
+
+    /** One upload slice, {@code Content-Range: bytes a-b/total}. A wrong start answers 409 with the offset the TV has. */
+    JSONObject upload(String uploadId, String contentRange, long length, InputStream in) throws Exception {
+        Matcher m = RANGE.matcher(contentRange == null ? "" : contentRange.trim());
+        if (!m.matches()) throw new PhoneEditorServer.Rejected(400, "videoRange", "Content-Range required", null);
+        long start = Long.parseLong(m.group(1)), end = Long.parseLong(m.group(2)), total = Long.parseLong(m.group(3));
+        if (end < start) throw new PhoneEditorServer.Rejected(400, "videoRange", "Content-Range required", null);
+        try {
+            SentVideoStore.Upload result = store.write(uploadId, start, end, total, length, in);
+            screen.receiving(result.complete ? null : result.name, (int) (result.offset * 100 / Math.max(1, result.size)));
+            return result.json();
+        } catch (SentVideoStore.Conflict conflict) {
+            throw new PhoneEditorServer.Rejected(409, "videoOffset", "Continue from the TV's position", new JSONObject().put("offset", conflict.offset));
+        } catch (SentVideoStore.Unknown gone) {
+            throw unknown();
+        } catch (IllegalArgumentException bad) {
+            throw new PhoneEditorServer.Rejected(400, "videoRange", "Slice does not match the video", null);
+        }
+    }
+
+    private static PhoneEditorServer.Rejected unknown() {
+        return new PhoneEditorServer.Rejected(404, "videoGone", "The TV no longer has this video; send it again", null);
+    }
+
+    /**
+     * A link the player may open: http, https, rtsp or ftp with a host, at most 2048 characters, and no password in it (the
+     * player keeps links for resume, and Homeboard stores no credentials). Page links such as YouTube are not media.
+     */
+    static String checkUrl(String raw) {
+        String url = raw == null ? "" : raw.trim();
+        if (url.isEmpty()) throw new PhoneConfiguration.Invalid("videoUrlEmpty", "Paste a video address");
+        if (url.length() > 2048) throw new PhoneConfiguration.Invalid("videoUrlScheme", "That address is too long");
+        URI uri;
+        try { uri = new URI(url); } catch (URISyntaxException bad) { throw new PhoneConfiguration.Invalid("videoUrlScheme", "That is not a video address"); }
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+        if (!SCHEMES.contains(scheme) || uri.getHost() == null || uri.getHost().isEmpty())
+            throw new PhoneConfiguration.Invalid("videoUrlScheme", "That is not a video address");
+        if (uri.getRawUserInfo() != null) throw new PhoneConfiguration.Invalid("videoUrlPassword", "Addresses with a password are not supported");
+        String host = uri.getHost().toLowerCase(Locale.ROOT);
+        if (host.equals("youtu.be") || host.equals("youtube.com") || host.endsWith(".youtube.com"))
+            throw new PhoneConfiguration.Invalid("videoUrlPage", "YouTube pages cannot be played yet");
+        return url;
+    }
+
+    /** The Android screen: the existing player through an explicit intent, and the receiving line on Home. */
+    static Screen screen(MainActivity activity) {
+        return new Screen() {
+            public void play(Uri uri) {
+                Intent intent = new Intent(Intent.ACTION_VIEW, uri).setClass(activity, VideoPlayerActivity.class);
+                activity.runOnUiThread(() -> activity.startActivity(intent));
+            }
+            public void receiving(String name, int percent) { activity.runOnUiThread(() -> activity.phoneReceiving(name, percent)); }
+        };
+    }
+}

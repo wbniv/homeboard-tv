@@ -1,0 +1,197 @@
+package com.gathin.tvhome;
+
+import static org.junit.Assert.*;
+
+import android.net.Uri;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+/** Play on the TV from the paired-phone page, through the real phone server: links, slices, resume and the player hand-off. */
+@RunWith(RobolectricTestRunner.class) @Config(sdk = 34)
+public class PhoneVideosTest {
+    @Rule public TemporaryFolder temp = new TemporaryFolder();
+    private final List<Uri> played = Collections.synchronizedList(new ArrayList<>());
+    private final List<String> receiving = Collections.synchronizedList(new ArrayList<>());
+    private final CountDownLatch playedLatch = new CountDownLatch(1);
+    private PhoneEditorSession session;
+    private PhoneEditorServer server;
+    private PhoneVideos videos;
+    private String token;
+    private Runnable afterPlay = () -> { };
+
+    @Before public void setUp() throws Exception {
+        File root = temp.newFolder("sent-videos");
+        SentVideoStore store = new SentVideoStore(root, new AtomicLong(5_000_000)::get, new SentVideoStore.Space() {
+            public long allocatable() { return SentVideoStore.RESERVE + 1_000_000; }
+            public void allocate(long bytes) { }
+        });
+        videos = new PhoneVideos(store, new PhoneVideos.Screen() {
+            public void play(Uri uri) { played.add(uri); afterPlay.run(); playedLatch.countDown(); }
+            public void receiving(String name, int percent) { receiving.add(name == null ? "-" : name + " " + percent); }
+        });
+        session = new PhoneEditorSession(new AtomicLong()::get);
+        server = new PhoneEditorServer("127.0.0.1", 0, new PhoneEditorServer.Host() {
+            public JSONObject command(String path, JSONObject body, String credential) throws Exception { return videos.command(path, body, server::afterResponse); }
+            public JSONObject upload(String id, String range, long length, InputStream in, String credential) throws Exception { return videos.upload(id, range, length, in); }
+            public void pairing(String request, String code) { }
+        }, session, Map.of("/", "Editor".getBytes(StandardCharsets.UTF_8)));
+        server.open();
+        token = session.request("");
+        session.approve(token, true);
+    }
+
+    @After public void tearDown() { server.stop(); }
+
+    /** Status line and body of one request, read to the end of the connection as a browser would. */
+    private static final class Reply {
+        final int status; final JSONObject body;
+        Reply(int status, JSONObject body) { this.status = status; this.body = body; }
+    }
+
+    private Reply request(String method, String path, String contentType, byte[] body, String... headers) throws Exception {
+        String host = server.url().substring("http://".length());
+        StringBuilder head = new StringBuilder(method + " " + path + " HTTP/1.1\r\nHost: " + host + "\r\nOrigin: " + server.url()
+            + "\r\nX-Homeboard-Session: " + token + "\r\nContent-Type: " + contentType + "\r\nContent-Length: " + body.length + "\r\n");
+        for (String h : headers) head.append(h).append("\r\n");
+        head.append("\r\n");
+        try (Socket socket = new Socket("127.0.0.1", server.getListeningPort())) {
+            socket.setSoTimeout(5000);
+            OutputStream out = socket.getOutputStream();
+            out.write(head.toString().getBytes(StandardCharsets.ISO_8859_1)); out.write(body); out.flush();
+            ByteArrayOutputStream all = new ByteArrayOutputStream();
+            InputStream in = socket.getInputStream(); byte[] buf = new byte[4096]; int n;
+            while ((n = in.read(buf)) > 0) all.write(buf, 0, n);
+            String text = all.toString("UTF-8");
+            int status = Integer.parseInt(text.substring(9, 12));
+            String json = text.substring(text.indexOf("\r\n\r\n") + 4);
+            return new Reply(status, json.isEmpty() ? new JSONObject() : new JSONObject(json));
+        }
+    }
+
+    private Reply post(String path, JSONObject body) throws Exception {
+        return request("POST", path, "application/json", body.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    private Reply slice(String id, byte[] all, int from, int to) throws Exception {
+        byte[] part = java.util.Arrays.copyOfRange(all, from, to);
+        return request("PUT", PhoneEditorServer.UPLOAD + id, "application/octet-stream", part,
+            "Content-Range: bytes " + from + "-" + (to - 1) + "/" + all.length);
+    }
+
+    @Test public void aFileArrivesInSlicesThenPlaysOnlyAfterTheAnswerReachedThePhone() throws Exception {
+        byte[] video = new byte[300_000]; new java.util.Random(4).nextBytes(video);
+        Reply start = post("/api/video-upload/start", new JSONObject().put("name", "holiday.mp4").put("size", video.length).put("lastModified", 7));
+        assertEquals(200, start.status); assertTrue(start.body.getBoolean("fits"));
+        String id = start.body.getString("uploadId");
+        assertEquals(409, post("/api/video-play", new JSONObject().put("uploadId", id)).status);
+        assertEquals(100_000, slice(id, video, 0, 100_000).body.getLong("offset"));
+        Reply done = slice(id, video, 100_000, 300_000);
+        assertTrue(done.body.getBoolean("complete"));
+        assertEquals(List.of("holiday.mp4 33", "-"), receiving);
+
+        // Starting the player pauses Home, which stops the server; the phone must still get its answer.
+        afterPlay = server::stop;
+        Reply play = post("/api/video-play", new JSONObject().put("uploadId", id));
+        assertEquals(200, play.status); assertTrue(play.body.getBoolean("ok"));
+        assertTrue(playedLatch.await(5, TimeUnit.SECONDS));
+        Uri uri = played.get(0);
+        assertEquals("file", uri.getScheme()); assertEquals("holiday.mp4", uri.getLastPathSegment());
+        assertArrayEquals(video, Files.readAllBytes(new File(uri.getPath()).toPath()));
+    }
+
+    @Test public void aSliceFromTheWrongPlaceAnswersTheOffsetToContinueFrom() throws Exception {
+        byte[] video = new byte[1000];
+        String id = post("/api/video-upload/start", new JSONObject().put("name", "a.mkv").put("size", 1000)).body.getString("uploadId");
+        slice(id, video, 0, 400);
+        Reply wrong = slice(id, video, 600, 1000);
+        assertEquals(409, wrong.status); assertEquals(400, wrong.body.getLong("offset")); assertEquals("videoOffset", wrong.body.getString("field"));
+        assertEquals(400, post("/api/video-upload/status", new JSONObject().put("uploadId", id)).body.getLong("offset"));
+        assertEquals(400, post("/api/video-upload/start", new JSONObject().put("name", "a.mkv").put("size", 1000)).body.getLong("offset"));
+        assertEquals(404, slice("unknown", video, 400, 1000).status);
+    }
+
+    @Test public void slicesNeedTheSessionTheOriginARangeAndABoundedRawBody() throws Exception {
+        byte[] video = new byte[100];
+        String id = post("/api/video-upload/start", new JSONObject().put("name", "b.mp4").put("size", 100)).body.getString("uploadId");
+        assertEquals(403, request("PUT", PhoneEditorServer.UPLOAD + id, "application/json", video, "Content-Range: bytes 0-99/100").status);
+        assertEquals(400, request("PUT", PhoneEditorServer.UPLOAD + id, "application/octet-stream", video).status);
+        assertEquals(400, request("PUT", PhoneEditorServer.UPLOAD + id, "application/octet-stream", video, "Content-Range: bytes 0-99/101").status);
+        // Lengths past 2 GB parse as numbers and are refused as too large, not as a crash.
+        assertEquals(413, raw("PUT " + PhoneEditorServer.UPLOAD + id, "application/octet-stream", "Content-Length: 3000000000"));
+        assertEquals(400, raw("PUT " + PhoneEditorServer.UPLOAD + id, "application/octet-stream", "Transfer-Encoding: chunked"));
+        String good = token;
+        token = "wrong";
+        assertEquals(403, slice(id, video, 0, 100).status);
+        token = good;
+        session.close();
+        assertEquals(403, slice(id, video, 0, 100).status);
+    }
+
+    /** Headers only, for lengths and encodings a real body could not carry. */
+    private int raw(String requestLine, String contentType, String extra) throws Exception {
+        String host = server.url().substring("http://".length());
+        String head = requestLine + " HTTP/1.1\r\nHost: " + host + "\r\nOrigin: " + server.url() + "\r\nX-Homeboard-Session: " + token
+            + "\r\nContent-Type: " + contentType + "\r\nContent-Range: bytes 0-99/100\r\n" + extra + "\r\n\r\n";
+        try (Socket socket = new Socket("127.0.0.1", server.getListeningPort())) {
+            socket.setSoTimeout(5000);
+            socket.getOutputStream().write(head.getBytes(StandardCharsets.ISO_8859_1));
+            byte[] status = new byte[12]; int read = 0;
+            while (read < 12) { int n = socket.getInputStream().read(status, read, 12 - read); if (n < 0) break; read += n; }
+            return Integer.parseInt(new String(status, 9, 3, StandardCharsets.ISO_8859_1));
+        }
+    }
+
+    @Test public void tooBigAnswersHowMuchFitsAndAnotherSendIsBusy() throws Exception {
+        Reply big = post("/api/video-upload/start", new JSONObject().put("name", "film.mkv").put("size", 2_000_000));
+        assertEquals(200, big.status); assertFalse(big.body.getBoolean("fits")); assertEquals(1_000_000, big.body.getLong("maxBytes"));
+        String id = post("/api/video-upload/start", new JSONObject().put("name", "one.mp4").put("size", 10)).body.getString("uploadId");
+        Reply busy = post("/api/video-upload/start", new JSONObject().put("name", "two.mp4").put("size", 10));
+        assertEquals(409, busy.status); assertEquals("videoBusy", busy.body.getString("field"));
+        assertEquals(200, post("/api/video-upload/cancel", new JSONObject().put("uploadId", id)).status);
+        assertEquals(200, post("/api/video-upload/start", new JSONObject().put("name", "two.mp4").put("size", 10)).status);
+    }
+
+    @Test public void aLinkPlaysAfterTheAnswerAndBadLinksSayWhy() throws Exception {
+        Reply ok = post("/api/video-play", new JSONObject().put("url", "  https://example.invalid/clip.mkv "));
+        assertEquals(200, ok.status);
+        assertTrue(playedLatch.await(5, TimeUnit.SECONDS));
+        assertEquals("https://example.invalid/clip.mkv", played.get(0).toString());
+        AtomicReference<String> field = new AtomicReference<>();
+        for (String[] c : new String[][] {{"", "videoUrlEmpty"}, {"file:///sdcard/x.mp4", "videoUrlScheme"}, {"magnet:?xt=urn:btih:abc", "videoUrlScheme"},
+                {"javascript:alert(1)", "videoUrlScheme"}, {"http://user:secret@nas.local/x.mkv", "videoUrlPassword"},
+                {"https://www.youtube.com/watch?v=abc", "videoUrlPage"}, {"https://youtu.be/abc", "videoUrlPage"}, {"not a url", "videoUrlScheme"}}) {
+            Reply bad = post("/api/video-play", new JSONObject().put("url", c[0]));
+            field.set(bad.body.optString("field"));
+            assertEquals(c[0], 422, bad.status); assertEquals(c[0], c[1], field.get());
+        }
+        assertEquals(1, played.size());
+    }
+
+    @Test public void urlRulesAcceptStreamsTheEngineOpens() {
+        for (String url : List.of("http://192.168.1.5:8000/a.mp4", "https://cdn.example/live/master.m3u8", "rtsp://cam.local/stream", "ftp://nas.local/films/a.avi"))
+            assertEquals(url, PhoneVideos.checkUrl(url));
+        assertThrows(PhoneConfiguration.Invalid.class, () -> PhoneVideos.checkUrl("http://x/" + "a".repeat(2050)));
+    }
+}

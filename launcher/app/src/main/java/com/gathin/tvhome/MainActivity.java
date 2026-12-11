@@ -278,6 +278,7 @@ public class MainActivity extends NativeDashboardActivity {
         setRequestedOrientation(touchUi()?android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED:android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         if(savedInstanceState!=null){touchAppsQuery=savedInstanceState.getString("touchAppsQuery","");touchAppsScroll=savedInstanceState.getInt("touchAppsScroll");}
         KitchenTimerStore.reconcile(this);
+        PhoneVideos.sweepLater(this);
         HomeKeyService.stateListener = this::homeButtonHelperChanged;
         backUndoIgnoreRelease=savedInstanceState!=null&&savedInstanceState.getBoolean("ignoreBackRelease",false);
         wallpaperStatus = getString(R.string.hb_choose_preview_to_load_this_provider);
@@ -2465,7 +2466,7 @@ public class MainActivity extends NativeDashboardActivity {
     private PhoneEditor phoneEditor;
     private boolean phonePanelOpen;
     private long phonePanelIdentity;
-    private TextView phoneIndicator;
+    private TextView phoneIndicator,phoneReceiving;
     private HomeLayout phonePreviewBefore;
     private String phonePreviewFocus,phonePreviewHomeFocus;
     private int phonePreviewPage;
@@ -2496,6 +2497,19 @@ public class MainActivity extends NativeDashboardActivity {
         if(root==null)return;if(phoneIndicator!=null){root.removeView(phoneIndicator);phoneIndicator=null;}
         if(connected){phoneIndicator=text("●",12);phoneIndicator.setContentDescription(getString(R.string.hb_phone_connected));phoneIndicator.setPadding(0,0,0,0);FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(14),dp(16),Gravity.TOP|Gravity.RIGHT);lp.topMargin=dp(16);lp.rightMargin=dp(110);root.addView(phoneIndicator,lp);}
         if(!connected&&phonePanelOpen)phoneDismiss();
+    }
+    /** "Receiving holiday.mp4 from the phone · 45 %" while a video arrives from the paired-phone page; null removes it. */
+    void phoneReceiving(String name,int percent){
+        if(root==null)return;
+        if(name==null){if(phoneReceiving!=null){root.removeView(phoneReceiving);phoneReceiving=null;}return;}
+        String line=getString(R.string.hb_phone_receiving,name,percent);
+        if(phoneReceiving==null){
+            phoneReceiving=text(line,15);phoneReceiving.setSingleLine(true);phoneReceiving.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            phoneReceiving.setPadding(dp(12),dp(6),dp(12),dp(6));phoneReceiving.setBackground(shape(paletteColors.raised,paletteColors.edge,1));
+            phoneReceiving.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);lp.topMargin=dp(40);lp.setMarginEnd(dp(24));
+            phoneReceiving.setMaxWidth(dp(520));root.addView(phoneReceiving,lp);
+        }else phoneReceiving.setText(line);
     }
     JSONObject phoneIcon(JSONObject body)throws Exception {
         String key=PhoneConfiguration.bounded(body,"key",512);App app=apps.get(key);

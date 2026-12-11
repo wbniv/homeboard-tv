@@ -7,9 +7,21 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
 
-/** Bounded HTTP transport: exact same origin, fixed assets, JSON-only API, no file server. */
+/**
+ * Bounded HTTP transport: exact same origin, fixed assets, a JSON API, and one raw-body route for video upload slices
+ * (docs/plans/2026-12-11-play-from-phone.md). It never serves a file back.
+ */
 final class PhoneEditorServer extends NanoHTTPD {
-    interface Host {JSONObject command(String path,JSONObject body,String credential)throws Exception;void pairing(String request,String code);default String name(){return "TV";}default String id(){return "";}}
+    interface Host {JSONObject command(String path,JSONObject body,String credential)throws Exception;void pairing(String request,String code);default String name(){return "TV";}default String id(){return "";}
+        /** One video upload slice; {@code length} bytes of {@code in}, already bounded by {@link SentVideoStore#SLICE}. */
+        default JSONObject upload(String uploadId,String contentRange,long length,InputStream in,String credential)throws Exception{throw new IllegalArgumentException("Unknown action");}}
+    /** A refusal with its own status and extra fields, such as 409 with the offset the TV really has. */
+    static final class Rejected extends Exception {
+        final int code;final String field;final JSONObject extra;
+        Rejected(int code,String field,String message,JSONObject extra){super(message);this.code=code;this.field=field;this.extra=extra;}
+    }
+    static final String UPLOAD="/api/video-upload/";
+    private final ThreadLocal<Runnable> afterResponse=new ThreadLocal<>();
     private final Host host;
     final PhoneEditorSession session;
     private final Map<String,byte[]> assets;
@@ -20,13 +32,19 @@ final class PhoneEditorServer extends NanoHTTPD {
         super(address,port);this.host=host;this.session=session;this.assets=assets;
         setAsyncRunner(new AsyncRunner(){
             public void exec(ClientHandler client){clients.add(client);try{workers.execute(client);}catch(RejectedExecutionException full){clients.remove(client);client.close();}}
-            public void closed(ClientHandler client){clients.remove(client);}
+            public void closed(ClientHandler client){clients.remove(client);Runnable after=afterResponse.get();afterResponse.remove();if(after!=null)after.run();}
             public void closeAll(){synchronized(clients){for(ClientHandler client:clients)client.close();clients.clear();}workers.shutdownNow();}
         });
     }
     void open()throws IOException{start(5000,false);authority=getHostname()+":"+getListeningPort();}
     String url(){return "http://"+authority;}
+    /**
+     * Run {@code action} once the current response has been written and its connection closed. Starting the video player
+     * pauses Home, which stops this server; doing that first would cut off the answer the phone is waiting for.
+     */
+    void afterResponse(Runnable action){afterResponse.set(action);}
     @Override public Response serve(IHTTPSession request){
+        afterResponse.remove();
         try{
             if(!session.running())return json(403,"Session expired; reconnect on the TV");
             String origin=request.getHeaders().get("origin"),hostHeader=request.getHeaders().get("host");
@@ -47,6 +65,7 @@ final class PhoneEditorServer extends NanoHTTPD {
                 String mime=path.endsWith(".png")?"image/png":path.endsWith(".js")?"text/javascript; charset=utf-8":path.endsWith(".css")?"text/css; charset=utf-8":"text/html; charset=utf-8";
                 return secure(newFixedLengthResponse(Response.Status.OK,mime,new ByteArrayInputStream(body),body.length));
             }
+            if(request.getMethod()==Method.PUT&&path.startsWith(UPLOAD))return upload(request,path.substring(UPLOAD.length()),origin);
             if(request.getMethod()!=Method.POST||!url().equals(origin)||!request.getHeaders().getOrDefault("content-type","").split(";")[0].trim().equals("application/json"))return json(403,"JSON requests from this editor required");
             if(request.getHeaders().containsKey("transfer-encoding"))return json(400,"Chunked requests unsupported");
             int length=Integer.parseInt(request.getHeaders().getOrDefault("content-length","-1"));
@@ -62,18 +81,29 @@ final class PhoneEditorServer extends NanoHTTPD {
             String token=request.getHeaders().getOrDefault("x-homeboard-session","");
             if(path.equals("/api/status"))return response(new JSONObject().put("status",session.status(token)).put("remaining",session.remaining()));
             if(!session.authorized(token,!path.equals("/api/operation")))return json(403,"Approval expired or revoked; reconnect on TV");
-            if(!Set.of("/api/podcast-search","/api/podcast-preview","/api/podcast-subscribe","/api/timers","/api/timer-state","/api/touch","/api/icon","/api/state","/api/apply","/api/undo","/api/preview","/api/cancel-preview","/api/lookup","/api/operation","/api/stop").contains(path))return json(404,"Unknown action");
+            if(!Set.of("/api/video-upload/space","/api/video-upload/start","/api/video-upload/status","/api/video-upload/cancel","/api/video-play","/api/podcast-search","/api/podcast-preview","/api/podcast-subscribe","/api/timers","/api/timer-state","/api/touch","/api/icon","/api/state","/api/apply","/api/undo","/api/preview","/api/cancel-preview","/api/lookup","/api/operation","/api/stop").contains(path))return json(404,"Unknown action");
             return response(host.command(path,body,token));
-        }catch(PhoneConfiguration.Invalid invalid){return error(422,invalid.field,invalid.getMessage());}
+        }catch(Rejected rejected){return error(rejected.code,rejected.field,rejected.getMessage(),rejected.extra);}
+        catch(PhoneConfiguration.Invalid invalid){return error(422,invalid.field,invalid.getMessage());}
         catch(IllegalArgumentException|JSONException bad){return error(422,"request",bad.getMessage());}
         catch(Exception failure){return json(503,"TV unavailable or busy; keep your draft and retry");}
+    }
+    private Response upload(IHTTPSession request,String uploadId,String origin)throws Exception {
+        if(!url().equals(origin)||!request.getHeaders().getOrDefault("content-type","").split(";")[0].trim().equals("application/octet-stream"))return json(403,"Video slices from this editor required");
+        if(request.getHeaders().containsKey("transfer-encoding"))return json(400,"Chunked requests unsupported");
+        long length;try{length=Long.parseLong(request.getHeaders().getOrDefault("content-length","-1"));}catch(NumberFormatException bad){return json(400,"Bad length");}
+        if(length<1||length>SentVideoStore.SLICE)return json(413,"Slice is too large");
+        String token=request.getHeaders().getOrDefault("x-homeboard-session","");
+        if(!session.authorized(token,true))return json(403,"Approval expired or revoked; reconnect on TV");
+        return response(host.upload(uploadId,request.getHeaders().getOrDefault("content-range",""),length,request.getInputStream(),token));
     }
     private String shortcutName(IHTTPSession request){String name=request.getParms().get("name");return name==null||name.isBlank()||name.length()>60?host.name():name;}
     private static String escape(String value){return value.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replace("'","&#39;");}
     private static Response response(JSONObject body){return secure(newFixedLengthResponse(Response.Status.OK,"application/json; charset=utf-8",body.toString()));}
     private static Response json(int code,String message){return error(code,"request",message);}
-    private static Response error(int code,String field,String message){
-        JSONObject body=new JSONObject();try{body.put("error",message).put("field",field);}catch(JSONException ignored){}
+    private static Response error(int code,String field,String message){return error(code,field,message,null);}
+    private static Response error(int code,String field,String message,JSONObject extra){
+        JSONObject body=new JSONObject();try{if(extra!=null)for(Iterator<String> keys=extra.keys();keys.hasNext();){String key=keys.next();body.put(key,extra.get(key));}body.put("error",message).put("field",field);}catch(JSONException ignored){}
         Response.IStatus status=new Response.IStatus(){public int getRequestStatus(){return code;}public String getDescription(){return code+" Error";}};
         return secure(newFixedLengthResponse(status,"application/json; charset=utf-8",body.toString()));
     }

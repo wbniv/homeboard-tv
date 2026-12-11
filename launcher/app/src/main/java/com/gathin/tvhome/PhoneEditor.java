@@ -18,6 +18,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
     private PhoneEditorSession session;
     private String address;
     private PhonePodcasts podcasts=new PhonePodcasts();
+    private PhoneVideos videos;
     private final Runnable tick=new Runnable(){public void run(){
         if(server==null)return;
         if(!session.running()||!Objects.equals(address,address(activity))){stop();return;}
@@ -29,6 +30,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
         if(running()){show();return;}
         address=address(activity);
         if(address==null){activity.phoneMessage(R.string.hb_phone_no_network);return;}
+        PhoneVideos.sweepLater(activity);videos=new PhoneVideos(PhoneVideos.store(activity),PhoneVideos.screen(activity));
         try{
             session=new PhoneEditorSession(SystemClock::elapsedRealtime);
             Map<String,byte[]> assets=new HashMap<>();
@@ -69,6 +71,11 @@ final class PhoneEditor implements PhoneEditorServer.Host {
             JSONObject result=path.equals("/api/podcast-search")?podcasts.search(body):podcasts.preview(body,credential);
             if(!running()||!session.authorized(credential,false))throw new IllegalStateException("Session revoked");return result;
         }
+        if(path.startsWith("/api/video-")){
+            PhoneEditorServer listener=server;
+            if(!running()||videos==null||!session.authorized(credential,false)||!activity.phoneForeground())throw new IllegalStateException("Session stopped");
+            return videos.command(path,body,listener::afterResponse);
+        }
         if(path.equals("/api/lookup")){JSONObject result=lookup(body);if(!session.authorized(credential,false))throw new IllegalStateException("Session revoked");return result;}
         FutureTask<JSONObject> task=new FutureTask<>(()->{
             if(!running()||!session.authorized(credential,false)||!activity.phoneForeground())throw new IllegalStateException("Session stopped");
@@ -92,6 +99,10 @@ final class PhoneEditor implements PhoneEditorServer.Host {
         try{return task.get(8,TimeUnit.SECONDS);}catch(ExecutionException e){if(e.getCause() instanceof Exception)throw(Exception)e.getCause();throw e;}
         catch(TimeoutException e){task.cancel(false);throw e;}
     }
+    @Override public JSONObject upload(String uploadId,String contentRange,long length,java.io.InputStream in,String credential)throws Exception {
+        if(!running()||videos==null||!session.authorized(credential,false)||!activity.phoneForeground())throw new IllegalStateException("Session stopped");
+        return videos.upload(uploadId,contentRange,length,in);
+    }
     private JSONObject lookup(JSONObject body)throws Exception {
         String query=PhoneConfiguration.bounded(body,"query",240).trim();if(query.isEmpty())throw new PhoneConfiguration.Invalid("query","Enter a place");
         JSONArray places=new JSONArray();
@@ -109,6 +120,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
     void stop(){
         activity.getWindow().getDecorView().removeCallbacks(tick);
         PhoneEditorServer old=server;server=null;podcasts=new PhonePodcasts();if(old!=null)old.stop();
+        activity.phoneReceiving(null,0);
         activity.phoneCancelPreview();activity.phoneConnectionChanged(false);
     }
     private byte[] shortcutIcon(){
