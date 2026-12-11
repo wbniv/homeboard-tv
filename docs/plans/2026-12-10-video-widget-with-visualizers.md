@@ -225,6 +225,7 @@ YouTube sources, which follow the [video player](2026-12-10-video-player.md) ite
    remaining question is a working binding). Record what each yields and choose; nothing below is built before this.
    A debug-only probe activity logs `HB_SPIKE route=… peak=… Hz` lines for routes A and C.
 
+   **Caveat added 2026‑12‑11 (Will: "cast1 has no speakers, no audio hardware"):** Cast1 has no audio output, so the results below show only what the routes did on that device; a capture that hears silence and a `Visualizer` that will not initialise may both be artefacts of having no sink. The control on a device with real speakers was not run. Route B is still sound (it needs no output), but the evidence that it is *necessary* is weaker than this paragraph reads.
    **Result (Cast1, build 0.1.249, 10 December 2026): route B.** Route C is unavailable: `Visualizer(0)` fails with "Cannot
    initialize Visualizer engine, error: ‑3" even with the microphone permission granted. Route A connects (the capture service
    starts and the hub receives stereo 48 kHz PCM, about 49,000 frames a second) but **every reading is silence**: level 0.0000

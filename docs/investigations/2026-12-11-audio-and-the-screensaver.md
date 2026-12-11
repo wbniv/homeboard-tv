@@ -38,7 +38,7 @@ flowchart LR
     P["Podcast and timer sound<br/>(ExoPlayer, in process)"] -->|"HOMEBOARD tap<br/>works today"| H[("AudioSignalHub<br/>process-wide")]
     V["Video player and audio-only files<br/>(libvlc)"] -. "route B: native PCM callback<br/>decided, not built" .-> H
     O["Other apps' sound"] -->|"SYSTEM capture<br/>one-time consent"| H
-    V -. "dead ends: Visualizer fails (error -3)<br/>capture heard silence" .-x H
+    V -. "did not work on Cast1 (no audio output):<br/>Visualizer error -3, capture heard silence" .-x H
     H --> W["Spectrum and Oscilloscope widgets<br/>(on Home)"]
     H -. "NEW: reactive scene" .-> S["Screensaver scene<br/>ScreensaverActivity or ScreensaverDream"]
     H -. "NEW, optional" .-> A["Audio-only player screen<br/>(parity plan, item 3)"]
@@ -50,11 +50,13 @@ flowchart LR
     class S,A new;
 ```
 
-### What libvlc can and cannot give (verified, from the 10 December spike)
+### What libvlc can and cannot give (from the 10 December spike; read the caveat first)
+
+**Caveat (Will, 2026‑12‑11: "cast1 has no speakers, no audio hardware"):** the spike ran on Cast1, which has no audio output. What was verified is only what those two routes did *on that device*: the log lines below. It does not show that they fail on a device with a real audio output. Without a sink, Android may route playback to a null output, which would explain a capture that connects and hears silence, and may also explain a `Visualizer` that cannot initialise. So "dead end" below means "did not work on Cast1", not "cannot work". The control (the same probe on a device with real speakers, and with the framework `MediaPlayer`) was never run. Route B does not depend on this: it takes the sound from libvlc before any output, so it works on every device, and it gives Homeboard control of the output. What the caveat weakens is the evidence that route B is *necessary*, not that it is sound.
 
 The [Video widget plan](../plans/2026-12-10-video-widget-with-visualizers.md) records the spike on Cast1 (build 0.1.249):
 
-- `Visualizer(0)` fails with error −3, even with the microphone permission.
+- `Visualizer(0)` fails with error −3, even with the microphone permission (on a device with no audio output; cause not established).
 - The system capture connects and delivers 48 kHz stereo, but every reading is silence while libvlc plays. **Not explained**; a control with the framework `MediaPlayer` was suggested and not run.
 - Decision: **route B**, a JNI binding for libvlc's audio callbacks (upstream first, our own fork until released), then a Homeboard `AudioTrack` output fed by the callback, then the hub feed. The native functions are exported by the shipped library. An NDK is installed on this PC's Android SDK; whether the build image has one is not checked.
 - The parity plan found libvlc's own visualisers are compiled out (`--disable-goom --disable-projectm`).
@@ -129,12 +131,12 @@ This only matters for the video player and for audio-only files played in it. Po
 | Route | State | Verdict |
 |---|---|---|
 | **B. Native callback, Homeboard output** | Decided on 2026‑12‑10; not built; native symbols present | The route. Also lets Homeboard's equaliser apply to video sound |
-| System capture of the app's own output | Connects; hears silence for libvlc; cause unknown | Not dependable. A control with the framework `MediaPlayer` is the cheap next test |
-| `Visualizer` on the output mix | Fails on Cast1 (error −3) | Dead end |
+| System capture of the app's own output | Connects; heard silence on Cast1, which has no audio output; cause unknown | **Untested where it matters.** Run the probe on a device with real speakers first |
+| `Visualizer` on the output mix | Fails on Cast1 (error −3), which has no audio output | Unproven either way; low-resolution anyway |
 | A second, analysis-only decode of the same file in parallel | Not tried | Possible for local files and wasteful: double CPU on Cast1, drifts from what is heard, useless for streams. **Assumption: not worth it** |
 | libvlc's own spectrum or visualiser filters | Compiled out of this build | Dead end without a custom libvlc |
 
-So: **audio-only and video screensavers wait for route B.** Everything about podcasts and timers, and the whole screensaver side, can be built and proven now.
+So: **audio-only and video screensavers wait for route B, or for the control that shows system capture works on a device with real audio.** Everything about podcasts and timers, and the whole screensaver side, can be built and proven now.
 
 ## Recommended order
 
@@ -159,7 +161,7 @@ So: **audio-only and video screensavers wait for route B.** Everything about pod
 |---|---|
 | The hub works from `ScreensaverActivity` and the dream | The step 1 probe on Cast1, and on the dream through "Use everywhere" |
 | FFT and draw cost on Cast1 | The same probe, at 15 and 30 Hz |
-| Why system capture hears silence from libvlc | A control with the framework `MediaPlayer` (already suggested in the Video widget plan) |
+| Why system capture hears silence from libvlc, and whether it does on a device with real audio | The probe on a device with speakers (the Pixel, the tablet, or a Chromecast on a TV), plus a control with the framework `MediaPlayer` |
 | Whether Android media sessions give now-playing data for other apps without extra access | A short experiment; not checked here |
 | Whether a screensaver scene can share the Spectrum widget's drawing code | Reading `ScopeWidgetView` and `ScopeSpectrum` further; they are small (113 and 35 lines), and the widget view could be added to a scene's container as is |
 
