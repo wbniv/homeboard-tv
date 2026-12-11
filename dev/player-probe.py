@@ -115,17 +115,29 @@ def subtitles(job, base, out):
         print(f"{name:18} {m['mean']:>8}      {m['flat']:.2f}   {m['bright']:>8}     picture {'OK' if picture_ok else 'WRONG'}, subtitle {'DRAWN' if text else 'not drawn'}")
 
 
-def matrix(job, base, only, out):
+def matrix(job, base, only, out, device):
     rows = [l.rstrip('\n').split('\t') for l in (ROOT / 'artifacts/video-fixtures/assets/manifest.tsv').read_text().splitlines()[1:]]
     skip_flat = ('sync_', 'sub_static', 'layout_portrait', 'layout_square', 'layout_tiny')
-    table = ['file\texpect\tflat\tmean\tdominant\tverdict']
+    header = 'file\texpect\tflat\tmean\tdominant\tverdict'
+    table = [header]
+    done = set()
+    previous = out / 'table.tsv'
+    if previous.exists():                                   # resume: keep every row that really ran
+        for line in previous.read_text().splitlines()[1:]:
+            if line and not line.endswith('launch failed'):
+                table.append(line)
+                done.add(line.split('\t')[0])
     for name, _cont, video, _audio, _subs, expect in rows:
-        if video == '-' or (only and only not in name):
+        if video == '-' or (only and only not in name) or name in done:
             continue
         close(job)
-        if not launch(job, f'{base}/{name}', {}):
-            table.append(f'{name}\t{expect}\t-\t-\t-\tlaunch failed')
-            continue
+        if not launch(job, f'{base}/{name}', {}, tries=6):
+            task('remote-stop', JOB=job)                    # a remote session has a lifetime; start a fresh one and retry once
+            job = start(device)
+            close(job)
+            if not launch(job, f'{base}/{name}', {}):
+                table.append(f'{name}\t{expect}\t-\t-\t-\tlaunch failed')
+                continue
         m = wait_for_picture(job, out / f'{name}.png')
         refused_screen = m['dominant'] == (17, 34, 34) or abs(m['dominant'][0] - 17) < 9 and abs(m['dominant'][1] - 17) < 20 and m['dominant'][2] > m['dominant'][0]
         if expect == 'broken':
@@ -135,8 +147,10 @@ def matrix(job, base, only, out):
         else:
             verdict = 'PASS' if m['mean'] > 3 and m['flat'] < 0.85 else 'FAIL flat/blank'
         table.append(f"{name}\t{expect}\t{m['flat']}\t{m['mean']}\t{m['dominant']}\t{verdict}")
-        print(table[-1])
+        print(table[-1], flush=True)
+        (out / 'table.tsv').write_text('\n'.join(table) + '\n')
     (out / 'table.tsv').write_text('\n'.join(table) + '\n')
+    return job
 
 
 def main():
@@ -153,7 +167,7 @@ def main():
         if a.mode == 'subtitles':
             subtitles(job, a.base, out)
         else:
-            matrix(job, a.base, a.only, out)
+            job = matrix(job, a.base, a.only, out, a.device) or job
     finally:
         task('remote-stop', JOB=job)
 
