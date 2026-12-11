@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/156a07e) | Record the Cast1 coverage gaps: player close was resume, junk TS clock, ProRes, flash clip |
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/c1ab0f6) | Plan: play a video from a phone (paired-phone upload, Android Share) |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/8020ae8) | Video widget plan, audio-tap spike, library seeding, 27 new fixtures, focus fix |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/a23c3ee) | Video player: embed libvlc for VLC-wide coverage and support URLs |
@@ -77,6 +78,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+156a07e	author	Will Norris
+156a07e	added	1
+156a07e	deleted	0
+156a07e	files	1
+156a07e	body	Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 c1ab0f6	author	Will Norris
 c1ab0f6	added	1
 c1ab0f6	deleted	0
