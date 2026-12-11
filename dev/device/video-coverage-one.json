@@ -1,0 +1,22 @@
+{
+  "workflow": "check",
+  "app": "homeboard-tv",
+  "activity": "com.gathin.tvhome.VideoCoverageActivity",
+  "duration": 60,
+  "panel": "require-hidden",
+  "input_script": [
+    {
+      "at": 20,
+      "capture": "one-020s"
+    },
+    {
+      "at": 45,
+      "capture": "one-045s"
+    }
+  ],
+  "intent": {
+    "extras": {
+      "url": "http://192.168.4.25:8099/real_MFUa0ZCAS50.mp4"
+    }
+  }
+}

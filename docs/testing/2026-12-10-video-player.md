@@ -336,3 +336,22 @@ appears each time. No error names the text renderer. "can't get Subtitles Surfac
 nothing from libvlc's subpicture pipeline reaches the screen. Not yet separated: a libvlc 3.7.2 armeabi-v7a build problem versus
 something about this device. Next: the same probe on the Pixel (arm64-v8a). **Subtitles stay unavailable on Cast1.**
 Evidence frames: `docs/diagnostics/subtitle-variants.png` (git-ignored).
+
+### Full matrix through the real player on Cast1 (build 0.1.252, `dev/player-probe.py matrix`)
+
+82 files with a video track, opened over HTTP in the real player and checked for a picture. After the probe was fixed to wait up to
+30 s and to accept a dark video (0.1.257): **79 show a picture, 3 do not**. The earlier first run had stopped after 49 files when the
+remote session expired; the probe now resumes and restarts the session.
+
+| File | Result | Notes |
+|---|---|---|
+| `mov_prores_pcm.mov` | black | ProRes picture, known gap |
+| `sync_flash_beep.mp4` | black | not investigated |
+| `mangled_ts_junk_prefix.ts` | black | junk-prefix recovery does not work yet |
+| `real_oXRVlcC93JI.mp4` | **picture** (was a false failure) | a dark demo video, not a uniform fill |
+| `real_MFUa0ZCAS50.mp4` | black in the matrix, **picture in a direct run** | black for its first 5 s by design; see below |
+
+`real_MFUa0ZCAS50.mp4` in isolation: the coverage runner plays it from assets and over HTTP (245 frames shown, 0 lost). The real player
+run from a recipe (`dev/device/video-player-one.json`) shows a picture at 8 s and 20 s, then **the player activity is gone before 32 s**
+(`target-left-foreground`; no key was sent). So the file plays, but the player closes itself about 25 s in. Cause not yet known: the
+failed-job evidence carries no logcat. Suspect the end-of-media or error path closing the screen early.
