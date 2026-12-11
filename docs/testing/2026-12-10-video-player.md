@@ -440,3 +440,12 @@ player gap; the matrix verdict for this file needs a burst of captures or the pi
 | `mangled_ts_junk_prefix.ts` | black, then closes silently | fix committed and unit-tested; device run pending; not recovered |
 | `mov_prores_pcm.mov` | black (sound only) | **open**: ProRes 10-bit 4:2:2 is decoded but not displayed |
 | `sync_flash_beep.mp4` | "black" | plays to its end; the probe's single frame misses the flashes |
+
+**All eleven channel videos, full length, real player on Cast1 (build 0.1.260, 2026‑12‑11).** Each ran from the start (`from_start`) in its own observe-mode job
+and **all eleven reached the end of media** (`HB_PLAYER ended … output=true`, `close: end of media`, within 0.16 to 0.54 s of the length, closing 1.7 to 2.4 s of wall time after the length (start-up included)); no error or
+nothing-playable line. Audio: the AudioTrack frame count at stop is 0.999 to 1.000 of the length at 48 kHz. Pictures: 32 of 32 real screenshots (three per video, two for the dark one) match
+the source frame at PASS (corr 0.9991 to 0.9999, mad 0.3 to 1.1), including the dark `real_oXRVlcC93JI` and `real_MFUa0ZCAS50`, which showed no black. Limits: there are no pictures
+shown or lost counters at full length (only the 8 s coverage runner has them), audio is judged from that one log line and audio-to-picture sync was not measured, and the first 7 s of each video
+cannot be captured. The `real_MFUa0ZCAS50` second run asked for was not done (not run, blocked by the network after the batch). Rows, the capture-clock finding and the method:
+[channel videos](2026-12-10-channel-videos.md).
+

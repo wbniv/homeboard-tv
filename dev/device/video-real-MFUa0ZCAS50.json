@@ -1,0 +1,34 @@
+{
+  "workflow": "check",
+  "app": "homeboard-tv",
+  "activity": "com.gathin.tvhome.VideoPlayerActivity",
+  "duration": 90,
+  "panel": "require-hidden",
+  "foreground": "observe",
+  "input_script": [
+    {
+      "at": 14,
+      "capture": "player-014s"
+    },
+    {
+      "at": 38,
+      "capture": "player-038s"
+    },
+    {
+      "at": 40,
+      "capture": "player-040s"
+    },
+    {
+      "at": 64,
+      "capture": "player-064s"
+    }
+  ],
+  "intent": {
+    "action": "android.intent.action.VIEW",
+    "data": "http://192.168.4.25:8099/real_MFUa0ZCAS50.mp4",
+    "mime_type": "video/mp4",
+    "extras": {
+      "from_start": true
+    }
+  }
+}

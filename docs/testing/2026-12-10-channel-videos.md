@@ -90,7 +90,52 @@ Host-only calibration (synthetic 1920×1080 screenshots made with ffmpeg: letter
 A caveat on dark videos: with so little signal a match is never better than WEAK; choose capture instants from the candidates column above, where the
 contrast is high, so most checks can reach PASS.
 
-## Device runs
+## Device runs: Cast1, real player, from start to end (2026‑12‑11, build 0.1.260)
 
-Phase 2 (Cast1, real player, full length) is pending: Cast1 is in use by another session. The plan is in the commit message and the report that
-accompanies this file; results will be appended here.
+Method: one coordinator `check` job per video (`dev/device/video-real-<id>.json`, written by `dev/video-real-recipes.py`): `VideoPlayerActivity` opened over HTTP with
+`from_start: true`, observe-foreground mode so the logcat and foreground timeline survive the player closing itself. `dev/video-real-device-run.py run` submits the
+eleven in turn, fetches the evidence into `artifacts/channel-videos/<id>/` (git-ignored) and judges each from `HB_PLAYER` log lines, the AudioTrack line and the captures. Every
+job ended `runtime-log-failure`; that is the device crash buffer's stale 01:13 crash from an old, fixed `SubtitleLogProbeActivity`, not these runs (no `FATAL` line from
+`VideoPlayerActivity` in any log, and no `error` or `nothing playable` line).
+
+- **End of media reached** means `HB_PLAYER ended … output=true` followed by `close: end of media`, with the media time at `ended` within 2 s of the length.
+  libvlc's last reported time is 0.16 to 0.54 s short of the length in all eleven.
+- **Audio delivered / length** is the frame count libvlc's `AudioTrack` logs at its stop (`stop(…): called with N frames delivered`) over the length at an assumed 48 kHz
+  output rate. All eleven are 0.999 or 1.000, so the output rate is 48 kHz and audio ran for the whole length (the silent starts of `real_52PXkCp3oKU` and `real_qAHeZh2yPck`
+  are in the file and are delivered as silence).
+- **Picture checks** are `dev/video-real-compare.py` scores of a real screenshot against the matching source frame (corr/mad), searched over ±5 s of the expected media time. The
+  media time is the best match. Every one is **PASS**, 32 of 32, with corr 0.9991 to 0.9999 and mad 0.3 to 1.1; none warns of a picture outside the expected rectangle.
+- **Lead** is the media time shown minus the coordinator's input-clock time of the capture. It is the delay between the start of the player and the start of the input clock, plus how late each
+  screenshot is taken.
+
+| Video | End of media reached | Media time at `ended` of length | Wall, open to close | Audio delivered / length | Picture checks (media time shown: verdict corr/mad) | Lead (media shown − capture clock) | Job |
+|---|---|---|---|---|---|---|---|
+| `real_52PXkCp3oKU` | yes | 51.75 of 52.15 s | 54.4 s | 0.999 | 16.2 s: PASS 0.9998/0.7; 38.2 s: PASS 0.9999/0.8; 42.2 s: PASS 0.9999/0.8 | 7.5 to 7.7 s | J‑e83859cc9533 |
+| `real_5OHWsrw2A5Q` | yes | 68.20 of 68.50 s | 70.3 s | 0.999 | 19.6 s: PASS 0.9991/0.4; 39.9 s: PASS 0.9998/0.5; 49.8 s: PASS 0.9993/0.5 | 7.2 to 7.3 s | J‑0d6932af83d9 |
+| `real_A57lCTdXqMY` | yes | 62.25 of 62.74 s | 64.9 s | 0.999 | 14.1 s: PASS 0.9998/0.7; 29.7 s: PASS 0.9996/0.8; 47.8 s: PASS 0.9997/0.7 | 7.1 to 7.6 s | J‑875b65f75352 |
+| `real_MACy4MwqeKY` | yes | 68.75 of 68.92 s | 70.9 s | 0.999 | 32.9 s: PASS 0.9995/0.7; 37.5 s: PASS 0.9998/0.7; 52.6 s: PASS 0.9999/0.4 | 7.7 to 8.1 s | J‑52289ce4301e |
+| `real_MFUa0ZCAS50` | yes | 64.75 of 65.11 s | 67.0 s | 0.999 | 21.8 s: PASS 0.9995/1.1; 45.8 s: PASS 0.9997/0.5; 49.6 s: PASS 0.9997/0.9 | 7.0 to 7.1 s | J‑72277b0980ef |
+| `real_SqUm7VD4wMY` | yes | 46.00 of 46.25 s | 48.5 s | 0.999 | 12.9 s: PASS 0.9999/0.9; 22.4 s: PASS 0.9999/0.8; 34.3 s: PASS 0.9998/0.9 | 7.5 to 8.2 s | J‑e83cfa5e8781 |
+| `real_TIk49kxEN4I` | yes | 191.70 of 192.12 s | 194.1 s | 1.000 | 30.8 s: PASS 0.9998/0.9; 77.3 s: PASS 0.9997/0.7; 159.4 s: PASS 0.9991/1.0 | 8.1 to 8.5 s | J‑836011e593f1 |
+| `real_aXNZIq05c_s` | yes | 61.00 of 61.16 s | 63.6 s | 0.999 | 19.7 s: PASS 0.9994/0.3; 39.9 s: PASS 0.9995/0.5; 51.6 s: PASS 0.9997/0.4 | 7.0 to 7.3 s | J‑2529fd19a5f7 |
+| `real_oXRVlcC93JI` | yes | 45.90 of 46.12 s | 48.0 s | 0.999 | 21.4 s: PASS 0.9994/0.3; 39.3 s: PASS 0.9998/0.5 | 6.7 to 6.8 s | J‑efa09d785ca5 |
+| `real_qAHeZh2yPck` | yes | 72.00 of 72.54 s | 74.3 s | 0.999 | 36.0 s: PASS 0.9999/0.6; 45.8 s: PASS 0.9996/0.5; 55.9 s: PASS 0.9997/0.6 | 7.1 to 7.3 s | J‑110f1f878e24 |
+| `real_yrW6g6VryjQ` | yes | 48.00 of 48.39 s | 50.1 s | 0.999 | 22.5 s: PASS 0.9996/0.5; 34.1 s: PASS 0.9994/0.4; 40.2 s: PASS 0.9993/0.5 | 7.4 to 7.7 s | J‑a03dbf087a71 |
+
+**Capture-clock finding.** The input clock does not start at media 0: a capture planned at `at` shows media at about `at` + 7 s (6.7 to 8.5 s across the 32 captures), so the first
+recipe, which assumed 3 s, was off by 4 s; the recipes use `at` = candidate − 7. Within one video the lead moves by 0.1 to 0.7 s (the 192 s video goes from 8.1 to 8.5 s over its three captures). Screenshot lateness and a small drift of picture against clock cannot be told apart with three points, so the evidence is only that
+the picture stays within about half a second of a steady clock for the whole length. The compare search window is what makes the picture check
+robust to this; the recipes' capture times were never trusted to land on a candidate instant.
+
+**`real_MFUa0ZCAS50` with `from_start`:** it is one of the eleven, so it ran from the start (job J‑72277b0980ef): `ended at=64750 length=65109`, closed 67.0 s after open, pictures PASS at media 21.8, 45.8 and 49.6 s.
+The earlier "black in the matrix, picture in a direct run" is not reproduced: this run never opened mid-clip, and no capture shows black. The black first 4.9 s of the file were not captured (the
+input clock cannot take a capture before media time of about 7 s), so that stretch is covered by the host profile only. A separate second run was not made: the network moved
+and Cast1 became unreachable (not run, blocked by the network).
+
+**Limits, stated plainly.**
+1. **No shown/lost counters at full length.** `VideoCoverageActivity` has the pictures shown and lost counters but stops at 8 s (`PLAY_LIMIT_MS`); the real player does not log them. A dropped-picture
+   count for the whole video would need a launcher change (log `health()` at close).
+2. **Audio is judged from the AudioTrack frames line only.** That shows audio was written to the output for the full length. It does not show what was audible, and **audio-to-picture sync was not measured**:
+   screenshots carry no sound. The picture-to-clock agreement (lead steady within 0.1 to 0.7 s per video) is the only timing evidence.
+3. The first 7 s of every video were not captured, for the reason above.
+4. Pictures were judged at three instants per video (two for `real_oXRVlcC93JI`), plus the "player closed at the end" capture; a glitch between instants would not show.

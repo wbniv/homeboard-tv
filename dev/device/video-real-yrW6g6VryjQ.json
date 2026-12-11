@@ -1,0 +1,34 @@
+{
+  "workflow": "check",
+  "app": "homeboard-tv",
+  "activity": "com.gathin.tvhome.VideoPlayerActivity",
+  "duration": 73,
+  "panel": "require-hidden",
+  "foreground": "observe",
+  "input_script": [
+    {
+      "at": 14,
+      "capture": "player-014s"
+    },
+    {
+      "at": 26,
+      "capture": "player-026s"
+    },
+    {
+      "at": 32,
+      "capture": "player-032s"
+    },
+    {
+      "at": 47,
+      "capture": "player-047s"
+    }
+  ],
+  "intent": {
+    "action": "android.intent.action.VIEW",
+    "data": "http://192.168.4.25:8099/real_yrW6g6VryjQ.mp4",
+    "mime_type": "video/mp4",
+    "extras": {
+      "from_start": true
+    }
+  }
+}
