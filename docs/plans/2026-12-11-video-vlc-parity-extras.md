@@ -1,10 +1,38 @@
 # Video: VLC parity extras
 
-**Status: plan for review, 2026‑12‑11. Nothing is built.** **Decision, Will, 2026‑12‑11: "you can defer playlists for now".** Playlists (§6) are deferred, and so are the two pieces that depend on the queue they build: saved streams (§7) and folder auto-advance (§8). Build order 1 to 3 (the More panel with speed, picture size and audio delay; chapters; the audio-only screen) goes ahead when this plan is approved; the playlist sections stay in this plan as the design to pick up later, and the ⏮ ⏭, Playlist button and Up next card that exist only with a queue are not built with 1 to 3. TODO entry: "[T3] Video: VLC
+**Status: build items 1 to 3 are built and host-tested (2026‑12‑11, see Build record below); the Cast1 checks in Verification have not been run.** **Decision, Will, 2026‑12‑11: "you can defer playlists for now".** Playlists (§6) are deferred, and so are the two pieces that depend on the queue they build: saved streams (§7) and folder auto-advance (§8). Build order 1 to 3 (the More panel with speed, picture size and audio delay; chapters; the audio-only screen) goes ahead when this plan is approved; the playlist sections stay in this plan as the design to pick up later, and the ⏮ ⏭, Playlist button and Up next card that exist only with a queue are not built with 1 to 3. TODO entry: "[T3] Video: VLC
 parity extras" (`TODO.md`, Open). Builds on the [video player](2026-12-10-video-player.md)
 (shipped: `VideoPlayerActivity`, `VideoEngine` over libvlc 3.7.2, `VideoStore`) and on the
 [play from a phone](2026-12-11-play-from-phone.md) page (Phase 0 and 1 built). Subtitle work
 depends on the parked [subtitle investigation](../investigations/2026-12-10-video-subtitles.md).
+
+
+## Build record (2026‑12‑11)
+
+Built on `main`, host-first, no device used (Cast1 was in use). Each commit builds and passes on its own.
+
+| Item | What was built | Commit |
+|---|---|---|
+| 1 | Seam: `setRate`, `setPicture` (`VideoPicture` mapped to libvlc scale types), `setAudioDelayMs` (×1000 to microseconds), `chapters`/`setChapter`, `hasVideo`, `meta`, `Listener.onTracksChanged` (ESAdded, ESDeleted); `VideoSteps` stepping rules; `FakePlayback` | `005c7bd` |
+| — | Found in passing: `MediaPlayer.getMedia()` retains the Media (bytecode calls `retain()`), but `health()`, sampled every 2 s, and `describe()` never released it, so each file's native Media outlived the next one. Now released. | `038caad` |
+| 1 | `VideoStore` schema 2: `video_settings` (picture size and audio delay per video, 500 most recent, normal settings remove the row) | `20e8ed1` |
+| 1 | Overlay: icon transport buttons with their name shown above the focused one, Audio and Subtitles merged, `ButtonRow` collapse when the labelled row does not fit, panels at 440 dp, focus returns to the button that opened a panel | `d651c09` |
+| 1 | More panel: Speed, Picture size, Audio delay, Reset this video to normal, top-bar badges | `120a763` |
+| 2 | Chapters: seek-bar ticks, the playing chapter under the elapsed time, Chapters row and list in More | `305fe3e` |
+| 3 | Audio-only screen: detection, cover art (A6 route), tags, codec line, progress, drift and dim | `8b5cbe5` |
+
+Host tests: 95 video tests (59 before), 994 in the whole suite, all passing; `checkTranslations` validates 1 165 English and Thai resources; `lintDebug` reports no errors and no warnings in the files this work touched.
+
+**Where the build differs from the plan above:**
+
+- **No `prefs` table.** Nothing in items 1 to 3 is device-wide (speed lasts the session), and its one user, Play next automatically, waits with playlists. `video_settings` also has no subtitle-delay column yet; it comes with subtitle delay.
+- **The row has five buttons:** ⏪10 · ⏯ · 10⏩ · Audio and subtitles · More, about 570 dp. ⏮ ⏭ and Playlist come with playlists. So the Pixel in landscape (855 dp) keeps the labels, and the row collapses to icons only below about 650 dp. The overlay, More panel and narrow mockups were redrawn to match.
+- **Settings are saved when the panel closes** (and on stop or when another video opens), not on every step, so a held delay key does not write the database 20 times a second.
+- **The chapter list marks the playing chapter with ✓**, as the Audio and subtitles panel does, and OK on a chapter jumps and closes the panel. The chapters mockup was redrawn.
+- **Strings:** the delay direction is its own line, `hb_video_sound_later` and `hb_video_sound_earlier`, under the value, instead of `%1$s · sound later`; the badge is `hb_video_badge_audio` ("Audio %1$s"); `hb_video_back10` and `hb_video_forward10` now hold names ("Back 10 s", "Forward 10 s") for the focus label and content description; Speed at 1× reads "Normal".
+- **The codec line maps libvlc's codec descriptions**, because `IMedia.Track.codec` is a description ("MPEG AAC Audio", "A52 Audio (aka AC3)", as the Cast1 coverage log shows), not a fourcc.
+- **Focus is read from the window** (`getDecorView().findFocus()`) instead of `Activity.getCurrentFocus()`. They are the same on a device, but Robolectric replaces `getCurrentFocus()` with a field of its own, so before this no host test could reach the button-row branch of `dispatchKeyEvent`.
+- **Thai strings are drafts by Claude** and need a Thai reader before release.
 
 ## Context
 
@@ -479,12 +507,20 @@ size and audio delay are loaded per item from `VideoStore`.
 | Saved streams | device | new `streams(id, name, url, added_at, played_at)` |
 
 `onUpgrade` from 1 to 2 adds the four tables. No migration code beyond that (no backwards
-compatibility before v1).
+compatibility before v1). **As built (2026‑12‑11):** only `video_settings(key, picture, audio_delay_ms, updated_at)`; `prefs`,
+`queues` and `streams` wait with playlists, and the subtitle-delay column with subtitle delay.
 
 ## Strings (English and Thai)
 
 New keys in `homeboard_video.xml` and `values-th/homeboard_video.xml`; Thai drafted here, to
-be read by a Thai speaker before release, as for the shipped strings.
+be read by a Thai speaker before release, as for the shipped strings. **As built (2026‑12‑11):** items 1 to 3 added
+`hb_video_more`, `_tracks`, `_group_playback`, `_group_this_video`, `_speed`, `_speed_normal`, `_picture`,
+`_picture_fit`, `_picture_fill`, `_picture_stretch`, `_picture_original`, `_audio_delay`, `_sound_later` (เสียงช้าลง),
+`_sound_earlier` (เสียงเร็วขึ้น), `_badge_audio` (Audio %1$s, เสียง %1$s), `_reset`, `_chapters`, `_chapter_n`,
+`_chapter_named` (Chapter %1$d · %2$s, บทที่ %1$d · %2$s), `_item_of`, `_unknown_artist`, `_track_of` (Track %1$s of %2$s,
+แทร็ก %1$s จาก %2$s), `_track` (Track %1$s, แทร็ก %1$s), `_mono` (โมโน) and `_stereo` (สเตอริโอ), and changed `_back10` and
+`_forward10` to the names "Back 10 s" (ย้อนกลับ 10 วิ) and "Forward 10 s" (ข้ามไป 10 วิ). The rest of the table
+waits with playlists and subtitle delay.
 
 | Key | English | Thai |
 |---|---|---|
@@ -735,16 +771,37 @@ audio-only screen (waits for the audio tap); fetching artwork from the internet.
 
 ## Verification
 
-Not run. When the work lands, each step keeps its wording and gets its raw output and PASS
-or FAIL.
+Steps 2 and 3 ran on the host on 2026‑12‑11 (output below). Steps 1 and 4 to 8 need Cast1 and have not
+been run; the runbook after the list prepares them. Steps 9 to 13 wait with playlists. When a step runs it
+keeps its wording and gets its raw output and PASS or FAIL.
 
 1. **A5 first (before building playlists).** On Cast1 through the coordinator, open an `.m3u`
    fixture of two clips with the shipped player and capture `HB_PLAYER` log lines: record
    whether it plays, ends at once with the demuxer retries, or shows Nothing playable.
+   (Informational now that playlists are deferred.)
 2. **Host tests pass:** `task check` with the tests in the Test plan.
+
+    ```
+    $ dev/container.sh run ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug
+    Validated 1165 English/Thai Homeboard resources
+    BUILD SUCCESSFUL in 3m 36s
+    # per-class counts from build/test-results: VideoPlayerActivityTest 47, VideoStoreTest 16,
+    # VideoTextAndKeysTest 15, VideoStepsTest 9, VideoEngineTest 7, VideoButtonRowTest 1
+    all 994 fail 0 err 0 video 95
+    # lint-results-debug.txt: 0 errors; no warnings in the files this work touched
+    ```
+
+    PASS (for build items 1 to 3; the playlist tests in the Test plan wait with playlists).
 3. **Mockup check:** `CHROME=/usr/bin/google-chrome node docs/plans/2026-12-11-video-vlc-parity-extras/check.cjs`
    renders every mockup to its PNG with no overflow, no clipped panel and no external request
    (or run it in the Playwright image, as the other bundles do).
+
+    ```
+    $ CHROME=/usr/bin/google-chrome node docs/plans/2026-12-11-video-vlc-parity-extras/check.cjs
+    mockups rendered: overlay, more-panel, chapters, playlist, upnext, audio-only, states, narrow, phone
+    ```
+
+    PASS.
 4. **Speed.** On the H.264 timecode fixture at 0.5×, 1.5× and 2×, the burned-in timecode
    advances at that rate over 20 s of wall time (±5 %); record dropped pictures at 2×; record
    pitch by ear (A1) or "pitch not proven".
@@ -766,3 +823,28 @@ or FAIL.
     at about 0:40, Start over returns to item 1 at 0:00.
 13. **Folder auto-advance** (once media permission or folder grants exist): three clips named
     for natural order play 1, 2, 10 in that order.
+
+Steps 9 to 13 wait with playlists.
+
+### Cast1 runbook for build items 1 to 3 (prepared 2026‑12‑11, not run)
+
+Through the coordinator only, as the [Chromecast how-to](../how-to/chromecast.md) requires; record `HB_PLAYER` log lines with
+each step. The new player logs `audio only: <uri>` when the audio-only screen appears.
+
+- **Install.** `task deploy` (it bumps the version, builds and installs on Cast1, the Pixel and the tablet).
+- **Fixtures.** `dev/video-parity-fixtures.sh ~/tmp/parity-fixtures` (host `ffmpeg`, under a minute) writes `card_4x3.mp4`,
+  `card_235x1.mp4`, `chapters.mkv`, `chapters.mp4` (four named chapters at 0, 15, 30 and 45 s), `sync_flash_beep.mp4`,
+  `audio_art.mp3` (tags and an embedded cover), `audio_noart.flac` (Thai title, no cover), and `clip_a.mp4`, `clip_b.mp4`
+  with `two.m3u`. Serve them on the LAN with `cd ~/tmp/parity-fixtures && python3 -m http.server 8099`.
+- **How each opens.** Video fixtures: the paired phone page, Play a link, `http://<host>:8099/<file>`. `audio_art.mp3`: Send a
+  video from the phone page instead, because cover art is read only from a local file (a sent file plays as `file:`); a
+  link plays it with the generated tile. Step 1: Play a link to `two.m3u`.
+- **Keys** (step 4 onwards): ▲ shows the controls, ▼ to the buttons, ▶ ▶ ▶ to More, OK; in the panel ▲ ▼ choose a row and ◀ ▶
+  change it; Back closes the panel.
+- **Per step, what to capture:** step 4, a frame at the start and after 20 s at each speed (timecode) plus the dropped
+  pictures from the `Health` numbers in the `ended` log line (let the clip play to its end); step 5, a frame per preset on both cards (is the circle round or an ellipse?); step 6,
+  the delay can only be heard (Cast1 has no audio output, so its capture proves nothing), so record "audible shift not proven" unless someone listens;
+  step 7, a frame of the chapter list (four names), then a frame after OK on The heist (timecode about 0:30); step 8, a frame
+  of the audio screen for each file, then one after 61 s (drifted) and one after 2 minutes without a key (dimmed).
+- **Not covered on the host:** the libvlc behaviour behind A1 to A4 and A6, the real focus ring and label positions on a
+  1080p panel, and whether `Fill screen` and `Stretch` look the way their names say.
