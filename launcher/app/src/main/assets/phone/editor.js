@@ -73,7 +73,7 @@
   function choices(parent,label,current,values,onEdit){const group=el('fieldset',undefined,'segments');group.append(el('legend',label));
     for(const value of values){const control=button(String(value),()=>{onEdit(value);for(const b of group.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===control));changed();});control.setAttribute('aria-pressed',String(value===current));group.append(control);}parent.append(group);}
   function header(){const root=$('heading');root.replaceChildren();if(state&&route.name!=='overview')root.append(button('‹ '+t('back'),back,'back'));
-    const name=route.name==='overview'?t('overview'):route.name==='widget'&&currentWidget()?title(currentWidget()):t(route.name==='favoriteActions'?'favorites':route.name==='apps'?'addApps':route.name==='recommended'?'recommended':route.name==='add'?'add':route.name==='arrange'?'arrange':route.name==='favorites'?'favorites':route.name==='shortcut'?'addTVIcon':route.name==='providers'?'providers':'overview');root.append(el('h1',name));
+    const name=route.name==='overview'?t('overview'):route.name==='play'?t('pvTitle'):route.name==='widget'&&currentWidget()?title(currentWidget()):t(route.name==='favoriteActions'?'favorites':route.name==='apps'?'addApps':route.name==='recommended'?'recommended':route.name==='add'?'add':route.name==='arrange'?'arrange':route.name==='favorites'?'favorites':route.name==='shortcut'?'addTVIcon':route.name==='providers'?'providers':'overview');root.append(el('h1',name));
     const target=$('target');target.replaceChildren();if(!state)return;
     const menu=details(target,state.tv);menu.className='target-menu';
     menu.append(button(t('providers'),()=>navigate({name:'providers'})),button(t("addTVIcon"),()=>navigate({name:"shortcut"})),button(t('changeTV'),()=>message(t('changeTVHelp'))),button(t('help'),()=>message(t('helpText'))),button(t('done'),finish));
@@ -105,7 +105,7 @@
     for(const w of draft.widgets){const row=button('',()=>navigate({name:w.type==='favorites'?'favorites':'widget',key:w.key}),'widget-row');row.append(el('span',icon(w),'widget-icon'),el('span',undefined,'widget-copy'));
       row.lastChild.append(el('strong',title(w)),el('span',summary(w),'muted'));row.append(el('span','›','chevron'));list.append(row);}
     if(!draft.widgets.length)note(intro,t('empty'));
-    parent.append(button(t('arrange'),()=>navigate({name:'arrange',page:0}),'wide-action'),button('+ '+t('add'),()=>navigate({name:'add'}),'wide-action secondary'),button(t('providers'),()=>navigate({name:'providers'}),'wide-action secondary'));
+    parent.append(button('▶ '+t('pvTitle'),()=>navigate({name:'play'}),'wide-action'),button(t('arrange'),()=>navigate({name:'arrange',page:0}),'wide-action'),button('+ '+t('add'),()=>navigate({name:'add'}),'wide-action secondary'),button(t('providers'),()=>navigate({name:'providers'}),'wide-action secondary'));
   }
   function providerDirectory(parent){
     note(parent,t('providerFor',{tv:tvName()}));
@@ -396,6 +396,8 @@
     PhoneGrocery.recovery(root,{draft,state,el,button,field,select,details,note,t,changed,render,uid,disposers,announce});
     if(route.name==='providers'){providerDirectory(root);$('actions').replaceChildren();render.lastRoute=routeKey();return;}
     if(route.name==='shortcut'){shortcutForm(root);$('actions').replaceChildren();render.lastRoute=routeKey();return;}
+    if(route.name==='play'){PhoneVideos.render(section(root),{state,el,button,note,field,t,api,announce,disposers,session:()=>connected?token:'',
+      handoff:()=>{sessionEnded=true;connected=false;token='';clearTimeout(pollTimer);persist();header();updateActions();}});$('actions').replaceChildren();render.lastRoute=routeKey();return;}
     if(route.name==='widget')widgetForm(root,currentWidget());else if(route.name==='favorites')favoriteList(root);else if(route.name==='favoriteActions')favoriteActions(root);
     else if(route.name==='apps')appPicker(root);else if(route.name==='arrange')arrange(root);else if(route.name==='add')addWidgets(root);else if(route.name==='recommended')recommended(root);else overview(root);
     addReview(root);

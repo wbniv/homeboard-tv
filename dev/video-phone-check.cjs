@@ -1,0 +1,122 @@
+/* Play on the TV (assets/phone/videos.js) in Chromium and WebKit against a fake TV that speaks the real slice protocol:
+   link errors and hand-off, a file sent in 8 MiB slices with a dropped slice, Continue sending, too big, the TV closing
+   the session, Thai, and 320 px. docs/plans/2026-12-11-play-from-phone.md. No device and no TV are involved. */
+const {chromium,webkit,devices}=require('/workspace/artifacts/phone-browser/node_modules/playwright');
+const fs=require('fs'),http=require('http'),assert=require('assert'),crypto=require('crypto');
+const root='/workspace/launcher/app/src/main/assets/phone',out='/workspace/artifacts/videos';fs.mkdirSync(out,{recursive:true});
+// From PUT number dropAt (counted from 1) every slice loses its connection, as when the phone leaves Wi-Fi (browsers retry a
+// reset PUT once, so a single drop is not enough); from PUT number expireAt the session is gone.
+const tv={maxBytes:2_100_000_000,uploads:new Map(),played:[],dropAt:0,expireAt:0,expired:false,puts:0};
+function reply(res,code,body){res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(body));}
+function readBody(req){return new Promise(r=>{const parts=[];req.on('data',d=>parts.push(d));req.on('end',()=>r(Buffer.concat(parts)));});}
+const server=http.createServer(async(req,res)=>{
+ if(req.url==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/editor.css"><p id="announcement"></p><main id="editor"></main><script src="/strings.js"></script><script src="/videos.js"></script>');return;}
+ if(!req.url.startsWith('/api/')){const p=root+req.url;if(fs.existsSync(p)){res.setHeader('Content-Type',req.url.endsWith('.js')?'text/javascript; charset=utf-8':'text/css');res.end(fs.readFileSync(p));}else res.writeHead(404).end();return;}
+ if(req.method==='PUT'&&tv.puts+1===tv.expireAt){tv.puts++;tv.expired=true;}
+ if(tv.expired||req.headers['x-homeboard-session']!=='token')return reply(res,403,{error:'Approval expired or revoked; reconnect on TV',field:'request'});
+ if(req.method==='PUT'){
+  tv.puts++;const id=decodeURIComponent(req.url.slice('/api/video-upload/'.length)),u=tv.uploads.get(id);
+  if(req.headers['content-type']!=='application/octet-stream')return reply(res,403,{error:'raw',field:'request'});
+  const m=/^bytes (\d+)-(\d+)\/(\d+)$/.exec(req.headers['content-range']||'');if(!u||!m)return reply(res,400,{error:'range',field:'videoRange'});
+  const start=+m[1],end=+m[2];
+  if(tv.dropAt&&tv.puts>=tv.dropAt){const chunk=await readBody(req);if(start===u.data.length)u.data=Buffer.concat([u.data,chunk.subarray(0,1000)]);req.socket.destroy();return;}
+  const body=await readBody(req);
+  if(start!==u.data.length)return reply(res,409,{error:'offset',field:'videoOffset',offset:u.data.length});
+  assert.equal(body.length,end-start+1);assert(body.length<=8*1024*1024,'slices are at most 8 MiB');
+  u.data=Buffer.concat([u.data,body]);return reply(res,200,{uploadId:id,offset:u.data.length,size:u.size,complete:u.data.length===u.size,fits:true,maxBytes:0,name:u.name});
+ }
+ const body=JSON.parse((await readBody(req)).toString()||'{}'),path=req.url.slice(5);
+ if(path==='video-upload/space')return reply(res,200,{maxBytes:tv.maxBytes});
+ if(path==='video-upload/start'){
+  if(body.size>tv.maxBytes)return reply(res,200,{uploadId:'',fits:false,maxBytes:tv.maxBytes,offset:0,size:body.size,complete:false,name:body.name});
+  let u=[...tv.uploads.values()].find(x=>x.name===body.name&&x.size===body.size);
+  if(!u){u={id:crypto.randomBytes(8).toString('hex'),name:body.name,size:body.size,data:Buffer.alloc(0)};tv.uploads.set(u.id,u);}
+  return reply(res,200,{uploadId:u.id,fits:true,maxBytes:tv.maxBytes,offset:u.data.length,size:u.size,complete:u.data.length===u.size,name:u.name});
+ }
+ if(path==='video-upload/cancel'){tv.uploads.delete(body.uploadId);return reply(res,200,{ok:true});}
+ if(path==='video-play'){
+  if(body.url!==undefined){if(!/^(https?|rtsp|ftp):\/\/./.test(body.url.trim()))return reply(res,422,{error:'That is not a video address',field:'videoUrlScheme'});tv.played.push(body.url.trim());return reply(res,200,{ok:true});}
+  const u=tv.uploads.get(body.uploadId);if(!u||u.data.length!==u.size)return reply(res,409,{error:'incomplete',field:'videoIncomplete'});tv.played.push(u);return reply(res,200,{ok:true});
+ }
+ reply(res,404,{error:'Unknown action',field:'request'});
+});
+(async()=>{await new Promise(r=>server.listen(0,'0.0.0.0',r));
+const file=crypto.randomBytes(20*1024*1024);
+for(const [engine,device,label]of [[chromium,devices['Pixel 7'],'chromium'],[webkit,devices['iPhone 13'],'webkit']]){
+ tv.uploads.clear();tv.played=[];tv.expired=false;tv.maxBytes=2_100_000_000;
+ const browser=await engine.launch(),page=await browser.newPage({...device}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:'+server.address().port);
+ await page.evaluate(()=>{
+  window.lang='en';window.disposers=[];window.handoffs=0;window.token='token';window.announced=[];
+  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+  const t=(key,args={})=>(PhoneStrings[lang][key]??PhoneStrings.en[key]??key).replace(/\{(\w+)\}/g,(_,k)=>String(args[k]??''));
+  const button=(label,fn,cls)=>{const b=el('button',label,cls);b.type='button';b.onclick=()=>Promise.resolve().then(fn).catch(e=>window.lastError=e.message);return b;};
+  const field=(p,label,value,edit,type,limits)=>{const wrap=el('label'),input=el('input');wrap.append(el('span',label),input);input.type=type;input.value=value;Object.assign(input,limits);input.setAttribute('aria-label',label);input.oninput=()=>edit(input.value);p.append(wrap);return input;};
+  const api=async(path,body)=>{const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Homeboard-Session':token},body:JSON.stringify(body)});const j=await r.json();if(!r.ok){const e=new Error(j.error||'');e.field=j.field;e.status=r.status;throw e;}return j;};
+  window.draw=()=>{disposers.forEach(f=>f());disposers=[];const box=document.querySelector('#editor');box.replaceChildren();
+   PhoneVideos.render(box,{state:{tvId:'living',tv:'Living room TV'},el,button,note:(p,s)=>p.append(el('p',s,'muted')),field,t,api,announce:s=>announced.push(s),disposers,session:()=>token,handoff:()=>{handoffs++;token='';}});};
+  draw();
+ });
+ const text=()=>page.locator('#editor').innerText();
+ await page.getByText('Up to 2.1 GB fits on this TV right now',{exact:false}).waitFor();
+
+ // A link that is not a video says why; a good one hands off to the TV.
+ await page.getByLabel('Video address').fill('magnet:?xt=urn:btih:abc');await page.getByRole('button',{name:'Play link'}).click();
+ await page.getByText('That is not a video address',{exact:false}).waitFor();assert.equal(tv.played.length,0);
+ await page.getByLabel('Video address').fill(' https://example.invalid/clip.mkv ');await page.getByRole('button',{name:'Play link'}).click();
+ await page.getByText('Playing on Living room TV').waitFor();assert.equal(tv.played[0],'https://example.invalid/clip.mkv');assert.equal(await page.evaluate(()=>handoffs),1);
+ assert.doesNotMatch(await text(),/keeps this video for 24 hours/,'a link is not kept on the TV');
+ await page.screenshot({path:out+'/'+label+'-link-playing.png',fullPage:true});
+
+ // A new session; a file goes in 8 MiB slices, one drops, Continue sending picks up where the TV is.
+ await page.evaluate(()=>{token='token';PhoneVideos.jobs.clear();draw();});
+ await page.getByText('Up to 2.1 GB',{exact:false}).waitFor();
+ await page.screenshot({path:out+'/'+label+'-empty.png',fullPage:true});
+ await page.locator('input[type=file]').setInputFiles({name:'holiday-krabi-2026.mp4',mimeType:'video/mp4',buffer:file});
+ await page.getByText('Fits on the TV',{exact:false}).waitFor();await page.screenshot({path:out+'/'+label+'-chosen.png',fullPage:true});
+ tv.puts=0;tv.dropAt=2;
+ await page.getByRole('button',{name:'Send and play'}).click();
+ await page.getByRole('button',{name:'Continue sending'}).waitFor();tv.dropAt=0;
+ assert.match(await text(),/Sending paused/);assert.match(await text(),/Nothing is lost/);
+ await page.screenshot({path:out+'/'+label+'-paused.png',fullPage:true});
+ await page.getByRole('button',{name:'Continue sending'}).click();
+ await page.getByText('Playing on Living room TV').waitFor();
+ const sent=tv.played.at(-1);assert.equal(sent.name,'holiday-krabi-2026.mp4');assert(Buffer.compare(sent.data,file)===0,'the TV has exactly the file');
+ assert.match(await text(),/keeps this video for 24 hours/);assert(await page.evaluate(()=>announced.some(a=>/100 percent sent|75 percent sent|50 percent sent/.test(a))),'progress announced in steps');
+ await page.screenshot({path:out+'/'+label+'-file-playing.png',fullPage:true});
+
+ // Too big: the figure, before any byte.
+ tv.maxBytes=10*1024*1024;await page.evaluate(()=>{token='token';PhoneVideos.jobs.clear();draw();});
+ await page.getByText('Up to 10 MB',{exact:false}).waitFor();
+ await page.locator('input[type=file]').setInputFiles({name:'the-long-film-1080p.mkv',mimeType:'video/x-matroska',buffer:file});
+ await page.getByText('so it can’t be copied there',{exact:false}).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Send and play'}).count(),0);
+ await page.screenshot({path:out+'/'+label+'-too-big.png',fullPage:true});
+
+ // The TV closes the session mid-way: the page explains, then continues after reconnecting.
+ tv.maxBytes=2_100_000_000;tv.uploads.clear();await page.evaluate(()=>{token='token';PhoneVideos.jobs.clear();draw();});
+ await page.getByText('Up to 2.1 GB',{exact:false}).waitFor();
+ await page.locator('input[type=file]').setInputFiles({name:'clip.mp4',mimeType:'video/mp4',buffer:file});
+ tv.puts=0;tv.expireAt=2;
+ await page.getByRole('button',{name:'Send and play'}).click();
+ await page.getByText('The TV stopped this connection').waitFor();
+ await page.evaluate(()=>{token='';draw();});
+ assert(await page.getByRole('button',{name:'Continue sending (waiting for the TV)'}).isDisabled());
+ await page.screenshot({path:out+'/'+label+'-closed.png',fullPage:true});
+ tv.expired=false;tv.expireAt=0;await page.evaluate(()=>{token='token';draw();});
+ await page.getByRole('button',{name:'Continue sending'}).click();
+ await page.getByText('Playing on Living room TV').waitFor();assert(Buffer.compare(tv.played.at(-1).data,file)===0);
+
+ // Thai and 320 px.
+ await page.evaluate(()=>{lang='th';token='token';PhoneVideos.jobs.clear();draw();});
+ await page.getByText('ส่งวิดีโอจากโทรศัพท์เครื่องนี้').waitFor();
+ await page.screenshot({path:out+'/'+label+'-th.png',fullPage:true});
+ await page.setViewportSize({width:320,height:640});await page.evaluate(()=>{lang='en';draw();});
+ await page.locator('input[type=file]').setInputFiles({name:'holiday-krabi-2026-family-edit-final-final.mp4',mimeType:'video/mp4',buffer:file.subarray(0,1024)});
+ await page.getByText('Fits on the TV',{exact:false}).waitFor();
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow at 320 px');
+ await page.screenshot({path:out+'/'+label+'-320.png',fullPage:true});
+ assert.deepEqual(errors,[]);await browser.close();
+ console.log(label+': link errors and hand-off, sliced send with a dropped slice and Continue, too big, session closed and resumed, Thai and 320 px passed');
+}
+server.closeAllConnections();server.close();})().catch(e=>{console.error(e);server.closeAllConnections();server.close();process.exitCode=1;});

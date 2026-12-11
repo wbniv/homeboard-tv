@@ -109,6 +109,11 @@ tasks:
     cmds:
       - 'dev/container.sh run ./gradlew --no-daemon :app:testDebugUnitTest --tests "com.gathin.tvhome.Podcast*" --tests "com.gathin.tvhome.PhoneEditorTest"'
       - 'docker run --rm -v "{{.ROOT_DIR}}:/workspace" -w /workspace mcr.microsoft.com/playwright:v1.59.1-noble node dev/podcast-phone-check.cjs'
+  video:send-check:
+    desc: Check playing links and sending videos to the TV from the paired phone (host only, no device)
+    cmds:
+      - 'dev/container.sh run ./gradlew --no-daemon :app:testDebugUnitTest --tests com.gathin.tvhome.SentVideoStoreTest --tests com.gathin.tvhome.PhoneVideosTest --tests com.gathin.tvhome.PhoneEditorTest'
+      - 'docker run --rm -v "{{.ROOT_DIR}}:/workspace" -w /workspace mcr.microsoft.com/playwright:v1.59.1-noble node dev/video-phone-check.cjs'
   phone:setup:
     desc: Install pinned test-only browser packages inside the browser container
     cmds:
