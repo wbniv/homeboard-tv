@@ -35,4 +35,8 @@
     <string name="hb_video_sound_earlier">เสียงเร็วขึ้น</string>
     <string name="hb_video_reset">คืนค่าปกติให้วิดีโอนี้</string>
     <string name="hb_video_badge_audio">เสียง %1$s</string>
+    <string name="hb_video_chapters">บท</string>
+    <string name="hb_video_chapter_n">บทที่ %1$d</string>
+    <string name="hb_video_chapter_named">บทที่ %1$d · %2$s</string>
+    <string name="hb_video_item_of">%1$d จาก %2$d</string>
 </resources>

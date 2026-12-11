@@ -17,6 +17,13 @@ final class VideoText {
         return h > 0 ? String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s) : String.format(Locale.ROOT, "%d:%02d", m, s);
     }
 
+    /** The index of the chapter playing at {@code ms}: the last one starting at or before it (0 before the first). */
+    static int chapterAt(java.util.List<VideoPlayback.Chapter> chapters, long ms) {
+        int index = 0;
+        for (int i = 0; i < chapters.size(); i++) if (chapters.get(i).startMs() <= ms) index = i;
+        return index;
+    }
+
     /** The name a person would recognise: a content provider's display name, else the last path segment, else the URL. */
     static String displayName(Context context, Uri uri) {
         if ("content".equals(uri.getScheme())) {

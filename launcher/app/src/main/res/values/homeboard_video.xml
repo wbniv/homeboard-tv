@@ -35,4 +35,8 @@
     <string name="hb_video_sound_earlier">sound earlier</string>
     <string name="hb_video_reset">Reset this video to normal</string>
     <string name="hb_video_badge_audio">Audio %1$s</string>
+    <string name="hb_video_chapters">Chapters</string>
+    <string name="hb_video_chapter_n">Chapter %1$d</string>
+    <string name="hb_video_chapter_named">Chapter %1$d · %2$s</string>
+    <string name="hb_video_item_of">%1$d of %2$d</string>
 </resources>

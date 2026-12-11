@@ -472,4 +472,75 @@ public class VideoPlayerActivityTest {
         assertFalse(showing(a, "Picture size"));
         assertTrue(showing(a, "Audio delay"));
     }
+
+    // ---- chapters (docs/plans/2026-12-11-video-vlc-parity-extras.md, "Chapters") ----
+
+    private static final List<VideoPlayback.Chapter> FOUR = List.of(new VideoPlayback.Chapter(0, 60_000, "Opening"),
+            new VideoPlayback.Chapter(60_000, 120_000, "Arrival"), new VideoPlayback.Chapter(180_000, 220_000, ""),
+            new VideoPlayback.Chapter(400_000, 200_000, "Credits"));
+
+    private VideoPlayerActivity withChapters() {
+        fake.chapters = FOUR;
+        VideoPlayerActivity a = launch();
+        fake.listener.onLength(600_000);
+        fake.listener.onTime(200_000);
+        return a;
+    }
+
+    @Test public void chaptersShowAsTicksAndTheCurrentOneIsNamedUnderTheTime() {
+        VideoPlayerActivity a = withChapters();
+        key(a, KeyEvent.KEYCODE_DPAD_UP);
+        assertTrue(showing(a, "Chapter 3"));                     // unnamed: numbered
+        Object seek = org.robolectric.util.ReflectionHelpers.getField(a, "seek");
+        float[] marks = org.robolectric.util.ReflectionHelpers.callInstanceMethod(seek, "marks");
+        assertArrayEquals(new float[] {0f, 0.1f, 0.3f, 400_000 / 600_000f}, marks, 1e-6f);
+        fake.listener.onTime(70_000);
+        assertTrue(showing(a, "Chapter 2 · Arrival"));
+    }
+
+    @Test public void moreListsTheChaptersAndOkJumpsToOne() {
+        VideoPlayerActivity a = withChapters();
+        key(a, KeyEvent.KEYCODE_DPAD_UP);
+        described(a, "More").performClick();
+        layOut(a);
+        assertTrue(showing(a, "3 of 4"));
+        key(a, KeyEvent.KEYCODE_DPAD_UP);                        // from Speed up to Chapters
+        a.getWindow().getDecorView().findFocus().performClick();
+        layOut(a);
+        assertTrue(showing(a, "Arrival"));
+        assertTrue(showing(a, "Credits"));
+        assertTrue(((TextView) a.getWindow().getDecorView().findFocus()).getText().toString().startsWith("✓"));   // focus starts on the playing one
+        key(a, KeyEvent.KEYCODE_DPAD_DOWN);
+        a.getWindow().getDecorView().findFocus().performClick();
+        assertEquals(3, fake.chapterSet);
+        assertFalse(showing(a, "Credits"));                      // the panel closed
+    }
+
+    @Test public void backFromTheChapterListReturnsToMoreOnTheChaptersRow() {
+        VideoPlayerActivity a = withChapters();
+        key(a, KeyEvent.KEYCODE_DPAD_UP);
+        described(a, "More").performClick();
+        layOut(a);
+        key(a, KeyEvent.KEYCODE_DPAD_UP);
+        a.getWindow().getDecorView().findFocus().performClick();
+        layOut(a);
+        key(a, KeyEvent.KEYCODE_BACK);
+        assertTrue(showing(a, "Speed"));
+        assertTrue(showing(a, "3 of 4"));
+        View focus = a.getWindow().getDecorView().findFocus();
+        assertTrue(views(focus).stream().anyMatch(v -> v instanceof TextView t && t.getText().toString().contains("3 of 4")));
+        key(a, KeyEvent.KEYCODE_BACK);
+        assertFalse(showing(a, "Speed"));
+    }
+
+    @Test public void aFileWithOneChapterHasNoChapters() {
+        fake.chapters = List.of(new VideoPlayback.Chapter(0, 600_000, "All"));
+        VideoPlayerActivity a = launch();
+        fake.listener.onLength(600_000);
+        key(a, KeyEvent.KEYCODE_DPAD_UP);
+        described(a, "More").performClick();
+        layOut(a);
+        assertFalse(showing(a, "Chapters"));
+        assertFalse(showing(a, "Chapter 1"));
+    }
 }

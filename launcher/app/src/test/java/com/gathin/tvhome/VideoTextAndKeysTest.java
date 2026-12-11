@@ -44,4 +44,12 @@ public class VideoTextAndKeysTest {
         assertTrue(VideoKeys.toggles(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
         assertFalse(VideoKeys.toggles(KeyEvent.KEYCODE_DPAD_LEFT));
     }
+
+    @Test public void theChapterPlayingIsTheLastToStartAtOrBeforeNow() {
+        var chapters = java.util.List.of(new VideoPlayback.Chapter(5_000, 0, "a"), new VideoPlayback.Chapter(60_000, 0, "b"), new VideoPlayback.Chapter(120_000, 0, "c"));
+        assertEquals(0, VideoText.chapterAt(chapters, 0));        // before the first chapter starts
+        assertEquals(0, VideoText.chapterAt(chapters, 59_999));
+        assertEquals(1, VideoText.chapterAt(chapters, 60_000));
+        assertEquals(2, VideoText.chapterAt(chapters, 9_000_000));
+    }
 }

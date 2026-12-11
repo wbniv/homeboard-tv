@@ -70,7 +70,7 @@ public class VideoPlayerActivity extends Activity {
     private TextView focusLabel;
     private View panelOpener;   // the button that opened the panel, focused again when it closes
     /** Which content the side panel shows. */
-    private enum PanelKind { TRACKS, MORE }
+    private enum PanelKind { TRACKS, MORE, CHAPTERS }
     private PanelKind panelKind;
     private LinearLayout badges;
     private View resetRow;
@@ -79,6 +79,9 @@ public class VideoPlayerActivity extends Activity {
     /** The open video's own picture size and audio delay, from VideoStore; saved when the panel closes. */
     private VideoStore.Settings settings = VideoStore.Settings.NORMAL;
     private boolean settingsDirty;
+    /** The open file's chapters; empty unless it has two or more. */
+    private List<VideoPlayback.Chapter> chapters = List.of();
+    private TextView chapterView;
     private AudioManager audio;
     private AudioFocusRequest focusRequest;
     private final Runnable hide = () -> { if (playback != null && playback.isPlaying()) hideOverlay(); }, hideChip = () -> chip.setVisibility(View.GONE), tick = this::sample;
@@ -133,6 +136,7 @@ public class VideoPlayerActivity extends Activity {
         startMs = fromStart ? 0 : store.start(key, 0);
         settings = store.settings(key);
         settingsDirty = false;
+        chapters = List.of();
         started = ended = errorShown = heavyNoted = silentNoted = false;
         demuxIndex = 0;
         timeMs = lengthMs = lastSaveMs = 0;
@@ -158,6 +162,7 @@ public class VideoPlayerActivity extends Activity {
         setSource(intent.getData(), intent.getBooleanExtra(EXTRA_FROM_START, false));
         titleView.setText(title);
         updateBadges();
+        seek.setMarks(chapters, 0);
         error.setVisibility(View.GONE);
         chip.setVisibility(View.GONE);
         banner.setVisibility(View.GONE);
@@ -175,6 +180,7 @@ public class VideoPlayerActivity extends Activity {
             if (!started) {
                 started = true;
                 applySettings();
+                loadChapters();
                 opening.setVisibility(View.GONE);
                 requestAudioFocus();
                 if (startMs > 0) showChip();
@@ -188,7 +194,7 @@ public class VideoPlayerActivity extends Activity {
             updateSeek();
             if (ms - lastSaveMs >= SAVE_MS) saveNow();
         }
-        @Override public void onLength(long ms) { lengthMs = ms; updateSeek(); }
+        @Override public void onLength(long ms) { lengthMs = ms; loadChapters(); updateSeek(); }
         @Override public void onEnded() {
             VideoEngine.Health h = playback.health();
             boolean output = producedOutput(h);
@@ -243,7 +249,10 @@ public class VideoPlayerActivity extends Activity {
             return super.dispatchKeyEvent(e);
         }
         if (panelShown) {
-            if (code == KeyEvent.KEYCODE_BACK) { if (down) closePanel(); return true; }
+            if (code == KeyEvent.KEYCODE_BACK) {
+                if (down) { if (panelKind == PanelKind.CHAPTERS) openMore(true); else closePanel(); }   // the list is one level below More
+                return true;
+            }
             if (focused() instanceof ValueRow row && (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT)) {
                 if (down) row.step(code == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1, e.getRepeatCount());
                 return true;
@@ -356,6 +365,7 @@ public class VideoPlayerActivity extends Activity {
     private void updateSeek() {
         seek.set(lengthMs > 0 ? timeMs / (float) lengthMs : 0f);
         elapsed.setText(VideoText.time(timeMs));
+        chapterView.setText(chapters.isEmpty() ? "" : chapterLabel(VideoText.chapterAt(chapters, timeMs)));
         remaining.setText(lengthMs > 0 ? "−" + VideoText.time(lengthMs - timeMs) : "");
     }
 
@@ -452,10 +462,21 @@ public class VideoPlayerActivity extends Activity {
 
     // ---- More panel: speed, picture size, audio delay (docs/plans/2026-12-11-video-vlc-parity-extras.md) ----------
 
-    private void openMore() {
+    private void openMore() { openMore(false); }
+
+    /** Opens More; {@code focusChapters} puts focus on the Chapters row, as when coming back from the chapter list. */
+    private void openMore(boolean focusChapters) {
         rememberOpener();
         panelKind = PanelKind.MORE;
         panel.removeAllViews();
+        View chapterRow = null;
+        if (!chapters.isEmpty()) {
+            int current = VideoText.chapterAt(chapters, timeMs);
+            String name = chapters.get(current).name();
+            String value = getString(R.string.hb_video_item_of, current + 1, chapters.size()) + (name.isEmpty() ? "" : " · " + name) + "  ›";
+            chapterRow = linkRow(getString(R.string.hb_video_chapters), value, this::openChapters);
+            panel.addView(chapterRow);
+        }
         panel.addView(heading(R.string.hb_video_group_playback));
         ValueRow speed = new ValueRow(getString(R.string.hb_video_speed), new ValueRow.Stepper() {
             @Override public void step(int direction, int repeat) {
@@ -494,7 +515,67 @@ public class VideoPlayerActivity extends Activity {
         resetRow = reset;
         panel.addView(reset);
         refreshMore();
-        showPanel(speed);
+        showPanel(focusChapters && chapterRow != null ? chapterRow : speed);
+    }
+
+    // ---- chapters ----------------------------------------------------------------------------------------------
+
+    /** Reads the chapters once the engine knows them; one chapter is the same as none. */
+    private void loadChapters() {
+        List<VideoPlayback.Chapter> found = playback.chapters();
+        chapters = found.size() >= 2 ? found : List.of();
+        seek.setMarks(chapters, lengthMs);
+    }
+
+    /** "Chapter 3 · The heist", or "Chapter 3" when it has no name. */
+    private String chapterLabel(int index) {
+        String name = chapters.get(index).name();
+        return name.isEmpty() ? getString(R.string.hb_video_chapter_n, index + 1) : getString(R.string.hb_video_chapter_named, index + 1, name);
+    }
+
+    /** The chapter list, one level below More: OK jumps there and closes the panel; Back returns to More. */
+    private void openChapters() {
+        panelKind = PanelKind.CHAPTERS;
+        panel.removeAllViews();
+        TextView header = text("‹  " + getString(R.string.hb_video_chapters), 22);
+        header.setPadding(dp(14), 0, 0, dp(8));
+        panel.addView(header);
+        int current = VideoText.chapterAt(chapters, timeMs);
+        View focus = null;
+        for (int i = 0; i < chapters.size(); i++) {
+            int index = i;
+            VideoPlayback.Chapter c = chapters.get(i);
+            String name = c.name().isEmpty() ? getString(R.string.hb_video_chapter_n, i + 1) : c.name();
+            TextView row = option((i + 1) + "   " + name + "   " + VideoText.time(c.startMs()), i == current,
+                    () -> { playback.setChapter(index); closePanel(); });
+            row.setSingleLine(true);
+            row.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            panel.addView(row);
+            if (i == current) focus = row;
+        }
+        showPanel(focus);
+    }
+
+    /** A More row that opens something with OK: label on the left, a short summary on the right. */
+    private View linkRow(String label, String value, Runnable action) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setFocusable(true);
+        row.setFocusableInTouchMode(true);
+        row.setClickable(true);
+        row.setBackground(focusable());
+        row.setPadding(dp(14), dp(12), dp(14), dp(12));
+        TextView name = text(label, 22);
+        row.addView(name, new LinearLayout.LayoutParams(-2, -2));
+        TextView summary = text(value, 20);
+        summary.setGravity(Gravity.END);
+        summary.setSingleLine(true);
+        summary.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+        p.setMargins(dp(16), 0, 0, 0);
+        row.addView(summary, p);
+        row.setOnClickListener(v -> action.run());
+        return row;
     }
 
     private void changeSettings(VideoStore.Settings next) { settings = next; settingsDirty = true; }
@@ -703,11 +784,18 @@ public class VideoPlayerActivity extends Activity {
         bottom = column(0xCC000000);
         bottom.setPadding(dp(40), dp(40), dp(40), dp(32));
         LinearLayout times = new LinearLayout(this);
+        times.setGravity(Gravity.BOTTOM);
         elapsed = text("0:00", 22);
         remaining = text("", 22);
         remaining.setGravity(Gravity.END);
-        times.addView(elapsed, new LinearLayout.LayoutParams(0, -2, 1));
-        times.addView(remaining, new LinearLayout.LayoutParams(0, -2, 1));
+        chapterView = text("", 16);
+        chapterView.setTextColor(0xFFCFD9E3);
+        chapterView.setSingleLine(true);
+        chapterView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        chapterView.setPadding(dp(16), 0, dp(16), dp(2));
+        times.addView(elapsed, new LinearLayout.LayoutParams(-2, -2));
+        times.addView(chapterView, new LinearLayout.LayoutParams(0, -2, 1));
+        times.addView(remaining, new LinearLayout.LayoutParams(-2, -2));
         bottom.addView(times);
         seek = new SeekView(this);
         bottom.addView(seek, new LinearLayout.LayoutParams(-1, dp(36)));
@@ -934,18 +1022,28 @@ public class VideoPlayerActivity extends Activity {
     private final class SeekView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private float fraction;
+        private float[] marks = new float[0];
         SeekView(Context context) {
             super(context);
             setFocusable(true);
             setFocusableInTouchMode(true);   // the first remote key arrives while the window may still be in touch mode
         }
         void set(float value) { fraction = Math.max(0f, Math.min(1f, value)); invalidate(); }
+        /** Chapter starts, drawn as ticks; none until the length is known. */
+        void setMarks(List<VideoPlayback.Chapter> chapters, long length) {
+            marks = new float[length > 0 ? chapters.size() : 0];
+            for (int i = 0; i < marks.length; i++) marks[i] = chapters.get(i).startMs() / (float) length;
+            invalidate();
+        }
+        float[] marks() { return marks; }
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), mid = getHeight() / 2f, track = dp(10);
             paint.setColor(0x40FFFFFF);
             c.drawRoundRect(0, mid - track / 2, w, mid + track / 2, track / 2, track / 2, paint);
             paint.setColor(ACCENT);
             c.drawRoundRect(0, mid - track / 2, w * fraction, mid + track / 2, track / 2, track / 2, paint);
+            paint.setColor(0xB0FFFFFF);
+            for (float m : marks) if (m > 0f && m < 1f) c.drawRect(w * m - dp(1), mid - dp(7), w * m + dp(1), mid + dp(7), paint);
             paint.setColor(isFocused() ? FOCUS : Color.WHITE);
             c.drawCircle(w * fraction, mid, isFocused() ? dp(14) : dp(10), paint);
         }
