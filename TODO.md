@@ -101,6 +101,7 @@ trigger that promotes it back to Open._
 
 ## Parked
 
+- [T4] **Video: subtitles (libvlc draws none on Cast1 or the Pixel).** Even libvlc's own marquee is not drawn, in nine variants; the cause is either our libvlc setup or libvlc 3.7.2. The player says "not available". Unpark when Will wants subtitles, the native libvlc binding for the Video widget's audio tap lands, or libvlc is upgraded. First step then: run official VLC for Android on Cast1. See [investigation](docs/investigations/2026-12-10-video-subtitles.md).
 - [T4] **Rewards stage 2: GrabRewards points payout.** It needs a Grab partnership. Unpark when Will authorizes approaching Grab and stage 1 has payees. See [plan](docs/plans/2026-11-19-ads-that-pay-the-user.md).
 - [T4] **Rewards stage 3: sponsored offers, ad server and sponsor reporting.** Unpark only when at least 2,000 households are in Shared, a sponsor has asked, and counsel and Play review have cleared it. See [plan](docs/plans/2026-11-19-ads-that-pay-the-user.md).
 - [T2] **Control interface stage 4: keep-alive foreground service.** A `connectedDevice` service that runs only while outside control is on. Unpark only if lifetime runs B to D show Homeboard's process dying or freezing, and Will agrees to Decision 2. See [plan](docs/plans/2026-11-20-control-interface.md#process-lifetime).
