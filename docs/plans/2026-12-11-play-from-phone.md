@@ -770,3 +770,28 @@ Nothing here can be driven by the coordinator without taking over Will's phone.
 When the work lands, this section becomes the permanent record: keep each step as
 written, paste the raw output below it, then PASS or FAIL.
 -->
+
+## Phase 2 on the real Pixel browser (2026‑12‑11 20:00 to 20:07)
+
+First run of the phone-browser half, by Will on his Pixel 8 Pro with the TV side driven through the coordinator. Raw evidence: the Pixel's own screenshots
+(`docs/diagnostics/chromecast-capture-J-61e2743ea37c`, `J‑c74c87ad7c1d`, `J‑94810010efdd`, git-ignored) and Cast1 frames under `docs/diagnostics/pixel-setup/`.
+
+| Step | Result | Evidence |
+|---|---|---|
+| Reachability, Pixel to Cast1 | **PASS** | The Pixel loaded the pairing page at Cast1's address and port over the home Wi‑Fi; the page showed "Start editing" |
+| Pairing (code, Allow) | **PASS**, twice | TV codes 949102 then 471207; Will confirmed the first matched; Allow pressed on the TV |
+| Send a file, TV shows progress | **PASS** | Cast1 showed "Receiving PXL_20261127_130945662.mp4 from the phone · 93%" |
+| Play after the upload | **PASS** | The Pixel page showed "Playing on Bedroom TV · 8c39" and Will watched it play |
+| Play a link from the phone | not recorded | Not confirmed whether the first Play link played |
+| Real Wi‑Fi upload speed | **not measured** | The page does not show a speed after completion; the file's size was not recorded. The whole send took under a minute (Allow at about 20:05:40, label gone by 20:06:35) |
+| Interruption: Wi‑Fi off and Continue | not run | |
+
+**Finding, from Will: "disconnected after playing once".** The phone page disconnects when the video starts, as Decision 2 specified ("use the remote"), and
+sending anything more means doing Configure from phone, a new code and Allow again. Earlier in the same session a first attempt to send showed
+"The TV stopped this connection … 0% … is on the TV" because the player had already started from the link, which ended the session. In practice this is
+the roughest part of the experience: one video per pairing. **This reverses the tradeoff in Decision 2.** Tracked as its own item in `TODO.md`
+("Phone page stays connected while the TV plays").
+
+**Operational notes for anyone repeating this.** A coordinator Remote session on Cast1 ends after a few minutes without input, which closes Home and stops the
+pairing page: keep it alive with a frame capture every 30 s (`dev/` has no tool for this yet). A text QR (Unicode half blocks) of the address works for the Pixel.
+
