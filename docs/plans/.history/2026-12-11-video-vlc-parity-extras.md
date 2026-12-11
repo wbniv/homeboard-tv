@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/f6c753e) | Parity extras: Cast1 results for build 0.1.269 (chapters, speed, picture size pass); two bugs found |
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/ff67108) | Parity extras plan: build record for items 1-3, Cast1 runbook, fixtures, mockups as built |
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/cb439c5) | Investigation: how audio and the screensaver could fit together |
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/7a6b538) | Parity extras plan: record Will's answers (screensaver tie-in noted as dependent on the audio tap) |
@@ -7,6 +8,11 @@
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/09058e6) | Plan: VLC parity extras (speed, picture size, delays, chapters, audio-only, playlists, saved streams, folder advance) |
 
 <!--history-meta v1
+f6c753e	author	Will Norris
+f6c753e	added	29
+f6c753e	deleted	0
+f6c753e	files	1
+f6c753e	body	Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 ff67108	author	Will Norris
 ff67108	added	87
 ff67108	deleted	5

@@ -852,19 +852,19 @@ each step. The new player logs `audio only: <uri>` when the audio-only screen ap
 ## Cast1 results, build 0.1.269 (2026‑12‑11 20:29 to 20:50)
 
 The committed parity build (ff67108 plus docs) installed on Cast1 from a clean checkout and driven through a coordinator Remote session over HTTP fixtures from
-`dev/video-parity-fixtures.sh`. Frames are under `docs/diagnostics/parity/` (git-ignored). Each remote key call takes several seconds, so a 59 s clip can end
+`dev/video-parity-fixtures.sh`. Frames are under `docs/diagnostics/parity/` (git-ignored). Each remote key call takes several seconds, so a 59 s clip can end
 before a long key path finishes: send the whole path in one `remote-sequence` call.
 
 | Step | Result | Evidence |
 |---|---|---|
 | Icon transport, merged "Audio and subtitles" button, More button | **PASS** | `p1-controls.png`: Back 10, Pause, Forward 10 as icons, labelled text buttons fit at 1080p |
 | Chapters: ticks on the seek bar, name under the time | **PASS** | Ticks at 0:15, 0:30, 0:45; "Chapter 1 · Opening" at 0:08, "Chapter 2 · Arrival" at 0:23, "Chapter 3 · The heist" at 0:37, "Chapter 4 · Credits" at 0:59 |
-| Chapters list in More, jump (A4) | **PASS** | List shows four names with 0:00, 0:15, 0:30, 0:45 and ✓ on the playing one; OK on "The heist" landed at 0:31 (burned-in timecode 32.0 s) in Chapter 3; focus returned to the More button |
-| Speed 2× | **PASS** | Badge "2×" in the top bar; the panel gained "Reset this video to normal"; burned-in timecode 31.72 s then 50.52 s over 9.22 s of wall time = 2.04× (tolerance ±5 %) |
+| Chapters list in More, jump (A4) | **PASS** | List shows four names with 0:00, 0:15, 0:30, 0:45 and ✓ on the playing one; OK on "The heist" landed at 0:31 (burned-in timecode 32.0 s) in Chapter 3; focus returned to the More button |
+| Speed 2× | **PASS** | Badge "2×" in the top bar; the panel gained "Reset this video to normal"; burned-in timecode 31.72 s then 50.52 s over 9.22 s of wall time = 2.04× (tolerance ±5 %) |
 | Speed 0.5× and 1.5×, dropped pictures, pitch (A1) | not run | |
 | Picture size: forced 16:9 on a 4:3 card (A2) | **PASS for the stretch case** | `na-down.png`: badge "16:9", the circle is drawn as a wide ellipse; Fit keeps it round (`pic-6.png`). The other presets (Fill screen, Original size, 4:3 and so on) were not cycled |
 | Audio delay (A3) | not run | Cast1 has no audio output; audible only |
-| Audio-only screen (step 8), dim after 2 minutes | not run | |
+| Audio-only screen (step 8), dim after 2 minutes | not run | |
 | Play next automatically, playlists (A5) | deferred | |
 
 **Bugs found.**
@@ -872,8 +872,61 @@ before a long key path finishes: send the whole path in one `remote-sequence` ca
    (`focus-test.png`: ring on Speed after Up, none after Down, Picture size still "Fit"). The banner's "Choose audio" button sits faintly behind the panel between the two rows;
    the same panel on an audio-free copy of the card navigates normally. Likely cause: the banner's button stays focusable under an open panel. Fix: hide or disable the banner
    (and the heavy-video notice) while a panel is open, with a test that a Down in the panel reaches Picture size with the banner visible.
-2. **A video whose audio cannot be played freezes on its first frame on Cast1.** `card_4x3.mp4` (mono 44.1 kHz AAC) showed "No sound: the audio track could not be played" and the picture
-   stayed at timecode 00:00:00.040 through seven captures about 30 s apart, while `chapters.mp4` (with audio) played normally. Cast1 has no audio output, so this may be an artefact of no sink,
+2. **A video whose audio cannot be played freezes on its first frame on Cast1.** `card_4x3.mp4` (mono 44.1 kHz AAC) showed "No sound: the audio track could not be played" and the picture
+   stayed at timecode 00:00:00.040 through seven captures about 30 s apart, while `chapters.mp4` (with audio) played normally. Cast1 has no audio output, so this may be an artefact of no sink,
    but a stalled picture is worse than silence: libvlc should keep the picture going. To check on the tablet, which has speakers.
 3. **Minor:** after Up then Down in the controls, no transport button showed a focus ring in two frames (the ring does show on More after a panel closes). Not reproduced in isolation.
 
+### Bug 1: fixed (`3aa100c`)
+
+**Cause, confirmed in the code.** `showPanel()` hid the bottom controls but left the banner (No sound, heavy file) and the resume
+chip visible and focusable under the panel. `moveFocus` searches the whole window, and the banner's **Choose audio** button sits
+between the Speed and Picture size rows (it spans the screen 110 dp from the top, under a panel that draws over it), so Down
+from Speed landed on it, out of sight; Right then went to `moveFocus` instead of a value row and changed nothing. A second route
+did the same: `sample()` could raise a banner while a panel was open, and `showBanner()` called `showOverlay()`, which made the
+bottom buttons visible again under the panel. The Audio and subtitles panel and the chapter list go through the same
+`showPanel()`, so they had the same fault.
+
+**Fix.** While any panel is open, the banner and the resume chip are hidden; a notice raised meanwhile is held; `showOverlay()`
+never brings the bottom controls back under a panel and never moves focus to the seek bar. When the panel closes, the banner comes
+back, the chip comes back only if its five seconds are not over, and focus returns to the button that opened the panel (Choose
+audio, when the banner opened the tracks panel).
+
+**Regression tests** (`VideoPlayerActivityTest`), the first failing before the fix with "Down from Speed must reach Picture size,
+not the banner's button": No sound banner showing, More, Down reaches Picture size and Right sets Fill screen, banner back after
+Back; Choose audio opens the tracks panel, Down stays in the list, Back restores the banner with focus on Choose audio; the
+chapter list keeps focus with the banner showing, and the banner stays away when Back returns to More; a heavy-file notice and a
+pause raised while More is open neither show the notice nor bring the buttons back, and the notice appears on Back; the Start over
+chip steps aside for a panel and returns within its time.
+
+### Bug 2: what the host can and cannot say (no playback change)
+
+**The control points away from audio.** The frames of the audio-free copy, `card_4x3_na.mp4`, show the burned-in timecode at
+**00:00:00.000** in both `na-open.png` and `na-down.png`, the card with audio at 00:00:00.040 in `f1.png` to `f3.png`. Remote
+keys were sent between the two `na` captures, so they are most likely seconds apart (the capture times are not recorded). If so,
+the card's picture froze **without any audio track**, and the No sound banner is a second symptom, not the cause.
+
+**What else differs.** `ffprobe` on the served files: both `card_4x3.mp4` and `chapters.mp4`, which played, carry the same audio
+(AAC LC, 44.1 kHz, mono, from the same `sine` source). The video differs: the card is 960×720 at 53 kb/s (a still grid with only
+the timecode changing, so almost every frame is a tiny P frame), `chapters.mp4` is 1280×720 at 2.9 Mb/s. A Cast1 hardware-decoder
+problem with this near-static stream is a candidate, not a finding.
+
+**Why the banner appeared.** It needs `timeMs > 3000` and `playedAudio == 0`, so libvlc's clock advanced past 3 s while the picture
+stood still and no audio buffer was played. That fits pictures being decoded late or not at all as well as an audio sink that never
+starts (Cast1 has no audio output).
+
+**Experiment to settle it, in this order** (tablet or Cast1, through the coordinator):
+
+1. Play `card_4x3_na.mp4` to its end and keep the `HB_PLAYER` `ended` line: its `Health` numbers say how many pictures were
+   decoded (`decodedVideo`), shown (`displayed`) and dropped (`lost`). Two frames 5 s apart show whether the timecode moves.
+2. The same with software decoding: the player's diagnostic extra `software=true` (`VideoEngine.hardwareDecoding = false`).
+   If the picture moves in software and not in hardware, it is a MediaCodec problem with this stream.
+3. `card_4x3.mp4` on the tablet, which has speakers: if it plays there with sound, the Cast1 freeze is the decoder or the missing
+   sink, not the file.
+
+**What the player could do, once the evidence says which.** If the audio sink is what stalls the clock: when the No sound banner
+fires and `displayed` stops rising, switch the audio track off (`setAudioTrack(-1)`, libvlc's "Disable", already offered in Choose
+audio) or reopen at the current place with the media option `:no-audio`, so the picture runs on the system clock; say so in the
+banner. If the hardware decoder stalls: reopen at the current place with hardware decoding off for this file, the same retry
+pattern as the forced demuxers, and remember it per video in `video_settings`. Neither is built: both change playback for every
+file that trips them, so they wait for the experiment.
