@@ -80,8 +80,9 @@ final class PhoneEditorServer extends NanoHTTPD {
             }
             String token=request.getHeaders().getOrDefault("x-homeboard-session","");
             if(path.equals("/api/status"))return response(new JSONObject().put("status",session.status(token)).put("remaining",session.remaining()));
-            if(!session.authorized(token,!path.equals("/api/operation")))return json(403,"Approval expired or revoked; reconnect on TV");
-            if(!Set.of("/api/video-upload/space","/api/video-upload/start","/api/video-upload/status","/api/video-upload/cancel","/api/video-play","/api/podcast-search","/api/podcast-preview","/api/podcast-subscribe","/api/timers","/api/timer-state","/api/touch","/api/icon","/api/state","/api/apply","/api/undo","/api/preview","/api/cancel-preview","/api/lookup","/api/operation","/api/stop").contains(path))return json(404,"Unknown action");
+            // Reading what plays is a poll, like /api/status: it must not keep an idle phone attached (15 min idle rule).
+            if(!session.authorized(token,!path.equals("/api/operation")&&!path.equals("/api/video-status")))return json(403,"Approval expired or revoked; reconnect on TV");
+            if(!Set.of("/api/video-status","/api/video-control","/api/video-upload/space","/api/video-upload/start","/api/video-upload/status","/api/video-upload/cancel","/api/video-play","/api/podcast-search","/api/podcast-preview","/api/podcast-subscribe","/api/timers","/api/timer-state","/api/touch","/api/icon","/api/state","/api/apply","/api/undo","/api/preview","/api/cancel-preview","/api/lookup","/api/operation","/api/stop").contains(path))return json(404,"Unknown action");
             return response(host.command(path,body,token));
         }catch(Rejected rejected){return error(rejected.code,rejected.field,rejected.getMessage(),rejected.extra);}
         catch(PhoneConfiguration.Invalid invalid){return error(422,invalid.field,invalid.getMessage());}

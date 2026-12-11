@@ -19,6 +19,8 @@ final class PhoneEditor implements PhoneEditorServer.Host {
     private String address;
     private PhonePodcasts podcasts=new PhonePodcasts();
     private PhoneVideos videos;
+    /** Ends the session when the last Homeboard screen leaves (Decision 2 reversed: the player alone does not end it). */
+    private final Runnable hidden=this::stop;
     private final Runnable tick=new Runnable(){public void run(){
         if(server==null)return;
         if(!session.running()||!Objects.equals(address,address(activity))){stop();return;}
@@ -47,7 +49,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
                 catch(java.io.IOException unavailable){listener.stop();session=new PhoneEditorSession(SystemClock::elapsedRealtime);last=unavailable;}
             }
             if(server==null)throw last;
-            activity.getWindow().getDecorView().postDelayed(tick,5000);show();
+            activity.getWindow().getDecorView().postDelayed(tick,5000);HomeboardScreens.get(activity.getApplication()).whenHidden(hidden);show();
         }catch(Exception failure){stop();activity.phoneMessage(R.string.hb_phone_unavailable);}
     }
     void show(){
@@ -73,7 +75,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
         }
         if(path.startsWith("/api/video-")){
             PhoneEditorServer listener=server;
-            if(!running()||videos==null||!session.authorized(credential,false)||!activity.phoneForeground())throw new IllegalStateException("Session stopped");
+            if(!running()||videos==null||!session.authorized(credential,false)||!activity.phoneVisible())throw new IllegalStateException("Session stopped");
             return videos.command(path,body,listener::afterResponse);
         }
         if(path.equals("/api/lookup")){JSONObject result=lookup(body);if(!session.authorized(credential,false))throw new IllegalStateException("Session revoked");return result;}
@@ -100,7 +102,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
         catch(TimeoutException e){task.cancel(false);throw e;}
     }
     @Override public JSONObject upload(String uploadId,String contentRange,long length,java.io.InputStream in,String credential)throws Exception {
-        if(!running()||videos==null||!session.authorized(credential,false)||!activity.phoneForeground())throw new IllegalStateException("Session stopped");
+        if(!running()||videos==null||!session.authorized(credential,false)||!activity.phoneVisible())throw new IllegalStateException("Session stopped");
         return videos.upload(uploadId,contentRange,length,in);
     }
     private JSONObject lookup(JSONObject body)throws Exception {
@@ -118,7 +120,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
         if(!running())throw new IllegalStateException("Session closed");return new JSONObject().put("places",places);
     }
     void stop(){
-        activity.getWindow().getDecorView().removeCallbacks(tick);
+        activity.getWindow().getDecorView().removeCallbacks(tick);HomeboardScreens.get(activity.getApplication()).forget(hidden);
         PhoneEditorServer old=server;server=null;podcasts=new PhonePodcasts();if(old!=null)old.stop();
         activity.phoneReceiving(null,0);
         activity.phoneCancelPreview();activity.phoneConnectionChanged(false);

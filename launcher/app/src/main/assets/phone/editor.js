@@ -396,8 +396,7 @@
     PhoneGrocery.recovery(root,{draft,state,el,button,field,select,details,note,t,changed,render,uid,disposers,announce});
     if(route.name==='providers'){providerDirectory(root);$('actions').replaceChildren();render.lastRoute=routeKey();return;}
     if(route.name==='shortcut'){shortcutForm(root);$('actions').replaceChildren();render.lastRoute=routeKey();return;}
-    if(route.name==='play'){PhoneVideos.render(section(root),{state,el,button,note,field,t,api,announce,disposers,session:()=>connected?token:'',
-      handoff:()=>{sessionEnded=true;connected=false;token='';clearTimeout(pollTimer);persist();header();updateActions();}});$('actions').replaceChildren();render.lastRoute=routeKey();return;}
+    if(route.name==='play'){PhoneVideos.render(section(root),{state,el,button,note,field,t,api,announce,disposers,session:()=>connected?token:''});$('actions').replaceChildren();render.lastRoute=routeKey();return;}
     if(route.name==='widget')widgetForm(root,currentWidget());else if(route.name==='favorites')favoriteList(root);else if(route.name==='favoriteActions')favoriteActions(root);
     else if(route.name==='apps')appPicker(root);else if(route.name==='arrange')arrange(root);else if(route.name==='add')addWidgets(root);else if(route.name==='recommended')recommended(root);else overview(root);
     addReview(root);

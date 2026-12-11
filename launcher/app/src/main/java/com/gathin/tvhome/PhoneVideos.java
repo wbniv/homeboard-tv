@@ -32,6 +32,8 @@ final class PhoneVideos {
         void play(Uri uri);
         /** {@code percent} of {@code name} received, or {@code name == null} when nothing is arriving. */
         void receiving(String name, int percent);
+        /** What the TV is playing after {@code action} (pause, play, stop; null only reads), as {@link NowPlaying#apply}. */
+        JSONObject nowPlaying(String action) throws Exception;
     }
 
     private final SentVideoStore store;
@@ -83,6 +85,13 @@ final class PhoneVideos {
                 } catch (SentVideoStore.Busy busy) {
                     throw new PhoneEditorServer.Rejected(409, "videoBusy", "The TV is receiving another video", null);
                 }
+            }
+            case "/api/video-status":
+                return screen.nowPlaying(null);
+            case "/api/video-control": {
+                String action = body.optString("action");
+                if (!NowPlaying.ACTIONS.contains(action)) throw new PhoneConfiguration.Invalid("action", "Unknown action");
+                return screen.nowPlaying(action);
             }
             case "/api/video-upload/space":
                 return new JSONObject().put("maxBytes", store.maxBytes());
@@ -161,6 +170,11 @@ final class PhoneVideos {
                 activity.runOnUiThread(() -> activity.startActivity(intent));
             }
             public void receiving(String name, int percent) { activity.runOnUiThread(() -> activity.phoneReceiving(name, percent)); }
+            public JSONObject nowPlaying(String action) throws Exception {
+                java.util.concurrent.FutureTask<JSONObject> task = new java.util.concurrent.FutureTask<>(() -> NowPlaying.apply(action));
+                activity.runOnUiThread(task);
+                return task.get(4, java.util.concurrent.TimeUnit.SECONDS);
+            }
         };
     }
 }

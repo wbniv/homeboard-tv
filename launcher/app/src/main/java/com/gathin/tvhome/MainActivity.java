@@ -279,6 +279,7 @@ public class MainActivity extends NativeDashboardActivity {
         if(savedInstanceState!=null){touchAppsQuery=savedInstanceState.getString("touchAppsQuery","");touchAppsScroll=savedInstanceState.getInt("touchAppsScroll");}
         KitchenTimerStore.reconcile(this);
         PhoneVideos.sweepLater(this);
+        HomeboardScreens.get(getApplication()); // before the first start, so Home itself is counted
         HomeKeyService.stateListener = this::homeButtonHelperChanged;
         backUndoIgnoreRelease=savedInstanceState!=null&&savedInstanceState.getBoolean("ignoreBackRelease",false);
         wallpaperStatus = getString(R.string.hb_choose_preview_to_load_this_provider);
@@ -459,7 +460,9 @@ public class MainActivity extends NativeDashboardActivity {
         if(trello!=null)trello.stop();if(trelloEnrollment!=null)trelloEnrollment.stop();
         calendarData.unlisten(calendarUpdated);
         cancelBackUndo(false);
-        if(phoneEditor!=null)phoneEditor.stop();
+        // The phone session outlives a pause the phone itself causes (its video in the player); onStop ends it when no
+        // Homeboard screen remains in front. A Home preview from the phone still ends here.
+        if(phoneEditor!=null)phoneCancelPreview();
         active = false; restoringSurface = true; cancelOk();
         if(expandedWidget!=null)expandedWidget.setRunning(false);
         if (firstPageBefore != null&&!touchUi()) finishLayoutPreview(false);
@@ -488,7 +491,12 @@ public class MainActivity extends NativeDashboardActivity {
         handler.removeCallbacks(screensaverDue);
         super.onPause();
     }
+    @Override protected void onStop() {
+        super.onStop();
+        if(phoneEditor!=null&&!HomeboardScreens.get(getApplication()).visible())phoneEditor.stop();
+    }
     @Override protected void onDestroy() {
+        if(phoneEditor!=null)phoneEditor.stop();
         if (HomeKeyService.stateListener != null) HomeKeyService.stateListener = null;
         handler.removeCallbacks(homeButtonGiveUp);
         if(androidWidgets!=null)androidWidgets.close();
@@ -2474,6 +2482,8 @@ public class MainActivity extends NativeDashboardActivity {
     private JSONObject phonePreviewAir;
     private final Runnable phonePreviewTimeout=()->phoneCancelPreview();
     boolean phoneForeground(){return active&&!closed;}
+    /** A Homeboard screen is in front (Home or the player): enough for the phone's video requests, not for editing Home. */
+    boolean phoneVisible(){return !closed&&HomeboardScreens.get(getApplication()).visible();}
     boolean phoneCanPair(){return phonePanelOpen||!phoneBusy();}
     private boolean phoneBusy(){for(AirQualityCard card:airWidgets.values())if(!card.ready())return true;return layoutReadOnly||(androidWidgets!=null&&androidWidgets.busy())||backUndo.down()||!active||closed||overlay!=null||clockEditor!=null||groceryEditor!=null||noticeEditor!=null||appearanceEditor!=null||moving||resizing||firstPageBefore!=null||favoriteOrderPreview!=null||expandedWidget!=null||undoGroupStart!=null;}
     String phoneName(){String name=android.provider.Settings.Global.getString(getContentResolver(),"device_name");if(name==null||name.isBlank())name=android.os.Build.MODEL;String id=android.provider.Settings.Secure.getString(getContentResolver(),android.provider.Settings.Secure.ANDROID_ID);return name+" · "+(id==null?"TV":id.substring(Math.max(0,id.length()-4)));}

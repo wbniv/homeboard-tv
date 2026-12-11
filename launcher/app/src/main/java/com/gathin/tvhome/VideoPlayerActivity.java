@@ -123,6 +123,7 @@ public class VideoPlayerActivity extends Activity {
             for (int i = root.getChildCount() - 1; i >= 0; i--) if (root.getChildAt(i) != video) root.removeViewAt(i);
         }
         playback.setListener(events);
+        NowPlaying.attach(nowPlaying);
         if (getIntent().getBooleanExtra("late", false)) video.post(() -> { if (playback != null) open(null); });
         else open(null);
     }
@@ -846,6 +847,17 @@ public class VideoPlayerActivity extends Activity {
         audio.requestAudioFocus(focusRequest);
     }
 
+    /** What the paired phone sees and controls while this screen is open (docs/plans/2026-12-11-play-from-phone.md). */
+    private final NowPlaying.Player nowPlaying = new NowPlaying.Player() {
+        public String title() { return title; }
+        public long positionMs() { return timeMs; }
+        public long lengthMs() { return lengthMs; }
+        public boolean playing() { return playback != null && playback.isPlaying(); }
+        public void play() { if (playback != null) playback.play(); }
+        public void pause() { if (playback != null) playback.pause(); }
+        public void stop() { close("stopped from the phone"); }
+    };
+
     private void saveNow() {
         if (key == null || timeMs < 5_000 || errorShown) return;
         lastSaveMs = timeMs;
@@ -860,6 +872,7 @@ public class VideoPlayerActivity extends Activity {
 
     @Override protected void onDestroy() {
         Log.i(TAG, "destroy finishing=" + isFinishing());
+        NowPlaying.detach(nowPlaying);
         handler.removeCallbacksAndMessages(null);
         if (audio != null && focusRequest != null) audio.abandonAudioFocusRequest(focusRequest);
         if (playback != null) { playback.release(); playback = null; }

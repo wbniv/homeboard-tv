@@ -34,12 +34,26 @@ public class PhoneVideosTest {
     @Rule public TemporaryFolder temp = new TemporaryFolder();
     private final List<Uri> played = Collections.synchronizedList(new ArrayList<>());
     private final List<String> receiving = Collections.synchronizedList(new ArrayList<>());
-    private final CountDownLatch playedLatch = new CountDownLatch(1);
+    private final CountDownLatch playedLatch = new CountDownLatch(1), threePlays = new CountDownLatch(3);
     private PhoneEditorSession session;
     private PhoneEditorServer server;
     private PhoneVideos videos;
     private String token;
     private Runnable afterPlay = () -> { };
+    private final AtomicLong sessionClock = new AtomicLong();
+    private final FakePlayer player = new FakePlayer();
+
+    /** A stand-in for the open player screen. */
+    private static final class FakePlayer implements NowPlaying.Player {
+        boolean playing = true, stopped;
+        public String title() { return "holiday.mp4"; }
+        public long positionMs() { return 12_000; }
+        public long lengthMs() { return 60_000; }
+        public boolean playing() { return playing; }
+        public void play() { playing = true; }
+        public void pause() { playing = false; }
+        public void stop() { stopped = true; }
+    }
 
     @Before public void setUp() throws Exception {
         File root = temp.newFolder("sent-videos");
@@ -48,10 +62,11 @@ public class PhoneVideosTest {
             public void allocate(long bytes) { }
         });
         videos = new PhoneVideos(store, new PhoneVideos.Screen() {
-            public void play(Uri uri) { played.add(uri); afterPlay.run(); playedLatch.countDown(); }
+            public void play(Uri uri) { played.add(uri); afterPlay.run(); playedLatch.countDown(); threePlays.countDown(); }
             public void receiving(String name, int percent) { receiving.add(name == null ? "-" : name + " " + percent); }
+            public JSONObject nowPlaying(String action) throws Exception { return NowPlaying.apply(action); }
         });
-        session = new PhoneEditorSession(new AtomicLong()::get);
+        session = new PhoneEditorSession(sessionClock::get);
         server = new PhoneEditorServer("127.0.0.1", 0, new PhoneEditorServer.Host() {
             public JSONObject command(String path, JSONObject body, String credential) throws Exception { return videos.command(path, body, server::afterResponse); }
             public JSONObject upload(String id, String range, long length, InputStream in, String credential) throws Exception { return videos.upload(id, range, length, in); }
@@ -62,7 +77,7 @@ public class PhoneVideosTest {
         session.approve(token, true);
     }
 
-    @After public void tearDown() { server.stop(); }
+    @After public void tearDown() { server.stop(); NowPlaying.detach(player); }
 
     /** Status line and body of one request, read to the end of the connection as a browser would. */
     private static final class Reply {
@@ -187,6 +202,50 @@ public class PhoneVideosTest {
             assertEquals(c[0], 422, bad.status); assertEquals(c[0], c[1], field.get());
         }
         assertEquals(1, played.size());
+    }
+
+    /** Will, 2026-12-11: "disconnected after playing once". Playing must not end the phone's session; a second send works. */
+    @Test public void aSendAfterAPlayWorksBecausePlayingKeepsTheSession() throws Exception {
+        byte[] first = new byte[5000], second = new byte[7000];
+        String a = post("/api/video-upload/start", new JSONObject().put("name", "one.mp4").put("size", first.length)).body.getString("uploadId");
+        slice(a, first, 0, first.length);
+        assertEquals(200, post("/api/video-play", new JSONObject().put("uploadId", a)).status);
+        assertTrue(playedLatch.await(5, TimeUnit.SECONDS));
+        assertTrue("the player starting must not end the session", session.authorized(token, false));
+        assertEquals(200, post("/api/video-play", new JSONObject().put("url", "http://192.168.1.5/two.mkv")).status);
+        String b = post("/api/video-upload/start", new JSONObject().put("name", "two.mp4").put("size", second.length)).body.getString("uploadId");
+        assertTrue(slice(b, second, 0, second.length).body.getBoolean("complete"));
+        assertEquals(200, post("/api/video-play", new JSONObject().put("uploadId", b)).status);
+        assertTrue("the third play runs after its answer", threePlays.await(5, TimeUnit.SECONDS));
+        assertEquals("two.mp4", played.get(2).getLastPathSegment());
+    }
+
+    @Test public void nowPlayingReadsAndControlsThePlayer() throws Exception {
+        assertFalse(post("/api/video-status", new JSONObject()).body.getBoolean("active"));
+        NowPlaying.attach(player);
+        JSONObject status = post("/api/video-status", new JSONObject()).body;
+        assertTrue(status.getBoolean("active")); assertEquals("holiday.mp4", status.getString("title"));
+        assertEquals(12_000, status.getLong("positionMs")); assertEquals(60_000, status.getLong("lengthMs")); assertTrue(status.getBoolean("playing"));
+        assertFalse(post("/api/video-control", new JSONObject().put("action", "pause")).body.getBoolean("playing"));
+        assertTrue(post("/api/video-control", new JSONObject().put("action", "play")).body.getBoolean("playing"));
+        assertEquals(422, post("/api/video-control", new JSONObject().put("action", "delete")).status);
+        assertFalse(post("/api/video-control", new JSONObject().put("action", "stop")).body.getBoolean("active"));
+        assertTrue(player.stopped);
+        assertFalse(post("/api/video-status", new JSONObject()).body.getBoolean("active"));
+    }
+
+    @Test public void readingWhatPlaysDoesNotKeepAnIdlePhoneAttachedButActionsDo() throws Exception {
+        NowPlaying.attach(player);
+        sessionClock.addAndGet(PhoneEditorSession.IDLE - 1000);
+        assertEquals(200, post("/api/video-status", new JSONObject()).status); // a poll: no new activity
+        sessionClock.addAndGet(999);
+        assertEquals(200, post("/api/video-control", new JSONObject().put("action", "pause")).status); // an action: activity
+        sessionClock.addAndGet(PhoneEditorSession.IDLE - 1);
+        assertEquals(200, post("/api/video-status", new JSONObject()).status);
+        sessionClock.addAndGet(1);
+        assertEquals("15 min after the last action the session ends, however often the page polls",
+            403, post("/api/video-status", new JSONObject()).status);
+        assertEquals(403, post("/api/video-upload/start", new JSONObject().put("name", "x.mp4").put("size", 10)).status);
     }
 
     @Test public void urlRulesAcceptStreamsTheEngineOpens() {
