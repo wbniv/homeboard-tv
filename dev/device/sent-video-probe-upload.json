@@ -1,0 +1,56 @@
+{
+  "workflow": "check",
+  "app": "homeboard-tv",
+  "activity": "com.gathin.tvhome.SentVideoProbeActivity",
+  "duration": 150,
+  "panel": "require-hidden",
+  "foreground": "observe",
+  "input_script": [
+    {
+      "at": 10,
+      "capture": "sent-upload-010s"
+    },
+    {
+      "at": 25,
+      "capture": "sent-upload-025s"
+    },
+    {
+      "at": 40,
+      "capture": "sent-upload-040s"
+    },
+    {
+      "at": 55,
+      "capture": "sent-upload-055s"
+    },
+    {
+      "at": 70,
+      "capture": "sent-upload-070s"
+    },
+    {
+      "at": 85,
+      "capture": "sent-upload-085s"
+    },
+    {
+      "at": 100,
+      "capture": "sent-upload-100s"
+    },
+    {
+      "at": 115,
+      "capture": "sent-upload-115s"
+    },
+    {
+      "at": 130,
+      "capture": "sent-upload-130s"
+    },
+    {
+      "at": 145,
+      "capture": "sent-upload-145s"
+    }
+  ],
+  "intent": {
+    "extras": {
+      "mode": "upload",
+      "fixture": "http://192.168.4.25:8099/seek_faststart_120s.mp4"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "workflow": "check",
+  "app": "homeboard-tv",
+  "activity": "com.gathin.tvhome.SentVideoProbeActivity",
+  "duration": 90,
+  "panel": "require-hidden",
+  "foreground": "observe",
+  "input_script": [
+    {
+      "at": 10,
+      "capture": "sent-link-010s"
+    },
+    {
+      "at": 25,
+      "capture": "sent-link-025s"
+    },
+    {
+      "at": 40,
+      "capture": "sent-link-040s"
+    },
+    {
+      "at": 55,
+      "capture": "sent-link-055s"
+    },
+    {
+      "at": 70,
+      "capture": "sent-link-070s"
+    },
+    {
+      "at": 85,
+      "capture": "sent-link-085s"
+    }
+  ],
+  "intent": {
+    "extras": {
+      "mode": "link",
+      "fixture": "http://192.168.4.25:8099/real_MFUa0ZCAS50.mp4"
+    }
+  }
+}
