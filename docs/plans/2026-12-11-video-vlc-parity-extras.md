@@ -1,6 +1,6 @@
 # Video: VLC parity extras
 
-**Status: plan for review, 2026‑12‑11. Nothing is built.** TODO entry: "[T3] Video: VLC
+**Status: plan for review, 2026‑12‑11. Nothing is built.** **Decision, Will, 2026‑12‑11: "you can defer playlists for now".** Playlists (§6) are deferred, and so are the two pieces that depend on the queue they build: saved streams (§7) and folder auto-advance (§8). Build order 1 to 3 (the More panel with speed, picture size and audio delay; chapters; the audio-only screen) goes ahead when this plan is approved; the playlist sections stay in this plan as the design to pick up later, and the ⏮ ⏭, Playlist button and Up next card that exist only with a queue are not built with 1 to 3. TODO entry: "[T3] Video: VLC
 parity extras" (`TODO.md`, Open). Builds on the [video player](2026-12-10-video-player.md)
 (shipped: `VideoPlayerActivity`, `VideoEngine` over libvlc 3.7.2, `VideoStore`) and on the
 [play from a phone](2026-12-11-play-from-phone.md) page (Phase 0 and 1 built). Subtitle work
@@ -645,9 +645,9 @@ inside a playlist the same way it resolves a single link.
 | 1 | Seam additions (`setRate`, `setPicture`, `setAudioDelayMs`, `hasVideo`, `meta`, `onTracksChanged`), `FakePlayback` updates, the More panel with steppers, badges, focus-returns-to-opener, button row with icon buttons and narrow collapse, `VideoStore` schema 2 (`video_settings`, `prefs`), strings | M, about 600 lines with tests | nothing |
 | 2 | Chapters: ticks, name under the time, list | S to M, about 250 | 1 |
 | 3 | Audio-only screen: detection, art, metadata, drift and dim | M, about 350 | 1 |
-| 4 | Playlists: `PlaylistParser`, `PlayQueue`, sniffing and fetch, Playlist panel (recycled list), ⏮ ⏭, Up next, skip and stop rules, queue resume, phone multi-link | L, about 1 100 | 1 |
-| 5 | Saved streams: `streams` table, phone endpoints and list | M, about 400 | 4 |
-| 6 | Folder auto-advance: folder sources (MediaStore, `file:`, tree), natural sort | M, about 350 | 4, plus media permission or folder grants |
+| 4 | **Deferred (Will, 2026‑12‑11).** Playlists: `PlaylistParser`, `PlayQueue`, sniffing and fetch, Playlist panel (recycled list), ⏮ ⏭, Up next, skip and stop rules, queue resume, phone multi-link | L, about 1 100 | 1 |
+| 5 | **Deferred with 4.** Saved streams: `streams` table, phone endpoints and list | M, about 400 | 4 |
+| 6 | **Deferred with 4.** Folder auto-advance: folder sources (MediaStore, `file:`, tree), natural sort | M, about 350 | 4, plus media permission or folder grants |
 | 7 | Subtitle delay | S, about 80 | subtitles drawn |
 | 8 | Online subtitle search | M to L | subtitles drawn, privacy review, Will's decision on the key |
 
