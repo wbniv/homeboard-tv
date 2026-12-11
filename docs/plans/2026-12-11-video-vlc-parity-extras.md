@@ -677,6 +677,25 @@ one dead entry. Steps are in Verification.
 
 ## Open questions for Will
 
+**Will's answers, 2026‑12‑11:**
+
+| # | Answer | Effect |
+|---|---|---|
+| 1 | "i guess, don't know" | Take the recommendation: a speed change lasts the session. |
+| 2 | "makes sense" | Audio delay is per video. |
+| 3, 4, 7, 8 | Not asked | They only matter with playlists, which Will deferred; they stay open for then. |
+| 5 | "why?" | Moot while playlists wait. Reason, for later: a D-pad remote is a poor keyboard, and the only TV-side place to manage saved streams would be the Videos widget, which does not exist yet, so a TV list would be thrown away. |
+| 6 | "would be nice to tie the audio stream to the screensaver, no?" | Yes, in principle: ship drift and dim now, and add an audio-reactive screensaver once libvlc's audio can reach the shared audio layer. See the note below. |
+| 8 | "why?" | Moot while playlists wait. Reason, for later: a playlist fetched from the network could list `file:` or `content:` entries that point at files on the TV, so a hostile or hijacked list would make the player open them. The rule limits a network playlist to network entries. |
+| 9 | "yup" | The shipped button row becomes icon buttons, with Audio and Subtitles merged. |
+| 10 | "yup" | Online subtitle search stays parked. |
+
+**Note on 6, the audio-reactive screensaver.** Homeboard already has its own screensaver (`ScreensaverActivity`, `ScreensaverDream`) and widgets that
+react to sound (Spectrum analyzer and Oscilloscope, fed by `AudioSignalHub`). What is missing is the sound itself: the system audio tap does not hear libvlc on
+Cast1 (the [audio-tap spike](2026-12-10-video-widget-with-visualizers.md)), and the native binding that would give the hub libvlc's audio (route B) is not built. So
+the audio-only screen ships with drift and dim, and an audio-reactive screensaver mode becomes a follow-on that depends on route B. Whether a screensaver may
+host those widgets has not been checked in the code and is an assumption.
+
 Each says what changes; not doing it is always an option.
 
 1. **How long should a speed change last?** (a) the session: the rest of the playlist keeps

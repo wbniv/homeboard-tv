@@ -1,8 +1,14 @@
 | Date | Change |
 |------|--------|
+| [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/008539d) | Parity extras: Will defers playlists (and saved streams, folder auto-advance with them); record in plan and TODO |
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/09058e6) | Plan: VLC parity extras (speed, picture size, delays, chapters, audio-only, playlists, saved streams, folder advance) |
 
 <!--history-meta v1
+008539d	author	Will Norris
+008539d	added	4
+008539d	deleted	4
+008539d	files	1
+008539d	body	Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 09058e6	author	Will Norris
 09058e6	added	750
 09058e6	deleted	0
