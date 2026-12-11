@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/c1ab0f6) | Plan: play a video from a phone (paired-phone upload, Android Share) |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/8020ae8) | Video widget plan, audio-tap spike, library seeding, 27 new fixtures, focus fix |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/a23c3ee) | Video player: embed libvlc for VLC-wide coverage and support URLs |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/a8d8ba8) | Index the video player plan |
@@ -76,6 +77,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+c1ab0f6	author	Will Norris
+c1ab0f6	added	1
+c1ab0f6	deleted	0
+c1ab0f6	files	1
+c1ab0f6	body	Plan for the TODO item "Video: play from a phone (generic, Pixel first)".\nLayer 1 extends the phone editor's listener with a resumable, sliced\nupload and plays the file through VideoPlayerActivity; layer 2 adds a\nShare target whose foreground service serves one file with Range under\na 256-bit, TV-pinned, expiring token, and tells the TV to play it with a\nvideo.play verb on the control interface's listener. Includes mockups\n(phone page, Share sheet, TV states) with a Playwright check, four\nMermaid diagrams, the test plan and open questions. No code.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 8020ae8	author	Will Norris
 8020ae8	added	1
 8020ae8	deleted	0

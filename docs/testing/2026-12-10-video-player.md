@@ -367,3 +367,76 @@ Recipe `dev/device/subtitle-log-probe-phone.json` (a phone profile cannot take t
 plays (229 frames in 9 s) and **neither the marquee nor the subtitle is drawn**, as on Cast1. So the cause is not the armeabi-v7a build or
 Cast1: libvlc 3.7.2 draws nothing over the video in this app on either device. Suspects left: how this app sets libvlc up (options, the
 layout and surface order) or libvlc 3.7.2 itself. Cheapest reference test: official VLC for Android playing `sub_static_srt.mkv` on Cast1.
+
+### Cast1 coverage gaps (2026‑12‑11, builds 0.1.258 and 0.1.260)
+
+Plan: [2026‑12‑11 player closes early](../plans/2026-12-11-player-closes-early.md). Commit `fc893e3`. Evidence:
+`artifacts/player-close/<job>/` (not committed). The checks run in the coordinator's `"foreground": "observe"` mode, which keeps
+capturing after the app leaves and returns `logcat.txt`; each such job ends `runtime-log-failure` because the device's crash
+buffer still holds the old, fixed `SubtitleLogProbeActivity` crash from 01:13 (the `List.of` bug, `43fec7e`), not because of
+these runs.
+
+**1. The player "closing itself" in `real_MFUa0ZCAS50.mp4`: resume, then end of media. Not a crash.** On 0.1.258
+(J‑32438c884fb1) the same file played from 0 to its end with the process alive throughout (pid 25082), libvlc logged "Decoder is
+draining" 65&nbsp;s after the decoder started, and the player closed at the end, as designed. Matching each capture against
+frames decoded on the host (`ffmpeg -vf fps=4`, mean absolute difference over the 4:3 picture) dates the failed run
+J‑377ea4d4e815: its 8&nbsp;s and 20&nbsp;s captures are the clip at 48.6&nbsp;s and 60.9&nbsp;s, so that run started about
+33&nbsp;s in, on a place saved by an earlier probe run, and reached the end before its 32&nbsp;s capture. Reproduced on 0.1.258
+(seed J‑8def2680a608 with Back at about 42&nbsp;s, then J‑e610e03f963d: 8&nbsp;s capture at 59.1&nbsp;s, Home in front at
+19.5&nbsp;s, "Decoder is draining" 24&nbsp;s after start) and on 0.1.260 with the new `HB_PLAYER` log:
+
+```text
+J-4ddff3ca887c (seed)
+11:09:28.848 HB_PLAYER: open http://192.168.4.25:8099/real_MFUa0ZCAS50.mp4 start=0 demux=null
+11:10:13.286 HB_PLAYER: close: Back at=42401 length=65109
+11:10:14.294 HB_PLAYER: stop at=43153 finishing=true
+J-ba8e13723f4b (plain open, no from_start)
+11:11:28.769 HB_PLAYER: open http://192.168.4.25:8099/real_MFUa0ZCAS50.mp4 start=43153 demux=null
+11:11:52.464 HB_PLAYER: ended at=64633 length=65109 start=43153 output=true
+11:11:52.468 HB_PLAYER: close: end of media at=64633 length=65109
+J-60532385e757 (seed again: close: Back at=43651, stop at=44401)
+J-66f6f73fca63 (dev/device/video-player-one.json, now with from_start)
+11:15:08.455 HB_PLAYER: open http://192.168.4.25:8099/real_MFUa0ZCAS50.mp4 start=0 demux=null
+J-66f6f73fca63: completed     (player in front at the 8, 20 and 32 s captures)
+```
+
+**PASS** after the fix: scripted checks and `dev/player-probe.py` pass the `from_start` extra, so a run no longer inherits the
+last run's place. Resume itself is unchanged (more than 30&nbsp;s in and under 95&nbsp;%).
+
+**2. `mangled_ts_junk_prefix.ts`: the player closed as if it had played.** From the `HB_PLAYER` log (0.1.260, collected by
+J‑4bbdaa9562bc's logcat; the file's own job J‑7bccb5f4c6a4 failed `target-left-foreground` before its first capture):
+
+```text
+11:18:54.731 open …/mangled_ts_junk_prefix.ts start=0 demux=null
+11:18:55.603 ended at=0 length=0 start=0 output=false
+11:18:55.603 open …/mangled_ts_junk_prefix.ts start=0 demux=ts
+11:18:55.678 ended at=0 length=0 start=0 output=false
+11:18:55.679 open …/mangled_ts_junk_prefix.ts start=0 demux=ps
+11:19:00.036 ended at=1801 length=2960 start=0 output=true
+11:19:00.098 close: end of media at=1801 length=2960
+```
+
+Forced `ps` moves the clock 1.8&nbsp;s with 0 pictures and 0 audio buffers (coverage run 3, section 2b), and the player counted a
+clock past 500&nbsp;ms as output, so it showed about 5&nbsp;s of black and closed. **Fixed in `fc893e3`:** a moved clock counts
+only with the file's own demuxer, so the remaining demuxers are tried and the screen then says "Nothing playable" (unit test
+`aForcedDemuxerThatOnlyMovesTheClockIsNotPlayback`, which fails on the old rule). **Not verified on Cast1 yet:** a deploy of the
+fix needs a build, and the working tree now carries another session's unfinished phone-video work, which I did not ship. The
+file is still **not recovered**: forced `ts` ends in 75&nbsp;ms with nothing, while desktop VLC 3.0.23 skips the junk ("skipping
+1728 bytes of garbage"). Finding why needs libvlc's own log for that open.
+
+**3. `mov_prores_pcm.mov`: no picture, a ProRes decode gap.** The player plays the 3&nbsp;s clip and closes at its end
+(`ended at=2702 length=3000 output=true`, J‑88a98c9641a4), which is why every scripted capture shows Home. The coverage runner
+already measured it: 76 pictures decoded, 0 displayed, 141 audio buffers. The decoder produces 10-bit 4:2:2 (`yuv422p10le`), which
+this libvlc build does not get onto the screen. **Open.**
+
+**4. `sync_flash_beep.mp4`: plays; "black" is the clip.** The test clip is black except an 80&nbsp;ms white flash each second
+(8&nbsp;% of the time). The player plays it to the end (`ended at=29904 length=30000 output=true`, J‑e531facd764f, and
+`at=29702` in J‑4bbdaa9562bc); all six captures landed between flashes (mean 0.0), which the 92&nbsp;% black odds explain. Not a
+player gap; the matrix verdict for this file needs a burst of captures or the pictures-displayed count, not one frame.
+
+| File | Before | Now |
+|---|---|---|
+| `real_MFUa0ZCAS50.mp4` | player gone before 32&nbsp;s | **PASS** with `from_start` (J‑66f6f73fca63 completed) |
+| `mangled_ts_junk_prefix.ts` | black, then closes silently | fix committed and unit-tested; device run pending; not recovered |
+| `mov_prores_pcm.mov` | black (sound only) | **open**: ProRes 10-bit 4:2:2 is decoded but not displayed |
+| `sync_flash_beep.mp4` | "black" | plays to its end; the probe's single frame misses the flashes |
