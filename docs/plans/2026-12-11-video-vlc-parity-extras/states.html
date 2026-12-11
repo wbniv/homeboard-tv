@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<!-- Plan mockup: docs/plans/2026-12-11-video-vlc-parity-extras.md. Self-contained, 1440x900.
+     Four TV screens at half size; each is drawn at true scale (1440x810) and scaled by 0.5. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup — Playlist empty, error and skip states</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;width:1440px;height:900px;overflow:hidden;background:#0b1117;color:#e6edf3;font:22px/1.35 system-ui,"Noto Sans Thai","Segoe UI",sans-serif}
+  .grid{display:grid;grid-template-columns:720px 720px;grid-template-rows:405px 405px;width:1440px;height:810px}
+  .cell{position:relative;overflow:hidden;border:1px solid #22313b}
+  .tv{position:absolute;left:0;top:0;width:1440px;height:810px;transform:scale(.5);transform-origin:0 0;background:#101a23;overflow:hidden}
+  .lbl{position:absolute;left:10px;top:8px;z-index:2;font-size:15px;font-weight:650;color:#99e1c6;background:#0b1117d0;border-radius:8px;padding:2px 10px}
+  .cap{height:90px;padding:10px 28px;font-size:18px;color:#cfd9e3;background:#101a23;border-top:1px solid #3b4b59;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  .cap b{color:#fff}.cap .k{color:#7db3ee}
+  .err{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;padding:0 200px}
+  .err h1{margin:0;font-size:57px;font-weight:600}
+  .err p{margin:0;font-size:33px;color:#cfd9e3}
+  .btns{display:flex;gap:24px;margin-top:10px}
+  .btn{height:84px;padding:0 33px;font-size:30px;background:#26323d;border:1.5px solid #3b4b59;border-radius:12px;display:flex;align-items:center;white-space:nowrap}
+  .focus{border:4.5px solid #7db3ee}
+  .list{width:900px;text-align:left;font-size:28px;color:#cfd9e3;border-top:1.5px solid #3b4b59;padding-top:14px}
+  .list div{display:flex;justify-content:space-between;gap:20px;padding:6px 0;white-space:nowrap}
+  .list span:last-child{color:#d9a860}
+  .pic{position:absolute;inset:0;background:repeating-linear-gradient(45deg,#1d2b3a 0 40px,#243648 40px 80px)}
+  .pic .tc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 150px/1 ui-monospace,monospace;color:#fff;opacity:.85}
+  .banner{position:absolute;left:60px;right:60px;top:165px;background:#3a2f12ee;border:1.5px solid #e0a030;border-radius:15px;padding:24px 30px;font-size:33px;display:flex;justify-content:space-between;align-items:center;gap:30px}
+  .banner span:last-child{color:#f3c66b;font-size:28px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="grid">
+  <div class="cell"><span class="lbl">Empty playlist</span>
+    <div class="tv"><div class="err">
+      <h1>This playlist is empty</h1>
+      <p>Bangkok evenings.m3u has no items Homeboard can read.</p>
+      <div class="btns"><div class="btn focus">Back</div></div>
+    </div></div>
+  </div>
+  <div class="cell"><span class="lbl">Folder not visible</span>
+    <div class="tv"><div class="err">
+      <h1>Homeboard can't see the folder this playlist is in.</h1>
+      <p>9 of 12 items are files beside the playlist. Allow access to that folder, or play the 3 links that work.</p>
+      <div class="btns"><div class="btn focus">Allow folder access</div><div class="btn">Play the 3 that work</div><div class="btn">Back</div></div>
+    </div></div>
+  </div>
+  <div class="cell"><span class="lbl">Three failures in a row</span>
+    <div class="tv"><div class="err">
+      <h1>These items could not be played</h1>
+      <div class="list">
+        <div><span>5 · Channel 7 HD</span><span>refused the connection</span></div>
+        <div><span>6 · Channel 3 SD</span><span>404 not found</span></div>
+        <div><span>7 · MCOT</span><span>nothing playable</span></div>
+      </div>
+      <div class="btns"><div class="btn focus">Try the next item</div><div class="btn">Playlist</div><div class="btn">Back</div></div>
+    </div></div>
+  </div>
+  <div class="cell"><span class="lbl">Skipped, playing on</span>
+    <div class="tv"><div class="pic"><div class="tc">0:03</div></div>
+      <div class="banner"><span>Skipped 5: Channel 7 HD (nothing playable)</span><span>Playing 6 of 40</span></div>
+    </div>
+  </div>
+</div>
+<div class="cap">
+  <div><b>Empty, error and skip states.</b> A failed item inside a queue is skipped with a 5&nbsp;s banner; three failures in a row stop on a list of what failed. Every screen has Back focused or one press away.</div>
+  <div><span class="k">◀ ▶</span> between buttons · <span class="k">OK</span> press · <span class="k">Back</span> close the player (the skip banner takes no focus)</div>
+</div>
+</body>
+</html>

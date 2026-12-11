@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<!-- Plan mockup: docs/plans/2026-12-11-video-vlc-parity-extras.md. Self-contained, 1440x900. Styles follow the play-from-phone bundle (assets/phone/editor.css). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup — Paired-phone page: several links and saved streams</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;width:1440px;height:900px;overflow:hidden;background:#0a1117;color:#edf5f7;font:15px/1.45 system-ui,-apple-system,"Noto Sans Thai","Segoe UI",sans-serif}
+  .top{display:flex;align-items:center;gap:12px;padding:14px 28px;border-bottom:1px solid #22313b}
+  .top h1{margin:0;font-size:17px;font-weight:650}
+  .top .tag{margin-left:auto;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.04em;color:#8fa3ad;border:1px solid #33454f;border-radius:10px;padding:2px 8px}
+  .row{display:flex;gap:40px;padding:18px 28px 0;justify-content:center}
+  .col{width:340px}
+  .lab{font-size:13px;color:#99e1c6;font-weight:650;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em}
+  .phone{width:340px;height:740px;border-radius:30px;border:2px solid #2c3d48;background:#101a23;overflow:hidden;position:relative}
+  .bar{height:26px;display:flex;justify-content:space-between;padding:4px 18px;font-size:11px;color:#b5c6cd}
+  .pg{padding:4px 16px}
+  .tv{font-size:12px;color:#b5c6cd}
+  h2{font-size:19px;margin:6px 0 2px}
+  .muted{color:#b5c6cd;font-size:13px}
+  .card{background:#1b2933;border-radius:16px;padding:14px;margin:12px 0}
+  .card h3{margin:0 0 6px;font-size:15px}
+  .ta{width:100%;min-height:76px;background:#182630;border:1px solid #536b79;border-radius:10px;padding:8px 10px;color:#d8e6eb;font:12px/1.6 ui-monospace,Menlo,monospace;white-space:pre;overflow:hidden}
+  .f{width:100%;min-height:44px;background:#182630;border:1px solid #536b79;border-radius:10px;padding:10px;color:#d8e6eb;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btn{display:block;width:100%;min-height:48px;border:1px solid #354651;border-radius:13px;background:#23343f;color:#edf5f7;font-weight:600;margin-top:10px;text-align:center;padding:13px}
+  .primary{background:#99e1c6;color:#102b22;border-color:transparent;font-weight:700}
+  .two{display:flex;gap:10px}.two .btn{flex:1}
+  .ta.one{min-height:40px}
+  .pl{width:40px;height:38px;display:grid;place-items:center;padding:0!important}
+  .item{display:flex;gap:10px;align-items:center;background:#182630;border-radius:12px;padding:10px;margin-top:8px}
+  .item .ic{width:38px;height:38px;border-radius:9px;background:linear-gradient(135deg,#3b6b80,#22404f);display:grid;place-items:center;flex:none}
+  .item .tx{min-width:0;flex:1}
+  .nm{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sm{font-size:12px;color:#b5c6cd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pl{background:#99e1c6;color:#102b22;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px;flex:none}
+  .mo{color:#b5c6cd;font-size:18px;padding:0 4px;flex:none}
+  .err{background:#3a1d1d;border:1px solid #c0504d;color:#ffb3ae;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:10px}
+  .ok{color:#99e1c6;font-size:13px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="top"><h1>Paired-phone page · Play on the TV, with several links and saved streams</h1><span class="tag">MOCKUP — NOT SHIPPED</span></div>
+<div class="row">
+  <div class="col"><div class="lab">Several links</div>
+    <div class="phone"><div class="bar"><span>19:42</span><span>Wi‑Fi</span></div><div class="pg">
+      <div class="tv">Living room TV · connected</div>
+      <h2>▶ Play on the TV</h2>
+      <div class="card"><h3>Play a link</h3>
+        <div class="ta">https://example.org/klong-1.mp4
+https://example.org/klong-2.mp4
+https://example.org/tram.mkv</div>
+        <div class="muted" style="margin-top:6px">One link per line plays them in order. A playlist link (.m3u, .pls) works too.</div>
+        <div class="btn primary">Play on the TV</div><div class="btn">Save to the TV</div>
+      </div>
+      <div class="card"><h3>Send a video</h3><div class="muted">Choose a file on this phone. Up to 6.2&nbsp;GB fits on the TV now.</div><div class="btn">Choose a video…</div></div>
+    </div></div>
+  </div>
+  <div class="col"><div class="lab">Saved on the TV</div>
+    <div class="phone"><div class="bar"><span>19:43</span><span>Wi‑Fi</span></div><div class="pg">
+      <div class="tv">Living room TV · connected</div>
+      <h2>▶ Play on the TV</h2>
+      <div class="card"><h3>Save to the TV</h3>
+        <div class="f">Bangkok evenings</div>
+        <div class="sm" style="margin-top:6px">https://example.org/lists/bangkok-evenings.m3u</div>
+        <div class="two"><div class="btn primary">Save</div><div class="btn">Cancel</div></div>
+      </div>
+      <div class="card"><h3>Saved on the TV</h3>
+        <div class="item"><div class="ic">☰</div><div class="tx"><div class="nm">Bangkok evenings</div><div class="sm">playlist · 12 items · example.org</div></div><div class="pl">▶</div><div class="mo">⋯</div></div>
+        <div class="item"><div class="ic">📡</div><div class="tx"><div class="nm">Thai PBS</div><div class="sm">stream · played yesterday</div></div><div class="pl">▶</div><div class="mo">⋯</div></div>
+        <div class="item"><div class="ic">☰</div><div class="tx"><div class="nm">ลูกทุ่งคลาสสิก (Luk thung classics)</div><div class="sm">playlist · 48 items</div></div><div class="pl">▶</div><div class="mo">⋯</div></div>
+        <div class="muted" style="margin-top:8px">▶ plays it on the TV; ⋯ offers Rename and Delete. The list lives on the TV, so every paired phone sees it.</div>
+      </div>
+    </div></div>
+  </div>
+  <div class="col"><div class="lab">Errors</div>
+    <div class="phone"><div class="bar"><span>19:44</span><span>Wi‑Fi</span></div><div class="pg">
+      <div class="tv">Living room TV · connected</div>
+      <h2>▶ Play on the TV</h2>
+      <div class="card"><h3>Play a link</h3>
+        <div class="ta one">https://example.org/lists/old.m3u</div>
+        <div class="err">The TV couldn't read that playlist: 404 Not Found.</div>
+        <div class="btn primary">Play on the TV</div>
+      </div>
+      <div class="card"><h3>Play a link</h3>
+        <div class="ta">https://example.org/a.mp4
+see you at 8
+https://example.org/b.mp4</div>
+        <div class="err">Line 2 isn't a link. Remove it or fix it, then try again.</div>
+      </div>
+      <div class="card"><h3>Play a link</h3>
+        <div class="ta one">https://example.org/lists/big.m3u</div>
+        <div class="ok">Playing on Living room TV: 5,000 of 7,214 items (the rest were left out).</div>
+      </div>
+    </div></div>
+  </div>
+</div>
+</body>
+</html>

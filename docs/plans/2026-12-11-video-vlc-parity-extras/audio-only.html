@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- Plan mockup: docs/plans/2026-12-11-video-vlc-parity-extras.md. Self-contained, 1440x900, true scale (1 dp = 1.5 px). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup — Audio-only screen</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;width:1440px;height:900px;overflow:hidden;background:#0b1117;color:#e6edf3;font:22px/1.35 system-ui,"Noto Sans Thai","Segoe UI",sans-serif}
+  .tv{position:relative;width:1440px;height:810px;overflow:hidden;background:#1c150f}
+  .cap{height:90px;padding:10px 28px;font-size:18px;color:#cfd9e3;background:#101a23;border-top:1px solid #3b4b59;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  .cap b{color:#fff}.cap .k{color:#7db3ee}
+  .art{position:absolute;left:150px;top:150px;width:360px;height:360px;border-radius:15px;box-shadow:0 18px 48px #000a;overflow:hidden;background:linear-gradient(160deg,#e8a33d,#b4572b 55%,#5a2a1e)}
+  .art .sun{position:absolute;left:96px;top:70px;width:170px;height:170px;border-radius:50%;background:#ffd98a}
+  .art .hill{position:absolute;left:-40px;right:-40px;bottom:-120px;height:260px;border-radius:50%;background:#3a1e16}
+  .info{position:absolute;left:570px;right:90px;top:170px}
+  .title{font-size:51px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .artist{font-size:36px;color:#f0d9b8;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .album{font-size:30px;color:#cdb79a;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .codec{font-size:24px;color:#aa9a86;margin-top:24px;white-space:nowrap}
+  .next{font-size:26px;color:#e6edf3;margin-top:40px;padding:14px 20px;border:1.5px solid #5a4632;border-radius:12px;display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .next span{color:#aa9a86}
+  .bot{position:absolute;left:150px;right:150px;bottom:72px}
+  .times{display:flex;justify-content:space-between;font-size:33px}
+  .seek{position:relative;height:54px}
+  .seek .tr{position:absolute;left:0;right:0;top:20px;height:15px;background:#ffffff30;border-radius:8px}
+  .seek .pl{position:absolute;left:0;top:20px;height:15px;width:46%;background:#e8a33d;border-radius:8px}
+  .seek .th{position:absolute;left:46%;top:12px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:#fff}
+</style>
+</head>
+<body>
+<div class="tv">
+  <div class="art"><div class="sun"></div><div class="hill"></div></div>
+  <div class="info">
+    <div class="title">Sunday Morning Market</div>
+    <div class="artist">Bangkok Brass Collective</div>
+    <div class="album">Field Recordings, Vol. 2</div>
+    <div class="codec">Track 3 of 12 · FLAC · 44.1&nbsp;kHz · stereo</div>
+    <div class="next"><span>Up next ·</span> ลมหนาว (Cold Wind)</div>
+  </div>
+  <div class="bot">
+    <div class="times"><span>2:41</span><span>−3:09</span></div>
+    <div class="seek"><div class="tr"></div><div class="pl"></div><div class="th"></div></div>
+  </div>
+</div>
+<div class="cap">
+  <div><b>Audio-only file.</b> Art from the file (else cover.jpg beside it, else a generated tile); title, artist and album from libvlc's metadata, else the file name; codec line from the audio track. The progress bar stays; the layout drifts slowly and dims after 2&nbsp;minutes without a key.</div>
+  <div>Keys as for video: <span class="k">◀ ▶</span> seek · <span class="k">OK</span> pause · <span class="k">▲ ▼</span> controls (no Picture size row in More) · <span class="k">Back</span> close</div>
+</div>
+</body>
+</html>

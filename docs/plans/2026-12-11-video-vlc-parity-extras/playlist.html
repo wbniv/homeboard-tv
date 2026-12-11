@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- Plan mockup: docs/plans/2026-12-11-video-vlc-parity-extras.md. Self-contained, 1440x900, true scale (1 dp = 1.5 px). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup — Playlist panel</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;width:1440px;height:900px;overflow:hidden;background:#0b1117;color:#e6edf3;font:22px/1.35 system-ui,"Noto Sans Thai","Segoe UI",sans-serif}
+  .tv{position:relative;width:1440px;height:810px;overflow:hidden;background:#000}
+  .cap{height:90px;padding:10px 28px;font-size:18px;color:#cfd9e3;background:#101a23;border-top:1px solid #3b4b59;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  .cap b{color:#fff}.cap .k{color:#7db3ee}
+  .pic{position:absolute;inset:0;background:repeating-linear-gradient(45deg,#1d3a2b 0 40px,#244836 40px 80px)}
+  .pic .tc{position:absolute;left:390px;top:44%;transform:translate(-50%,-50%);font:700 150px/1 ui-monospace,monospace;color:#fff;opacity:.85;text-shadow:0 0 18px #000}
+  .panel{position:absolute;right:0;top:0;bottom:0;width:660px;background:#101a23f2;border-left:1.5px solid #3b4b59;padding:26px 42px}
+  .hd{font-size:33px;margin:0 0 0 21px}
+  .hs{font-size:22px;color:#aab7c4;margin:0 0 6px 21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ph{font-size:24px;color:#aab7c4;margin:10px 0 4px 21px;text-transform:none}
+  .opt{height:70px;padding:0 21px;border-radius:12px;font-size:30px;display:flex;align-items:center;gap:16px;border:1.5px solid transparent;margin-bottom:2px}
+  .opt .n{width:52px;color:#aab7c4;text-align:right;flex:none}
+  .opt .lab{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .opt .t{color:#aab7c4;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:26px}
+  .cur{color:#f3c66b}.cur .n{color:#f3c66b}
+  .bad{color:#7a8794}.bad .tag{font-size:20px;border:1.5px solid #7a5a30;color:#d9a860;border-radius:16px;padding:2px 12px;white-space:nowrap}
+  .live{font-size:20px;border:1.5px solid #c0504d;color:#ff8f8a;border-radius:16px;padding:2px 12px}
+  .focus{border:4.5px solid #7db3ee;background:#26323d}
+</style>
+</head>
+<body>
+<div class="tv">
+  <div class="pic"><div class="tc">12:34</div></div>
+  <div class="panel">
+    <div class="hd">Playlist · 3 of 12</div>
+    <div class="hs">Bangkok evenings.m3u · from the phone</div>
+    <div class="ph">Documentaries</div>
+    <div class="opt"><span class="n">1</span><span class="lab">Klong life, part one</span><span class="t">42:10</span></div>
+    <div class="opt"><span class="n">2</span><span class="lab">คลองบางหลวง (Bang Luang canal)</span><span class="t">38:55</span></div>
+    <div class="opt cur focus"><span class="n">▶ 3</span><span class="lab">Night markets of Chinatown</span><span class="t">51:02</span></div>
+    <div class="opt bad"><span class="n">4</span><span class="lab">Rivers\episode4.mkv</span><span class="tag">Can't reach</span></div>
+    <div class="opt"><span class="n">5</span><span class="lab">The last tram</span><span class="t">27:18</span></div>
+    <div class="ph">Live</div>
+    <div class="opt"><span class="n">6</span><span class="lab">Thai PBS</span><span class="live">Live</span></div>
+    <div class="opt"><span class="n">7</span><span class="lab">ALTV</span><span class="live">Live</span></div>
+  </div>
+</div>
+<div class="cap">
+  <div><b>Playlist panel.</b> Headings come from #EXTINF group-title; focus starts on the playing item; item 4 is a Windows path Homeboard cannot reach, kept dimmed with the reason and skipped by auto-advance. Long IPTV lists scroll in a recycled list.</div>
+  <div><span class="k">▲ ▼</span> move · <span class="k">OK</span> play that item · <span class="k">OK</span> on item 4 explains why it is unreachable · <span class="k">Back</span> close, focus returns to Playlist</div>
+</div>
+</body>
+</html>

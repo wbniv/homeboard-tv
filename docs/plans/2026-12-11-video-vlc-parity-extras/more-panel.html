@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- Plan mockup: docs/plans/2026-12-11-video-vlc-parity-extras.md. Self-contained, 1440x900, true scale (1 dp = 1.5 px). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mockup — More panel</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;width:1440px;height:900px;overflow:hidden;background:#0b1117;color:#e6edf3;font:22px/1.35 system-ui,"Noto Sans Thai","Segoe UI",sans-serif}
+  .tv{position:relative;width:1440px;height:810px;overflow:hidden;background:#000}
+  .cap{height:90px;padding:10px 28px;font-size:18px;color:#cfd9e3;background:#101a23;border-top:1px solid #3b4b59;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  .cap b{color:#fff}.cap .k{color:#7db3ee}
+  .pic{position:absolute;inset:0;background:repeating-linear-gradient(45deg,#1d2b3a 0 40px,#243648 40px 80px)}
+  .pic .tc{position:absolute;left:390px;top:44%;transform:translate(-50%,-50%);font:700 150px/1 ui-monospace,monospace;color:#fff;opacity:.85;text-shadow:0 0 18px #000}
+  .top{position:absolute;left:0;right:660px;top:0;padding:36px 48px 70px 60px;background:linear-gradient(#000d,#0000);display:flex;align-items:center;gap:14px}
+  .top h1{margin:0;font-size:45px;font-weight:500;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{font-size:24px;padding:4px 16px;border:2px solid #e8a33d;color:#f3c66b;border-radius:22px;white-space:nowrap;background:#000a}
+  .panel{position:absolute;right:0;top:0;bottom:0;width:660px;background:#101a23f2;border-left:1.5px solid #3b4b59;padding:30px 42px}
+  .ph{font-size:27px;color:#aab7c4;margin:16px 0 6px 21px}
+  .opt{min-height:78px;padding:0 21px;border-radius:12px;font-size:33px;display:flex;align-items:center;justify-content:space-between;gap:16px;border:1.5px solid transparent;margin-bottom:6px}
+  .opt .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .val{display:flex;align-items:center;gap:14px;white-space:nowrap;color:#fff}
+  .arr{color:#7db3ee;font-size:30px}.arr.end{color:#3e4c58}
+  .two{flex-direction:column;align-items:stretch;justify-content:center;padding-top:8px;padding-bottom:8px}
+  .two .line{display:flex;justify-content:space-between;align-items:center;gap:16px}
+  .sub{font-size:22px;color:#aab7c4;text-align:right}
+  .focus{border:4.5px solid #7db3ee;background:#26323d}
+  .chev{color:#aab7c4}
+  .reset{color:#f3c66b}
+</style>
+</head>
+<body>
+<div class="tv">
+  <div class="pic"><div class="tc">23:41</div></div>
+  <div class="top">
+    <h1>Episode 3 · The long way round</h1>
+    <span class="badge">1.5×</span><span class="badge">Audio +150&nbsp;ms</span>
+  </div>
+  <div class="panel">
+    <div class="opt"><span class="lab">Chapters</span><span class="val">3 of 12 · The heist <span class="chev">›</span></span></div>
+    <div class="ph">Playback</div>
+    <div class="opt focus"><span class="lab">Speed</span><span class="val"><span class="arr">‹</span>1.5×<span class="arr">›</span></span></div>
+    <div class="opt"><span class="lab">Play next automatically</span><span class="val"><span class="arr">‹</span>On<span class="arr end">›</span></span></div>
+    <div class="ph">This video</div>
+    <div class="opt"><span class="lab">Picture size</span><span class="val"><span class="arr end">‹</span>Fit<span class="arr">›</span></span></div>
+    <div class="opt two"><div class="line"><span class="lab">Audio delay</span><span class="val"><span class="arr">‹</span>+150&nbsp;ms<span class="arr">›</span></span></div><div class="sub">sound later</div></div>
+    <div class="opt reset"><span class="lab">Reset this video to normal</span></div>
+  </div>
+</div>
+<div class="cap">
+  <div><b>More panel, 440&nbsp;dp wide, Speed focused.</b> Rows are grouped by how long a change lasts: Playback (this session, and the device-wide autoplay switch) and This video (saved per video). Subtitle delay appears here only once subtitles draw.</div>
+  <div><span class="k">▲ ▼</span> rows · <span class="k">◀ ▶</span> change the value now (dim arrow = end of the range) · <span class="k">OK</span> on Chapters opens the list · <span class="k">Back</span> closes, focus returns to More</div>
+</div>
+</body>
+</html>
