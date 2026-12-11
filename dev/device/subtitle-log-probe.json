@@ -7,19 +7,19 @@
   "input_script": [
     {
       "at": 7,
-      "capture": "subtitle-variant-0-gles2-no-surface"
+      "capture": "subtitle-variant-0-surfaceview-baseline"
     },
     {
       "at": 17,
-      "capture": "subtitle-variant-1-android_display-no-surface"
+      "capture": "subtitle-variant-1-textureview-no-overlay"
     },
     {
       "at": 27,
-      "capture": "subtitle-variant-2-android_display-surface"
+      "capture": "subtitle-variant-2-textureview-overlay"
     },
     {
       "at": 37,
-      "capture": "subtitle-variant-3-gles2-explicit-font"
+      "capture": "subtitle-variant-3-textureview-android_display"
     }
   ]
 }

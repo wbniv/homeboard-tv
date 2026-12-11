@@ -39,6 +39,8 @@ final class VideoEngine implements VideoPlayback {
      *  "opts"). The subtitle overlay surface is OFF by default: on Cast1 hardware decoding together with that surface showed
      *  a mostly flat gray picture (docs/testing/2026-12-10-video-player.md, section 5). */
     static volatile boolean hardwareDecoding = true, subtitleSurface = false;
+    /** Diagnostics: draw the video on a TextureView instead of a SurfaceView (VLC-Android reports subtitles only show that way). */
+    static volatile boolean textureView = false;
     /** Extra libvlc media options for an experiment, for example ":no-mediacodec-dr". */
     static volatile List<String> extraOptions = List.of();
 
@@ -89,7 +91,7 @@ final class VideoEngine implements VideoPlayback {
 
     // ---- the debug coverage runner's view of the engine ----------------------------------------------------
 
-    void attach(VLCVideoLayout layout, boolean subtitles) { player.attachViews(layout, null, subtitles, false); }
+    void attach(VLCVideoLayout layout, boolean subtitles) { player.attachViews(layout, null, subtitles, textureView); }
 
     void setListener(MediaPlayer.EventListener raw) { player.setEventListener(raw); }
 

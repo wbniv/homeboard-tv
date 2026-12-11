@@ -355,3 +355,9 @@ remote session expired; the probe now resumes and restarts the session.
 run from a recipe (`dev/device/video-player-one.json`) shows a picture at 8 s and 20 s, then **the player activity is gone before 32 s**
 (`target-left-foreground`; no key was sent). So the file plays, but the player closes itself about 25 s in. Cause not yet known: the
 failed-job evidence carries no logcat. Suspect the end-of-media or error path closing the screen early.
+
+**TextureView variants (build 0.1.258).** After a web search found VLC-Android [issue 2984](https://code.videolan.org/videolan/vlc-android/-/issues/2984)
+(subtitles missing with a SurfaceView, shown with a TextureView), `VideoEngine.textureView` was added and the probe re-run: SurfaceView,
+TextureView with the overlay off, TextureView with it on, and TextureView with `android_display`. **None draws the marquee or the subtitle**
+(0 yellow pixels in all four frames). Seven variants in all (video output, overlay surface, font, view type) show nothing. The remaining
+discriminator is the Pixel (arm64): if libvlc draws the marquee there, the cause is specific to the armeabi-v7a build or Cast1.

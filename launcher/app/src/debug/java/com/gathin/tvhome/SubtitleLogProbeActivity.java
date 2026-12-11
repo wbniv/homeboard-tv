@@ -20,7 +20,7 @@ import java.util.List;
  * Debug only: plays the always-on SRT clip once per variant, one after another, each with libvlc's verbose log on, a subtitle
  * track selected and libvlc's own marquee (yellow "MARQUEE TEST") switched on. The marquee goes through the same text
  * renderer and subpicture path as subtitles but needs no subtitle track, so it separates "the overlay path is broken" from
- * "this track is not decoded or timed". The variants change the video output module, the overlay surface and the font.
+ * "this track is not decoded or timed". The variants change the view type (SurfaceView or TextureView), the overlay surface and the video output module.
  *
  * Variant i runs from 10 s * i; its log lines are labelled HB_SUBLOG variant=<label>, and the recipe
  * (dev/device/subtitle-log-probe.json) captures a frame 7 s into each. Add a variant to {@link #VARIANTS} and a capture to the
@@ -30,14 +30,14 @@ public class SubtitleLogProbeActivity extends Activity {
     private static final String TAG = "HB_SUBLOG";
     static final int SLOT_MS = 10_000;
 
-    private record Variant(String label, List<String> options, boolean surface) {}
+    private record Variant(String label, List<String> options, boolean surface, boolean texture) {}
 
     private static final List<String> MARQUEE = List.of("--sub-source=marq", "--marq-marquee=MARQUEE TEST", "--marq-size=72", "--marq-color=16776960", "--marq-position=0");
     private static final List<Variant> VARIANTS = List.of(
-            new Variant("gles2-no-surface", List.of(), false),
-            new Variant("android_display-no-surface", List.of("--vout=android_display"), false),
-            new Variant("android_display-surface", List.of("--vout=android_display"), true),
-            new Variant("gles2-explicit-font", List.of("--freetype-font=/system/fonts/Roboto-Regular.ttf", "--freetype-fontsize=48"), false));
+            new Variant("surfaceview-baseline", List.of(), false, false),
+            new Variant("textureview-no-overlay", List.of(), false, true),
+            new Variant("textureview-overlay", List.of(), true, true),
+            new Variant("textureview-android_display", List.of("--vout=android_display"), true, true));
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private FrameLayout root;
@@ -79,8 +79,9 @@ public class SubtitleLogProbeActivity extends Activity {
         }
         VideoEngine.hardwareDecoding = false;
         VideoEngine.subtitleSurface = variant.surface();
+        VideoEngine.textureView = variant.texture();
         VideoEngine.extraOptions = List.of();
-        Log.i(TAG, tag + "start file=" + file.getName() + " software decoding, subtitle surface " + variant.surface());
+        Log.i(TAG, tag + "start file=" + file.getName() + " software decoding, subtitle surface " + variant.surface() + ", TextureView " + variant.texture());
         try {
             engine = new VideoEngine(this);
             root.addView(engine.view(this), new FrameLayout.LayoutParams(-1, -1));
@@ -114,6 +115,7 @@ public class SubtitleLogProbeActivity extends Activity {
     @Override protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         stopEngine();
+        VideoEngine.textureView = false;
         super.onDestroy();
     }
 }
