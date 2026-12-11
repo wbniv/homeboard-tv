@@ -52,7 +52,7 @@ flowchart LR
 
 ### What libvlc can and cannot give (from the 10 December spike; read the caveat first)
 
-**Caveat (Will, 2026‑12‑11: "cast1 has no speakers, no audio hardware"):** the spike ran on Cast1, which has no audio output. What was verified is only what those two routes did *on that device*: the log lines below. It does not show that they fail on a device with a real audio output. Without a sink, Android may route playback to a null output, which would explain a capture that connects and hears silence, and may also explain a `Visualizer` that cannot initialise. So "dead end" below means "did not work on Cast1", not "cannot work". The control (the same probe on a device with real speakers, and with the framework `MediaPlayer`) was never run. Route B does not depend on this: it takes the sound from libvlc before any output, so it works on every device, and it gives Homeboard control of the output. What the caveat weakens is the evidence that route B is *necessary*, not that it is sound.
+**Caveat (Will, 2026‑12‑11: "cast1 has no speakers, no audio hardware"):** the spike ran on Cast1, which has no audio output. What was verified is only what those two routes did *on that device*: the log lines below. It does not show that they fail on a device with a real audio output. Without a sink, Android may route playback to a null output, which would explain a capture that connects and hears silence, and may also explain a `Visualizer` that cannot initialise. So "dead end" below means "did not work on Cast1", not "cannot work". **Control run on 2026‑12‑11 on the Lenovo tablet (Android 11, real speakers; Will heard the tones):** the system capture (route A) heard libvlc's output correctly: left channel 440 Hz at 0.125 with 880 Hz at 0.0001, right channel 880 Hz at 0.125 with 440 Hz at 0.0001, steady across 17 one-second readings (job J‑462de86600de, `artifacts/spike-tablet-A/logcat.txt`, build 0.1.268). So Cast1's silence was down to Cast1, which has no audio output, and system capture **does** work for libvlc on a device with real audio. `Visualizer(0)` still failed with error −3 on the tablet (the microphone permission was not refused), so that failure is not a no-speaker artefact; the likely reason is an Android restriction on the output-mix Visualizer, **not verified here**. Route B does not depend on this: it takes the sound from libvlc before any output, so it works on every device, and it gives Homeboard control of the output. What the caveat weakens is the evidence that route B is *necessary*, not that it is sound.
 
 The [Video widget plan](../plans/2026-12-10-video-widget-with-visualizers.md) records the spike on Cast1 (build 0.1.249):
 
@@ -131,12 +131,12 @@ This only matters for the video player and for audio-only files played in it. Po
 | Route | State | Verdict |
 |---|---|---|
 | **B. Native callback, Homeboard output** | Decided on 2026‑12‑10; not built; native symbols present | The route. Also lets Homeboard's equaliser apply to video sound |
-| System capture of the app's own output | Connects; heard silence on Cast1, which has no audio output; cause unknown | **Untested where it matters.** Run the probe on a device with real speakers first |
-| `Visualizer` on the output mix | Fails on Cast1 (error −3), which has no audio output | Unproven either way; low-resolution anyway |
+| System capture of the app's own output | Connects; heard silence on Cast1, which has no audio output; cause unknown | **Works on a device with real audio** (tablet control, 2026‑12‑11); needs the screen-capture consent each time |
+| `Visualizer` on the output mix | Fails with error −3 on Cast1 and on the tablet | Dead end on both devices tried |
 | A second, analysis-only decode of the same file in parallel | Not tried | Possible for local files and wasteful: double CPU on Cast1, drifts from what is heard, useless for streams. **Assumption: not worth it** |
 | libvlc's own spectrum or visualiser filters | Compiled out of this build | Dead end without a custom libvlc |
 
-So: **audio-only and video screensavers wait for route B, or for the control that shows system capture works on a device with real audio.** Everything about podcasts and timers, and the whole screensaver side, can be built and proven now.
+So: **audio-only and video screensavers can already use system capture (route A) on a device with real audio, at the cost of a consent prompt each time; route B removes the prompt and the dependence on capture, and gives Homeboard control of the output.** The screensaver itself uses Homeboard's own sound only, so it needs neither. Everything about podcasts and timers, and the whole screensaver side, can be built and proven now.
 
 ## Recommended order
 

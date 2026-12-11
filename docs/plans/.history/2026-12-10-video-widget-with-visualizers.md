@@ -1,9 +1,15 @@
 | Date | Change |
 |------|--------|
+| [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/69d5be4) | Audio spike caveat: Cast1 has no audio output, so its capture and Visualizer results are not conclusive |
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/fa94a10) | Audio-tap spike result: route B (libvlc callback binding) |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/8020ae8) | Video widget plan, audio-tap spike, library seeding, 27 new fixtures, focus fix |
 
 <!--history-meta v1
+69d5be4	author	Will Norris
+69d5be4	added	1
+69d5be4	deleted	0
+69d5be4	files	1
+69d5be4	body	Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 fa94a10	author	Will Norris
 fa94a10	added	10
 fa94a10	deleted	0
