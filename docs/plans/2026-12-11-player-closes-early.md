@@ -69,3 +69,49 @@ No visible surface changes: the extra is for callers and tests, and the log is l
    end-of-media `finish` before the 32&nbsp;s capture.
 3. After seeding again, `dev/device/video-player-one.json` (with `from_start`) completes: the player is in front at 8, 20 and
    32&nbsp;s, and the 8&nbsp;s capture matches the clip near its start.
+
+## Verification results (2026‑12‑11, Cast1, build 0.1.260)
+
+1. Unit tests (step 1).
+
+    ```text
+    with the change:     tests="23" skipped="0" failures="0" errors="0"   (VideoPlayerActivityTest)
+    old player code:     fromStartIgnoresTheSavedPlace FAILED
+                         fromStartOnASecondVideoIgnoresItsSavedPlace FAILED
+                         21 tests completed, 2 failed
+    old clock rule:      aForcedDemuxerThatOnlyMovesTheClockIsNotPlayback FAILED
+                         23 tests completed, 1 failed
+    task deploy's check: 929 unit tests, 0 failures, lint passed (0.1.260)
+    ```
+
+    **PASS.** `aResumedClipClosesWhenItReachesItsEnd` passes on the old code too: it pins the designed behaviour the finding
+    rests on.
+
+2. Reproduction (step 2), seed J‑4ddff3ca887c then J‑ba8e13723f4b.
+
+    ```text
+    11:10:13.286 HB_PLAYER: close: Back at=42401 length=65109
+    11:10:14.294 HB_PLAYER: stop at=43153 finishing=true
+    11:11:28.769 HB_PLAYER: open http://192.168.4.25:8099/real_MFUa0ZCAS50.mp4 start=43153 demux=null
+    11:11:52.464 HB_PLAYER: ended at=64633 length=65109 start=43153 output=true
+    11:11:52.468 HB_PLAYER: close: end of media at=64633 length=65109
+    ```
+
+    **PASS** (the seed's Back landed at about 42&nbsp;s rather than 32&nbsp;s, because the script clock starts some seconds
+    after playback begins; the conclusion is the same).
+
+3. Fixed recipe (step 3), seed J‑60532385e757 (stop at=44401) then J‑66f6f73fca63.
+
+    ```text
+    11:15:08.455 HB_PLAYER: open http://192.168.4.25:8099/real_MFUa0ZCAS50.mp4 start=0 demux=null
+    J-66f6f73fca63: completed
+    player-008s clip ~15.38 s diff 1.9 median 46.5
+    player-020s clip ~27.12 s diff 37.5 median 62.6
+    player-032s clip ~39.38 s diff 12.9 median 42.2
+    ```
+
+    **PASS.** Started at 0 despite a saved place at 44&nbsp;s; the 8&nbsp;s capture is the clip at 15.4&nbsp;s, the same
+    offset as an unseeded run (J‑32438c884fb1: 15.6&nbsp;s).
+
+Change 5 (junk-prefix TS) is unit-tested only; its device run is pending a build that does not carry other sessions'
+unfinished work.
