@@ -140,12 +140,26 @@ So: **audio-only and video screensavers wait for route B, or for the control tha
 
 ## Recommended order
 
+**Status:** accepted on 2026‑12‑11 with the decisions above. Step 2 uses Homeboard's own sound only. Work is tracked in `TODO.md` ("Audio-reactive screensaver").
+
 1. **Probe the handoff on Cast1 (small).** A debug-only scene that subscribes and logs frame counts while a podcast plays and the idle screensaver is up. It proves the foreground and viewer handoff and gives the first FFT and draw cost numbers. No visible change.
 2. **Option A with Homeboard's own sound.** A reactive Spectrum entry, with reduced motion and the same dimming as the player. It needs no route B and gives the screensaver its first sound-aware scene. Then, when the probe's numbers allow, B as a gentle option on the Clock.
 3. **Option D(i) or D(iii).** Decide what the screensaver does when sound is playing (see the question below). It is small once A exists.
 4. **After route B:** video sound and audio-only files reach the hub, so A works for them with no screensaver change; add E so the audio-only screen can host the same scene itself after idle.
 5. **Option C** (now playing) whenever the metadata is wanted; it does not depend on the rest.
 6. **Do not build F or G** unless a real need appears.
+
+## Will's answers, 2026‑12‑11
+
+| # | Answer | Decision |
+|---|---|---|
+| 1 | Not asked separately; his answer to 2 implies it | Visuals first: build the reactive scene (option A), then D(iii) |
+| 2 | "a" | The idle screensaver keeps starting while music plays, and shows the reactive scene (D(ii)) |
+| 3 | "sure, i guess" | A calm default style, with the Spectrum analyzer and Oscilloscope as additional choices |
+| 4 | "only homeboard-tv, yes" | The screensaver reacts only to Homeboard's own sound. No system capture and no consent prompt for the screensaver |
+| 5 | "sure. why is this even a question to me? seriously!!" | Follow Android's animation setting, as the widgets do. This was a convention and should not have been asked; it is now decided, not a question |
+
+The questions as asked follow, kept for the reasoning behind each.
 
 ## Questions for Will
 
