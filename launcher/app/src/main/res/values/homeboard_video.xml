@@ -24,4 +24,15 @@
     <string name="hb_video_picture_stretch">Stretch</string>
     <string name="hb_video_picture_original">Original size</string>
     <string name="hb_video_tracks">Audio and subtitles</string>
+    <string name="hb_video_more">More</string>
+    <string name="hb_video_group_playback">Playback</string>
+    <string name="hb_video_group_this_video">This video</string>
+    <string name="hb_video_speed">Speed</string>
+    <string name="hb_video_speed_normal">Normal</string>
+    <string name="hb_video_picture">Picture size</string>
+    <string name="hb_video_audio_delay">Audio delay</string>
+    <string name="hb_video_sound_later">sound later</string>
+    <string name="hb_video_sound_earlier">sound earlier</string>
+    <string name="hb_video_reset">Reset this video to normal</string>
+    <string name="hb_video_badge_audio">Audio %1$s</string>
 </resources>

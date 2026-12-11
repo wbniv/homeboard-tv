@@ -24,4 +24,15 @@
     <string name="hb_video_picture_stretch">ยืดเต็มจอ</string>
     <string name="hb_video_picture_original">ขนาดจริง</string>
     <string name="hb_video_tracks">เสียงและคำบรรยาย</string>
+    <string name="hb_video_more">เพิ่มเติม</string>
+    <string name="hb_video_group_playback">การเล่น</string>
+    <string name="hb_video_group_this_video">วิดีโอนี้</string>
+    <string name="hb_video_speed">ความเร็ว</string>
+    <string name="hb_video_speed_normal">ปกติ</string>
+    <string name="hb_video_picture">ขนาดภาพ</string>
+    <string name="hb_video_audio_delay">หน่วงเสียง</string>
+    <string name="hb_video_sound_later">เสียงช้าลง</string>
+    <string name="hb_video_sound_earlier">เสียงเร็วขึ้น</string>
+    <string name="hb_video_reset">คืนค่าปกติให้วิดีโอนี้</string>
+    <string name="hb_video_badge_audio">เสียง %1$s</string>
 </resources>

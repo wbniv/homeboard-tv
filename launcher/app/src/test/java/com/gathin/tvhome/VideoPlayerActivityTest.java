@@ -344,4 +344,132 @@ public class VideoPlayerActivityTest {
         View panel = (View) org.robolectric.util.ReflectionHelpers.getField(a, "panelScroll");
         assertEquals(440, panel.getWidth());   // the test screen's density is 1
     }
+
+    // ---- More panel (docs/plans/2026-12-11-video-vlc-parity-extras.md, "The More panel") ----
+
+    private VideoPlayerActivity openMore() {
+        VideoPlayerActivity a = launch();
+        key(a, KeyEvent.KEYCODE_DPAD_UP);
+        described(a, "More").performClick();
+        layOut(a);
+        return a;
+    }
+
+    private static void held(VideoPlayerActivity a, int code, int repeats) {
+        for (int r = 0; r <= repeats; r++) a.dispatchKeyEvent(new KeyEvent(0, 0, KeyEvent.ACTION_DOWN, code, r));
+        a.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
+        layOut(a);
+    }
+
+    @Test public void moreOpensOnSpeedWithPictureSizeAndAudioDelay() {
+        VideoPlayerActivity a = openMore();
+        assertTrue(showing(a, "Speed"));
+        assertTrue(showing(a, "Normal"));
+        assertTrue(showing(a, "Picture size"));
+        assertTrue(showing(a, "Audio delay"));
+        assertFalse(showing(a, "Reset this video to normal"));   // nothing to reset yet
+        assertTrue(a.getWindow().getDecorView().findFocus() instanceof VideoPlayerActivity.ValueRow);
+        assertFalse(showing(a, "Audio and subtitles"));          // the bottom controls step aside for the picture
+    }
+
+    @Test public void rightStepsTheSpeedLiveAndStopsAtTwo() {
+        VideoPlayerActivity a = openMore();
+        key(a, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals(1.25f, fake.rate, 0f);
+        assertTrue(showing(a, "1.25×"));                         // the row and the badge
+        for (int i = 0; i < 8; i++) key(a, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals(2f, fake.rate, 0f);
+        assertTrue(showing(a, "Reset this video to normal"));
+    }
+
+    @Test public void holdingASpeedKeyMovesOnlyOneStep() {
+        VideoPlayerActivity a = openMore();
+        held(a, KeyEvent.KEYCODE_DPAD_RIGHT, 12);
+        assertEquals(1.25f, fake.rate, 0f);
+    }
+
+    @Test public void theSpeedLastsForTheNextVideoButNotTheNextPlayer() {
+        VideoPlayerActivity a = openMore();
+        key(a, KeyEvent.KEYCODE_DPAD_RIGHT);
+        key(a, KeyEvent.KEYCODE_DPAD_RIGHT);                     // 1.5×
+        controller.newIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/films/other.mp4")));
+        fake.listener.onPlaying();
+        assertEquals(1.5f, fake.rate, 0f);                       // set again for the second video
+        controller.pause().stop().destroy();
+        fake = new FakePlayback();
+        launch();
+        assertEquals(1f, fake.rate, 0f);                         // a new player starts at normal speed
+    }
+
+    @Test public void pictureSizeAndDelayAreSavedForThisVideo() {
+        VideoPlayerActivity a = openMore();
+        key(a, KeyEvent.KEYCODE_DPAD_DOWN);                      // Picture size
+        key(a, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals(VideoPicture.FILL, fake.picture);
+        key(a, KeyEvent.KEYCODE_DPAD_DOWN);                      // Audio delay
+        for (int i = 0; i < 3; i++) key(a, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals(150, fake.audioDelayMs);
+        assertTrue(showing(a, "sound later"));
+        assertTrue(showing(a, "Audio +150\u00a0ms"));             // badge
+        key(a, KeyEvent.KEYCODE_BACK);                           // closing the panel saves
+        VideoStore store = new VideoStore(RuntimeEnvironment.getApplication());
+        assertEquals(new VideoStore.Settings(VideoPicture.FILL, 150), store.settings(CLIP.toString()));
+        store.close();
+        controller.pause().stop().destroy();
+        fake = new FakePlayback();
+        VideoPlayerActivity again = launch();
+        assertEquals(VideoPicture.FILL, fake.picture);           // applied as the video starts
+        assertEquals(150, fake.audioDelayMs);
+        key(again, KeyEvent.KEYCODE_DPAD_UP);
+        assertTrue(showing(again, "Fill screen"));
+    }
+
+    @Test public void aHeldDelayKeySpeedsUpAfterTenRepeats() {
+        VideoPlayerActivity a = openMore();
+        key(a, KeyEvent.KEYCODE_DPAD_DOWN);
+        key(a, KeyEvent.KEYCODE_DPAD_DOWN);                      // Audio delay
+        held(a, KeyEvent.KEYCODE_DPAD_LEFT, 11);                 // 10 × 50 ms, then 2 × 250 ms
+        assertEquals(-1_000, fake.audioDelayMs);
+        assertTrue(showing(a, "sound earlier"));
+    }
+
+    @Test public void resetPutsEverythingBackToNormal() {
+        VideoPlayerActivity a = openMore();
+        key(a, KeyEvent.KEYCODE_DPAD_RIGHT);                     // speed 1.25×
+        key(a, KeyEvent.KEYCODE_DPAD_DOWN);
+        key(a, KeyEvent.KEYCODE_DPAD_RIGHT);                     // Fill screen
+        View reset = null;
+        for (View v : views(a.findViewById(android.R.id.content)))
+            if (v instanceof TextView t && t.getText().toString().contains("Reset this video to normal")) reset = v;
+        reset.performClick();
+        layOut(a);
+        assertEquals(1f, fake.rate, 0f);
+        assertEquals(VideoPicture.FIT, fake.picture);
+        assertFalse(showing(a, "Reset this video to normal"));
+        assertFalse(showing(a, "1.25×"));
+        key(a, KeyEvent.KEYCODE_BACK);
+        VideoStore store = new VideoStore(RuntimeEnvironment.getApplication());
+        assertEquals(VideoStore.Settings.NORMAL, store.settings(CLIP.toString()));
+        store.close();
+    }
+
+    @Test public void backFromMoreFocusesMore() {
+        VideoPlayerActivity a = launch();
+        key(a, KeyEvent.KEYCODE_DPAD_UP);
+        key(a, KeyEvent.KEYCODE_DPAD_DOWN);                      // Play/Pause
+        for (int i = 0; i < 3; i++) key(a, KeyEvent.KEYCODE_DPAD_RIGHT);   // Forward, Audio and subtitles, More
+        assertTrue(described(a, "More").isFocused());
+        key(a, KeyEvent.KEYCODE_DPAD_CENTER);                    // OK presses More
+        assertTrue(showing(a, "Picture size"));
+        key(a, KeyEvent.KEYCODE_BACK);
+        assertTrue(described(a, "More").isFocused());
+        assertTrue(showing(a, "Audio and subtitles"));
+    }
+
+    @Test public void aFileWithoutPictureHasNoPictureSizeRow() {
+        fake.hasVideo = false;
+        VideoPlayerActivity a = openMore();
+        assertFalse(showing(a, "Picture size"));
+        assertTrue(showing(a, "Audio delay"));
+    }
 }

@@ -69,6 +69,16 @@ public class VideoPlayerActivity extends Activity {
     private ButtonRow buttons;
     private TextView focusLabel;
     private View panelOpener;   // the button that opened the panel, focused again when it closes
+    /** Which content the side panel shows. */
+    private enum PanelKind { TRACKS, MORE }
+    private PanelKind panelKind;
+    private LinearLayout badges;
+    private View resetRow;
+    /** Playback speed lasts the session: kept across videos opened in this player, back to 1 when it closes (Will, 2026-12-11). */
+    private float rate = 1f;
+    /** The open video's own picture size and audio delay, from VideoStore; saved when the panel closes. */
+    private VideoStore.Settings settings = VideoStore.Settings.NORMAL;
+    private boolean settingsDirty;
     private AudioManager audio;
     private AudioFocusRequest focusRequest;
     private final Runnable hide = () -> { if (playback != null && playback.isPlaying()) hideOverlay(); }, hideChip = () -> chip.setVisibility(View.GONE), tick = this::sample;
@@ -121,6 +131,8 @@ public class VideoPlayerActivity extends Activity {
         key = uri.toString();
         title = VideoText.displayName(this, uri);
         startMs = fromStart ? 0 : store.start(key, 0);
+        settings = store.settings(key);
+        settingsDirty = false;
         started = ended = errorShown = heavyNoted = silentNoted = false;
         demuxIndex = 0;
         timeMs = lengthMs = lastSaveMs = 0;
@@ -141,9 +153,11 @@ public class VideoPlayerActivity extends Activity {
         setIntent(intent);
         if (hasDiagnosticExtras(intent)) { recreate(); return; }
         saveNow();
+        saveSettings();
         handler.removeCallbacks(tick);
         setSource(intent.getData(), intent.getBooleanExtra(EXTRA_FROM_START, false));
         titleView.setText(title);
+        updateBadges();
         error.setVisibility(View.GONE);
         chip.setVisibility(View.GONE);
         banner.setVisibility(View.GONE);
@@ -160,6 +174,7 @@ public class VideoPlayerActivity extends Activity {
             updatePlayButton();
             if (!started) {
                 started = true;
+                applySettings();
                 opening.setVisibility(View.GONE);
                 requestAudioFocus();
                 if (startMs > 0) showChip();
@@ -229,6 +244,10 @@ public class VideoPlayerActivity extends Activity {
         }
         if (panelShown) {
             if (code == KeyEvent.KEYCODE_BACK) { if (down) closePanel(); return true; }
+            if (focused() instanceof ValueRow row && (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+                if (down) row.step(code == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1, e.getRepeatCount());
+                return true;
+            }
             if (focusDirection(code) != 0) { if (down) moveFocus(focusDirection(code)); return true; }
             return super.dispatchKeyEvent(e);   // OK presses the focused option
         }
@@ -324,7 +343,7 @@ public class VideoPlayerActivity extends Activity {
 
     private void scheduleHide() {
         handler.removeCallbacks(hide);
-        if (overlayVisible && playback != null && playback.isPlaying()) handler.postDelayed(hide, HIDE_MS);
+        if (overlayVisible && !panelShown && playback != null && playback.isPlaying()) handler.postDelayed(hide, HIDE_MS);
     }
 
     private void updatePlayButton() {
@@ -372,7 +391,7 @@ public class VideoPlayerActivity extends Activity {
 
     private void openPanel() {
         rememberOpener();
-        panelShown = true;
+        panelKind = PanelKind.TRACKS;
         panel.removeAllViews();
         panel.addView(heading(R.string.hb_video_audio));
         int selected = playback.audioTrack();
@@ -392,8 +411,6 @@ public class VideoPlayerActivity extends Activity {
             note.setPadding(dp(14), dp(8), dp(14), dp(8));
             panel.addView(note);
         }
-        panelScroll.setVisibility(View.VISIBLE);
-        handler.removeCallbacks(hide);
         View first = null, selectedOption = null;   // focus the chosen track when there is one, so OK does not change it by accident
         for (int i = 0; i < panel.getChildCount(); i++) {
             View child = panel.getChildAt(i);
@@ -401,17 +418,194 @@ public class VideoPlayerActivity extends Activity {
             if (first == null) first = child;
             if (child instanceof TextView t && t.getText().toString().startsWith("✓")) { selectedOption = child; break; }
         }
-        if (selectedOption != null) selectedOption.requestFocus(); else if (first != null) first.requestFocus();
+        showPanel(selectedOption != null ? selectedOption : first);
+    }
+
+    /**
+     * Shows the side panel and focuses {@code focus}. The bottom controls hide and the top bar ends where the panel starts,
+     * so the picture behind shows each change and the badges stay readable (plan, "The More panel").
+     */
+    private void showPanel(View focus) {
+        panelShown = true;
+        handler.removeCallbacks(hide);
+        bottom.setVisibility(View.GONE);
+        focusLabel.setVisibility(View.GONE);
+        ((FrameLayout.LayoutParams) top.getLayoutParams()).rightMargin = dp(PANEL_DP);
+        top.requestLayout();
+        panelScroll.setVisibility(View.VISIBLE);
+        if (focus != null) focus.requestFocus();
     }
 
     private void closePanel() {
         panelShown = false;
+        panelKind = null;
         panelScroll.setVisibility(View.GONE);
+        ((FrameLayout.LayoutParams) top.getLayoutParams()).rightMargin = 0;
+        top.requestLayout();
+        saveSettings();
         View opener = panelOpener;
         panelOpener = null;
-        boolean back = opener != null && opener.getVisibility() == View.VISIBLE && opener.isShown();
-        showOverlay(!back);
-        if (back) opener.requestFocus();   // so the same button reopens it with one OK
+        showOverlay(false);
+        if (opener != null && opener.isShown()) opener.requestFocus();   // so the same button reopens it with one OK
+        else seek.requestFocus();
+    }
+
+    // ---- More panel: speed, picture size, audio delay (docs/plans/2026-12-11-video-vlc-parity-extras.md) ----------
+
+    private void openMore() {
+        rememberOpener();
+        panelKind = PanelKind.MORE;
+        panel.removeAllViews();
+        panel.addView(heading(R.string.hb_video_group_playback));
+        ValueRow speed = new ValueRow(getString(R.string.hb_video_speed), new ValueRow.Stepper() {
+            @Override public void step(int direction, int repeat) {
+                if (repeat > 0) return;   // a preset moves one step per press
+                rate = VideoSteps.stepSpeed(rate, direction);
+                playback.setRate(rate);
+            }
+            @Override public String value() { return rate == 1f ? getString(R.string.hb_video_speed_normal) : VideoSteps.speedText(rate); }
+            @Override public boolean atEnd(int direction) { return VideoSteps.speedAtEnd(rate, direction); }
+        });
+        panel.addView(speed);
+        panel.addView(heading(R.string.hb_video_group_this_video));
+        if (playback.hasVideo()) panel.addView(new ValueRow(getString(R.string.hb_video_picture), new ValueRow.Stepper() {
+            @Override public void step(int direction, int repeat) {
+                if (repeat > 0) return;
+                changeSettings(new VideoStore.Settings(VideoSteps.stepPicture(settings.picture(), direction), settings.audioDelayMs()));
+                playback.setPicture(settings.picture());
+            }
+            @Override public String value() { return settings.picture().label(VideoPlayerActivity.this); }
+            @Override public boolean atEnd(int direction) { return VideoSteps.pictureAtEnd(settings.picture(), direction); }
+        }));
+        if (realAudioTracks() > 0) panel.addView(new ValueRow(getString(R.string.hb_video_audio_delay), new ValueRow.Stepper() {
+            @Override public void step(int direction, int repeat) {
+                changeSettings(new VideoStore.Settings(settings.picture(), VideoSteps.stepDelay(settings.audioDelayMs(), direction, repeat)));
+                playback.setAudioDelayMs(settings.audioDelayMs());
+            }
+            @Override public String value() { return VideoSteps.delayText(settings.audioDelayMs()); }
+            @Override public String sub() {
+                long ms = settings.audioDelayMs();
+                return ms == 0 ? null : getString(ms > 0 ? R.string.hb_video_sound_later : R.string.hb_video_sound_earlier);
+            }
+            @Override public boolean atEnd(int direction) { return VideoSteps.delayAtEnd(settings.audioDelayMs(), direction); }
+        }));
+        TextView reset = option(getString(R.string.hb_video_reset), false, this::resetToNormal);
+        reset.setTextColor(0xFFF3C66B);
+        resetRow = reset;
+        panel.addView(reset);
+        refreshMore();
+        showPanel(speed);
+    }
+
+    private void changeSettings(VideoStore.Settings next) { settings = next; settingsDirty = true; }
+
+    /** Speed back to 1, and this video's picture size and delay back to normal. */
+    private void resetToNormal() {
+        rate = 1f;
+        changeSettings(VideoStore.Settings.NORMAL);
+        applySettings();
+        refreshMore();
+        for (int i = 0; i < panel.getChildCount(); i++) if (panel.getChildAt(i) instanceof ValueRow row) { row.requestFocus(); break; }
+    }
+
+    /** Called after any change in the More panel: row texts, the reset row and the badges. */
+    private void refreshMore() {
+        for (int i = 0; i < panel.getChildCount(); i++) if (panel.getChildAt(i) instanceof ValueRow row) row.refresh();
+        if (resetRow != null) resetRow.setVisibility(rate == 1f && settings.normal() ? View.GONE : View.VISIBLE);
+        updateBadges();
+    }
+
+    /** Applies the session speed and this video's settings to the engine; called once each video starts. */
+    private void applySettings() {
+        playback.setRate(rate);
+        playback.setPicture(settings.picture());
+        playback.setAudioDelayMs(settings.audioDelayMs());
+        updateBadges();
+    }
+
+    private void saveSettings() {
+        if (!settingsDirty || key == null) return;
+        settingsDirty = false;
+        store.saveSettings(key, settings);
+    }
+
+    /** Badges in the top bar for whatever is not normal, so a forgotten change explains itself. */
+    private void updateBadges() {
+        if (badges == null) return;
+        badges.removeAllViews();
+        if (rate != 1f) badges.addView(badge(VideoSteps.speedText(rate)));
+        if (settings.picture() != VideoPicture.FIT) badges.addView(badge(settings.picture().label(this)));
+        if (settings.audioDelayMs() != 0) badges.addView(badge(getString(R.string.hb_video_badge_audio, VideoSteps.delayText(settings.audioDelayMs()))));
+    }
+
+    private TextView badge(String label) {
+        TextView t = text(label, 16);
+        t.setTextColor(0xFFF3C66B);
+        t.setBackground(rounded(0xAA000000, ACCENT, 1));
+        t.setPadding(dp(10), dp(2), dp(10), dp(2));
+        t.setSingleLine(true);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        p.setMargins(dp(10), 0, 0, 0);
+        t.setLayoutParams(p);
+        return t;
+    }
+
+    /**
+     * A More panel row whose value changes with ◀ ▶: its label on the left, ‹ value › on the right (a dim arrow marks the end
+     * of the range), and an optional line underneath. Focusable, so the remote's focus ring shows which row ◀ ▶ will change.
+     */
+    final class ValueRow extends LinearLayout {
+        interface Stepper {
+            void step(int direction, int repeat);
+            String value();
+            default String sub() { return null; }
+            boolean atEnd(int direction);
+        }
+        private final Stepper stepper;
+        private final TextView value, left, right, sub;
+
+        ValueRow(String label, Stepper stepper) {
+            super(VideoPlayerActivity.this);
+            this.stepper = stepper;
+            setOrientation(VERTICAL);
+            setFocusable(true);
+            setFocusableInTouchMode(true);
+            setBackground(focusable());
+            setPadding(dp(14), dp(10), dp(14), dp(10));
+            LinearLayout line = new LinearLayout(getContext());
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            TextView name = text(label, 22);
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            line.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+            left = text("‹", 22);
+            value = text("", 22);
+            value.setPadding(dp(10), 0, dp(10), 0);
+            right = text("›", 22);
+            line.addView(left);
+            line.addView(value);
+            line.addView(right);
+            addView(line);
+            sub = text("", 16);
+            sub.setTextColor(0xFFAAB7C4);
+            sub.setGravity(Gravity.END);
+            addView(sub, new LinearLayout.LayoutParams(-1, -2));
+            refresh();
+        }
+
+        void step(int direction, int repeat) {
+            stepper.step(direction, repeat);
+            refreshMore();
+        }
+
+        void refresh() {
+            value.setText(stepper.value());
+            left.setTextColor(stepper.atEnd(-1) ? 0xFF3E4C58 : FOCUS);
+            right.setTextColor(stepper.atEnd(1) ? 0xFF3E4C58 : FOCUS);
+            String line = stepper.sub();
+            sub.setText(line == null ? "" : line);
+            sub.setVisibility(line == null ? GONE : VISIBLE);
+        }
     }
 
     /** Remembers the focused button, if any, as the one to return to when the panel closes. */
@@ -473,7 +667,7 @@ public class VideoPlayerActivity extends Activity {
     @Override protected void onStop() {
         super.onStop();
         Log.i(TAG, "stop at=" + timeMs + " finishing=" + isFinishing());
-        if (playback != null) { saveNow(); playback.pause(); }
+        if (playback != null) { saveNow(); saveSettings(); playback.pause(); }
     }
 
     @Override protected void onDestroy() {
@@ -494,8 +688,16 @@ public class VideoPlayerActivity extends Activity {
         root.setBackgroundColor(Color.BLACK);
         setContentView(root);
         top = column(0xCC000000);
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
         titleView = text(title, 30);
-        top.addView(titleView);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        titleRow.addView(titleView, new LinearLayout.LayoutParams(0, -2, 1));
+        badges = new LinearLayout(this);
+        badges.setGravity(Gravity.CENTER_VERTICAL);
+        titleRow.addView(badges);
+        top.addView(titleRow);
         top.setPadding(dp(40), dp(24), dp(40), dp(40));
         root.addView(top, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
         bottom = column(0xCC000000);
@@ -517,6 +719,7 @@ public class VideoPlayerActivity extends Activity {
         buttons.addView(iconButton(seekIcon("⏩", false), R.string.hb_video_forward10, () -> seekBy(10_000)));
         // Audio and Subtitles were two buttons for one panel (Will, 2026-12-11: merge them).
         buttons.addCollapsible(button(getString(R.string.hb_video_tracks), this::openPanel), "🎧");
+        buttons.addCollapsible(button(getString(R.string.hb_video_more), this::openMore), "⋯");
         bottom.addView(buttons);
         root.addView(bottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         top.setVisibility(View.GONE);
