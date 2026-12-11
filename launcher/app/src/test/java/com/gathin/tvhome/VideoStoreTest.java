@@ -57,4 +57,51 @@ public class VideoStoreTest {
         assertEquals("new", recents.get(0).key());
         assertEquals("old", recents.get(1).key());
     }
+
+    // ---- per-video settings, schema 2 (docs/plans/2026-12-11-video-vlc-parity-extras.md) ----
+
+    @Test public void aVideosPictureAndDelayAreFoundAgainForThatVideoOnly() {
+        store.saveSettings("a", new VideoStore.Settings(VideoPicture.RATIO_4_3, 150));
+        assertEquals(new VideoStore.Settings(VideoPicture.RATIO_4_3, 150), store.settings("a"));
+        assertEquals(VideoStore.Settings.NORMAL, store.settings("b"));
+    }
+    @Test public void settingsOutliveForgettingThePosition() {
+        store.save("a", "A", 200_000, 600_000);
+        store.saveSettings("a", new VideoStore.Settings(VideoPicture.FILL, 0));
+        store.forget("a");                                    // the video finished
+        assertEquals(VideoPicture.FILL, store.settings("a").picture());
+    }
+    @Test public void normalSettingsRemoveTheRow() {
+        store.saveSettings("a", new VideoStore.Settings(VideoPicture.FILL, -50));
+        store.saveSettings("a", VideoStore.Settings.NORMAL);
+        try (var c = store.getReadableDatabase().rawQuery("SELECT COUNT(*) FROM video_settings", null)) {
+            c.moveToFirst();
+            assertEquals(0, c.getInt(0));
+        }
+    }
+    @Test public void onlyTheMostRecentSettingsAreKept() {
+        for (int i = 0; i < VideoStore.SETTINGS_CAP + 2; i++) store.saveSettings("v" + i, new VideoStore.Settings(VideoPicture.STRETCH, i));
+        store.saveSettings("v2", new VideoStore.Settings(VideoPicture.STRETCH, 7));   // touching v2 makes it recent again
+        store.saveSettings("new", new VideoStore.Settings(VideoPicture.FILL, 0));      // a new video pushes the oldest out
+        assertEquals(VideoStore.Settings.NORMAL, store.settings("v0"));
+        assertEquals(VideoStore.Settings.NORMAL, store.settings("v1"));
+        assertEquals(VideoStore.Settings.NORMAL, store.settings("v3"));     // the oldest left once v2 moved up
+        assertEquals(7, store.settings("v2").audioDelayMs());
+        assertEquals(VideoStore.SETTINGS_CAP + 1L, store.settings("v" + (VideoStore.SETTINGS_CAP + 1)).audioDelayMs());
+    }
+    @Test public void upgradingFromVersionOneKeepsPositionsAndAddsSettings() {
+        store.close();
+        var app = RuntimeEnvironment.getApplication();
+        app.deleteDatabase("videos.db");
+        try (var v1 = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(app.getDatabasePath("videos.db"), null)) {
+            v1.execSQL("CREATE TABLE positions(key TEXT PRIMARY KEY, title TEXT NOT NULL, position_ms INTEGER NOT NULL, "
+                    + "length_ms INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
+            v1.execSQL("INSERT INTO positions VALUES('k', 'K', 125000, 600000, 1)");
+            v1.setVersion(1);
+        }
+        store = new VideoStore(app);
+        assertEquals(125_000, store.start("k", 0));
+        store.saveSettings("k", new VideoStore.Settings(VideoPicture.ORIGINAL, 0));
+        assertEquals(VideoPicture.ORIGINAL, store.settings("k").picture());
+    }
 }

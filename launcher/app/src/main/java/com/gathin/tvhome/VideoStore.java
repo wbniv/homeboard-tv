@@ -8,7 +8,10 @@ import android.database.sqlite.SQLiteOpenHelper;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Where the person was in each video, so the next opening resumes there. Same pattern as {@link PodcastStore}. */
+/**
+ * Where the person was in each video, so the next opening resumes there, and each video's own picture size and audio
+ * delay (docs/plans/2026-12-11-video-vlc-parity-extras.md). Same pattern as {@link PodcastStore}.
+ */
 final class VideoStore extends SQLiteOpenHelper {
     /** Under 30 s in is "just started": play from the beginning. */
     static final long RESUME_MIN_MS = 30_000;
@@ -17,16 +20,54 @@ final class VideoStore extends SQLiteOpenHelper {
     /** A saved length this far from the file's real length means a different file under the same name. */
     static final long LENGTH_TOLERANCE_MS = 2_000;
 
+    /** Settings kept for this many videos, most recently changed first. */
+    static final int SETTINGS_CAP = 500;
+
     record Entry(String key, String title, long positionMs, long lengthMs) { }
 
-    VideoStore(Context context) { super(context.getApplicationContext(), "videos.db", null, 1); }
+    /** A video's own picture size and audio delay. Speed is not here: it lasts the session (Will, 2026-12-11). */
+    record Settings(VideoPicture picture, long audioDelayMs) {
+        static final Settings NORMAL = new Settings(VideoPicture.FIT, 0);
+        boolean normal() { return picture == VideoPicture.FIT && audioDelayMs == 0; }
+    }
+
+    VideoStore(Context context) { super(context.getApplicationContext(), "videos.db", null, 2); }
 
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE positions(key TEXT PRIMARY KEY, title TEXT NOT NULL, position_ms INTEGER NOT NULL, "
                 + "length_ms INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
+        createSettings(db);
     }
 
-    @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) { }
+    /** Version 2 adds per-video settings. Kept apart from positions, because forget() deletes a finished video's row. */
+    @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion < 2) createSettings(db);
+    }
+
+    private static void createSettings(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE video_settings(key TEXT PRIMARY KEY, picture TEXT NOT NULL, audio_delay_ms INTEGER NOT NULL, "
+                + "updated_at INTEGER NOT NULL)");
+    }
+
+    /** {@code key}'s saved settings, or normal ones. */
+    Settings settings(String key) {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT picture, audio_delay_ms FROM video_settings WHERE key=?", new String[] {key})) {
+            return c.moveToFirst() ? new Settings(VideoPicture.parse(c.getString(0)), c.getLong(1)) : Settings.NORMAL;
+        }
+    }
+
+    /** Saves {@code key}'s settings; normal settings remove the row. Only the {@link #SETTINGS_CAP} most recent are kept. */
+    void saveSettings(String key, Settings settings) {
+        SQLiteDatabase db = getWritableDatabase();
+        if (settings.normal()) { db.delete("video_settings", "key=?", new String[] {key}); return; }
+        ContentValues values = new ContentValues();
+        values.put("key", key);
+        values.put("picture", settings.picture().name());
+        values.put("audio_delay_ms", settings.audioDelayMs());
+        values.put("updated_at", System.currentTimeMillis());
+        db.insertWithOnConflict("video_settings", null, values, SQLiteDatabase.CONFLICT_REPLACE);   // a replaced row gets a new, higher rowid
+        db.execSQL("DELETE FROM video_settings WHERE rowid NOT IN (SELECT rowid FROM video_settings ORDER BY rowid DESC LIMIT " + SETTINGS_CAP + ")");
+    }
 
     /** Where to start given the saved position and length: 0 for just started, finished or unknown. */
     static long resumePoint(long position, long length) {
