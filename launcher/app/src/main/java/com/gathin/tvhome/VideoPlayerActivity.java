@@ -84,6 +84,10 @@ public class VideoPlayerActivity extends Activity {
     /** The open video's own picture size and audio delay, from VideoStore; saved when the panel closes. */
     private VideoStore.Settings settings = VideoStore.Settings.NORMAL;
     private boolean settingsDirty;
+    /** A notice (No sound, heavy file) that a panel is covering, shown again when the panel closes. */
+    private boolean bannerHeld;
+    /** When the resume chip's five seconds end, so a panel that covered it can give it back only while it is current. */
+    private long chipUntil;
     /** The open file's chapters; empty unless it has two or more. */
     private List<VideoPlayback.Chapter> chapters = List.of();
     private TextView chapterView;
@@ -355,8 +359,8 @@ public class VideoPlayerActivity extends Activity {
         if (errorShown) return;
         overlayVisible = true;
         top.setVisibility(View.VISIBLE);
-        bottom.setVisibility(View.VISIBLE);
-        if (focusSeek) seek.requestFocus();
+        bottom.setVisibility(panelShown ? View.GONE : View.VISIBLE);   // a pause or a notice must not bring buttons back under a panel
+        if (focusSeek && !panelShown) seek.requestFocus();
         scheduleHide();
     }
 
@@ -397,6 +401,7 @@ public class VideoPlayerActivity extends Activity {
     private void showChip() {
         chip.setVisibility(View.VISIBLE);
         ((TextView) chip.getChildAt(0)).setText(getString(R.string.hb_video_resumed, VideoText.time(startMs)));
+        chipUntil = android.os.SystemClock.uptimeMillis() + CHIP_MS;
         handler.postDelayed(hideChip, CHIP_MS);
     }
 
@@ -404,6 +409,7 @@ public class VideoPlayerActivity extends Activity {
         bannerText.setText(text);
         bannerAction.setVisibility(action == null ? View.GONE : View.VISIBLE);
         if (action != null) bannerAction.setText(action);
+        if (panelShown) { bannerHeld = true; return; }   // shown when the panel closes
         banner.setVisibility(View.VISIBLE);
         showOverlay(false);
     }
@@ -461,6 +467,13 @@ public class VideoPlayerActivity extends Activity {
      * so the picture behind shows each change and the badges stay readable (plan, "The More panel").
      */
     private void showPanel(View focus) {
+        if (!panelShown) {
+            // Notices step aside while a panel is open: their buttons stay focusable behind it, and on Cast1 (build 0.1.269) Down
+            // from Speed went to the No sound banner's Choose audio button, which the panel hides, so Right changed nothing.
+            if (banner.getVisibility() == View.VISIBLE) bannerHeld = true;
+            banner.setVisibility(View.GONE);
+            chip.setVisibility(View.GONE);
+        }
         panelShown = true;
         handler.removeCallbacks(hide);
         bottom.setVisibility(View.GONE);
@@ -481,6 +494,8 @@ public class VideoPlayerActivity extends Activity {
         View opener = panelOpener;
         panelOpener = null;
         showOverlay(false);
+        if (bannerHeld) { bannerHeld = false; banner.setVisibility(View.VISIBLE); }
+        if (android.os.SystemClock.uptimeMillis() < chipUntil) chip.setVisibility(View.VISIBLE);
         if (opener != null && opener.isShown()) opener.requestFocus();   // so the same button reopens it with one OK
         else seek.requestFocus();
     }
@@ -942,7 +957,7 @@ public class VideoPlayerActivity extends Activity {
         chip.setBackground(rounded(0xF0101A23, STROKE, 1));
         chip.setPadding(dp(20), dp(8), dp(12), dp(8));
         chip.addView(text("", 22));
-        chip.addView(button(getString(R.string.hb_video_start_over), () -> { playback.seekTo(0); chip.setVisibility(View.GONE); }));
+        chip.addView(button(getString(R.string.hb_video_start_over), () -> { playback.seekTo(0); chip.setVisibility(View.GONE); chipUntil = 0; }));
         FrameLayout.LayoutParams chipParams = new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.BOTTOM);
         chipParams.setMargins(dp(40), 0, 0, dp(220));
         root.addView(chip, chipParams);

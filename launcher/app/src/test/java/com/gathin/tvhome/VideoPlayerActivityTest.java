@@ -636,4 +636,100 @@ public class VideoPlayerActivityTest {
         assertTrue(showing(a, "2:41"));
         assertTrue(showing(a, "−3:09"));
     }
+
+    // ---- notices under an open panel (Cast1, build 0.1.269: with the "No sound" banner showing, Down from Speed in More
+    // went to the banner's Choose audio button behind the panel, and Right then changed nothing) ----
+
+    private VideoPlayerActivity withSilentBanner() {
+        VideoPlayerActivity a = launch();
+        fake.listener.onTime(4_000);
+        fake.health = new VideoEngine.Health(0, 0, 90, 90, 0, 0, 0, 0);   // pictures, no audio buffers
+        idle(2_100);
+        layOut(a);
+        assertTrue(showing(a, "No sound"));
+        return a;
+    }
+
+    private static View focus(VideoPlayerActivity a) { return a.getWindow().getDecorView().findFocus(); }
+
+    private static boolean focusShows(VideoPlayerActivity a, String text) {
+        View f = focus(a);
+        return f != null && views(f).stream().anyMatch(v -> v instanceof TextView t && t.getText().toString().contains(text));
+    }
+
+    @Test public void theNoSoundBannerDoesNotTakeFocusFromTheMorePanel() {
+        VideoPlayerActivity a = withSilentBanner();
+        described(a, "More").performClick();
+        layOut(a);
+        key(a, KeyEvent.KEYCODE_DPAD_DOWN);                      // from Speed
+        assertTrue("Down from Speed must reach Picture size, not the banner's button", focusShows(a, "Picture size"));
+        key(a, KeyEvent.KEYCODE_DPAD_RIGHT);
+        assertEquals(VideoPicture.FILL, fake.picture);
+        assertFalse(showing(a, "No sound"));                     // the notice steps aside while the panel is open
+        key(a, KeyEvent.KEYCODE_BACK);
+        assertTrue(showing(a, "No sound"));                      // and comes back when it closes
+    }
+
+    @Test public void chooseAudioOpensTracksThatTheBannerCannotInterrupt() {
+        VideoPlayerActivity a = withSilentBanner();
+        View choose = null;
+        for (View v : views(a.findViewById(android.R.id.content)))
+            if (v instanceof android.widget.Button b && "Choose audio".contentEquals(b.getText()) && isShown(v)) choose = v;
+        choose.requestFocus();
+        choose.performClick();
+        layOut(a);
+        assertFalse(showing(a, "No sound"));
+        assertTrue(focusShows(a, "English"));                    // the selected audio track
+        key(a, KeyEvent.KEYCODE_DPAD_DOWN);
+        assertTrue(focusShows(a, "Commentary"));                 // stays in the list
+        key(a, KeyEvent.KEYCODE_BACK);
+        assertTrue(showing(a, "No sound"));
+        assertTrue(choose.isFocused());                          // back on the button that opened it
+    }
+
+    @Test public void theChapterListKeepsFocusWithTheBannerShowing() {
+        fake.chapters = FOUR;
+        VideoPlayerActivity a = withSilentBanner();
+        fake.listener.onLength(600_000);
+        described(a, "More").performClick();
+        layOut(a);
+        key(a, KeyEvent.KEYCODE_DPAD_UP);                        // Chapters
+        focus(a).performClick();
+        layOut(a);
+        key(a, KeyEvent.KEYCODE_DPAD_DOWN);
+        assertTrue(focusShows(a, "Arrival"));
+        key(a, KeyEvent.KEYCODE_BACK);                           // back to More: still no banner
+        assertFalse(showing(a, "No sound"));
+        key(a, KeyEvent.KEYCODE_BACK);
+        assertTrue(showing(a, "No sound"));
+    }
+
+    @Test public void aNoticeRaisedWhileAPanelIsOpenWaitsForItToClose() {
+        VideoPlayerActivity a = launch();
+        key(a, KeyEvent.KEYCODE_DPAD_UP);
+        described(a, "More").performClick();
+        layOut(a);
+        fake.health = new VideoEngine.Health(0, 0, 76, 42, 34, 0, 10, 0);   // heavy
+        idle(2_100);
+        fake.listener.onPaused();                                // e.g. audio focus lost while the panel is open
+        layOut(a);
+        assertFalse(showing(a, "heavy for this device"));
+        assertFalse(showing(a, "Audio and subtitles"));          // the bottom controls stay out of the way
+        assertTrue(focusShows(a, "Speed"));
+        key(a, KeyEvent.KEYCODE_BACK);
+        assertTrue(showing(a, "heavy for this device"));
+    }
+
+    @Test public void theStartOverChipStepsAsideForAPanelAndReturnsWithinItsTime() {
+        VideoStore store = new VideoStore(RuntimeEnvironment.getApplication());
+        store.save(CLIP.toString(), "clip.mp4", 125_000, 600_000);
+        store.close();
+        VideoPlayerActivity a = launch();
+        key(a, KeyEvent.KEYCODE_DPAD_UP);
+        described(a, "More").performClick();
+        layOut(a);
+        assertFalse(showing(a, "Start over"));
+        key(a, KeyEvent.KEYCODE_BACK);
+        assertTrue(showing(a, "Start over"));                    // still inside its five seconds
+    }
 }
