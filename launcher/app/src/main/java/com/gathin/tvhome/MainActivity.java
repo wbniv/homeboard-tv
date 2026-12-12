@@ -1050,15 +1050,21 @@ public class MainActivity extends NativeDashboardActivity {
         return layout.reducedMotion || configReducedMotion || !android.animation.ValueAnimator.areAnimatorsEnabled();
     }
 
+    /**
+     * Set for the next render only: the old screen stays up, on top, until the new one has drawn (two frames), so a change
+     * from a phone does not blank every widget for a moment (the timers card fills in a frame after it is laid out).
+     */
+    private boolean renderSeamless;
     private void render(int direction) {
         if (closed) return;
+        final boolean seamless = renderSeamless; renderSeamless = false;
         if(trello!=null&&active){if(layout.widgets.contains(HomeLayout.TRELLO))trello.start();else trello.stop();}
         if(androidWidgets!=null)androidWidgets.beginRender();
         String requestedFocus = focused;
         FrameLayout old = surface;
         if (appHighlight != null) appHighlight.cancel();
         appHighlight = null;
-        if (old != null) { old.animate().cancel(); root.removeView(old); }
+        if (old != null) { old.animate().cancel(); if (seamless) old.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS); else root.removeView(old); }
         for (AirQualityCard widget : airWidgets.values()) widget.unbind();
         for (RainWidgetController widget : rainWidgets.values()) widget.unbind();
         for (CalendarWidgetView widget : calendarWidgets.values()) widget.stop();
@@ -1072,7 +1078,11 @@ public class MainActivity extends NativeDashboardActivity {
         surface.setFocusable(true);
         surface.setFocusableInTouchMode(true);
         surface.setClipChildren(false);
-        root.addView(surface, new FrameLayout.LayoutParams(-1, -1));
+        if (seamless && old != null && root.indexOfChild(old) >= 0) {
+            root.addView(surface, root.indexOfChild(old), new FrameLayout.LayoutParams(-1, -1));   // under the old screen, which is removed once this one has drawn
+            final FrameLayout shown = old, fresh = surface;
+            fresh.post(() -> fresh.post(() -> root.removeView(shown)));
+        } else root.addView(surface, new FrameLayout.LayoutParams(-1, -1));
         if (overlay != null) overlay.bringToFront();
         else if (undoBanner != null) undoBanner.bringToFront();
         if (allApps) buildApps(); else buildHome();
@@ -2726,7 +2736,7 @@ public class MainActivity extends NativeDashboardActivity {
             else if(!wasWidget){homePage=Math.min(homePage,homePageCount(layout.widgets)-1);}
             else{focused=homeFocus;homePage=homeFocus.isEmpty()?0:homePageOf(homeFocus,layout.widgets);}
         }
-        render(0);
+        renderSeamless=true;render(0);
     }
     JSONObject phonePreview(JSONObject body)throws Exception{
         if(phonePreviewBefore!=null)phoneCancelPreview();phoneRequireRevision(body);
