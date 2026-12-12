@@ -570,9 +570,12 @@ public class MainActivity extends NativeDashboardActivity {
         menuStack.clear(); activeMenu = null;
         dismissMenu(); cancelOk(); moving = false; preview = null;
         allApps = false;
-        focused = HomeLayout.HEADER_CLOCK.equals(homeFocus)||layout.widgets.contains(homeFocus) ? homeFocus
+        // Coming back to Home (the Home button, or another app closing) shows the page the dashboard was last on. When focus was on a
+        // widget that is its page; when it was on a header control the page is kept, not reset to the first one.
+        boolean onWidget = layout.widgets.contains(homeFocus);
+        focused = HomeLayout.HEADER_CLOCK.equals(homeFocus)||onWidget ? homeFocus
                 : (layout.widgets.isEmpty() ? "" : layout.widgets.get(0));
-        homePage = focused.isEmpty() ? 0 : homePageOf(focused, layout.widgets);
+        homePage = onWidget ? homePageOf(focused, layout.widgets) : Math.max(0, Math.min(homePage, homePageCount(layout.widgets) - 1));
         homeFocus = focused;
         saveNavigationState();
         render(-1); handleIntent(intent);
@@ -1104,6 +1107,7 @@ public class MainActivity extends NativeDashboardActivity {
         // When the old screen stays up for a swap, focus stays on it too until the swap: moving it now would take the focus border off the
         // visible card for a frame or two, which showed as the card flashing.
         if (overlay == null && !swap) restoreFocus();
+        if (!allApps) preferences.edit().putInt("nav_home_page", homePage).apply();   // a kill or an update must not bring back an older page
         if (direction != 0 && !reducedMotion() && !touchUi()) {
             // Both surfaces stay in the same window. Outgoing content remains visible during the slide.
             int width = dashboardWidthPixels();
