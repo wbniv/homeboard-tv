@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!-- Plan mockup: docs/plans/2026-12-12-live-sync-multi-client.md. Self-contained, 1440x900. Styles follow assets/phone/editor.css. -->
+<html lang="en"><head><meta charset="utf-8"><title>Mockup — Live sync: offline, simultaneous edit, rejected edit</title><style>*{box-sizing:border-box}
+body{margin:0;width:1440px;height:900px;overflow:hidden;background:#0a1117;color:#edf5f7;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.top{display:flex;align-items:center;gap:12px;padding:14px 28px;border-bottom:1px solid #22313b}
+.top h1{margin:0;font-size:17px;font-weight:650}
+.top .tag{margin-left:auto;font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.04em;color:#8fa3ad;border:1px solid #33454f;border-radius:10px;padding:2px 8px}
+.row{display:flex;gap:26px;padding:20px 28px 0;justify-content:center}
+.col{width:322px}.wide{width:560px}
+.cap{font-size:13px;color:#99e1c6;font-weight:650;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em}
+.phone{width:322px;height:760px;border-radius:30px;border:2px solid #2c3d48;background:#101a23;overflow:hidden;position:relative}
+.bar{height:26px;display:flex;justify-content:space-between;padding:4px 18px;font-size:11px;color:#b5c6cd}
+.pg{padding:4px 16px}
+h2{font-size:19px;margin:6px 0 2px}
+.muted{color:#b5c6cd;font-size:13px}
+.card{background:#1b2933;border-radius:16px;padding:14px;margin:12px 0}
+.card h3{margin:0 0 6px;font-size:15px}
+.btn{display:block;width:100%;min-height:44px;border:1px solid #354651;border-radius:13px;background:#23343f;color:#edf5f7;font:inherit;font-weight:600;margin-top:8px;text-align:center;padding:10px}
+.primary{background:#99e1c6;color:#102b22;border-color:transparent;font-weight:700}
+.row2{display:flex;align-items:center;gap:10px;background:#182630;border-radius:12px;padding:10px 12px;margin-top:8px}
+.row2 .grow{flex:1}.ok{color:#99e1c6;font-size:12px}.warn{color:#ffd37a;font-size:12px}.bad{color:#ff9b9b;font-size:12px}
+.toast{position:absolute;left:12px;right:12px;bottom:14px;background:#2a3f4c;border:1px solid #4a6677;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:13px}
+.toast b{color:#99e1c6}.toast .u{margin-left:auto;color:#99e1c6;font-weight:700}
+.note{margin:14px 28px 0;font-size:13px;color:#b5c6cd;max-width:1384px}
+.dot{width:9px;height:9px;border-radius:50%;background:#99e1c6;display:inline-block}.dot.o{background:#ffd37a}
+.tvf{width:560px;height:315px;border-radius:10px;border:2px solid #2c3d48;background:#0b1118;padding:16px 20px;position:relative}
+.tvf .big{font:700 46px ui-monospace,Menlo,monospace;letter-spacing:.12em;color:#99e1c6}
+.chip{display:inline-block;border:1px solid #33454f;border-radius:10px;padding:1px 8px;font-size:11px;color:#8fa3ad;margin-left:6px}
+table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;border-bottom:1px solid #22313b;text-align:left;font-size:13px}th{color:#8fa3ad;font-weight:600}
+.sel{outline:2px solid #99e1c6;outline-offset:1px}
+</style></head><body>
+<div class="top"><h1>Live sync: offline, simultaneous edit, rejected edit</h1><span class="tag">MOCKUP 4 · edge states</span></div>
+<div class="row"><div class="col"><p class="cap">Offline, then back</p><div class="phone"><div class="bar"><span>08:42</span><span>Wi‑Fi · 82%</span></div><div class="pg">
+<p class="warn">● Not connected · changes wait here</p><h2>Widgets</h2>
+<div class="row2"><div class="grow"><b>Oscilloscope</b><br><span class="muted">4 × 3</span></div></div>
+<div class="row2"><div class="grow"><b>Spectrum analyzer</b><br><span class="muted">Page 2 → <b>Page 3</b></span></div><span class="warn">Waiting</span></div>
+<p class="muted" style="margin-top:12px">Reconnecting… Your change is sent when Bedroom TV answers. If the TV changed meanwhile, you see its newer value first.</p></div></div></div><div class="col"><p class="cap">Someone else won</p><div class="phone"><div class="bar"><span>08:42</span><span>Wi‑Fi · 82%</span></div><div class="pg">
+<p class="muted"><span class="dot"></span> Connected to Bedroom TV · 2 devices</p><h2>Widgets</h2>
+<div class="row2"><div class="grow"><b>Oscilloscope</b><br><span class="muted">Height <b>3</b> (you set 2)</span></div><span class="warn">Tablet set it</span></div>
+<div class="row2"><div class="grow"><b>Spectrum analyzer</b></div></div></div><div class="toast"><span class="warn">●</span> <span><b>Tablet</b> changed Height a moment after you. Its value is kept.</span><span class="u">Set 2</span></div></div></div><div class="col"><p class="cap">Rejected, change reverts</p><div class="phone"><div class="bar"><span>08:42</span><span>Wi‑Fi · 82%</span></div><div class="pg">
+<p class="muted"><span class="dot"></span> Connected to Bedroom TV · 2 devices</p><h2>Widgets</h2>
+<div class="row2"><div class="grow"><b>Spectrum analyzer</b><br><span class="muted">Page 2 · 4 × 3</span></div></div>
+<p class="bad" style="margin-top:14px">Household notes was deleted on the TV. Your edit to it was not applied and the page shows what the TV has.</p></div></div></div></div>
+<p class="note">Per-field last writer wins and the earlier writer is told, with a one-tap way to put its value back. An edit to something that no longer exists is dropped with an explanation, never replayed later.</p></body></html>
