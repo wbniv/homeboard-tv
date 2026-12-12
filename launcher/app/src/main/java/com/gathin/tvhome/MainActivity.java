@@ -2593,8 +2593,18 @@ public class MainActivity extends NativeDashboardActivity {
     private void phoneReload(){
         if(androidWidgets!=null)androidWidgets.reconcile();
         for(AirQualityCard a:airWidgets.values())a.close();airWidgets.clear();for(RainWidgetController r:rainWidgets.values())r.close();rainWidgets.clear();
+        String was=focused;boolean wasWidget=layout.widgets.contains(was);
         try{layout=HomeLayout.parse(preferences.getString("layout",layout.encode()));}catch(Exception e){throw new IllegalStateException(e);}
-        lastSavedLayout=layout.encode();if(!layout.widgets.contains(homeFocus))homeFocus=layout.widgets.isEmpty()?"":layout.widgets.get(0);if(!allApps){focused=homeFocus;homePage=homeFocus.isEmpty()?0:homePageOf(homeFocus,layout.widgets);}render(0);
+        lastSavedLayout=layout.encode();if(!layout.widgets.contains(homeFocus))homeFocus=layout.widgets.isEmpty()?"":layout.widgets.get(0);
+        if(!allApps){
+            // Redraw where the user is (Will, 2026-12-12: an Update from the phone must not move the TV to another page).
+            // Focus on a widget that is still there stays on it and on its page; focus on a header control stays put on
+            // the same page, clamped if pages went away; only a removed widget sends focus to the home focus.
+            if(layout.widgets.contains(was)){homeFocus=was;focused=was;homePage=homePageOf(was,layout.widgets);}
+            else if(!wasWidget){homePage=Math.min(homePage,homePageCount(layout.widgets)-1);}
+            else{focused=homeFocus;homePage=homeFocus.isEmpty()?0:homePageOf(homeFocus,layout.widgets);}
+        }
+        render(0);
     }
     JSONObject phonePreview(JSONObject body)throws Exception{
         if(phonePreviewBefore!=null)phoneCancelPreview();phoneRequireRevision(body);
