@@ -1,6 +1,6 @@
 /* A fake TV for the live phone editor (docs/plans/2026-12-12-live-sync-multi-client.md): operations, a held event
    request, per-device undo and history, built on the page's own PhoneModel so the phone and the fake agree on paths.
-   The Java side has its own tests (PhoneLiveSyncTest). Knobs for the browser check: refuseNext, dropNext (answers to replace with 503 after the change was committed: the phone cannot tell it applied), calls. */
+   The Java side has its own tests (PhoneLiveSyncTest). Knobs for the browser check: busyNext (Undo and Redo answered "busy" this many times), refuseNext, dropNext (answers to replace with 503 after the change was committed: the phone cannot tell it applied), calls. */
 global.window=global.window||{};
 require('../launcher/app/src/main/assets/phone/model.js');
 const M=window.PhoneModel,http=require('http'),fs=require('fs'),path=require('path');
@@ -9,9 +9,9 @@ const root=path.join(__dirname,'../launcher/app/src/main/assets/phone');
 
 function createTV({hold=1500}={}){
   const tv={state:{...structuredClone(initial),tvId:'live-tv',instances:{'widget:rain':1}},events:[],history:[],redo:[],operations:new Map(),clients:new Map(),extra:{},
-    refuseNext:null,dropNext:0,calls:{state:0,ops:0,events:0},waiters:[],served:new Map(),servedWaiters:[]};
+    refuseNext:null,dropNext:0,busyNext:0,calls:{state:0,ops:0,events:0},waiters:[],served:new Map(),servedWaiters:[]};
   /** A new TV for the next scenario: its state, no history, no paired phones. */
-  tv.reset=next=>{tv.state=next;tv.events.length=0;tv.history.length=0;tv.redo.length=0;tv.operations.clear();tv.clients.clear();tv.served.clear();tv.refuseNext=null;tv.dropNext=0;};
+  tv.reset=next=>{tv.state=next;tv.events.length=0;tv.history.length=0;tv.redo.length=0;tv.operations.clear();tv.clients.clear();tv.served.clear();tv.refuseNext=null;tv.dropNext=0;tv.busyNext=0;};
   const wake=()=>{for(const w of tv.waiters.splice(0))w();};
   function commit(kind,who,label,operation,ops){tv.state.revision++;tv.events.push({revision:tv.state.revision,kind,who,label,operation,ops,at:Date.now()});if(tv.events.length>200)tv.events.shift();wake();}
   /** A change made on the TV itself: nobody gets operations, everybody reloads. */
@@ -47,6 +47,7 @@ function createTV({hold=1500}={}){
         return {revision:tv.operations.get(body.operation),changed:!duplicate,duplicate:!!duplicate,who,label:body.label,kind:'ops'};
       }
       case '/api/live-undo':case '/api/live-redo':{
+        if(tv.busyNext>0){tv.busyNext--;res.writeHead(422).end(JSON.stringify({field:'busy',error:'Finish the current TV action first, then retry.'}));return null;}
         const redo=url.endsWith('redo'),list=redo?tv.redo:tv.history;
         let at=-1;for(let i=list.length-1;i>=0;i--)if(list[i].who===who){at=i;break;}
         if(at<0){res.writeHead(422).end(JSON.stringify({field:redo?'redo':'undo',error:'Nothing to '+(redo?'redo':'undo')}));return null;}

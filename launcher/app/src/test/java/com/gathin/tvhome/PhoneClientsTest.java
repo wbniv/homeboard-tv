@@ -11,11 +11,19 @@ public class PhoneClientsTest {
         time.addAndGet(PhoneEditorSession.REQUEST_GAP+1);String token=s.request("",name);assertTrue(s.approve(token,true));return token;
     }
 
+    @Test public void aDeviceThatSaysDoneLeavesAloneAndTheOthersStayConnected(){
+        AtomicLong time=new AtomicLong();PhoneEditorSession s=new PhoneEditorSession(time::get);
+        String a=join(s,time,"A"),b=join(s,time,"B");
+        assertEquals(1,s.leave(a));assertFalse(s.authorized(a,false));assertTrue(s.authorized(b,false));
+        assertEquals("leaving twice, or with an unknown token, changes nothing",1,s.leave(a));assertEquals(1,s.leave("nobody"));
+        assertEquals(0,s.leave(b));
+    }
+
     @Test public void fiveDevicesConnectTheSixthIsRefusedAndDisconnectingFreesASlot(){
         AtomicLong time=new AtomicLong();PhoneEditorSession s=new PhoneEditorSession(time::get);
         List<String> tokens=new ArrayList<>();for(int i=0;i<PhoneEditorSession.MAX_CLIENTS;i++)tokens.add(join(s,time,"Device"+i));
         assertEquals(PhoneEditorSession.MAX_CLIENTS,s.clientCount());
-        time.addAndGet(PhoneEditorSession.REQUEST_GAP+1);String sixth=s.request("","Sixth");assertFalse("the TV is full",s.approve(sixth,true));assertFalse(s.authorized(sixth,false));
+        time.addAndGet(PhoneEditorSession.REQUEST_GAP+1);String sixth=s.request("","Sixth");assertFalse("the TV is full",s.approve(sixth,true));assertEquals("the page is told why","full",s.reason(sixth));assertFalse(s.authorized(sixth,false));
         for(String t:tokens)assertTrue(s.authorized(t,false));
         assertTrue(s.disconnect(s.clients().get(0).tag));assertFalse(s.authorized(tokens.get(0),false));assertTrue(s.authorized(tokens.get(1),false));
         assertEquals(PhoneEditorSession.MAX_CLIENTS-1,s.clientCount());

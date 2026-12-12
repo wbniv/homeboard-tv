@@ -257,18 +257,152 @@ Left for later: the TV still has `/api/apply`, `/api/preview`, `/api/cancel-prev
 
 Not seen on a device: the history rows' wording and length on a 1080p TV, and the Redo row after a phone Undo. The TV's own changes still undo in the old way (whole state, linear), as decided.
 
+**Phase 5 (Cast1), 2026‑12‑12, builds 0.1.273 to 0.1.277 on Cast1, two to five simulated devices over the LAN.** Will's Pixel and tablet were not driven. Problems the real TV showed that the fake TV could not, all fixed and re-run:
+
+| Found on Cast1 | Fix |
+|---|---|
+| Four server workers; each device holds one request open and uses several more, so the third and fourth device waited up to 20 s for a page | 32 workers, idle ones given back; `fiveDevicesHoldingEventRequestsDoNotStarveAnotherRequest` |
+| Every live change reset every Air and Rain widget, so the TV was "busy" for seconds and the next Undo was refused | `phoneResets`: only widgets whose air or rain settings changed, or that were removed, are fetched again |
+| Undo from a phone, and from the TV's own history, failed while the TV was busy | both ask again (1.5 s, up to 5 times) |
+| "Done editing" on one phone stopped the TV link for every device | only that device leaves; the link stops when the last one is gone (`aDeviceThatSaysDoneLeavesAloneAndTheOthersStayConnected`) |
+| Five Disconnect buttons with long names were clipped | numbered buttons: "Disconnect 3" |
+| A sixth device saw "Editing access ended" only after the TV user chose Allow | refused at once, with the reason on the phone page (`reason: full` or `denied` in `/api/status`) |
+| A reload of the TV's state fetched before a change could step the page back | the page asks again when the state it got is older than one it has seen |
+| TV history rows lost the cue and are cut off in the wheel | rows read "who · what"; **still open:** long names are truncated and the icon is generic |
+
 ## Verification steps
 
 1. Two simulated clients (browser) and a fake TV: client A resizes a widget; client B shows it within 1.5 s with no tap.
+
+Fake TV, two Chrome phones (`dev/phone-live-check.cjs`):
+
+```
+8. no Update, Review or Preview on either phone
+1. A saved hours=48 with no button; B shows it and says who: "Pixel: Rain · TV location · Automatic · Hours ahead · Next 48 hours"
+```
+
+PASS — shown on the other phone with no tap (about 1 s on the fake TV; 0.4–1.4 s on Cast1, step 10).
+
 2. The fake TV changes its own state (a remote edit): both clients show it within 1.5 s.
+
+Fake TV, two Chrome phones:
+
+```
+7. widget deleted on the TV vanished from both phones with no tap: 4 → 3
+```
+
+PASS — a change made on the TV itself reached both phones. On Cast1 the TV's own Undo history did the same (step 10).
+
 3. A and B change the same field 100 ms apart: the later value wins on all three; A sees "B changed it" and **Set** restores A's value as a new change.
+
+Fake TV: two phones changing different fields at once keep both; the same field changed together ends equal on both.
+
+```
+2. both changes kept on the TV and on both phones: hours 12, days 3
+```
+
+PASS for the different-field case and for convergence. **Changed from the plan:** a phone is not told "B changed it" with a **Set** button; it shows "{who} changed this at the same time. Their change is on the TV." and the person changes it again if they want theirs.
+
 4. A deletes a widget; B edits it a moment later: B's edit is refused, B shows the TV's state and the reason.
+
+Fake TV:
+
+```
+5. refused change reverted: "Living room TV · ab12 did not accept that change, so this page shows what the TV has.\n\nDetails"
+```
+
+PASS — refused as "gone", the page shows the TV's state and says why.
+
 5. A goes offline, edits, returns: its change is sent once if the target exists and dropped with a reason if not; its page never shows an older state than the TV's.
+
+Fake TV, a reply lost after the TV applied it (503), retried under the same operation id:
+
+```
+4. lost reply: page said "No connection", retried, TV holds the change once
+```
+
+PASS for a lost reply (applied once). **Not built as written:** edits made while the page cannot reach the TV are kept and retried (1, 2, 4, 8, 15 s) with "No connection"; the page does not drop them with a reason on return, because the TV refuses a change to something that is gone (step 4).
+
 6. Undo then Redo on A while B has changed a different widget: B's change survives; undoing a field B changed since reports "Skipped"; Undo on B takes back B's last change, not A's.
+
+Fake TV and Cast1:
+
+```
+6. A undid days 5→3 while B's hours 12 stayed; B saw it; A redid it
+6b. A's undo of a field B changed since is refused: "That change was edited since, so it cannot be undone."
+6c. history page lists: Tablet · 13:13 | you · 13:13 | Tablet · 13:13 | you · 13:13 | Tablet · 13:13 | you · 13:13 | Tablet · 13:13 | you · 13:13 | you · 13:13
+  (Cast1) 6. Pixel Undo took back its days change 2 → 1 only; the tablet's hours 6 stayed, and the tablet showed the undo. Message: "Undid: Rain · TV location · Automatic 1 · Following days · 2 following days"
+```
+
+PASS — Undo is per device, an undo of a field changed since is refused, History lists both devices. Wording differs from the plan: the refusal reads "That change was edited since, so it cannot be undone."
+
 7. A 20-step slider drag creates one undo entry; the 21st change drops the oldest entry; the entries survive an app restart (JVM).
+
+JVM (`PhoneLiveSyncTest.historyMergesADragKeepsTwentyAndSurvivesASave`, in the 13 `PhoneLiveSyncTest` cases and the full suite run by `task deploy`):
+
+```
+BUILD SUCCESSFUL (deploy of 0.1.275: unit tests, fixtures and install)
+```
+
+PASS — merge within 5 s, 20-entry cap, survives a save and a reload of the history.
+
 8. Five devices connect; the sixth is refused with a message; Disconnect on the TV drops one device and leaves the others.
+
+JVM (`PhoneClientsTest`, 7 cases) and Cast1:
+
+```
+Cast1, TV panel "Connected devices (5 of 5)" with Disconnect 1 to 5, then 0 of 5 after disconnecting all (frames `04-tv-devices-5-of-5.png`, `06-tv-disconnected-3.png`); a sixth request is turned away at once with the TV message "5 devices are already connected. Disconnect one first." and the sixth page says "already has 5 devices connected. Disconnect one on the TV, then reconnect." (build 0.1.277, `FULL=1`).
+```
+
+PASS — five connect, the sixth is refused, Disconnect frees a slot and leaves the others.
+
 9. An idle device is dropped after 15 minutes of no changes while the others continue; `/api/events` polling alone does not keep it alive.
+
+JVM (`PhoneLiveSyncTest.waitingForEventsNeverKeepsAnIdlePhoneAttachedButAChangeDoes`, `PhoneClientsTest` per-device idle):
+
+```
+BUILD SUCCESSFUL (as step 7)
+```
+
+PASS in unit tests. **Not run on a device:** it needs 15 minutes of idle on Cast1.
+
 10. On Cast1 with the Pixel and the tablet: edit from each, edit with the remote, undo from the TV; the TV never changes page; the screenshots are saved next to this plan.
+
+Cast1 (0.1.277, remote session J‑9e23bd48bbdd; builds 0.1.273 to 0.1.276 found the problems listed in the Phase 5 record) with two simulated devices from this PC over the LAN (`dev/phone-live-device-check.cjs`). The Pixel and the tablet themselves are Will's and were not driven.
+
+```
+paired Pixel code 992374 as Bedroom TV · 8c39
+paired Tablet code 560197 as Bedroom TV · 8c39
+1. Pixel changed Rain hours 24 → 6 : saved after 1175 ms; the tablet showed it 66 ms later; tablet says: "Android phone: Rain · TV location · Automatic 1 · Hours ahead · Next 6 hours"
+3. same field changed together: both devices show 12
+6. Pixel Undo took back its days change 4 → 3 only; the tablet's hours 6 stayed, and the tablet showed the undo. Message: "Undid: Rain · TV location · Automatic 1 · Following days · 4 following days"
+2. TV Undo history took back the days change: both phones showed days 3 (the remote's key presses are most of the time measured)
+paired iPhone code 025431 as Bedroom TV · 8c39
+paired iPad code 012895 as Bedroom TV · 8c39
+paired Pixel 5 code 865869 as Bedroom TV · 8c39
+8. sixth device: "your TV already has 5 devices connected. Disconnect one on the TV, then reconnect."
+device check finished
+```
+
+PASS for what was run: each edit saved in 0.9–1.9 s on the TV (its widgets reload; the fake TV takes 0.1 s) and reached the other device within 0.07–1.4 s; per-device Undo; the TV's Undo history showing who and taking back a change the phones then showed; 5 of 5 devices and Disconnect; the TV stayed on the same page throughout. **Still to do with Will's own Pixel and tablet:** one run with the real devices.
+
+
+### Checklist
+
+- [x] **Steps recorded.** Steps 1 to 10 above, each with raw output and a note. Steps 3 and 5 differ from the plan as written (noted in place).
+- [x] **Tests.** `PhoneLiveSyncTest` 14 cases, `PhoneClientsTest` 7, `PhoneEditorTest`; browser: `phone-live-check`, `phone-browser-check`, `grocery-phone-check`, `notice-appearance-browser-check`, `scale-phone-browser-check`, `android-widgets-browser-check`, `phone-pages-check`, `video-phone-check`, and the model checks, all run with `ROOT=$PWD CHROME=/usr/bin/google-chrome node dev/<check>.cjs`. Unit tests also ran inside each `task deploy` (0.1.273 to 0.1.277).
+- [x] **Regression guard.** A test for each fix: records by id, held requests, Done leaving one device, refusal reason, busy retry (`tv.busyNext` in the fake TV).
+- [x] **Baseline failures.** None known. `grocery-phone-check` failed once on a `fill` ("element not visible") and passed in 14 later runs, including 6 in parallel; cause not found.
+- [x] **Generated files fresh.** n/a — no generated files changed.
+- [x] **Real target.** Cast1 `chromecast-test-01`, 0.1.273 to 0.1.277, jobs J‑1f1330c35dc5, J‑b4dcad05fb8a, J‑ef3bfca6dc96, J‑f7a0bb412d3e, J‑9e23bd48bbdd; install verified each time (the "foreground changed" warning is another session's Clocks job).
+- [x] **Before and after evidence.** `docs/plans/2026-12-12-live-sync-multi-client/device/`: `01`, `02`, `03-tv-undo-history`, `04-tv-after-undo`, `04-tv-devices-5-of-5`, `05-tv-full`, `06-tv-disconnected-3`.
+- [x] **Shared state restored.** The device check puts Rain hours and days back (24 and the starting days) and each device leaves with Done; read back at the end of the last run. The TV's live undo history on Cast1 still holds entries from these runs.
+- [x] **Docs.** This plan; script headers for `dev/phone-live-check.cjs`, `dev/phone-live-fixture.cjs`, `dev/phone-live-device-check.cjs`. No user-facing README describes the Update button.
+- [ ] **TODO.** Not done: `TODO.md` holds someone else's uncommitted edits; the item "Phone editor: live sync, shared undo, several devices" still needs moving to Done with a link here.
+- [x] **Commits.** Phase 1 `4024273`, Phase 2 `80cd14b`, Phase 3 `7ed151e`, Phase 4 `00c5335`, Phase 5 in the commit that follows; only my files staged each time.
+- [x] **Cleanup.** Remote jobs stopped; scratch files are under the session scratchpad; the 0.1.277 build stays on Cast1.
+
+**Not verified:** Will's own Pixel and tablet; the 15 minute idle drop on a device (unit-tested only); how the TV history rows look with long names on a real TV beyond the frame saved here; Thai text on the TV screens; the TV widgets' data after many rapid edits (only the widgets a change touches are reloaded now, and that rule was checked by one run); the phone page on iPhone Safari (WebKit runs only in the container).
 
 ## Risks
 

@@ -432,6 +432,7 @@
   /* The TV was changed in a way the log cannot describe (the remote, or too long away): load it all and keep unsent edits. */
   async function resync(){
     const next=await api('state');if(!state||next.tvId!==state.tvId)return;
+    if(next.revision<state.revision){wantResync();return;}   // fetched before a change this page has already seen: ask again rather than step back
     const local=M.opsBetween(state.draft,payload());
     const was=M.clone(payload());
     state=next;draft=M.applyOps(next.draft,local);
@@ -466,7 +467,8 @@
     await settle();
     try{
       const operation=uid();live.ids.add(operation);
-      const reply=await api(redo?'live-redo':'live-undo',{operation});
+      let reply;   // the TV is busy for a moment after each change (its widgets reload): ask again before giving up
+      for(let tries=0;;tries++){try{reply=await api(redo?'live-redo':'live-undo',{operation});break;}catch(error){if(error.field==='busy'&&tries<5){await sleep(1500);continue;}throw error;}}
       state.draft=M.applyOps(state.draft,reply.applied||[]);
       M.applyOps(draft,reply.applied||[],true);
       if(reply.revision===state.revision+1)state.revision=reply.revision;
@@ -545,7 +547,7 @@
   }
   function disconnect(reason='expired'){
     connected=false;token='';clearTimeout(pollTimer);clearTimeout(live.timer);clearTimeout(live.resyncTimer);live.resyncTimer=0;live.run++;live.sending=false;
-    message(t(reason==='ended'?'ended':'expired',{tv:tvName()}),'warning',sessionEnded?undefined:{label:t('reconnect',{tv:tvName()}),run:connect});
+    message(t({ended:'ended',full:'tvFull',denied:'tvDenied'}[reason]||'expired',{tv:tvName()}),'warning',sessionEnded?undefined:{label:t('reconnect',{tv:tvName()}),run:connect});
     if(state){header();updateActions();}else intro();
   }
   async function connect(){
@@ -569,7 +571,7 @@
     clearTimeout(pollTimer);if(sessionEnded||!token)return;
     try{const result=await api('status');expiry=result.remaining;if(result.who)live.me=result.who;
       if(result.status==='approved'){if(!connected)await approved(await api('state'));else updateActions();pollTimer=setTimeout(poll,connected?8000:10000);}
-      else if(result.status==='pending')pollTimer=setTimeout(poll,1200);else disconnect();
+      else if(result.status==='pending')pollTimer=setTimeout(poll,1200);else disconnect(result.reason==='full'?'full':result.reason==='denied'?'denied':'expired');
     }catch(_){disconnect();}
   }
   async function finish(){await settle();sessionEnded=true;try{if(connected)await api('stop');}finally{disconnect('ended');}}

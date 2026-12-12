@@ -5,7 +5,7 @@
    3. a phone being typed into is never rebuilt under the user's fingers, and its typing is still saved;
    4. a reply lost on the way never applies a change twice (retry under the same operation id);
    5. a refused change shows what the TV has and says why;
-   6. Undo takes back only this device's change, the other phone sees it go, Redo brings it back, and a change
+   6. Undo (asked again when the TV is busy) takes back only this device's change, the other phone sees it go, Redo brings it back, and a change
       edited since is left alone;
    7. a change made on the TV itself reaches both phones;
    8. the page has no Update, Review or Preview button any more.
@@ -77,6 +77,7 @@ const days=p=>p.getByLabel('Following days',{exact:true}).inputValue();
   await edit(b,()=>b.getByRole('button',{name:'12',exact:true}).click());
   assert.deepEqual([rain().hours,rain().days],[12,5]);
   await Promise.all([tv.told('t0',tv.state.revision),tv.told('t1',tv.state.revision)]);
+  tv.busyNext=1;   // the TV is busy for a moment after each change: the page asks again
   await a.getByRole('button',{name:'Undo',exact:true}).click();
   await a.waitForFunction(()=>/Undid/.test(document.querySelector('#message')?.textContent||''));
   assert.deepEqual([rain().hours,rain().days],[12,3],'A\'s undo took back days only; B\'s hours stayed');

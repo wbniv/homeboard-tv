@@ -175,6 +175,25 @@ public class PhoneLiveSyncTest {
         }finally{pool.shutdownNow();}
     }
 
+    @Test public void fiveDevicesHoldingEventRequestsDoNotStarveAnotherRequest()throws Exception {
+        PhoneEditorSession session=new PhoneEditorSession(System::currentTimeMillis);
+        CountDownLatch holding=new CountDownLatch(4);   // four held requests are in: the old pool was full
+        PhoneEditorServer server=new PhoneEditorServer("127.0.0.1",0,new PhoneEditorServer.Host(){
+            public JSONObject command(String p,JSONObject body,String credential)throws Exception{if(p.equals("/api/events")){holding.countDown();Thread.sleep(3000);}return new JSONObject().put("ok",true);}
+            public void pairing(String request,String code){}
+        },session,Map.of("/","Editor".getBytes(StandardCharsets.UTF_8)));
+        server.open();
+        ExecutorService phones=Executors.newFixedThreadPool(6);
+        try{
+            String token=session.request("");session.approve(token,true);
+            for(int i=0;i<6;i++)phones.submit(()->post(server.url(),"/api/events",token));   // each device holds one request open
+            assertTrue(holding.await(5,TimeUnit.SECONDS));
+            long began=System.nanoTime();assertEquals(200,post(server.url(),"/api/status",token));
+            long millis=(System.nanoTime()-began)/1_000_000;
+            assertTrue("another request waited "+millis+" ms behind held ones",millis<1500);
+        }finally{phones.shutdownNow();server.stop();}
+    }
+
     private int post(String url,String path,String token)throws Exception {
         URL target=new URL(url);byte[] bytes="{\"since\":1}".getBytes(StandardCharsets.UTF_8);
         try(Socket socket=new Socket(target.getHost(),target.getPort())){

@@ -32,6 +32,7 @@ final class PhoneEditorSession {
     private final String invitation=random();
     private final LinkedHashMap<String,Client> clients=new LinkedHashMap<>();
     private final LinkedHashMap<String,Pending> pending=new LinkedHashMap<>();
+    private final LinkedHashMap<String,String> refused=new LinkedHashMap<>();
     private long lastActivity,lastRequest;
     private boolean enabled=true;
 
@@ -71,9 +72,16 @@ final class PhoneEditorSession {
         long now=clock.getAsLong();purge(now);
         String key=keyOf(pending,request);if(!running()||key==null)return false;
         Pending p=pending.remove(key);
-        if(!allow||clients.size()>=MAX_CLIENTS)return false;
+        if(!allow){remember(key,"denied");return false;}
+        if(clients.size()>=MAX_CLIENTS){remember(key,"full");return false;}
         clients.put(key,new Client(key,uniqueName(p.name),now));lastActivity=now;return true;
     }
+
+    /** Turns a waiting request away without asking, with the reason the page will show ("full"). */
+    synchronized void refuse(String request,String reason){String key=keyOf(pending,request);if(key==null)return;pending.remove(key);remember(key,reason);}
+    /** Why a request that is no longer waiting was not approved: "denied" (the TV said no), "full", or empty. */
+    synchronized String reason(String candidate){String key=keyOf(refused,candidate);return key==null?"":refused.get(key);}
+    private void remember(String key,String reason){refused.put(key,reason);while(refused.size()>20)refused.remove(refused.keySet().iterator().next());}
 
     synchronized boolean authorized(String candidate,boolean touch){
         long now=clock.getAsLong();purge(now);
@@ -100,7 +108,9 @@ final class PhoneEditorSession {
         for(Iterator<Client> it=clients.values().iterator();it.hasNext();)if(it.next().tag.equals(tag)){it.remove();return true;}
         return false;
     }
-    synchronized void close(){enabled=false;clients.clear();pending.clear();}
+    /** The device itself says it is done (Done editing on its page): only it leaves; the others carry on. Returns how many remain. */
+    synchronized int leave(String candidate){String key=keyOf(clients,candidate);if(key!=null)clients.remove(key);purge(clock.getAsLong());return clients.size();}
+    synchronized void close(){enabled=false;clients.clear();pending.clear();refused.clear();}
 
     private void purge(long now){
         for(Iterator<Client> it=clients.values().iterator();it.hasNext();)if(now-it.next().lastActivity>=IDLE)it.remove();

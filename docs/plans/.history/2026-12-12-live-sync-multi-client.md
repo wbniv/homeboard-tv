@@ -1,11 +1,17 @@
 | Date | Change |
 |------|--------|
+| [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/00c5335) | Live sync Phase 4: TV Undo history shows who and offers Redo; TV edits reach phones at once |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/7ed151e) | Live sync Phase 3: the phone page saves as you go, follows every device and the TV, with Undo and History |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/80cd14b) | Live sync Phase 2: up to five devices on one TV, each approved on its own |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/4024273) | Live sync Phase 1 (TV side): operations, event log with long poll, per-device undo |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/f92b755) | Plan: live sync, shared undo and several devices on one TV (Will's request) |
 
 <!--history-meta v1
+00c5335	author	Will Norris
+00c5335	added	9
+00c5335	deleted	0
+00c5335	files	1
+00c5335	body	Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 7ed151e	author	Will Norris
 7ed151e	added	16
 7ed151e	deleted	0

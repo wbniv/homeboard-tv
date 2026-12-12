@@ -46,6 +46,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -751,17 +752,23 @@ public class MainActivity extends NativeDashboardActivity {
                 });
     }
     /** Undoes or redoes the newest phone or tablet changes by anyone, the way a phone would, then tells the phones. */
-    private void liveStep(boolean redo, int count) {
+    private void liveStep(boolean redo, int count) { liveStep(redo, count, 0); }
+    private void liveStep(boolean redo, int count, int tries) {
         if (layoutReadOnly) { toast(getString(R.string.hb_aw_newer_layout)); return; }
-        String last = "";
+        String last = ""; int done = 0;
         try {
-            for (int n = 0; n < count; n++) {
+            for (; done < count; done++) {
                 JSONObject body = new JSONObject().put("operation", "tv-" + java.util.UUID.randomUUID().toString().replace("-", "")).put("who", "TV").put("any", true);
                 JSONObject reply = redo ? phoneLiveRedo(body) : phoneLiveUndo(body);
                 if (phoneEditor != null && phoneEditor.running()) phoneEditor.announce(reply);
                 last = reply.optString("label", "").replaceFirst("^(Undo|Redo): ", "");
             }
         } catch (PhoneConfiguration.Invalid refused) {
+            if ("busy".equals(refused.field) && tries < 5) {   // the widgets are still reloading after the last change: ask again shortly
+                final int left = count - done;
+                handler.postDelayed(() -> liveStep(redo, left, tries + 1), 1500);
+                return;
+            }
             showUndoBanner(getString("busy".equals(refused.field) ? R.string.hb_phone_busy : R.string.hb_could_not_undo_that_change), false); return;
         } catch (Exception failure) { showUndoBanner(getString(R.string.hb_could_not_undo_that_change), false); return; }
         showUndoBanner(getString(redo ? R.string.hb_live_redone : R.string.hb_undid) + last, false);
@@ -2632,7 +2639,7 @@ public class MainActivity extends NativeDashboardActivity {
         boolean changed=!layout.encode().equals(next.layout.encode())||!PhoneConfigurationStore.air(preferences).toString().equals(next.air.toString());
         long rev=preferences.getLong(PhoneConfigurationStore.REVISION,0)+(changed?1:0);
         JSONObject outcome=new JSONObject().put("revision",rev).put("hash","live");
-        if(changed){PhoneConfigurationStore.commit(preferences,next.layout,next.air,storedUndoEntries(),id,outcome.toString());phoneReload();}
+        if(changed){Set<String> reset=phoneResets(next);PhoneConfigurationStore.commit(preferences,next.layout,next.air,storedUndoEntries(),id,outcome.toString());phoneReload(reset);}
         else{JSONObject operations=PhoneConfigurationStore.operations(preferences);if(operations.length()>=32)operations.remove(operations.keys().next());operations.put(id,outcome.toString());if(!preferences.edit().putString(PhoneConfigurationStore.OPERATIONS,operations.toString()).commit())throw new IllegalStateException("Save failed");}
         reply.put("revision",rev).put("changed",changed).put("operation",id);
         return applied;
@@ -2687,9 +2694,27 @@ public class MainActivity extends NativeDashboardActivity {
         JSONObject outcome=new JSONObject().put("revision",preferences.getLong(PhoneConfigurationStore.REVISION,0)+1).put("hash","undo");
         PhoneConfigurationStore.commit(preferences,restored,air,remaining,id,outcome.toString());phoneReload();showUndoBanner(getString(R.string.hb_undid)+entry.label,false);return phoneState();
     }
-    private void phoneReload(){
+    /**
+     * The widgets whose data must be fetched again because this live change touched them: those whose air or rain settings
+     * differ, and those the change removed. A change to anything else (a size, a label, a clock) leaves the others
+     * running, so they are not "busy" for seconds after every edit.
+     */
+    private Set<String> phoneResets(PhoneConfiguration.Result next)throws Exception{
+        Set<String> keys=new HashSet<>();
+        JSONObject oldAir=PhoneConfigurationStore.air(preferences);
+        for(Iterator<String> it=next.air.keys();it.hasNext();){String k=it.next();if(!String.valueOf(oldAir.opt(k)).equals(String.valueOf(next.air.opt(k))))keys.add(k);}
+        for(Iterator<String> it=oldAir.keys();it.hasNext();){String k=it.next();if(!next.air.has(k))keys.add(k);}
+        Set<String> rain=new HashSet<>(layout.rainSettings.keySet());rain.addAll(next.layout.rainSettings.keySet());
+        for(String k:rain){RainSettings a=layout.rainSettings.get(k),b=next.layout.rainSettings.get(k);if(a==null||b==null||!a.json().toString().equals(b.json().toString()))keys.add(k);}
+        for(String k:layout.widgets)if(!next.layout.widgets.contains(k))keys.add(k);
+        return keys;
+    }
+    private void phoneReload(){phoneReload(null);}
+    /** Redraws from the saved layout; {@code reset} names the widgets to fetch again, or null for all of them. */
+    private void phoneReload(Set<String> reset){
         if(androidWidgets!=null)androidWidgets.reconcile();
-        for(AirQualityCard a:airWidgets.values())a.close();airWidgets.clear();for(RainWidgetController r:rainWidgets.values())r.close();rainWidgets.clear();
+        for(Iterator<Map.Entry<String,AirQualityCard>> it=airWidgets.entrySet().iterator();it.hasNext();){Map.Entry<String,AirQualityCard> e=it.next();if(reset==null||reset.contains(e.getKey())){e.getValue().close();it.remove();}}
+        for(Iterator<Map.Entry<String,RainWidgetController>> it=rainWidgets.entrySet().iterator();it.hasNext();){Map.Entry<String,RainWidgetController> e=it.next();if(reset==null||reset.contains(e.getKey())){e.getValue().close();it.remove();}}
         String was=focused;boolean wasWidget=layout.widgets.contains(was);
         try{layout=HomeLayout.parse(preferences.getString("layout",layout.encode()));}catch(Exception e){throw new IllegalStateException(e);}
         lastSavedLayout=layout.encode();if(!layout.widgets.contains(homeFocus))homeFocus=layout.widgets.isEmpty()?"":layout.widgets.get(0);

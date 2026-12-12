@@ -71,6 +71,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
     @Override public void pairing(String request,String code){activity.runOnUiThread(()->{
         if(server==null||!session.pending(request))return;
         if(!activity.phoneCanPair()){session.approve(request,false);return;}
+        if(session.clientCount()>=PhoneEditorSession.MAX_CLIENTS){session.refuse(request,"full");activity.phoneMessage(R.string.hb_phone_full);return;}   // say so now, rather than after Allow
         waiting.add(request);askNext();
     });}
     private void askNext(){
@@ -90,14 +91,15 @@ final class PhoneEditor implements PhoneEditorServer.Host {
     private void devices(){
         java.util.List<PhoneEditorSession.Client> list=session.clients();
         StringBuilder text=new StringBuilder();java.text.DateFormat time=java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT);
+        int number=0;
         for(PhoneEditorSession.Client c:list){
-            text.append(c.name).append("  ·  ").append(activity.getString(R.string.hb_phone_device_since,time.format(new java.util.Date(System.currentTimeMillis()-(SystemClock.elapsedRealtime()-c.since)))));
+            text.append(++number).append("  ").append(c.name).append("  ·  ").append(activity.getString(R.string.hb_phone_device_since,time.format(new java.util.Date(System.currentTimeMillis()-(SystemClock.elapsedRealtime()-c.since)))));
             if(c.lastEdit>=0)text.append("  ·  ").append(activity.getString(R.string.hb_phone_device_edit,time.format(new java.util.Date(System.currentTimeMillis()-(SystemClock.elapsedRealtime()-c.lastEdit)))));
             text.append('\n');
         }
         if(list.isEmpty())text.append(activity.getString(R.string.hb_phone_no_devices));
         String[] choices=new String[list.size()+1];
-        for(int i=0;i<list.size();i++)choices[i]=activity.getString(R.string.hb_phone_disconnect,list.get(i).name);
+        for(int i=0;i<list.size();i++)choices[i]=activity.getString(R.string.hb_phone_disconnect,String.valueOf(i+1));   // numbered: five names do not fit on five buttons
         choices[list.size()]=activity.getString(R.string.hb_phone_devices_back);
         activity.phonePanel(activity.getString(R.string.hb_phone_devices,list.size(),PhoneEditorSession.MAX_CLIENTS),text.toString().trim(),null,choices,i->{
             if(i<list.size()){session.disconnect(list.get(i).tag);activity.phoneConnectionChanged(session.clientCount()>0);devices();}
@@ -143,7 +145,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
                 case "/api/preview":return activity.phonePreview(body);
                 case "/api/cancel-preview":activity.phoneCancelPreview();return new JSONObject().put("ok",true);
                 case "/api/operation":return activity.phoneOperation(body);
-                case "/api/stop":activity.getWindow().getDecorView().postDelayed(this::stop,250);return new JSONObject().put("ok",true);
+                case "/api/stop":{int left=session.leave(credential);activity.phoneConnectionChanged(left>0);if(left==0)activity.getWindow().getDecorView().postDelayed(this::stop,250);return new JSONObject().put("ok",true);}   // Done on one phone leaves the others connected
                 default:throw new IllegalArgumentException("Unknown action");
             }
         });
