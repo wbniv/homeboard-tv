@@ -221,6 +221,17 @@ Each phase is one commit that leaves every existing check green (`dev/phone-page
 
 Host tests: `PhoneLiveSyncTest` (13 cases: set, inverse, undo that spares another device's change, skip when a field changed since, `gone`, bad operations, merge, 20-entry cap and save, per-device undo and redo, held request answered by an append, gap and old-revision snapshots, link close, idle rule for events versus ops) and every `Phone*` test pass.
 
+**Phase 2 (devices), 2026‑12‑12, host-tested, TV screens not yet seen on a device.**
+
+| Piece | File | What it does |
+|---|---|---|
+| Session | `PhoneEditorSession` | up to 5 devices, each with its own token, name and 15 minute idle clock; up to 3 requests waiting, each with its own code; the QR stays valid; the link stays open while any device is active; `disconnect(tag)` |
+| Names | `PhoneEditorSession.deviceName` | the name the page sends if it is plain text, else a guess from the browser (iPhone, iPad, Android phone or tablet, Mac, Windows PC); duplicates become "Pixel 2" |
+| Server | `PhoneEditorServer` | pairing takes the device name and user agent; `/api/status` reports that device's own remaining time |
+| TV | `PhoneEditor` | a queue so a second request never replaces the first dialog; **Devices (n)** next to Return and Stop opens "Connected devices (n of 5)" with a **Disconnect** button for each; the change author (`who`) now comes from the approved device, never from the request |
+
+Host tests: `PhoneClientsTest` (6 cases: five devices and a refused sixth, a freed slot, per-device idle with the link staying open, status polling touches nobody, unique names and per-request codes, three waiting at most with spaced requests, the invitation stays valid, name cleaning) and the existing `Phone*` tests, one rewritten (a second device no longer replaces the first).
+
 ## Verification steps
 
 1. Two simulated clients (browser) and a fake TV: client A resizes a widget; client B shows it within 1.5 s with no tap.

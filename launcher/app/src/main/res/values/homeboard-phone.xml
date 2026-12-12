@@ -7,7 +7,7 @@
     <string name="hb_phone_dashboard">"Return to dashboard"</string>
     <string name="hb_phone_stop">"Stop phone editing"</string>
     <string name="hb_phone_allow">"Allow this phone editor?"</string>
-    <string name="hb_phone_match">"Check this code matches your phone. Allow replaces any previous editor for this session."</string>
+    <string name="hb_phone_match">"Check this code matches your phone. Allow adds this device; up to 5 can edit at once."</string>
     <string name="hb_phone_accept">"Allow"</string>
     <string name="hb_phone_deny">"Deny"</string>
     <string name="hb_phone_scan">"Scan this QR code with your phone camera"</string>
@@ -18,4 +18,13 @@
     <string name="hb_phone_preview">"Phone preview · Back cancels · Restores automatically in 30 seconds"</string>
     <string name="hb_phone_preview_data">"Layout preview · data refreshes after Apply"</string>
     <string name="hb_phone_receiving">"Receiving %1$s from the phone · %2$d%%"</string>
+    <string name="hb_phone_new_device">"%1$s asks to connect to %2$s"</string>
+    <string name="hb_phone_devices">"Connected devices (%1$d of %2$d)"</string>
+    <string name="hb_phone_devices_button">"Devices (%1$d)"</string>
+    <string name="hb_phone_devices_back">"Back"</string>
+    <string name="hb_phone_disconnect">"Disconnect %1$s"</string>
+    <string name="hb_phone_no_devices">"No device is connected."</string>
+    <string name="hb_phone_device_since">"connected %1$s"</string>
+    <string name="hb_phone_device_edit">"last change %1$s"</string>
+    <string name="hb_phone_full">"5 devices are already connected. Disconnect one first."</string>
 </resources>

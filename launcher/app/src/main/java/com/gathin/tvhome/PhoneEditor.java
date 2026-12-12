@@ -58,18 +58,52 @@ final class PhoneEditor implements PhoneEditorServer.Host {
         try{
         String url=server.url()+"/#"+session.invitation();
         activity.phonePanel(activity.getString(R.string.hb_phone_title),activity.phoneName()+"\n"+server.url()+"\n"+activity.getString(R.string.hb_phone_pair_hint),qr(url),
-                new String[]{activity.getString(R.string.hb_phone_dashboard),activity.getString(R.string.hb_phone_stop)},i->{if(i==1)stop();activity.phoneDismiss();});
+                new String[]{activity.getString(R.string.hb_phone_dashboard),activity.getString(R.string.hb_phone_devices_button,session.clientCount()),activity.getString(R.string.hb_phone_stop)},
+                i->{if(i==1){devices();return;}if(i==2)stop();activity.phoneDismiss();});
         }catch(Exception e){stop();activity.phoneMessage(R.string.hb_phone_unavailable);}
     }
     @Override public String id(){return PhoneConfigurationStore.tvId(PhoneConfigurationStore.preferences(activity));}
     @Override public String name(){return activity.phoneName();}
     @Override public long revision(){return PhoneConfigurationStore.preferences(activity).getLong(PhoneConfigurationStore.REVISION,0);}
+    /** Devices waiting to be allowed, asked one at a time so a second request never replaces the first dialog. */
+    private final ArrayDeque<String> waiting=new ArrayDeque<>();
+    private boolean asking;
     @Override public void pairing(String request,String code){activity.runOnUiThread(()->{
-        if(server==null||!session.pending())return;
+        if(server==null||!session.pending(request))return;
         if(!activity.phoneCanPair()){session.approve(request,false);return;}
-        activity.phonePanel(activity.getString(R.string.hb_phone_allow),PhonePairingText.message(activity.phoneName(),code,activity.getString(R.string.hb_phone_match)),null,
-                new String[]{activity.getString(R.string.hb_phone_accept),activity.getString(R.string.hb_phone_deny)},i->{session.approve(request,i==0);activity.phoneDismiss();activity.phoneConnectionChanged(i==0);});
+        waiting.add(request);askNext();
     });}
+    private void askNext(){
+        if(asking)return;
+        for(String request;(request=waiting.poll())!=null;){
+            if(server==null||!session.pending(request))continue;
+            asking=true;final String asked=request;
+            activity.phonePanel(activity.getString(R.string.hb_phone_allow),PhonePairingText.message(activity.getString(R.string.hb_phone_new_device,session.pendingName(asked),activity.phoneName()),session.code(asked),activity.getString(R.string.hb_phone_match)),null,
+                    new String[]{activity.getString(R.string.hb_phone_accept),activity.getString(R.string.hb_phone_deny)},i->{
+                        boolean allowed=session.approve(asked,i==0);asking=false;activity.phoneDismiss();
+                        if(i==0&&!allowed)activity.phoneMessage(R.string.hb_phone_full);
+                        activity.phoneConnectionChanged(session.clientCount()>0);askNext();});
+            return;
+        }
+    }
+    /** Connected devices with a Disconnect button for each (live sync plan, decision 5). */
+    private void devices(){
+        java.util.List<PhoneEditorSession.Client> list=session.clients();
+        StringBuilder text=new StringBuilder();java.text.DateFormat time=java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT);
+        for(PhoneEditorSession.Client c:list){
+            text.append(c.name).append("  ·  ").append(activity.getString(R.string.hb_phone_device_since,time.format(new java.util.Date(System.currentTimeMillis()-(SystemClock.elapsedRealtime()-c.since)))));
+            if(c.lastEdit>=0)text.append("  ·  ").append(activity.getString(R.string.hb_phone_device_edit,time.format(new java.util.Date(System.currentTimeMillis()-(SystemClock.elapsedRealtime()-c.lastEdit)))));
+            text.append('\n');
+        }
+        if(list.isEmpty())text.append(activity.getString(R.string.hb_phone_no_devices));
+        String[] choices=new String[list.size()+1];
+        for(int i=0;i<list.size();i++)choices[i]=activity.getString(R.string.hb_phone_disconnect,list.get(i).name);
+        choices[list.size()]=activity.getString(R.string.hb_phone_devices_back);
+        activity.phonePanel(activity.getString(R.string.hb_phone_devices,list.size(),PhoneEditorSession.MAX_CLIENTS),text.toString().trim(),null,choices,i->{
+            if(i<list.size()){session.disconnect(list.get(i).tag);activity.phoneConnectionChanged(session.clientCount()>0);devices();}
+            else show();
+        });
+    }
     @Override public JSONObject command(String path,JSONObject body,String credential)throws Exception {
         if(path.equals("/api/podcast-search")||path.equals("/api/podcast-preview")){
             if(!running()||!session.authorized(credential,false)||!activity.phoneForeground())throw new IllegalStateException("Session stopped");
@@ -99,7 +133,9 @@ final class PhoneEditor implements PhoneEditorServer.Host {
                 case "/api/state":return activity.phoneState();
                 case "/api/apply":return activity.phoneApply(body);
                 case "/api/ops":case "/api/live-undo":case "/api/live-redo":{
+                    body.put("who",session.name(credential)).remove("any");
                     JSONObject reply=path.equals("/api/ops")?activity.phoneOps(body):path.equals("/api/live-undo")?activity.phoneLiveUndo(body):activity.phoneLiveRedo(body);
+                    if(reply.optBoolean("changed"))session.edited(credential);
                     announce(reply);return reply;
                 }
                 case "/api/live-history":return activity.phoneLiveHistory();

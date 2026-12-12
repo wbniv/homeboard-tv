@@ -10,12 +10,12 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 
 public class PhoneEditorTest {
-    @Test public void connectionNeedsApprovalAndReplacementRevokesPreviousPhone(){
+    @Test public void connectionNeedsApprovalAndASecondDeviceJoinsWithoutDroppingTheFirst(){
         AtomicLong time=new AtomicLong();PhoneEditorSession s=new PhoneEditorSession(time::get);
         String invitation=s.invitation(),a=s.request(invitation);assertFalse(s.authorized(a,false));assertEquals("pending",s.status(a));
-        s.approve(a,true);assertTrue(s.authorized(a,false));assertNotEquals(invitation,s.invitation());
-        time.addAndGet(10_001);String b=s.request("");assertTrue(s.authorized(a,false));s.approve(b,true);
-        assertFalse(s.authorized(a,false));assertTrue(s.authorized(b,false));s.close();assertFalse(s.authorized(b,false));
+        assertTrue(s.approve(a,true));assertTrue(s.authorized(a,false));assertEquals("the QR code stays valid so another device can join",invitation,s.invitation());
+        time.addAndGet(10_001);String b=s.request("");assertTrue(s.authorized(a,false));assertFalse("not yet allowed",s.authorized(b,false));assertTrue(s.approve(b,true));
+        assertTrue(s.authorized(a,false));assertTrue(s.authorized(b,false));s.close();assertFalse(s.authorized(a,false));assertFalse(s.authorized(b,false));
     }
     @Test public void expiryDenialRateLimitAndStatusPollingNeverExtendSession(){
         AtomicLong time=new AtomicLong();PhoneEditorSession s=new PhoneEditorSession(time::get);

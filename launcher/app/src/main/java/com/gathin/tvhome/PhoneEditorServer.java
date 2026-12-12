@@ -75,11 +75,11 @@ final class PhoneEditorServer extends NanoHTTPD {
             JSONObject body=new JSONObject(new String(bytes,StandardCharsets.UTF_8));
             if(path.equals("/api/pair")){
                 if(!body.optString("tvId","").isEmpty()&&!host.id().equals(body.getString("tvId")))return error(422,"tvId","This shortcut belongs to another TV. Scan this TV's QR code.");
-                String id=session.request(body.optString("invitation",""));host.pairing(id,session.code());
-                return response(new JSONObject().put("token",id).put("code",session.code()).put("status","pending").put("tv",host.name()).put("tvId",host.id()));
+                String id=session.request(body.optString("invitation",""),PhoneEditorSession.deviceName(body.optString("name",""),request.getHeaders().get("user-agent")));host.pairing(id,session.code(id));
+                return response(new JSONObject().put("token",id).put("code",session.code(id)).put("status","pending").put("tv",host.name()).put("tvId",host.id()));
             }
             String token=request.getHeaders().getOrDefault("x-homeboard-session","");
-            if(path.equals("/api/status"))return response(new JSONObject().put("status",session.status(token)).put("remaining",session.remaining()).put("revision",host.revision()).put("tvId",host.id()));
+            if(path.equals("/api/status"))return response(new JSONObject().put("status",session.status(token)).put("remaining",session.remaining(token)).put("revision",host.revision()).put("tvId",host.id()));
             // Reading what plays is a poll, like /api/status: it must not keep an idle phone attached (15 min idle rule).
             if(!session.authorized(token,!path.equals("/api/operation")&&!path.equals("/api/video-status")&&!path.equals("/api/events")))return json(403,"Approval expired or revoked; reconnect on TV");
             if(!Set.of("/api/video-status","/api/video-control","/api/video-upload/space","/api/video-upload/start","/api/video-upload/status","/api/video-upload/cancel","/api/video-play","/api/podcast-search","/api/podcast-preview","/api/podcast-subscribe","/api/timers","/api/timer-state","/api/touch","/api/icon","/api/state","/api/apply","/api/undo","/api/ops","/api/live-undo","/api/live-redo","/api/live-history","/api/events","/api/preview","/api/cancel-preview","/api/lookup","/api/operation","/api/stop").contains(path))return json(404,"Unknown action");

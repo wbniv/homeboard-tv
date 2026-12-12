@@ -7,7 +7,7 @@
     <string name="hb_phone_dashboard">"กลับแดชบอร์ด"</string>
     <string name="hb_phone_stop">"หยุดแก้ไขจากโทรศัพท์"</string>
     <string name="hb_phone_allow">"อนุญาตตัวแก้ไขบนโทรศัพท์นี้หรือไม่"</string>
-    <string name="hb_phone_match">"ตรวจสอบว่ารหัสตรงกับโทรศัพท์ การอนุญาตจะแทนที่ตัวแก้ไขก่อนหน้าในเซสชันนี้"</string>
+    <string name="hb_phone_match">"ตรวจสอบว่ารหัสตรงกับโทรศัพท์ การอนุญาตจะเพิ่มอุปกรณ์นี้ แก้ไขพร้อมกันได้สูงสุด 5 เครื่อง"</string>
     <string name="hb_phone_accept">"อนุญาต"</string>
     <string name="hb_phone_deny">"ปฏิเสธ"</string>
     <string name="hb_phone_scan">"สแกนคิวอาร์โค้ดด้วยกล้องโทรศัพท์"</string>
@@ -18,4 +18,13 @@
     <string name="hb_phone_preview">"ตัวอย่างจากโทรศัพท์ · ย้อนกลับเพื่อยกเลิก · คืนค่าอัตโนมัติใน 30 วินาที"</string>
     <string name="hb_phone_preview_data">"ตัวอย่างเค้าโครง · ข้อมูลจะรีเฟรชหลังใช้การเปลี่ยนแปลง"</string>
     <string name="hb_phone_receiving">"กำลังรับ %1$s จากโทรศัพท์ · %2$d%%"</string>
+    <string name="hb_phone_new_device">"%1$s ขอเชื่อมต่อกับ %2$s"</string>
+    <string name="hb_phone_devices">"อุปกรณ์ที่เชื่อมต่อ (%1$d จาก %2$d)"</string>
+    <string name="hb_phone_devices_button">"อุปกรณ์ (%1$d)"</string>
+    <string name="hb_phone_devices_back">"กลับ"</string>
+    <string name="hb_phone_disconnect">"ตัดการเชื่อมต่อ %1$s"</string>
+    <string name="hb_phone_no_devices">"ไม่มีอุปกรณ์ที่เชื่อมต่อ"</string>
+    <string name="hb_phone_device_since">"เชื่อมต่อ %1$s"</string>
+    <string name="hb_phone_device_edit">"แก้ไขล่าสุด %1$s"</string>
+    <string name="hb_phone_full">"มีอุปกรณ์เชื่อมต่อครบ 5 เครื่องแล้ว ตัดการเชื่อมต่อหนึ่งเครื่องก่อน"</string>
 </resources>
