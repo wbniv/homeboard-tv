@@ -28,6 +28,7 @@ function createTV({hold=1500}={}){
     }
     return {inverse,applied,skipped};
   }
+  const state_ref=()=>tv.state.draft;
   tv.handle=async(req,res,url,body,token)=>{
     const who=tv.clients.get(token)||'';
     switch(url){
@@ -42,6 +43,12 @@ function createTV({hold=1500}={}){
         tv.calls.ops++;
         if(tv.refuseNext){const r=tv.refuseNext;tv.refuseNext=null;res.writeHead(422).end(JSON.stringify({field:r.field||'gone',error:r.error||'That item is no longer on the TV'}));return null;}
         const duplicate=tv.operations.get(body.operation);
+        if(!duplicate){
+          // What the real TV's validation refuses that the fake would otherwise let through: a widget without an appearance.
+          const preview=body.ops.reduce((d,op)=>M.applyOps(d,[op]),state_ref());
+          const bare=preview.widgets.find(w=>!w.appearance||typeof w.appearance!=='object');
+          if(bare){res.writeHead(422).end(JSON.stringify({field:'appearance',error:'No value for appearance'}));return null;}
+        }
         if(!duplicate){const {inverse,applied}=applyChecked(body.ops,false);commit('ops',who,body.label,body.operation,applied);tv.history.push({who,label:body.label,inverse,at:Date.now()});tv.redo=tv.redo.filter(e=>e.who!==who);tv.operations.set(body.operation,tv.state.revision);}
         if(tv.dropNext>0){tv.dropNext--;res.writeHead(503).end(JSON.stringify({error:'TV unavailable or busy; keep your draft and retry'}));return null;}
         return {revision:tv.operations.get(body.operation),changed:!duplicate,duplicate:!!duplicate,who,label:body.label,kind:'ops'};
