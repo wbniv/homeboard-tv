@@ -57,11 +57,11 @@ Edits made on the TV itself (remote control, the TV's own screens) are written t
 
 `/api/events` and `/api/status` do **not** count as activity for the idle rule, exactly as `/api/status` today; only a change made by a device does.
 
-### 4. One shared linear undo history, built from inverse operations
+### 4. Undo is per device, over one shared history list, built from inverse operations
 
-**Decided:** one history per TV, shared by every device and the TV remote. Each live change is one entry: who, what, a time and the **inverse operations**. **Undo** applies the latest entry's inverse as a new change (a new revision, so every device sees it) and moves the entry to a redo slot; **Redo** applies it again; any new change clears the redo slot. Twenty entries are kept (today's limit), stored with the rest of the TV's settings, so they survive a restart.
+**Decided:** every change is one entry in a shared history (who, what, time, the **inverse operations**), and **Undo takes back the latest change made by the device that pressed it**, as a new change that every device sees. **Redo** puts back that device's last undone change; a new change by that device clears its own redo only. The TV remote counts as a device; on the TV, Undo history can also undo the latest change by anyone, because the TV belongs to the household. Twenty entries are kept (today's limit), stored with the TV's settings, so they survive a restart. **Because** two people editing together expect Undo to reverse *their* last move, not the other person's, which is also how the WorldFoundry editor behaves (see [prior art](#prior-art-the-worldfoundry-editor)). This replaces my first draft, a single linear undo for the whole TV.
 
-**Because** whole-state undo entries would, after one device undoes its change, wipe a different device's later change. With inverse operations, undoing "Resize Oscilloscope" while Tablet has since moved a different widget leaves Tablet's move alone. If the very field was changed again afterwards the undo skips that part and reports "Skipped Height: Tablet changed it since".
+Entries hold inverse operations, not whole earlier states. Undoing Pixel's "Resize Oscilloscope" while Tablet has since moved a different widget leaves Tablet's move alone. If the very field was changed again afterwards the undo skips that part and reports "Skipped Height: Tablet changed it since".
 
 Consecutive changes from one device to the same field within 5 s merge into one entry (a slider drag is one change, not forty). Entries made on the TV itself keep today's whole-state form and can be undone only while they are the latest.
 
@@ -99,6 +99,29 @@ The page shows each change at once (optimistic) and marks it **Saved** when the 
 | Screensaver or no Homeboard screen in front | The link stops (today's rule). Devices show "Bedroom TV went to sleep" and reconnect when pairing is opened again. |
 | Large operations (grocery lists, noticeboards) | They keep their own endpoints and are announced as events carrying only a revision; devices fetch the new content. |
 | TV restart | Layout, settings and the 20 undo entries persist; the event log (200 entries) does not, so every device resyncs with a snapshot. |
+
+## Prior art: the WorldFoundry editor
+
+Will asked (2026‑12‑12) whether the network, sync and edit library of the WorldFoundry level editor in `~/WorldFoundry-wbniv` would help. It is **Yrs** (the Rust port of Yjs, MIT) behind a C interface and a C++ wrapper (`engine/crdt/wfcrdt`), a Rust WebSocket **relay** that holds the authoritative document per room and fans updates out, presence and chat on the same wire, a native **UndoManager** that undoes only the local user's edits by tagging each transaction's origin, a bridge that re-applies only the changed leaves to the engine (with a drag lock), and a reconnect helper (`connect_retry.h`).
+
+**Decided: do not adopt Yrs now; take the ideas.** **Because:**
+
+- **Wrong runtime.** The TV app is Java on a 32-bit Chromecast. Yrs would need a Rust cross-build for the Android NDK and a new JNI binding (WorldFoundry has only the C and C++ ones), and their relay is a separate Rust server, whereas here the TV itself is the server.
+- **A second source of truth.** The TV's configuration lives in `HomeLayout` and is validated as a whole (no overlapping widgets, grid bounds, one calendar). A CRDT merges concurrent edits per field without knowing those rules, so two phones could merge into an overlap; it would need a repair step and a two-way bridge to `HomeLayout`. WorldFoundry spent a whole phase on that bridge and another on hardening it ([collab hardening](../../../WorldFoundry-wbniv/docs/plans/2026-05-25-collab-hardening.md)). Because here one TV serializes every change, plain ordered operations with validation avoid it.
+- **What a CRDT buys is offline merging and peer-to-peer.** Neither is needed while every change goes through the TV.
+
+**Taken from it:**
+
+| Idea in the editor | Used here |
+|---|---|
+| Undo only your own edits, by tagging each change with its origin | Decision 4: per-device undo, over inverse operations |
+| Full state on join, then small updates | `snapshot` when a device is too far behind (decision 3) |
+| Do not apply a remote change to something the local user is dragging | The TV already refuses a phone change while it is moving or resizing (`phoneBusy`); the refusal is sent back so the page can retry |
+| Presence: who is connected and what they have selected | Phase 4 adds "Pixel is editing Oscilloscope" next to a widget, after the core works |
+| Reconnect with backoff | The page's event loop retries after 1, 2, 4, 8 s up to 15 s, then every 15 s |
+| WebSocket transport | Possible later; long-poll first because the NanoHTTPD server here has no WebSocket module and a browser cannot send the session header on a WebSocket |
+
+Revisit Yrs only if the editor ever needs to work offline for long periods or without the TV.
 
 ## Diagrams
 
@@ -138,7 +161,7 @@ sequenceDiagram
     T-->>L: saved, revision 43
     T-->>P: event 43 (Tablet set Height), Pixel sees the winning value
     P->>T: POST /api/undo
-    T-->>P: saved, revision 44 (inverse of the latest entry)
+    T-->>P: saved, revision 44 (inverse of Pixel's latest entry)
     T-->>L: event 44 (Pixel undid Height)
 ```
 
@@ -183,6 +206,21 @@ stateDiagram-v2
 
 Each phase is one commit that leaves every existing check green (`dev/phone-pages-check.cjs`, `dev/video-phone-check.cjs`, the JVM tests of the touched classes).
 
+## Build record
+
+**Phase 1 (TV side), 2026‑12‑12, host-tested, not yet on a device.**
+
+| Piece | File | What it does |
+|---|---|---|
+| Operations | `PhoneOps` | `set` and `remove` on paths into the draft shape; returns the inverse with `expect` fields; refuses a missing target as `gone` |
+| Event log | `PhoneChangeLog` | 200 events, one per revision; `since` is the long poll, answered at once on an append; `snapshot` when events are missing |
+| Undo | `PhoneUndoHistory` | per device, 20 entries, merge within 5 s, saved as JSON under `live_undo` |
+| Routes | `PhoneEditor`, `PhoneEditorServer`, `MainActivity` | `/api/ops`, `/api/live-undo`, `/api/live-redo`, `/api/live-history`, `/api/events`; TV-remote edits become `tv` events |
+
+`/api/events` is answered on the server thread and does not count as activity; `/api/ops` does. `dev/phone-sync-check.cjs` (the 4 s status poll) stays until Phase 3 replaces the page.
+
+Host tests: `PhoneLiveSyncTest` (13 cases: set, inverse, undo that spares another device's change, skip when a field changed since, `gone`, bad operations, merge, 20-entry cap and save, per-device undo and redo, held request answered by an append, gap and old-revision snapshots, link close, idle rule for events versus ops) and every `Phone*` test pass.
+
 ## Verification steps
 
 1. Two simulated clients (browser) and a fake TV: client A resizes a widget; client B shows it within 1.5 s with no tap.
@@ -190,7 +228,7 @@ Each phase is one commit that leaves every existing check green (`dev/phone-page
 3. A and B change the same field 100 ms apart: the later value wins on all three; A sees "B changed it" and **Set** restores A's value as a new change.
 4. A deletes a widget; B edits it a moment later: B's edit is refused, B shows the TV's state and the reason.
 5. A goes offline, edits, returns: its change is sent once if the target exists and dropped with a reason if not; its page never shows an older state than the TV's.
-6. Undo then Redo on A while B has changed a different widget: B's change survives; undoing a field B changed since reports "Skipped".
+6. Undo then Redo on A while B has changed a different widget: B's change survives; undoing a field B changed since reports "Skipped"; Undo on B takes back B's last change, not A's.
 7. A 20-step slider drag creates one undo entry; the 21st change drops the oldest entry; the entries survive an app restart (JVM).
 8. Five devices connect; the sixth is refused with a message; Disconnect on the TV drops one device and leaves the others.
 9. An idle device is dropped after 15 minutes of no changes while the others continue; `/api/events` polling alone does not keep it alive.

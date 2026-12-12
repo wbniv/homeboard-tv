@@ -19,6 +19,8 @@ final class PhoneEditor implements PhoneEditorServer.Host {
     private String address;
     private PhonePodcasts podcasts=new PhonePodcasts();
     private PhoneVideos videos;
+    /** What changed on the TV, for every connected phone's held /api/events request (live sync plan, decision 3). */
+    private PhoneChangeLog log=new PhoneChangeLog();
     /** Ends the session when the last Homeboard screen leaves (Decision 2 reversed: the player alone does not end it). */
     private final Runnable hidden=this::stop;
     private final Runnable tick=new Runnable(){public void run(){
@@ -79,6 +81,12 @@ final class PhoneEditor implements PhoneEditorServer.Host {
             if(!running()||videos==null||!session.authorized(credential,false)||!activity.phoneVisible())throw new IllegalStateException("Session stopped");
             return videos.command(path,body,listener::afterResponse);
         }
+        if(path.equals("/api/events")){
+            // Held open until something changes: answered on this server thread, never on the UI thread, and it does not touch the idle clock.
+            if(!running()||!session.authorized(credential,false))throw new IllegalStateException("Session stopped");
+            PhoneChangeLog held=log;long wait=Math.max(0,Math.min(25_000,body.optLong("wait",25_000)));
+            try{return held.since(body.getLong("since"),this::revision,wait).json();}catch(InterruptedException interrupted){Thread.currentThread().interrupt();throw new IllegalStateException("Session stopped");}
+        }
         if(path.equals("/api/lookup")){JSONObject result=lookup(body);if(!session.authorized(credential,false))throw new IllegalStateException("Session revoked");return result;}
         FutureTask<JSONObject> task=new FutureTask<>(()->{
             if(!running()||!session.authorized(credential,false)||!activity.phoneForeground())throw new IllegalStateException("Session stopped");
@@ -90,6 +98,11 @@ final class PhoneEditor implements PhoneEditorServer.Host {
                 case "/api/timer-state":return activity.phoneTimerState();
                 case "/api/state":return activity.phoneState();
                 case "/api/apply":return activity.phoneApply(body);
+                case "/api/ops":case "/api/live-undo":case "/api/live-redo":{
+                    JSONObject reply=path.equals("/api/ops")?activity.phoneOps(body):path.equals("/api/live-undo")?activity.phoneLiveUndo(body):activity.phoneLiveRedo(body);
+                    announce(reply);return reply;
+                }
+                case "/api/live-history":return activity.phoneLiveHistory();
                 case "/api/undo":return activity.phoneUndo(body);
                 case "/api/preview":return activity.phonePreview(body);
                 case "/api/cancel-preview":activity.phoneCancelPreview();return new JSONObject().put("ok",true);
@@ -120,7 +133,19 @@ final class PhoneEditor implements PhoneEditorServer.Host {
         }
         if(!running())throw new IllegalStateException("Session closed");return new JSONObject().put("places",places);
     }
+    /** Turns a committed live change into an event for every connected phone. */
+    private void announce(JSONObject reply)throws JSONException {
+        if(!reply.optBoolean("changed"))return;
+        JSONArray ops=reply.optJSONArray("applied");
+        log.append(new PhoneChangeLog.Event(reply.getLong("revision"),reply.getString("kind"),reply.getString("who"),reply.getString("label"),reply.optString("operation",null),ops,System.currentTimeMillis()));
+    }
+    /** A change made on the TV itself (remote control or its own screens): phones reload their state. */
+    void tvChanged(long revision){
+        if(server==null)return;
+        log.append(new PhoneChangeLog.Event(revision,"tv","TV","Changed on the TV",null,null,System.currentTimeMillis()));
+    }
     void stop(){
+        log.closeAll();log=new PhoneChangeLog();
         activity.getWindow().getDecorView().removeCallbacks(tick);HomeboardScreens.get(activity.getApplication()).forget(hidden);
         PhoneEditorServer old=server;server=null;podcasts=new PhonePodcasts();if(old!=null)old.stop();
         activity.phoneReceiving(null,0);

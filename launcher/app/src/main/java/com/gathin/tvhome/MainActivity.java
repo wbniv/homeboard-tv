@@ -624,8 +624,10 @@ public class MainActivity extends NativeDashboardActivity {
     private void saveWithoutUndo() {
         if(layoutReadOnly)return;
         String next=layout.encode();SharedPreferences.Editor edit=PhoneConfigurationStore.trackInstances(preferences,preferences.edit(),layout).putString("layout",next);
-        if(!next.equals(preferences.getString("layout","")))PhoneConfigurationStore.revision(preferences,edit);
+        boolean moved=!next.equals(preferences.getString("layout",""));
+        if(moved)PhoneConfigurationStore.revision(preferences,edit);
         edit.apply();lastSavedLayout=next;
+        if(moved&&phoneEditor!=null&&phoneEditor.running())phoneEditor.tvChanged(preferences.getLong(PhoneConfigurationStore.REVISION,0));   // phones follow edits made with the remote
     }
     private JSONArray storedUndoEntries() {
         try { return new JSONArray(preferences.getString(PREF_UNDO_HISTORY, "[]")); }
@@ -2573,6 +2575,71 @@ public class MainActivity extends NativeDashboardActivity {
         }else{JSONObject operations=PhoneConfigurationStore.operations(preferences);if(operations.length()>=32)operations.remove(operations.keys().next());operations.put(id,outcome.toString());if(!preferences.edit().putString(PhoneConfigurationStore.OPERATIONS,operations.toString()).commit())throw new IllegalStateException("Save failed");}
         return phoneState().put("appliedRevision",rev);
     }
+    // ---- Live phone changes (docs/plans/2026-12-12-live-sync-multi-client.md) ----
+    private PhoneUndoHistory liveUndo;
+    private PhoneUndoHistory liveHistory(){
+        if(liveUndo==null){try{liveUndo=PhoneUndoHistory.load(preferences.getString("live_undo",""));}catch(Exception unreadable){liveUndo=new PhoneUndoHistory();}}
+        return liveUndo;
+    }
+    private void saveLiveHistory()throws Exception{preferences.edit().putString("live_undo",liveHistory().save()).apply();}
+    /** The configuration the phone would see right now, in the draft shape operations address. */
+    private JSONObject phoneDraftNow()throws Exception{
+        HomeLayout saved=HomeLayout.parse(preferences.getString("layout",layout.encode()));
+        int cols=saved.homeColumns==0?homeGridFitColumnsFor(saved.homeAppSize,saved.dashboardScale):saved.homeColumns,rows=saved.homeRows==0?homeGridFitRowsFor(saved.homeAppSize,saved.dashboardScale):saved.homeRows;
+        return androidWidgets.presentation(PhoneConfiguration.snapshot(saved,PhoneConfigurationStore.air(preferences),cols,rows));
+    }
+    private static String phoneWho(JSONObject body){String who=body.optString("who","Phone").trim();return who.isEmpty()||who.length()>40?"Phone":who;}
+    private static String phoneLabel(JSONObject body,String fallback){String label=body.optString("label",fallback).trim();return label.isEmpty()||label.length()>80?fallback:label;}
+    /** One committed live change: apply the operations to the current state, validate the whole result, commit one revision, redraw in place. */
+    private PhoneOps.Applied phoneChange(String id,JSONArray ops,boolean checked,JSONObject reply)throws Exception{
+        if(phonePreviewBefore!=null)phoneCancelPreview();
+        if(phoneBusy())throw new PhoneConfiguration.Invalid("busy",getString(R.string.hb_phone_busy));
+        PhoneOps.Applied applied=PhoneOps.apply(phoneDraftNow(),ops,checked);
+        reply.put("skipped",new JSONArray(applied.skipped)).put("applied",applied.applied).put("changed",false);
+        if(applied.applied.length()==0)return applied;
+        PhoneConfiguration.Result next=PhoneConfiguration.validate(applied.draft,layout,PhoneConfigurationStore.air(preferences),apps.keySet());
+        androidWidgets.validateDraft(layout,next.layout);
+        boolean changed=!layout.encode().equals(next.layout.encode())||!PhoneConfigurationStore.air(preferences).toString().equals(next.air.toString());
+        long rev=preferences.getLong(PhoneConfigurationStore.REVISION,0)+(changed?1:0);
+        JSONObject outcome=new JSONObject().put("revision",rev).put("hash","live");
+        if(changed){PhoneConfigurationStore.commit(preferences,next.layout,next.air,storedUndoEntries(),id,outcome.toString());phoneReload();}
+        else{JSONObject operations=PhoneConfigurationStore.operations(preferences);if(operations.length()>=32)operations.remove(operations.keys().next());operations.put(id,outcome.toString());if(!preferences.edit().putString(PhoneConfigurationStore.OPERATIONS,operations.toString()).commit())throw new IllegalStateException("Save failed");}
+        reply.put("revision",rev).put("changed",changed).put("operation",id);
+        return applied;
+    }
+    JSONObject phoneOps(JSONObject body)throws Exception{
+        String id=phoneOperationId(body),who=phoneWho(body),label=phoneLabel(body,"Change"),previous=PhoneConfigurationStore.result(preferences,id);
+        if(!previous.isEmpty())return new JSONObject().put("revision",new JSONObject(previous).getLong("revision")).put("changed",false).put("duplicate",true).put("who",who).put("label",label).put("kind","ops");
+        JSONObject reply=new JSONObject().put("who",who).put("label",label).put("kind","ops");
+        PhoneOps.Applied applied=phoneChange(id,body.getJSONArray("ops"),false,reply);
+        if(reply.getBoolean("changed")){liveHistory().record(who,label,applied.applied,applied.inverse,System.currentTimeMillis());saveLiveHistory();}
+        else reply.put("revision",preferences.getLong(PhoneConfigurationStore.REVISION,0));
+        return reply;
+    }
+    /** Undo by the device named in {@code who}; {@code any} (the TV remote) takes back the newest change by anyone. */
+    JSONObject phoneLiveUndo(JSONObject body)throws Exception{
+        String id=phoneOperationId(body),who=phoneWho(body),previous=PhoneConfigurationStore.result(preferences,id);
+        if(!previous.isEmpty())return new JSONObject().put("revision",new JSONObject(previous).getLong("revision")).put("changed",false).put("duplicate",true).put("who",who).put("label","Undo").put("kind","undo");
+        PhoneUndoHistory.Entry entry=liveHistory().peekUndo(body.optBoolean("any")?null:who);
+        if(entry==null)throw new PhoneConfiguration.Invalid("undo","Nothing to undo");
+        JSONObject reply=new JSONObject().put("who",who).put("label","Undo: "+entry.label).put("kind","undo");
+        PhoneOps.Applied applied=phoneChange(id,entry.inverse,true,reply);
+        if(applied.applied.length()==0){liveHistory().drop(entry);saveLiveHistory();throw new PhoneConfiguration.Invalid("undo","Nothing left to undo: it was changed since");}
+        liveHistory().undone(entry,applied.inverse,System.currentTimeMillis());saveLiveHistory();
+        return reply;
+    }
+    JSONObject phoneLiveRedo(JSONObject body)throws Exception{
+        String id=phoneOperationId(body),who=phoneWho(body),previous=PhoneConfigurationStore.result(preferences,id);
+        if(!previous.isEmpty())return new JSONObject().put("revision",new JSONObject(previous).getLong("revision")).put("changed",false).put("duplicate",true).put("who",who).put("label","Redo").put("kind","redo");
+        PhoneUndoHistory.Entry entry=liveHistory().peekRedo(body.optBoolean("any")?null:who);
+        if(entry==null)throw new PhoneConfiguration.Invalid("redo","Nothing to redo");
+        JSONObject reply=new JSONObject().put("who",who).put("label","Redo: "+entry.label).put("kind","redo");
+        PhoneOps.Applied applied=phoneChange(id,entry.inverse,true,reply);
+        if(applied.applied.length()==0){liveHistory().drop(entry);saveLiveHistory();throw new PhoneConfiguration.Invalid("redo","Nothing left to redo: it was changed since");}
+        liveHistory().redone(entry,applied.inverse,System.currentTimeMillis());saveLiveHistory();
+        return reply;
+    }
+    JSONObject phoneLiveHistory()throws Exception{return liveHistory().json();}
     JSONObject phoneUndo(JSONObject body)throws Exception{
         String id=phoneOperationId(body),previous=PhoneConfigurationStore.result(preferences,id);
         if(!previous.isEmpty())return phoneState();phoneRequireRevision(body);
