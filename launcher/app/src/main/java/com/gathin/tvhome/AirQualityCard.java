@@ -152,7 +152,8 @@ final class AirQualityCard {
     void unbind() { tile = null; tileFocused = false; value = null; detail = null; stationLabel = null; conditionLabel = null; trend = null; }
     void setTileFocused(boolean focused) { tileFocused = focused; applyTileBackground(); }
 
-    void start() { active = true; handler.removeCallbacks(tick); handler.post(tick); }
+    /** A card that is already running keeps its schedule: a redraw of the screen (a change from a phone) rebinds it without fetching again, which showed as the card flashing "Updating…". */
+    void start() { if (active) return; active = true; handler.removeCallbacks(tick); handler.post(tick); }
     void stop() {
         active = false;
         handler.removeCallbacks(tick);
