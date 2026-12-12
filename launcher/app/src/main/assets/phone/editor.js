@@ -457,9 +457,17 @@
   async function poll(){
     clearTimeout(pollTimer);if(sessionEnded||!token)return;
     try{const result=await api('status');expiry=result.remaining;
-      if(result.status==='approved'){if(!connected)await approved(await api('state'));else updateActions();pollTimer=setTimeout(poll,10000);}
+      if(result.status==='approved'){if(!connected)await approved(await api('state'));else{updateActions();await followTv(result);}pollTimer=setTimeout(poll,connected?4000:10000);}
       else if(result.status==='pending')pollTimer=setTimeout(poll,1200);else disconnect();
     }catch(_){disconnect();}
+  }
+  /* The TV is the source of truth: when its configuration revision moves (Will deleted widgets with the remote and the
+     phone kept showing them), reload the TV's state now and rebase the open draft onto it, as Update would on a conflict.
+     Waits while an edit, a save or a text field is in progress; /api/status does not extend the idle session. */
+  async function followTv(result){
+    if(!state||working||pending||sessionEnded||result.tvId!==state.tvId||typeof result.revision!=='number'||result.revision===state.revision)return;
+    if(/^(input|textarea|select)$/i.test(document.activeElement?.tagName||''))return;
+    try{await refresh();message(t('tvChanged',{tv:tvName()}),'warning');}catch(_){}
   }
   async function refresh(){
     const next=await api('state');if(next.tvId!==state.tvId){persist();message(t('linkedDraft'),'warning');return;}

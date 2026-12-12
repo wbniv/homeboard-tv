@@ -12,7 +12,7 @@ import java.util.concurrent.*;
  * (docs/plans/2026-12-11-play-from-phone.md). It never serves a file back.
  */
 final class PhoneEditorServer extends NanoHTTPD {
-    interface Host {JSONObject command(String path,JSONObject body,String credential)throws Exception;void pairing(String request,String code);default String name(){return "TV";}default String id(){return "";}
+    interface Host {JSONObject command(String path,JSONObject body,String credential)throws Exception;void pairing(String request,String code);default String name(){return "TV";}default String id(){return "";}default long revision(){return 0;}
         /** One video upload slice; {@code length} bytes of {@code in}, already bounded by {@link SentVideoStore#SLICE}. */
         default JSONObject upload(String uploadId,String contentRange,long length,InputStream in,String credential)throws Exception{throw new IllegalArgumentException("Unknown action");}}
     /** A refusal with its own status and extra fields, such as 409 with the offset the TV really has. */
@@ -79,7 +79,7 @@ final class PhoneEditorServer extends NanoHTTPD {
                 return response(new JSONObject().put("token",id).put("code",session.code()).put("status","pending").put("tv",host.name()).put("tvId",host.id()));
             }
             String token=request.getHeaders().getOrDefault("x-homeboard-session","");
-            if(path.equals("/api/status"))return response(new JSONObject().put("status",session.status(token)).put("remaining",session.remaining()));
+            if(path.equals("/api/status"))return response(new JSONObject().put("status",session.status(token)).put("remaining",session.remaining()).put("revision",host.revision()).put("tvId",host.id()));
             // Reading what plays is a poll, like /api/status: it must not keep an idle phone attached (15 min idle rule).
             if(!session.authorized(token,!path.equals("/api/operation")&&!path.equals("/api/video-status")))return json(403,"Approval expired or revoked; reconnect on TV");
             if(!Set.of("/api/video-status","/api/video-control","/api/video-upload/space","/api/video-upload/start","/api/video-upload/status","/api/video-upload/cancel","/api/video-play","/api/podcast-search","/api/podcast-preview","/api/podcast-subscribe","/api/timers","/api/timer-state","/api/touch","/api/icon","/api/state","/api/apply","/api/undo","/api/preview","/api/cancel-preview","/api/lookup","/api/operation","/api/stop").contains(path))return json(404,"Unknown action");

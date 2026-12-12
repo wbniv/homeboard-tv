@@ -61,6 +61,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
     }
     @Override public String id(){return PhoneConfigurationStore.tvId(PhoneConfigurationStore.preferences(activity));}
     @Override public String name(){return activity.phoneName();}
+    @Override public long revision(){return PhoneConfigurationStore.preferences(activity).getLong(PhoneConfigurationStore.REVISION,0);}
     @Override public void pairing(String request,String code){activity.runOnUiThread(()->{
         if(server==null||!session.pending())return;
         if(!activity.phoneCanPair()){session.approve(request,false);return;}
