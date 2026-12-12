@@ -557,7 +557,7 @@
     const root=$('editor');root.replaceChildren();root.append(el('h1',t('app')),el('p',t('network')),button(t('connect'),connect,'primary'));$('actions').replaceChildren();
   }
   function disconnect(reason='expired'){
-    connected=false;token='';clearTimeout(pollTimer);clearTimeout(live.timer);clearTimeout(live.resyncTimer);live.resyncTimer=0;live.run++;live.sending=false;
+    connected=false;token='';clearTimeout(pollTimer);clearTimeout(live.timer);clearTimeout(live.resyncTimer);live.resyncTimer=0;live.run++;live.sending=false;live.status='offline';   // the footer must not stay on "Saving…" once the link is gone
     message(t({ended:'ended',full:'tvFull',denied:'tvDenied'}[reason]||'expired',{tv:tvName()}),'warning',sessionEnded?undefined:{label:t('reconnect',{tv:tvName()}),run:connect});
     if(state){header();updateActions();}else intro();
   }
