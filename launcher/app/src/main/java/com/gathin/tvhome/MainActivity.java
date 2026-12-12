@@ -1084,7 +1084,13 @@ public class MainActivity extends NativeDashboardActivity {
             root.addView(surface, new FrameLayout.LayoutParams(-1, -1));
             surface.setAlpha(0f);
             final FrameLayout shown = old, fresh = surface;
-            fresh.post(() -> fresh.post(() -> { fresh.setAlpha(1f); root.removeView(shown); }));
+            fresh.post(() -> fresh.post(() -> {
+                fresh.setAlpha(1f);
+                // Focus moves to the new screen while the old one is still there. Removing the old screen with focus still in it makes
+                // Android hand focus to the first card for a moment, and that card's focus border showed as a flash.
+                if (overlay == null && fresh == surface) restoreFocus();
+                root.removeView(shown);
+            }));
         } else root.addView(surface, new FrameLayout.LayoutParams(-1, -1));
         if (overlay != null) overlay.bringToFront();
         else if (undoBanner != null) undoBanner.bringToFront();
