@@ -8,7 +8,8 @@
    6. Undo (asked again when the TV is busy) takes back only this device's change, the other phone sees it go, Redo brings it back, and a change
       edited since is left alone;
    7. a change made on the TV itself reaches both phones;
-   8. the page has no Update, Review or Preview button any more.
+   8. the page has no Update, Review or Preview button any more;
+   9. a widget added with the + beside a page goes onto that page, and the page says so.
    Host: ROOT=$PWD CHROME=/usr/bin/google-chrome node dev/phone-live-check.cjs   (container: ROOT=/workspace) */
 const ROOT=process.env.ROOT||'/workspace',CHROME=process.env.CHROME;
 const {chromium,devices}=require(ROOT+'/artifacts/phone-browser/node_modules/playwright');
@@ -105,6 +106,16 @@ const days=p=>p.getByLabel('Following days',{exact:true}).inputValue();
   tv.tvChange(d=>{d.widgets=d.widgets.filter(w=>w.key!=='widget:calendar');});
   await Promise.all([a,b].map(p=>p.waitForFunction(n=>document.querySelectorAll('.widget-list .widget-row').length===n,had-1)));
   console.log('7. widget deleted on the TV vanished from both phones with no tap:',had,'→',had-1);
+  // 9. Adding a widget to a chosen page: a + beside each page's caption, and the page the widget landed on is said out loud.
+  tv.tvChange(d=>{d.widgets.find(w=>w.key==='widget:rain').page=1;});   // two pages now
+  await a.waitForFunction(()=>document.querySelectorAll('.page-add').length===2);
+  await a.getByRole('button',{name:'Add a widget to page 2',exact:true}).click();
+  const widgetsBefore=tv.state.draft.widgets.length;
+  await a.getByRole('button',{name:/^\+ Oscilloscope/}).click();
+  await tv.until(()=>tv.state.draft.widgets.length===widgetsBefore+1);
+  const added=tv.state.draft.widgets.find(w=>w.type==='scope');assert.equal(added.page,1,'the widget went to the page that was chosen');
+  assert.match(await a.locator('#message').innerText(),/on page 2/);
+  console.log('9. + beside page 2 added an oscilloscope card on page 2 and said so:',JSON.stringify(await a.locator('#message').innerText()));
   assert.deepEqual(errors,[]);
   console.log('chromium: live editor with two devices: passed');
  }finally{await browser.close();tv.server.closeAllConnections();tv.server.close();}

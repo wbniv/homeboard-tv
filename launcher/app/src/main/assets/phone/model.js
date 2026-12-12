@@ -81,19 +81,20 @@ window.PhoneModel = (() => {
     if(type==='calendar')return {enabled:['thai','flowers','buddhist','spain','usa','china'],holidayLookaheadDays:30,flowerWeeks:'BOTH',buddhistWeeks:'BOTH',bangkok:false,thaiNames:false,chinaWorkingDays:false,spanishNational:true,catalunya:true,tarragona:true,tivissa:true};
     return {};
   }
-  function freePosition(draft,w,start=0) {
-    for(let page=start;page<16;page++)for(let row=0;row<=draft.rows-w.height;row++)for(let column=0;column<=draft.columns-w.width;column++) {
+  function freePosition(draft,w,start=0,end=16) {
+    for(let page=start;page<end;page++)for(let row=0;row<=draft.rows-w.height;row++)for(let column=0;column<=draft.columns-w.width;column++) {
       const next={...w,page,row,column};if(validPosition(draft,next))return next;
     }
     throw new Error('noRoom');
   }
-  function add(draft,type,instances={}) {
+  /** Adds a widget on the first page with room, or only on {@code page} when one is given (a page one past the last is a new page). */
+  function add(draft,type,instances={},page) {
     if(type==='notice'){draft.noticeboards??={household:{title:'Household messages',notes:[]}};}
     if(type==='grocery'){draft.groceries??=window.PhoneGrocery.defaults();if(!draft.groceries.groceries)draft.groceries.groceries=window.PhoneGrocery.emptyList("groceries");}
     if(['calendar','favorites','timer'].includes(type)){const existing=draft.widgets.find(w=>w.type===type);if(existing)return existing;}
     const key=['calendar','favorites','timer'].includes(type)?'widget:'+type:newKey(type,draft.widgets,instances);
     const size=((type==='spectrum'||type==='scope')||type==='notice')?{width:3,height:2}:(type==='timer'||type==='podcast')?{width:2,height:1}:type==='grocery'?{width:4,height:2}:type==='world_clock'?window.PhoneClock.defaultSize():{width:type==='calendar'?2:1,height:1};
-    const w=freePosition(draft,{key,type,width:Math.min(draft.columns,size.width),height:Math.min(draft.rows,size.height),settings:defaults(type)});draft.widgets.push(w);return w;
+    const w=freePosition(draft,{key,type,width:Math.min(draft.columns,size.width),height:Math.min(draft.rows,size.height),settings:defaults(type)},page===undefined?0:page,page===undefined?16:page+1);draft.widgets.push(w);return w;
   }
   function recommended(draft,instances={},chosen={}) {
     const result=clone(draft); result.columns=8; result.rows=4;

@@ -405,3 +405,7 @@ Object.assign(window.PhoneStrings.th,{liveSaved:'บันทึกบน {tv} �
 // A request the TV turned away: it says why instead of "access ended".
 Object.assign(window.PhoneStrings.en,{tvFull:'{tv} already has 5 devices connected. Disconnect one on the TV, then reconnect.',tvDenied:'{tv} did not allow this device. Choose Allow on the TV when you reconnect.'});
 Object.assign(window.PhoneStrings.th,{tvFull:'{tv} มีอุปกรณ์เชื่อมต่อครบ 5 เครื่องแล้ว ตัดการเชื่อมต่อหนึ่งเครื่องบนทีวี แล้วเชื่อมต่อใหม่',tvDenied:'{tv} ไม่อนุญาตอุปกรณ์นี้ เลือก อนุญาต บนทีวีเมื่อเชื่อมต่อใหม่'});
+
+// Adding a widget: say where it went, and add to a chosen page.
+Object.assign(window.PhoneStrings.en,{addToPage:'Add a widget to page {page}',addedOnPage:'Added {name} on page {page}',alreadyOnPage:'{name} is already on page {page}',newPage:'+ New page'});
+Object.assign(window.PhoneStrings.th,{addToPage:'เพิ่มวิดเจ็ตในหน้า {page}',addedOnPage:'เพิ่ม {name} ในหน้า {page} แล้ว',alreadyOnPage:'{name} อยู่ในหน้า {page} อยู่แล้ว',newPage:'+ หน้าใหม่'});

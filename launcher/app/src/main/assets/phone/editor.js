@@ -72,7 +72,7 @@
   function choices(parent,label,current,values,onEdit){const group=el('fieldset',undefined,'segments');group.append(el('legend',label));
     for(const value of values){const control=button(String(value),()=>{onEdit(value);for(const b of group.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===control));changed();});control.setAttribute('aria-pressed',String(value===current));group.append(control);}parent.append(group);}
   function header(){const root=$('heading');root.replaceChildren();if(state&&route.name!=='overview')root.append(button('‹ '+t('back'),back,'back'));
-    const name=route.name==='overview'?t('overview'):route.name==='play'?t('pvTitle'):route.name==='widget'&&currentWidget()?title(currentWidget()):t(route.name==='favoriteActions'?'favorites':route.name==='apps'?'addApps':route.name==='recommended'?'recommended':route.name==='add'?'add':route.name==='arrange'?'arrange':route.name==='favorites'?'favorites':route.name==='shortcut'?'addTVIcon':route.name==='providers'?'providers':route.name==='history'?'liveHistoryTitle':'overview');root.append(el('h1',name));
+    const name=route.name==='overview'?t('overview'):route.name==='play'?t('pvTitle'):route.name==='widget'&&currentWidget()?title(currentWidget()):t(route.name==='favoriteActions'?'favorites':route.name==='apps'?'addApps':route.name==='recommended'?'recommended':route.name==='add'?'add':route.name==='arrange'?'arrange':route.name==='favorites'?'favorites':route.name==='shortcut'?'addTVIcon':route.name==='providers'?'providers':route.name==='history'?'liveHistoryTitle':'overview');root.append(el('h1',route.name==='add'&&route.page!==undefined?name+' · '+t('page',{page:route.page+1}):name));
     const target=$('target');target.replaceChildren();if(!state)return;
     const menu=details(target,state.tv);menu.className='target-menu';
     menu.append(button(t('providers'),()=>navigate({name:'providers'})),button(t("addTVIcon"),()=>navigate({name:"shortcut"})),button(t('changeTV'),()=>message(t('changeTVHelp'))),button(t('help'),()=>message(t('helpText'))),button(t('done'),finish));
@@ -102,7 +102,11 @@
     const intro=section(parent,t('dashboard'));
     // Every page of the dashboard, stacked; a single page looks as before, with no caption (Will: "only shows 1 page").
     const pages=Math.max(1,...draft.widgets.map(w=>w.page+1));
-    for(let page=0;page<pages;page++){if(pages>1)intro.append(el('h3',t('pageOf',{page:page+1,pages}),'diagram-page'));diagram(intro,{page});}
+    for(let page=0;page<pages;page++){
+      if(pages>1){const head=el('div',undefined,'page-head'),add=button('+',()=>navigate({name:'add',page}),'page-add');add.setAttribute('aria-label',t('addToPage',{page:page+1}));head.append(el('h3',t('pageOf',{page:page+1,pages}),'diagram-page'),add);intro.append(head);}
+      diagram(intro,{page});
+    }
+    if(pages>1&&pages<16)intro.append(button(t('newPage'),()=>navigate({name:'add',page:pages}),'wide-action secondary'));
     note(intro,t('tap'));
     const list=el('div',undefined,'widget-list');intro.append(list);
     for(const w of draft.widgets){const row=button('',()=>navigate({name:w.type==='favorites'?'favorites':'widget',key:w.key}),'widget-row');row.append(el('span',icon(w),'widget-icon'),el('span',undefined,'widget-copy'));
@@ -301,7 +305,14 @@
     parent.append(button(t('recommended'),()=>navigate({name:'recommended'}),'wide-action secondary'));
     const advanced=details(parent,t('advanced')),row=el('div',undefined,'two-fields');field(row,t('columns'),draft.columns,value=>draft.columns=value,'number',{min:4,max:24,step:1,required:true});field(row,t('rows'),draft.rows,value=>draft.rows=value,'number',{min:2,max:24,step:1,required:true});advanced.append(row);
   }
-  function addWidgets(parent){const box=section(parent);note(box,t('androidSetup'));for(const type of ['temperature','spectrum','scope','notice','rain','calendar','air','favorites','grocery','timer','podcast'])box.append(button('+ '+t(type),()=>{const w=M.add(draft,type,state.instances);changed();navigate({name:type==='favorites'?'favorites':'widget',key:w.key});},'wide-action'));}
+  function addWidgets(parent){
+    const box=section(parent),page=route.page;note(box,t('androidSetup'));
+    for(const type of ['temperature','spectrum','scope','notice','rain','calendar','air','favorites','grocery','timer','podcast'])box.append(button('+ '+t(type),()=>{
+      const before=draft.widgets.length,w=M.add(draft,type,state.instances,page),existed=draft.widgets.length===before;   // one calendar, favorites or timers card per dashboard
+      changed();navigate({name:type==='favorites'?'favorites':'widget',key:w.key});
+      message(t(existed?'alreadyOnPage':'addedOnPage',{name:widgetType(w),page:w.page+1}),existed?'info':'success');
+    },'wide-action'));
+  }
   function recommended(parent){const box=section(parent);note(box,t('recommendHelp'));note(box,t('extraCards'));const selected={};
     for(const type of ['rain','air']){const cards=draft.widgets.filter(w=>w.type===type);if(cards.length>1){selected[type]=cards[0].key;select(box,t(type),selected[type],cards.map(w=>[w.key,title(w)]),value=>selected[type]=value);}}
     box.append(button(t('useLayout'),()=>{draft=M.recommended(payload(),state.instances,selected);changed();navigate({name:'arrange',page:0});},'primary wide-action'));

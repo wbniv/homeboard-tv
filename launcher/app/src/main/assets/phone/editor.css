@@ -25,3 +25,5 @@ progress{width:100%;height:14px;accent-color:var(--accent)}.video-percent{font-s
 #actions .live-status.waiting,#actions .live-status.offline{color:#ffd1b0}
 #actions .live-status.reverted{color:#ffd1b0}
 .history-list{list-style:none;margin:0;padding:0}.history-row{display:grid;gap:.15rem;padding:.7rem .2rem;border-bottom:1px solid var(--line)}.history-row.redo{opacity:.7}
+
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}.page-head .diagram-page{margin-block:1rem .4rem}.page-add{min-width:2.6rem;padding:.2rem .7rem;font-size:1.3rem;line-height:1}
