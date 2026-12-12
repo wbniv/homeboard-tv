@@ -270,6 +270,20 @@ Not seen on a device: the history rows' wording and length on a 1080p TV, and th
 | A reload of the TV's state fetched before a change could step the page back | the page asks again when the state it got is older than one it has seen |
 | TV history rows lost the cue and are cut off in the wheel | rows read "who · what"; **still open:** long names are truncated and the icon is generic |
 
+
+**Found with Will's own Pixel on Cast1 (2026‑12‑12, builds 0.1.278 to 0.1.280).** Live edit, a change from the TV reaching the Pixel, Undo, Redo and History all worked on the real device, and the TV stayed on its page. Things the real device showed:
+
+| Found | Fix or state |
+|---|---|
+| A widget added on the phone appeared on no page: the TV refused it with "No value for appearance". The TV began requiring an `appearance` on every widget on 2026‑12‑08, and the phone never gave a new widget one, so adding a widget from the phone has probably been refused since then, under Update too | the phone gives a new widget an appearance; the fake TV now refuses a widget without one, so `phone-live-check` fails without the fix |
+| Could not tell where an added widget went | a "+" beside each page caption, "+ New page", and "Added X on page N" or "X is already on page N" |
+| Every change blanked the TV widgets for a frame (the timers card flashed) | the old screen stays until the new one has drawn; the new one is built invisible and swapped in one frame (stacked, the translucent cards showed doubled borders) |
+| After a change, the PM2.5 card flashed "Updating…" | a running air card keeps its schedule when the screen is redrawn |
+| Rain at 48 h shows a text summary, not the bars | not a sync bug: `RainWidgetView.drawHourlyRibbon` needs four rows of 12 bars and the card is one row tall; the same happens when 48 h is set on the TV |
+| Undo and Redo made a podcast card's borders flash on page 2 | **open** — cause not seen (frames are 2.4 s apart); probably the same class as the two above |
+
+**Follow-up (T4):** every change still rebuilds every widget on the TV, and each widget that fetches or focuses when it is created shows it. The proper fix is to redraw only the widgets a change touches, using the same set `phoneResets` already computes for Air and Rain.
+
 ## Verification steps
 
 1. Two simulated clients (browser) and a fake TV: client A resizes a widget; client B shows it within 1.5 s with no tap.

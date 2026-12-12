@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/ab47d60) | Live sync Phase 5: fixes found running on Cast1, and the verification record |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/00c5335) | Live sync Phase 4: TV Undo history shows who and offers Redo; TV edits reach phones at once |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/7ed151e) | Live sync Phase 3: the phone page saves as you go, follows every device and the TV, with Undo and History |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/80cd14b) | Live sync Phase 2: up to five devices on one TV, each approved on its own |
@@ -7,6 +8,11 @@
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/f92b755) | Plan: live sync, shared undo and several devices on one TV (Will's request) |
 
 <!--history-meta v1
+ab47d60	author	Will Norris
+ab47d60	added	134
+ab47d60	deleted	0
+ab47d60	files	1
+ab47d60	body	Server workers 4 to 32 (each device holds a request open), widgets a change does not touch are\nno longer reloaded, Undo retries while the TV is busy, Done on one phone leaves the others,\nnumbered Disconnect buttons, a refused device is told why. Adds dev/phone-live-device-check.cjs,\nwhich drives two to five simulated devices against a real TV, and its TV frames.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 00c5335	author	Will Norris
 00c5335	added	9
 00c5335	deleted	0
