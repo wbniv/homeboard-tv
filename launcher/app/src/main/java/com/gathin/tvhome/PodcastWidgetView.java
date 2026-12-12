@@ -41,6 +41,15 @@ final class PodcastWidgetView extends LinearLayout {
         text(description,episode==null?getContext().getString(R.string.hb_pc_card_hint):android.text.Html.fromHtml(episode.description(),0).toString());
         var queued=store==null?java.util.List.<String>of():store.queue();PodcastFeed.Episode upcoming=queued.isEmpty()?null:store.episode(queued.get(0));
         text(next,getContext().getString(R.string.hb_pc_queue)+" · "+(upcoming==null?getContext().getString(R.string.hb_pc_queue_empty):upcoming.title()));
+        shown[0]=title.getText().toString();shown[1]=time.getText().toString();shown[2]=description.getText().toString();shown[3]=next.getText().toString();
+        shownProgress=progress.getProgress();shownHas=has;shownPause=pause;haveShown=true;
+    }
+    /** What the last card showed. A card that is rebuilt (the Home screen is redrawn after a change from a phone) starts from this, not blank, until its player connection answers. */
+    private static final String[] shown=new String[4];private static int shownProgress;private static boolean shownHas,shownPause,haveShown;
+    private void showLast(){
+        if(!haveShown)return;
+        text(title,shown[0]);text(time,shown[1]);text(description,shown[2]);text(next,shown[3]);progress.setProgress(shownProgress);back.setEnabled(shownHas);forward.setEnabled(shownHas);
+        if(shownPause!=showingPause){showingPause=shownPause;icon(toggle,shownPause?PodcastIcon.Kind.PAUSE:PodcastIcon.Kind.PLAY,shownPause?R.string.hb_pc_pause:R.string.hb_pc_play);}
     }
     protected void onMeasure(int widthSpec,int heightSpec){
         float scale=Math.max(1,getResources().getConfiguration().fontScale);int width=MeasureSpec.getSize(widthSpec),height=MeasureSpec.getSize(heightSpec);
@@ -54,6 +63,6 @@ final class PodcastWidgetView extends LinearLayout {
         next.setVisibility(notes&&remaining>=dp(50)*scale?VISIBLE:GONE);next.getLayoutParams().height=Math.round(dp(50)*scale);
         super.onMeasure(widthSpec,heightSpec);
     }
-    protected void onAttachedToWindow(){super.onAttachedToWindow();store=new PodcastStore(getContext());connection=new PodcastConnection(getContext(),this::update);handler.post(tick);}
+    protected void onAttachedToWindow(){super.onAttachedToWindow();showLast();store=new PodcastStore(getContext());connection=new PodcastConnection(getContext(),this::update);handler.post(tick);}
     protected void onDetachedFromWindow(){handler.removeCallbacksAndMessages(null);if(connection!=null){connection.close();connection=null;}if(store!=null){store.close();store=null;}super.onDetachedFromWindow();}
 }
