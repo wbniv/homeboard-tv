@@ -1051,8 +1051,8 @@ public class MainActivity extends NativeDashboardActivity {
     }
 
     /**
-     * Set for the next render only: the old screen stays up, on top, until the new one has drawn (two frames), so a change
-     * from a phone does not blank every widget for a moment (the timers card fills in a frame after it is laid out).
+     * Set for the next render only: the old screen stays up until the new one, built invisible, has drawn (two frames), then they
+     * swap in one frame, so a change from a phone does not blank every widget (the timers card fills in a frame after it is laid out).
      */
     private boolean renderSeamless;
     private void render(int direction) {
@@ -1079,9 +1079,12 @@ public class MainActivity extends NativeDashboardActivity {
         surface.setFocusableInTouchMode(true);
         surface.setClipChildren(false);
         if (seamless && old != null && root.indexOfChild(old) >= 0) {
-            root.addView(surface, root.indexOfChild(old), new FrameLayout.LayoutParams(-1, -1));   // under the old screen, which is removed once this one has drawn
+            // The new screen is built invisible, on top; once it has drawn twice it appears in the same frame that the old one goes,
+            // so the two are never seen together (stacked, their translucent cards and borders show doubled).
+            root.addView(surface, new FrameLayout.LayoutParams(-1, -1));
+            surface.setAlpha(0f);
             final FrameLayout shown = old, fresh = surface;
-            fresh.post(() -> fresh.post(() -> root.removeView(shown)));
+            fresh.post(() -> fresh.post(() -> { fresh.setAlpha(1f); root.removeView(shown); }));
         } else root.addView(surface, new FrameLayout.LayoutParams(-1, -1));
         if (overlay != null) overlay.bringToFront();
         else if (undoBanner != null) undoBanner.bringToFront();
