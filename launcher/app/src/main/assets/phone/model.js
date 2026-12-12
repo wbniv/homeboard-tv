@@ -104,55 +104,89 @@ window.PhoneModel = (() => {
     for(const w of extras)result.widgets.push(freePosition(result,{...w,width:Math.min(w.width,8),height:Math.min(w.height,4)},1));
     return result;
   }
-  function gridRebase(baseState, local, latest) {
-    const base=baseState.draft,remote=latest.draft,merged=clone(remote),conflicts=[];
-    const resolve=(b,l,r,conflict,apply)=>{if(same(l,b)||same(l,r))return;if(same(r,b))apply(l);else conflicts.push({...conflict,mine:clone(l),tv:clone(r)});};
-    resolve(pick(base,['columns','rows']),pick(local,['columns','rows']),pick(remote,['columns','rows']),{kind:'grid'},v=>Object.assign(merged,v));
-    for(const key of new Set([...Object.keys(base.noticeboards||{}),...Object.keys(local.noticeboards||{})]))resolve(base.noticeboards?.[key],local.noticeboards?.[key],remote.noticeboards?.[key],{kind:'noticeboard',key},v=>{merged.noticeboards??={};if(v)merged.noticeboards[key]=clone(v);else delete merged.noticeboards[key];});
-    for(const key of new Set([...Object.keys(base.groceries||{}),...Object.keys(local.groceries||{})]))resolve(base.groceries?.[key],local.groceries?.[key],remote.groceries?.[key],{kind:'grocery',key},v=>{merged.groceries??={};if(v)merged.groceries[key]=clone(v);else delete merged.groceries[key];});
-    for(const field of ['artwork','favorites'])resolve(base[field],local[field],remote[field],{kind:field},v=>merged[field]=clone(v));
-    const keys=new Set([...base.widgets,...local.widgets].map(w=>w.key));
-    for(const key of keys){
-      const b=base.widgets.find(w=>w.key===key),l=local.widgets.find(w=>w.key===key),r=remote.widgets.find(w=>w.key===key);
-      if(same(l,b))continue;
-      const epochChanged=b&&l&&r&&(baseState.instances?.[key]||0)!==(latest.instances?.[key]||0);
-      if(!b||!l||!r||epochChanged||b.type!==r.type){
-        if(epochChanged)conflicts.push({kind:'instance',key,mine:clone(l),tv:clone(r)});
-        else resolve(b,l,r,{kind:'widget',key},v=>{merged.widgets=merged.widgets.filter(w=>w.key!==key);if(v)merged.widgets.push(clone(v));});
-        continue;
-      }
-      const target=merged.widgets.find(w=>w.key===key);
-      resolve(b.appearance,l.appearance,r.appearance,{kind:'appearance',key},v=>{if(v)target.appearance=clone(v);else delete target.appearance;});
-      resolve(pick(b,placement),pick(l,placement),pick(r,placement),{kind:'placement',key},v=>Object.assign(target,v));
-      for(const group of settingsGroups(l))resolve(pick(b.settings,group.fields),pick(l.settings,group.fields),pick(r.settings,group.fields),
-        {kind:'setting',key,group:group.name,fields:group.fields},v=>{for(const k of group.fields)delete target.settings[k];Object.assign(target.settings,clone(v));});
-    }
-    return {draft:merged,conflicts};
-  }
-  function gridResolveConflict(draft,conflict,choice,instances={}) {
-    if(choice==='tv')return;
-    const value=clone(conflict.mine),target=draft.widgets.find(w=>w.key===conflict.key);
-    if(conflict.kind==='appearance'){if(target){if(value)target.appearance=value;else delete target.appearance;}return;}
-    if(conflict.kind==='noticeboard'){draft.noticeboards??={};if(value)draft.noticeboards[conflict.key]=value;else delete draft.noticeboards[conflict.key];return;}
-    if(conflict.kind==='grocery'){draft.groceries??={};if(value)draft.groceries[conflict.key]=value;else delete draft.groceries[conflict.key];return;}
-    if(conflict.kind==='grid'){Object.assign(draft,value);return;}
-    if(conflict.kind==='artwork'||conflict.kind==='favorites'){draft[conflict.kind]=value;return;}
-    if(conflict.kind==='instance'&&value&&['notice','rain','air','world_clock','grocery'].includes(value.type)){
-      value.key=newKey(value.type,draft.widgets,instances);draft.widgets.push(freePosition(draft,value));return;
-    }
-    if(conflict.kind==='widget'||conflict.kind==='instance'){
-      draft.widgets=draft.widgets.filter(w=>w.key!==conflict.key);if(value)draft.widgets.push(value);return;
-    }
-    if(!target)return;
-    if(conflict.kind==='placement')Object.assign(target,value);
-    else {for(const k of conflict.fields)delete target.settings[k];Object.assign(target.settings,value);}
-  }
   const HEADER='control:world-clock';
   const headerWidget=draft=>({key:HEADER,type:'world_clock',fixed:true,page:0,column:0,row:0,width:1,height:1,settings:draft.headerClock,appearance:draft.headerAppearance});
   const wrapped=draft=>({...draft,widgets:[...draft.widgets,headerWidget(draft)]});
   function unwrapped(draft){const header=draft.widgets.find(w=>w.key===HEADER);return {...draft,headerClock:header.settings,headerAppearance:header.appearance,widgets:draft.widgets.filter(w=>w.key!==HEADER)};}
   function diff(base,draft){return gridDiff(wrapped(base),wrapped(draft));}
-  function rebase(base,local,latest){const result=gridRebase({...base,draft:wrapped(base.draft)},wrapped(local),{...latest,draft:wrapped(latest.draft)});return {...result,draft:unwrapped(result.draft)};}
-  function resolveConflict(draft,conflict,choice,instances={}){const value=wrapped(draft);gridResolveConflict(value,conflict,choice,instances);Object.assign(draft,unwrapped(value));}
-  return {HEADER,headerWidget,clone,same,diff,validPosition,validate,move,add,newKey,recommended,rebase,resolveConflict};
+  /* Live changes (docs/plans/2026-12-12-live-sync-multi-client.md): a draft difference as path operations, and the same
+     operations applied to a draft. Paths are arrays of strings: ["widgets",KEY,"settings","hours"], ["columns"]. Arrays are
+     leaves (set whole); objects are walked, so two devices changing different fields of one widget do not collide. */
+  const TOP=['columns','rows','artwork','favorites','headerClock','headerAppearance','groceries','noticeboards'];
+  const isObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  /* A list of records that each have a unique string id (grocery items, notice-board messages) is merged record by record. */
+  const withIds=list=>Array.isArray(list)&&list.every(x=>isObject(x)&&typeof x.id==='string'&&x.id)&&new Set(list.map(x=>x.id)).size===list.length;
+  /** True when the new list is the old one with some records removed or changed and new ones added at the end, in the same order. */
+  function mergeable(x,y){
+    if(!withIds(x)||!withIds(y))return false;
+    const old=new Set(x.map(r=>r.id)),kept=y.filter(r=>old.has(r.id)),added=y.slice(kept.length);
+    if(added.some(r=>old.has(r.id)))return false;
+    const order=x.filter(r=>y.some(n=>n.id===r.id));
+    return kept.length===order.length&&kept.every((r,i)=>r.id===order[i].id);
+  }
+  function opsBetween(a,b){
+    const ops=[];
+    const walk=(path,x,y)=>{
+      if(same(x,y))return;
+      if(y===undefined){ops.push({op:'remove',path});return;}
+      if(isObject(x)&&isObject(y)){
+        for(const k of Object.keys(x))if(!Object.hasOwn(y,k))ops.push({op:'remove',path:[...path,k]});
+        for(const k of Object.keys(y)){if(!Object.hasOwn(x,k))ops.push({op:'set',path:[...path,k],value:clone(y[k])});else walk([...path,k],x[k],y[k]);}
+        return;
+      }
+      if(Array.isArray(x)&&Array.isArray(y)&&mergeable(x,y)){
+        const now=new Map(y.map(r=>[r.id,r])),was=new Map(x.map(r=>[r.id,r]));
+        for(const r of x)if(!now.has(r.id))ops.push({op:'remove',path:[...path,r.id]});
+        for(const r of y){if(!was.has(r.id))ops.push({op:'set',path:[...path,r.id],value:clone(r)});else walk([...path,r.id],was.get(r.id),r);}
+        return;
+      }
+      ops.push({op:'set',path,value:clone(y)});
+    };
+    for(const k of TOP)walk([k],a[k],b[k]);
+    const before=new Map(a.widgets.map(w=>[w.key,w])),after=new Map(b.widgets.map(w=>[w.key,w]));
+    for(const key of before.keys())if(!after.has(key))ops.push({op:'remove',path:['widgets',key]});
+    for(const [key,w] of after){
+      const old=before.get(key);
+      if(!old||old.type!==w.type)ops.push({op:'set',path:['widgets',key],value:clone(w)});else walk(['widgets',key],old,w);
+    }
+    return ops;
+  }
+  /** Makes {@code target} equal {@code value} in place, keeping every object that is already right so open forms hold on to theirs. */
+  function assign(target,value){
+    for(const k of Object.keys(target))if(!Object.hasOwn(value,k))delete target[k];
+    for(const k of Object.keys(value)){
+      if(same(target[k],value[k]))continue;
+      if(isObject(target[k])&&isObject(value[k]))assign(target[k],value[k]);else target[k]=clone(value[k]);
+    }
+  }
+  /* One step into a container: an object member by name, or an array record by id. */
+  const stepInto=(parent,name)=>Array.isArray(parent)?parent.find(r=>isObject(r)&&r.id===name):isObject(parent)?parent[name]:undefined;
+  /** Applies operations to a copy of a draft (or to the draft itself with inPlace, so open forms keep their objects). A step whose target is gone is skipped, never an error: the TV is the judge. */
+  function applyOps(draft,ops,inPlace=false){
+    const result=inPlace?draft:clone(draft);
+    for(const op of ops){
+      const path=op.path;let parent,rest;
+      if(path[0]==='widgets'){
+        const i=result.widgets.findIndex(w=>w.key===path[1]);
+        if(path.length===2){
+          if(op.op==='remove'){if(i>=0)result.widgets.splice(i,1);}
+          else if(i>=0){if(inPlace)assign(result.widgets[i],op.value);else result.widgets[i]=clone(op.value);}else result.widgets.push(clone(op.value));
+          continue;
+        }
+        if(i<0)continue;parent=result.widgets[i];rest=path.slice(2);
+      }else{parent=result;rest=path;}
+      for(const k of rest.slice(0,-1))parent=stepInto(parent,k);
+      const name=rest[rest.length-1];
+      if(Array.isArray(parent)){
+        const at=parent.findIndex(r=>isObject(r)&&r.id===name);
+        if(op.op==='remove'){if(at>=0)parent.splice(at,1);}else if(at>=0){if(inPlace)assign(parent[at],op.value);else parent[at]=clone(op.value);}else parent.push(clone(op.value));
+      }else if(isObject(parent)){
+        if(op.op==='remove')delete parent[name];
+        else if(inPlace&&isObject(parent[name])&&isObject(op.value))assign(parent[name],op.value);
+        else if(!same(parent[name],op.value))parent[name]=clone(op.value);
+      }
+    }
+    return result;
+  }
+  return {HEADER,headerWidget,clone,same,diff,validPosition,validate,move,add,newKey,recommended,opsBetween,applyOps};
 })();

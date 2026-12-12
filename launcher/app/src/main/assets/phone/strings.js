@@ -21,19 +21,14 @@ window.PhoneStrings = {
   appsCount:'{count} apps', bottomRow:'One bottom row', unnamed:'Fixed place', removeWidget:'Remove this card', removeFavorite:'Remove from Favorites', remove:'Remove', unavailable:'Unavailable app',
   drag:'Drag a grip to reorder', dragApp:'Drag {name} to reorder', rowActions:'Actions for {name}', up:'Move up', down:'Move down', first:'Move to beginning', last:'Move to end', closeActions:'Close actions',
   moved:'{name} moved to {position} of {count}', dragStart:'Moving {name}', dragCancel:'Reorder canceled', undoReorder:'Undo reorder', findApps:'Search TV apps', picked:'{count} selected', selectedApps:'Selected apps', keyboardReorder:'Use row actions, or Alt + Up/Down on a grip.',
-  update:'Update {tv}', updating:'Updating {tv}…', updated:'Updated {tv}', undo:'Undo update', undoSuccess:'Undid the last update on {tv}', noChanges:'No changes to update', changes:'{count} changes', oneChange:'1 change', review:'Review changes', kept:'Changes stay in your draft', discard:'Discard my changes', refresh:'Refresh from TV', restore:'Restore kept draft for review', retained:'A draft for this TV is kept in this tab.', draftRestored:'Kept draft restored for review.',
-  page:'Page {page}', pageLabel:'Page', column:'Column', row:'Row', width:'Width', height:'Height', columns:'Grid columns', rows:'Grid rows', artwork:'Favorites artwork', small:'Small icons', banner:'Banners',
+    page:'Page {page}', pageLabel:'Page', column:'Column', row:'Row', width:'Width', height:'Height', columns:'Grid columns', rows:'Grid rows', artwork:'Favorites artwork', small:'Small icons', banner:'Banners',
   compact:'Compact', wide:'Wide', tall:'Tall', full:'Full width', size:'Size', move:'Move', resize:'Resize', left:'Move left', right:'Move right', moveUp:'Move card up', moveDown:'Move card down', smallerWidth:'Narrower', largerWidth:'Wider', smallerHeight:'Shorter', largerHeight:'Taller',
   dragCard:'Drag to move {name}', resizeCard:'Drag to resize {name}', blocked:'That position needs more room. Your layout is unchanged.', movedCard:'Card moved in your draft', resizedCard:'Card resized in your draft', noRoom:'There is no room for that card. Choose another page or make room first.',
-  preview:'Preview on TV', cancelPreview:'Cancel TV preview', previewHelp:'Temporary TV preview. Back, Cancel or 30 seconds restores your dashboard. Forecast data refreshes after updating.', schematic:'Layout preview · exact content is rendered on the TV.', recommended:'Use recommended layout', recommendHelp:'Rain across the top, Calendar beside Air with both trends, Favorites across the bottom. All four on one screen.', useLayout:'Use this layout in my draft', extraCards:'Additional cards are kept on other pages.', selectCard:'Choose a card',
+  schematic:'Layout preview · exact content is rendered on the TV.', recommended:'Use recommended layout', recommendHelp:'Rain across the top, Calendar beside Air with both trends, Favorites across the bottom. All four on one screen.', useLayout:'Use this layout in my draft', extraCards:'Additional cards are kept on other pages.', selectCard:'Choose a card',
   gridError:'Choose a valid grid in Advanced placement.', placementError:'A card overlaps another or extends outside its page. Adjust it before updating.', rangeError:'Check the forecast or calendar range.', coordinateError:'Enter valid latitude and longitude.', invalid:'Check the highlighted fields before updating.',
-  busy:'Finish the current action on {tv}, then update. Your changes are kept.', tvChanged:'{tv} was changed on the TV. This page now shows it.', conflictTitle:'{tv} changed while you were editing', rebased:'Your edits are kept with the latest TV settings. Review them, then update.', conflicts:'Review {count} conflicting changes', useTV:'Use TV setting', keepMine:'Keep my edit', tvValue:'On TV', mineValue:'Your edit', removed:'Card removed', replaced:'This card was removed or replaced on the TV.', addMine:'Add my edited card', replaceMine:'Apply my edit to this card', resolve:'Resolve this change',
-  checking:'Checking whether {tv} was updated…', checkResult:'Reconnect to check the update', uncertain:'The result is still unknown. Check again before sending another update.', retryUpdate:'Retry this update', knownNotApplied:'This update has no recorded result yet. You can retry the same update safely.',
-  remaining:'Editing access expires in {minutes} minutes without activity.', failed:'Could not reach {tv}. Your changes are kept.', errorHelp:'Details', appliedChanges:'Changes applied together',
-  change_grid:'Dashboard grid', change_artwork:'Favorites artwork', change_add:'Add {name} on {page}', change_remove:'Remove {name}', change_placement:'{name} · size and position', change_favorites:'Favorites · order and selected apps', change_setting:'{name} · {setting}',
-  on:'On', off:'Off', empty:'Your dashboard is empty. Add a widget when you want one.', savedVersion:'Saved on TV', editedVersion:'Your draft', renameHint:'Use a label to distinguish cards with the same location.',
-  inputHours:'Forecast hours', inputDays:'Following-day count', refreshed:'Latest TV settings loaded.', pickAnother:'Choose another card', linkedDraft:'A draft belongs to a different TV. It has been kept separately.'
- },
+  busy:'Finish the current action on {tv}, then update. Your changes are kept.',     remaining:'Editing access expires in {minutes} minutes without activity.', failed:'Could not reach {tv}. Your changes are kept.', errorHelp:'Details',   change_grid:'Dashboard grid', change_artwork:'Favorites artwork', change_add:'Add {name} on {page}', change_remove:'Remove {name}', change_placement:'{name} · size and position', change_favorites:'Favorites · order and selected apps', change_setting:'{name} · {setting}',
+  on:'On', off:'Off', empty:'Your dashboard is empty. Add a widget when you want one.', renameHint:'Use a label to distinguish cards with the same location.',
+  inputHours:'Forecast hours', inputDays:'Following-day count', pickAnother:'Choose another card',  },
  th:{
   androidWidget:'วิดเจ็ตจากแอป Android',androidSetup:'เพิ่มและตั้งค่าวิดเจ็ต Android บนทีวีหรืออุปกรณ์นี้ จากหน้านี้สามารถย้าย ปรับขนาด หรือลบวิดเจ็ตที่ตั้งค่าแล้วได้',unsupportedWidget:'Homeboard เวอร์ชันนี้ไม่รองรับวิดเจ็ตนี้',
   providers:'รับผู้ให้บริการพื้นหลัง',providerFor:'ผู้ให้บริการสำหรับ {tv}',providerHelp:'ติดตั้งแอปแยก แล้วเลือกทีวีเองใน Google Play การจับคู่ไม่ได้เลือกทีวีใน Play ความพร้อมขึ้นอยู่กับบัญชีและภูมิภาค การติดตั้งไม่เปลี่ยนพื้นหลัง การมีในร้านค้าไม่ได้ยืนยันความปลอดภัยหรือความเข้ากันได้',providerInstalled:'ติดตั้งบนทีวีนี้แล้ว · {version}',providerMissing:'ยังไม่ได้ติดตั้งบนทีวีนี้',providerPlay:'เปิด Google Play',providerPublisher:'เปิดหน้าผู้เผยแพร่',providerOnTV:'บนทีวีนี้: ตั้งค่า → รูปลักษณ์ → พื้นหลัง → รับผู้ให้บริการ → ตั้งค่า / ดูตัวอย่าง แล้วเลือกใช้พื้นหลัง',
@@ -55,19 +50,14 @@ window.PhoneStrings = {
   appsCount:'{count} แอป', bottomRow:'หนึ่งแถวด้านล่าง', unnamed:'สถานที่คงที่', removeWidget:'นำการ์ดนี้ออก', removeFavorite:'นำออกจากแอปโปรด', remove:'นำออก', unavailable:'แอปไม่พร้อมใช้งาน',
   drag:'ลากที่จับเพื่อเรียงลำดับ', dragApp:'ลาก {name} เพื่อเรียงลำดับ', rowActions:'การทำงานสำหรับ {name}', up:'เลื่อนขึ้น', down:'เลื่อนลง', first:'ย้ายไปต้นรายการ', last:'ย้ายไปท้ายรายการ', closeActions:'ปิดการทำงาน',
   moved:'ย้าย {name} ไปตำแหน่ง {position} จาก {count}', dragStart:'กำลังย้าย {name}', dragCancel:'ยกเลิกการเรียงลำดับ', undoReorder:'เลิกทำการเรียงลำดับ', findApps:'ค้นหาแอปบนทีวี', picked:'เลือก {count} แอป', selectedApps:'แอปที่เลือก', keyboardReorder:'ใช้เมนูแต่ละรายการ หรือ Alt + ขึ้น/ลง บนที่จับ',
-  update:'อัปเดต {tv}', updating:'กำลังอัปเดต {tv}…', updated:'อัปเดต {tv} แล้ว', undo:'เลิกทำการอัปเดต', undoSuccess:'เลิกทำการอัปเดตล่าสุดบน {tv} แล้ว', noChanges:'ไม่มีการเปลี่ยนแปลงให้อัปเดต', changes:'{count} การเปลี่ยนแปลง', oneChange:'1 การเปลี่ยนแปลง', review:'ตรวจสอบการเปลี่ยนแปลง', kept:'การเปลี่ยนแปลงยังอยู่ในแบบร่าง', discard:'ทิ้งการเปลี่ยนแปลงของฉัน', refresh:'รีเฟรชจากทีวี', restore:'คืนแบบร่างเพื่อตรวจสอบ', retained:'มีแบบร่างของทีวีนี้เก็บไว้ในแท็บนี้', draftRestored:'คืนแบบร่างเพื่อตรวจสอบแล้ว',
-  page:'หน้า {page}', pageLabel:'หน้า', column:'คอลัมน์', row:'แถว', width:'ความกว้าง', height:'ความสูง', columns:'คอลัมน์ตาราง', rows:'แถวตาราง', artwork:'รูปแบบแอปโปรด', small:'ไอคอนเล็ก', banner:'แบนเนอร์',
+    page:'หน้า {page}', pageLabel:'หน้า', column:'คอลัมน์', row:'แถว', width:'ความกว้าง', height:'ความสูง', columns:'คอลัมน์ตาราง', rows:'แถวตาราง', artwork:'รูปแบบแอปโปรด', small:'ไอคอนเล็ก', banner:'แบนเนอร์',
   compact:'กะทัดรัด', wide:'กว้าง', tall:'สูง', full:'เต็มความกว้าง', size:'ขนาด', move:'ย้าย', resize:'ปรับขนาด', left:'ย้ายซ้าย', right:'ย้ายขวา', moveUp:'ย้ายการ์ดขึ้น', moveDown:'ย้ายการ์ดลง', smallerWidth:'แคบลง', largerWidth:'กว้างขึ้น', smallerHeight:'เตี้ยลง', largerHeight:'สูงขึ้น',
   dragCard:'ลากเพื่อย้าย {name}', resizeCard:'ลากเพื่อปรับขนาด {name}', blocked:'ตำแหน่งนั้นมีพื้นที่ไม่พอ เค้าโครงของคุณไม่เปลี่ยน', movedCard:'ย้ายการ์ดในแบบร่างแล้ว', resizedCard:'ปรับขนาดการ์ดในแบบร่างแล้ว', noRoom:'ไม่มีพื้นที่สำหรับการ์ดนั้น เลือกหน้าอื่นหรือเพิ่มพื้นที่ก่อน',
-  preview:'ดูตัวอย่างบนทีวี', cancelPreview:'ยกเลิกตัวอย่างบนทีวี', previewHelp:'ตัวอย่างชั่วคราวบนทีวี ย้อนกลับ ยกเลิก หรือรอ 30 วินาทีเพื่อคืนแดชบอร์ด ข้อมูลพยากรณ์รีเฟรชหลังอัปเดต', schematic:'ตัวอย่างเค้าโครง · ทีวีแสดงเนื้อหาจริง', recommended:'ใช้เค้าโครงแนะนำ', recommendHelp:'ฝนด้านบน ปฏิทินข้างคุณภาพอากาศพร้อมแนวโน้มทั้งสอง แอปโปรดด้านล่าง ทั้งสี่อยู่หน้าเดียวกัน', useLayout:'ใช้เค้าโครงนี้ในแบบร่าง', extraCards:'เก็บการ์ดเพิ่มเติมไว้ในหน้าอื่น', selectCard:'เลือกการ์ด',
+  schematic:'ตัวอย่างเค้าโครง · ทีวีแสดงเนื้อหาจริง', recommended:'ใช้เค้าโครงแนะนำ', recommendHelp:'ฝนด้านบน ปฏิทินข้างคุณภาพอากาศพร้อมแนวโน้มทั้งสอง แอปโปรดด้านล่าง ทั้งสี่อยู่หน้าเดียวกัน', useLayout:'ใช้เค้าโครงนี้ในแบบร่าง', extraCards:'เก็บการ์ดเพิ่มเติมไว้ในหน้าอื่น', selectCard:'เลือกการ์ด',
   gridError:'เลือกตารางที่ถูกต้องในตำแหน่งขั้นสูง', placementError:'การ์ดทับกันหรืออยู่นอกหน้า ปรับก่อนอัปเดต', rangeError:'ตรวจสอบช่วงพยากรณ์หรือปฏิทิน', coordinateError:'ป้อนละติจูดและลองจิจูดที่ถูกต้อง', invalid:'ตรวจสอบช่องที่เน้นก่อนอัปเดต',
-  busy:'ทำรายการบน {tv} ให้เสร็จก่อน แล้วอัปเดต แบบร่างยังอยู่', tvChanged:'มีการเปลี่ยนแปลงบน {tv} หน้านี้แสดงค่าล่าสุดแล้ว', conflictTitle:'{tv} เปลี่ยนขณะที่คุณกำลังแก้ไข', rebased:'เก็บการแก้ไขของคุณรวมกับค่าทีวีล่าสุดแล้ว ตรวจสอบก่อนอัปเดต', conflicts:'ตรวจสอบ {count} การเปลี่ยนแปลงที่ขัดแย้ง', useTV:'ใช้ค่าบนทีวี', keepMine:'เก็บการแก้ไขของฉัน', tvValue:'บนทีวี', mineValue:'การแก้ไขของคุณ', removed:'นำการ์ดออกแล้ว', replaced:'การ์ดนี้ถูกนำออกหรือแทนที่บนทีวี', addMine:'เพิ่มการ์ดที่ฉันแก้ไข', replaceMine:'ใช้การแก้ไขกับการ์ดนี้', resolve:'แก้ไขข้อขัดแย้งนี้',
-  checking:'กำลังตรวจสอบว่าอัปเดต {tv} แล้วหรือไม่…', checkResult:'เชื่อมต่อใหม่เพื่อตรวจสอบการอัปเดต', uncertain:'ยังไม่ทราบผล ตรวจสอบอีกครั้งก่อนส่งการอัปเดตใหม่', retryUpdate:'ลองอัปเดตนี้อีกครั้ง', knownNotApplied:'ยังไม่มีบันทึกผลการอัปเดตนี้ สามารถลองส่งรายการเดิมอีกครั้งได้อย่างปลอดภัย',
-  remaining:'สิทธิ์แก้ไขจะหมดใน {minutes} นาทีหากไม่ใช้งาน', failed:'เชื่อมต่อ {tv} ไม่ได้ แบบร่างของคุณยังอยู่', errorHelp:'รายละเอียด', appliedChanges:'ใช้การเปลี่ยนแปลงพร้อมกันแล้ว',
-  change_grid:'ตารางแดชบอร์ด', change_artwork:'รูปแบบแอปโปรด', change_add:'เพิ่ม {name} บน {page}', change_remove:'นำ {name} ออก', change_placement:'{name} · ขนาดและตำแหน่ง', change_favorites:'แอปโปรด · ลำดับและแอปที่เลือก', change_setting:'{name} · {setting}',
-  on:'เปิด', off:'ปิด', empty:'แดชบอร์ดว่าง เพิ่มวิดเจ็ตเมื่อต้องการ', savedVersion:'บันทึกบนทีวี', editedVersion:'แบบร่างของคุณ', renameHint:'ใช้ป้ายชื่อเพื่อแยกการ์ดที่มีตำแหน่งเดียวกัน',
-  inputHours:'ชั่วโมงพยากรณ์', inputDays:'จำนวนวันถัดไป', refreshed:'โหลดค่าทีวีล่าสุดแล้ว', pickAnother:'เลือกการ์ดอื่น', linkedDraft:'แบบร่างเป็นของทีวีอีกเครื่อง เก็บแยกไว้แล้ว'
- }
+  busy:'ทำรายการบน {tv} ให้เสร็จก่อน แล้วอัปเดต แบบร่างยังอยู่',     remaining:'สิทธิ์แก้ไขจะหมดใน {minutes} นาทีหากไม่ใช้งาน', failed:'เชื่อมต่อ {tv} ไม่ได้ แบบร่างของคุณยังอยู่', errorHelp:'รายละเอียด',   change_grid:'ตารางแดชบอร์ด', change_artwork:'รูปแบบแอปโปรด', change_add:'เพิ่ม {name} บน {page}', change_remove:'นำ {name} ออก', change_placement:'{name} · ขนาดและตำแหน่ง', change_favorites:'แอปโปรด · ลำดับและแอปที่เลือก', change_setting:'{name} · {setting}',
+  on:'เปิด', off:'ปิด', empty:'แดชบอร์ดว่าง เพิ่มวิดเจ็ตเมื่อต้องการ', renameHint:'ใช้ป้ายชื่อเพื่อแยกการ์ดที่มีตำแหน่งเดียวกัน',
+  inputHours:'ชั่วโมงพยากรณ์', inputDays:'จำนวนวันถัดไป', pickAnother:'เลือกการ์ดอื่น',  }
 };
 
 Object.assign(window.PhoneStrings.en, {
@@ -265,8 +255,6 @@ window.PhoneStrings.th.gPackageChange="การเปลี่ยนนี้�
 window.PhoneStrings.en.gUseSuggestion="Use suggested: {amount} {unit}";
 window.PhoneStrings.th.gUseSuggestion="ใช้จำนวนที่แนะนำ: {amount} {unit}";
 
-window.PhoneStrings.en.gEditorConflict="This item changed on the TV while this form was open. Review both versions.";
-window.PhoneStrings.th.gEditorConflict="รายการนี้เปลี่ยนบนทีวีระหว่างเปิดแบบฟอร์ม ตรวจสอบทั้งสองเวอร์ชัน";
 
 Object.assign(window.PhoneStrings.en, {
   "gCheckStaples": "Check staples",
@@ -299,8 +287,7 @@ Object.assign(window.PhoneStrings.en, {
   "gState_unknown": "Not sure",
   "gPackageSize": "One package contains",
   "gReviewExisting": "Already on list · Change quantity",
-  "gEditorConflict": "This item changed while you were editing. Review both versions before continuing."
-});
+  });
 
 Object.assign(window.PhoneStrings.th, {
   "gCheckStaples": "ตรวจของที่ซื้อประจำ",
@@ -333,8 +320,7 @@ Object.assign(window.PhoneStrings.th, {
   "gState_unknown": "ไม่แน่ใจ",
   "gPackageSize": "ปริมาณต่อหนึ่งบรรจุ",
   "gReviewExisting": "มีในรายการแล้ว · แก้จำนวน",
-  "gEditorConflict": "สินค้านี้เปลี่ยนระหว่างแก้ไข ตรวจสอบทั้งสองแบบก่อนดำเนินการต่อ"
-});
+  });
 
 window.PhoneStrings.en.gDone='Done';
 window.PhoneStrings.th.gDone='เสร็จ';
@@ -411,3 +397,7 @@ Object.assign(window.PhoneStrings.th,{pvNowPlaying:'กำลังเล่น�
 // Overview: one schematic per dashboard page (docs/plans/2026-11-17-phone-widget-editor.md).
 Object.assign(window.PhoneStrings.en,{pageOf:'Page {page} of {pages}'});
 Object.assign(window.PhoneStrings.th,{pageOf:'หน้า {page} จาก {pages}'});
+
+// Live changes: saved as you go, shared with every device, undo and history (docs/plans/2026-12-12-live-sync-multi-client.md).
+Object.assign(window.PhoneStrings.en,{liveSaved:'Saved on {tv}',liveSaving:'Saving…',liveWaiting:'Not saved yet',liveReverted:'{tv} did not accept that change, so this page shows what the TV has.',liveOffline:'No connection to {tv}. Changes are kept here and sent when it returns.',liveOverridden:'{who} changed this at the same time. Their change is on the TV.',liveBy:'{who}: {label}',liveUndo:'Undo',liveRedo:'Redo',liveHistory:'History',liveHistoryTitle:'Changes',liveHistoryEmpty:'No changes yet.',liveUndone:'Undid: {label}',liveRedone:'Redid: {label}',liveNothingUndo:'Nothing to undo.',liveNothingRedo:'Nothing to redo.',liveCannotUndo:'That change was edited since, so it cannot be undone.',liveRedoable:'Can be redone',liveUndoable:'Can be undone',liveYou:'you',liveRecent:'Changes by this device and others, newest first.',liveRefreshed:'{tv} changed. This page shows it.'});
+Object.assign(window.PhoneStrings.th,{liveSaved:'บันทึกบน {tv} แล้ว',liveSaving:'กำลังบันทึก…',liveWaiting:'ยังไม่ได้บันทึก',liveReverted:'{tv} ไม่รับการเปลี่ยนแปลงนั้น หน้านี้จึงแสดงค่าที่อยู่บนทีวี',liveOffline:'ติดต่อ {tv} ไม่ได้ การเปลี่ยนแปลงถูกเก็บไว้ที่นี่และจะส่งเมื่อกลับมาเชื่อมต่อ',liveOverridden:'{who} เปลี่ยนค่านี้พร้อมกัน การเปลี่ยนแปลงของเขาอยู่บนทีวี',liveBy:'{who}: {label}',liveUndo:'เลิกทำ',liveRedo:'ทำซ้ำ',liveHistory:'ประวัติ',liveHistoryTitle:'การเปลี่ยนแปลง',liveHistoryEmpty:'ยังไม่มีการเปลี่ยนแปลง',liveUndone:'เลิกทำ: {label}',liveRedone:'ทำซ้ำ: {label}',liveNothingUndo:'ไม่มีอะไรให้เลิกทำ',liveNothingRedo:'ไม่มีอะไรให้ทำซ้ำ',liveCannotUndo:'การเปลี่ยนแปลงนั้นถูกแก้ไขแล้ว จึงเลิกทำไม่ได้',liveRedoable:'ทำซ้ำได้',liveUndoable:'เลิกทำได้',liveYou:'คุณ',liveRecent:'การเปลี่ยนแปลงจากอุปกรณ์นี้และอื่น ๆ ล่าสุดก่อน',liveRefreshed:'{tv} เปลี่ยนไป หน้านี้แสดงค่าล่าสุดแล้ว'});

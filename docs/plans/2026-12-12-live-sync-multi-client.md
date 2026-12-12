@@ -232,6 +232,22 @@ Host tests: `PhoneLiveSyncTest` (13 cases: set, inverse, undo that spares anothe
 
 Host tests: `PhoneClientsTest` (6 cases: five devices and a refused sixth, a freed slot, per-device idle with the link staying open, status polling touches nobody, unique names and per-request codes, three waiting at most with spaced requests, the invitation stays valid, name cleaning) and the existing `Phone*` tests, one rewritten (a second device no longer replaces the first).
 
+**Phase 3 (the phone page), 2026‑12‑12, host-tested in Chrome with two simulated phones; not yet on a device.**
+
+| Piece | File | What it does |
+|---|---|---|
+| Save as you go | `editor.js` | `state.draft` is what the TV holds, `draft` adds edits not sent yet. Each edit is diffed into path operations and sent to `/api/ops` after 60 ms (600 ms while typing). Statuses: **Saved on {tv}**, **Saving…**, **Not saved yet** (an incomplete field blocks it, with the usual link to the field), **No connection** (retried with 1, 2, 4, 8, 15 s under the same operation id), **Reverted** (the TV refused; the page shows what the TV has and says so) |
+| Following the TV | `editor.js` | one held `/api/events` request per page, restarted with the same back-off; operations from others are applied to the confirmed state and in place to the open draft, so a form being used keeps its objects; unsent edits are kept on top. A change made on the TV itself, or too long away, reloads the state, but only once nobody has typed for 4 s |
+| Undo, Redo, History | `editor.js` | footer buttons for this device's latest change; a History page lists everyone's changes, newest first; a change edited since is refused with "That change was edited since, so it cannot be undone." |
+| Operations | `model.js` | `opsBetween`, `applyOps` (copy or in place) |
+| Lists by record id | `model.js`, `PhoneOps` | **Decided:** grocery items, products and notice-board messages, and world-clock places, are addressed by their `id` (`groceries/groceries/items/ID/note`), so two devices editing different records of one list keep both. A reorder, or a new record placed before an old one, is sent as the whole list. Found by the grocery check: with the list as one value, a phone typing a note on one item overwrote another item's change made on the TV |
+| Gone | `editor.js`, `grocery.js`, `strings.js` | Update, Review changes, Preview on TV, Refresh, Discard, Restore kept draft, conflict cards, the grocery "item changed while you were editing" panel, `M.rebase`, `M.resolveConflict`, the draft kept in the tab, and 40 strings (EN and TH) |
+| Status | `PhoneEditorServer` | `/api/status` now also says which device it is (`who`), so Undo knows its own entries after a page reload |
+
+Host tests: `dev/phone-live-check.cjs` (two phones on a fake TV: a change saved with no button and shown on the other phone; different fields of one widget kept from both; typing through another phone's change; a lost reply applied once; a refused change reverted; per-device Undo and Redo; Undo refused after another phone edited the field; History; a change made on the TV reaching both phones; no Update, Review or Preview button), `PhoneLiveSyncTest` (+1: records by id), and the older browser checks converted to the live fixture (`dev/phone-live-fixture.cjs`): `phone-browser-check`, `grocery-phone-check`, `notice-appearance-browser-check`, `scale-phone-browser-check`, `android-widgets-browser-check`, plus the model checks. `phone-pages-check` and `video-phone-check` pass unchanged. Run on the host with `ROOT=$PWD CHROME=/usr/bin/google-chrome node dev/<check>.cjs`; WebKit runs only in the container.
+
+Left for later: the TV still has `/api/apply`, `/api/preview`, `/api/cancel-preview`, `/api/undo` and `/api/operation` (the page no longer calls them; three debug probes and the TV's own preview mode still use them), so removing them is a separate clean-up; the phone does not yet show "Pixel is editing…" presence; "Overridden" is a message when another device wrote a field this page saved in the last 10 s.
+
 ## Verification steps
 
 1. Two simulated clients (browser) and a fake TV: client A resizes a widget; client B shows it within 1.5 s with no tap.

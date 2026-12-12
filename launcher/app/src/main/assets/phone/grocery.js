@@ -35,7 +35,6 @@ window.PhoneGrocery=(()=>{
   function snapshot(tvId){return [...screens.entries()].filter(([,s])=>s.tvId===tvId).map(([key,s])=>[key,clone({...s,undoBook:null,undoAfter:null})]);}
   function restore(tvId,records=[]){for(const [key,s]of records)if(s.tvId===tvId)screens.set(key,clone(s));}
   function clear(tvId){for(const [key,s]of screens)if(s.tvId===tvId)screens.delete(key);}
-  function acknowledge(tvId,records=[]){for(const [key,old]of records){const s=screens.get(key);if(s?.tvId===tvId&&same(s.edit,old.edit)){s.edit=null;s.undoBook=null;s.feedback='';}}}
   function display(value,baseUnit){if(value==='')return '';try{const n=number(value);if((baseUnit==='ml'||baseUnit==='g'))return format(n,1000n*scale)+' '+(baseUnit==='ml'?'L':'kg');return format(n)+' '+baseUnit;}catch(_){return value+' '+baseUnit;}}
   function editIssue(e,list){
     const v=e.value;if(e.measureErrors&&Object.keys(e.measureErrors).length)return {field:Object.keys(e.measureErrors)[0],code:'gDecimalRequired'};if(!v.name.trim())return {field:'name',code:'gNameRequired'};
@@ -58,7 +57,6 @@ window.PhoneGrocery=(()=>{
   function applyEdit(book,s){
     const e=s.edit,l=book[s.listId];if(!l)return {code:'gUnavailable'};
     const records=l[e.kind==='product'?'products':'items'],current=records.find(x=>x.id===e.value.id);
-    if(!same(current,e.original)&&!same(current,e.value))return {code:'gEditorConflict'};
     const issue=editIssue(e,l);if(issue)return issue;
     if(e.kind==='product'&&current&&l.items.some(i=>i.productId===current.id&&i.structured)&&['baseUnit','packageUnit','packageSize'].some(k=>current[k]!==e.value[k])&&!e.packageApproved)return {code:'gPackageReview'};
     const value=clone(e.value);
@@ -160,14 +158,10 @@ window.PhoneGrocery=(()=>{
     }
     if(ui.undoBook)parent.append(button(t('gUndoDraft'),()=>{const next=ui.undoBook;ui.undoBook=clone(draft.groceries);ui.undoAfter=JSON.stringify(next);draft.groceries=next;changed();render();}));
     function reuse(p,proposed=null){const old=list.items.find(i=>i.productId===p.id);if(old){fail(Error('gListed'));return;}let q=proposed?.amount&&proposed?.unit?proposed:p.usualAmount&&p.usualUnit?{amount:p.usualAmount,unit:p.usualUnit}:null;let quantity=p.usualQuantity;if(q)try{base(p,q.amount,q.unit);}catch(_){quantity=quantity||q.amount+' '+q.unit;q=null;}ui.quick='';mutate(l=>l.items.push({...item(uid(),p.name),productId:p.id,quantity,...(q?{structured:{amount:q.amount,unit:q.unit}}:{})}),t('gAdded',{name:p.name}));announce(t('gAdded',{name:p.name}));}
+    /* Changes are live and the last writer wins per field, so saving an item never asks about another device's edit. */
     function guardedSave(collection,value,save){
       const issue=editIssue(ui.edit,list);if(issue&&issue.code!=='gAlreadyProduct'){fail(Error(issue.code));return;}
-      const current=list[collection].find(x=>x.id===value.id);
-      if(same(current,ui.edit.original)){save();return;}
-      const panel=el('section');parent.append(panel,el('h3',t('gEditorConflict')));
-      const describe=v=>v?[v.name,v.structured?v.structured.amount+' '+v.structured.unit:v.quantity,v.brand,v.variant,v.stock? t('gStock')+': '+v.stock+' '+v.baseUnit:'',v.note].filter(Boolean).join(' · '):t('removed');
-      note(panel,t('tvValue')+': '+describe(current));note(panel,t('mineValue')+': '+describe(value));
-      panel.append(button(t('useTV'),()=>go(current?{kind:collection==='products'?'product':'item',value:clone(current)}:null,true)),button(t('keepMine'),()=>{ui.edit.original=clone(current);save();}));
+      save();
     }
     function itemForm(){const v=ui.edit.value;parent.append(el('h2',t('gItemDetails')));field(parent,t('gName'),v.name,x=>v.name=x,'text',{maxLength:120});
       const link=details(parent,t('gProduct'));select(link,t('gProduct'),v.productId,[['',t('gFreeText')],...list.products.map(p=>[p.id,[p.name,p.brand,p.variant].filter(Boolean).join(' · ')])],id=>{v.productId=id;delete v.structured;render();});
@@ -221,5 +215,5 @@ window.PhoneGrocery=(()=>{
       parent.append(button(t('gCancel'),()=>go(null)));
     }
   }
-  return {defaults,emptyList,product,item,valid,number,format,base,suggestion,increased,removeProduct,form,recovery,leave,snapshot,restore,clear,acknowledge,proposal,display,back:(state,draft,w)=>{const ui=screens.get(state.tvId+':'+w.key+':'+w.settings.listId);if(ui?.edit?.open){ui.edit.open=false;leave(state,draft);return true;}if(ui&&ui.tab!=='list'){ui.tab='list';return true;}return false;}};
+  return {defaults,emptyList,product,item,valid,number,format,base,suggestion,increased,removeProduct,form,recovery,leave,snapshot,restore,clear,proposal,display,back:(state,draft,w)=>{const ui=screens.get(state.tvId+':'+w.key+':'+w.settings.listId);if(ui?.edit?.open){ui.edit.open=false;leave(state,draft);return true;}if(ui&&ui.tab!=='list'){ui.tab='list';return true;}return false;}};
 })();

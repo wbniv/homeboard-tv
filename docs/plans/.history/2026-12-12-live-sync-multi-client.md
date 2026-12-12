@@ -1,9 +1,15 @@
 | Date | Change |
 |------|--------|
+| [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/80cd14b) | Live sync Phase 2: up to five devices on one TV, each approved on its own |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/4024273) | Live sync Phase 1 (TV side): operations, event log with long poll, per-device undo |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/f92b755) | Plan: live sync, shared undo and several devices on one TV (Will's request) |
 
 <!--history-meta v1
+80cd14b	author	Will Norris
+80cd14b	added	11
+80cd14b	deleted	0
+80cd14b	files	1
+80cd14b	body	Will, 2026-12-12: allow more than one phone, tablet or other device to connect to\nthe same TV at once. PhoneEditorSession now holds up to 5 devices, each with its own\ntoken, unique name and 15 minute idle clock; up to 3 requests wait, each with its own\ncode; the QR stays valid (the code and Allow press are the gate); the link stays open\nwhile any device is active. The TV asks about waiting devices one at a time and has a\nDevices list with Disconnect. The change author comes from the approved device, never\nfrom the request. Strings in English and Thai. PhoneClientsTest added; the old\nreplace-the-previous-phone test is rewritten.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 4024273	author	Will Norris
 4024273	added	43
 4024273	deleted	5

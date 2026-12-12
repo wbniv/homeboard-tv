@@ -9,7 +9,8 @@ import java.util.*;
  * {@code {"op":"set","path":[...],"value":X}} or {@code {"op":"remove","path":[...]}}. A path is an array of
  * strings because widget keys such as {@code app:video/Main} contain a slash. {@code ["widgets",KEY]} is a whole
  * widget (set adds or replaces, remove deletes); {@code ["widgets",KEY,"width"]} and deeper paths address a field of
- * that widget; every other path starts at a top-level field such as {@code columns} or {@code headerClock}.
+ * that widget; every other path starts at a top-level field such as {@code columns} or {@code headerClock}. Inside a list of
+ * records that have an {@code id} (grocery items, notice-board messages) a path segment names the record by that id.
  *
  * <p>{@link #apply} returns the new draft and the inverse operations. Each inverse carries what the field must
  * hold for the undo to be safe ({@code expect} or {@code expectAbsent}); when the field has changed since, the undo
@@ -104,17 +105,44 @@ final class PhoneOps {
         return inside(draft,p,p);
     }
 
-    /** The member of an object reached by walking {@code rest}; every step but the last must already be an object. */
+    /**
+     * The member reached by walking {@code rest}; every step but the last must already exist. A step into an array picks
+     * the element whose {@code id} equals the segment, so two devices changing different grocery items or notice-board
+     * messages of one list do not overwrite each other. The array itself is still one value when the path stops at it.
+     */
     private static Target inside(JSONObject root,List<String> rest,List<String> whole)throws JSONException {
-        JSONObject parent=root;
-        for(int i=0;i<rest.size()-1;i++){parent=parent.optJSONObject(rest.get(i));if(parent==null)throw gone(String.join("/",whole));}
-        final JSONObject owner=parent;final String name=rest.get(rest.size()-1);
+        Object parent=root;
+        for(int i=0;i<rest.size()-1;i++){parent=child(parent,rest.get(i));if(parent==null)throw gone(String.join("/",whole));}
+        final String name=rest.get(rest.size()-1);
+        if(parent instanceof JSONArray){
+            final JSONArray list=(JSONArray)parent;final int index=indexOf(list,name);
+            return new Target(){
+                boolean exists(){return index>=0;}
+                Object get()throws JSONException{return list.get(index);}
+                void set(Object v)throws JSONException{
+                    if(!(v instanceof JSONObject)||!name.equals(((JSONObject)v).optString("id")))throw new PhoneConfiguration.Invalid("id","Item id does not match its path");
+                    if(index>=0)list.put(index,v);else list.put(v);}
+                void remove(){list.remove(index);}
+            };
+        }
+        final JSONObject owner=(JSONObject)parent;
         return new Target(){
             boolean exists(){return owner.has(name);}
             Object get()throws JSONException{return owner.get(name);}
             void set(Object v)throws JSONException{owner.put(name,v);}
             void remove(){owner.remove(name);}
         };
+    }
+
+    private static Object child(Object parent,String name)throws JSONException {
+        if(parent instanceof JSONObject){Object v=((JSONObject)parent).opt(name);return v instanceof JSONObject||v instanceof JSONArray?v:null;}
+        if(parent instanceof JSONArray){int at=indexOf((JSONArray)parent,name);return at<0?null:((JSONArray)parent).get(at);}
+        return null;
+    }
+
+    private static int indexOf(JSONArray list,String id){
+        for(int i=0;i<list.length();i++){JSONObject o=list.optJSONObject(i);if(o!=null&&id.equals(o.optString("id")))return i;}
+        return -1;
     }
 
     static Object copy(Object value)throws JSONException {

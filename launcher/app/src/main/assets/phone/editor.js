@@ -2,8 +2,13 @@
 (() => {
   const M=window.PhoneModel,$=id=>document.getElementById(id);
   let language=navigator.language.startsWith('th')?'th':'en',state=null,draft=null,token='',invitation=location.hash.slice(1),connected=false;
-  let route={name:'overview'},working=false,pending=null,conflicts=[],pollTimer=0,lastTouch=0,lookups=0,sessionEnded=false,previewing=false;
-  let reorderUndo=null,restoreRecord=null,disposers=[],expiry=0,iconCache=new Map();
+  let route={name:'overview'},pollTimer=0,lastTouch=0,lookups=0,sessionEnded=false;
+  let reorderUndo=null,disposers=[],expiry=0,iconCache=new Map();
+  /* Live changes (docs/plans/2026-12-12-live-sync-multi-client.md): state.draft is what the TV holds as far as this page knows;
+     draft is that plus edits not sent yet. Every edit is sent on its own as path operations, and what other devices and the TV
+     change arrives through /api/events. status: saved | saving | waiting (invalid or TV busy) | offline | reverted. */
+  const live={resync:false,resyncTimer:0,ids:new Set(),status:'saved',timer:0,sending:false,retry:null,failures:0,run:0,me:'',canUndo:false,canRedo:false,mine:new Map(),stale:false};
+  const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const scrolls=new Map(),queries=new Map();
   let shortcutTV=new URLSearchParams(location.search).get('tv')||'',shortcutLabel=new URLSearchParams(location.search).get('name')||'';
   const entryURL=()=>location.pathname+location.search;
@@ -17,8 +22,8 @@
   function announce(text){$('announcement').textContent='';requestAnimationFrame(()=>$('announcement').textContent=text);}
   function message(text,kind='info',action){const region=$('message');region.replaceChildren();region.className=kind;if(text)region.append(el('p',text));if(action)region.append(button(action.label,action.run));}
   function uid(){const data=new Uint8Array(24);crypto.getRandomValues(data);return [...data].map(x=>x.toString(16).padStart(2,'0')).join('');}
-  async function api(path,body={}){
-    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+  async function api(path,body={},limit=15000){
+    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),limit);
     try{const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Homeboard-Session':token},body:JSON.stringify(body),signal:controller.signal});
       const result=await r.json();if(!r.ok){const e=new Error(result.error||'Request failed');e.field=result.field;e.status=r.status;throw e;}return result;
     }finally{clearTimeout(timeout);}
@@ -32,16 +37,10 @@
     const more=details($('message'),t('errorHelp'));more.append(el('p',error.message));
   }
   const tvName=()=>state?.tv||t('yourTV');
-  const recordKey=()=>state?'homeboard-controller:'+state.tvId:null;
-  function readRecord(){try{return JSON.parse(sessionStorage.getItem(recordKey())||'null');}catch(_){return null;}}
-  function persist(){if(!state)return;try{
-    const record={tvId:state.tvId,base:state,draft,route,pending,groceryEditors:PhoneGrocery.snapshot(state.tvId)};
-    if(M.diff(state.draft,payload()).length||pending||record.groceryEditors.some(([,s])=>s.edit?.touched||s.quick||s.batch||s.newName))sessionStorage.setItem(recordKey(),JSON.stringify(record));else sessionStorage.removeItem(recordKey());
-  }catch(_){/* Session storage is optional; edits remain in this tab's memory. */}}
   function touch(){if(connected&&Date.now()-lastTouch>60000){lastTouch=Date.now();api('touch').catch(()=>{});}}
-  function changed(){persist();touch();updateActions();updateReview();}
+  function changed(){touch();schedule();updateActions();}
   function routeKey(value=route){return value.name+':'+(value.key||'')+':'+(value.page||0);}
-  function navigate(next,replace=false){if(state&&route.name==='widget'&&next.key!==route.key)PhoneGrocery.leave(state,draft);scrolls.set(routeKey(),window.scrollY);route=next;history[replace?'replaceState':'pushState']({route},'',entryURL());render();window.scrollTo(0,scrolls.get(routeKey())||0);persist();}
+  function navigate(next,replace=false){if(state&&route.name==='widget'&&next.key!==route.key)PhoneGrocery.leave(state,draft);scrolls.set(routeKey(),window.scrollY);route=next;history[replace?'replaceState':'pushState']({route},'',entryURL());render();window.scrollTo(0,scrolls.get(routeKey())||0);}
   window.addEventListener('popstate',event=>{if(state)PhoneGrocery.leave(state,draft);scrolls.set(routeKey(),window.scrollY);route=event.state?.route||{name:'overview'};render();window.scrollTo(0,scrolls.get(routeKey())||0);});
   function back(){const w=currentWidget();if(route.name==='widget'&&w?.type==='grocery'&&PhoneGrocery.back(state,draft,w)){changed();render();return;}if(route.name==='widget'||route.name==='arrange'||route.name==='add'||route.name==='recommended')navigate({name:'overview'});else if(route.name==='apps'||route.name==='favoriteActions')navigate({name:'favorites'});else navigate({name:'overview'});}
   function currentWidget(){return route.key===M.HEADER&&draft?M.headerWidget(draft):draft?.widgets.find(w=>w.key===route.key);}
@@ -73,7 +72,7 @@
   function choices(parent,label,current,values,onEdit){const group=el('fieldset',undefined,'segments');group.append(el('legend',label));
     for(const value of values){const control=button(String(value),()=>{onEdit(value);for(const b of group.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===control));changed();});control.setAttribute('aria-pressed',String(value===current));group.append(control);}parent.append(group);}
   function header(){const root=$('heading');root.replaceChildren();if(state&&route.name!=='overview')root.append(button('‹ '+t('back'),back,'back'));
-    const name=route.name==='overview'?t('overview'):route.name==='play'?t('pvTitle'):route.name==='widget'&&currentWidget()?title(currentWidget()):t(route.name==='favoriteActions'?'favorites':route.name==='apps'?'addApps':route.name==='recommended'?'recommended':route.name==='add'?'add':route.name==='arrange'?'arrange':route.name==='favorites'?'favorites':route.name==='shortcut'?'addTVIcon':route.name==='providers'?'providers':'overview');root.append(el('h1',name));
+    const name=route.name==='overview'?t('overview'):route.name==='play'?t('pvTitle'):route.name==='widget'&&currentWidget()?title(currentWidget()):t(route.name==='favoriteActions'?'favorites':route.name==='apps'?'addApps':route.name==='recommended'?'recommended':route.name==='add'?'add':route.name==='arrange'?'arrange':route.name==='favorites'?'favorites':route.name==='shortcut'?'addTVIcon':route.name==='providers'?'providers':route.name==='history'?'liveHistoryTitle':'overview');root.append(el('h1',name));
     const target=$('target');target.replaceChildren();if(!state)return;
     const menu=details(target,state.tv);menu.className='target-menu';
     menu.append(button(t('providers'),()=>navigate({name:'providers'})),button(t("addTVIcon"),()=>navigate({name:"shortcut"})),button(t('changeTV'),()=>message(t('changeTVHelp'))),button(t('help'),()=>message(t('helpText'))),button(t('done'),finish));
@@ -299,8 +298,6 @@
     }else note(parent,t('selectCard'));
     const cardList=section(parent,t('selectCard'));
     for(const w of draft.widgets)cardList.append(button(title(w)+' · '+t('page',{page:w.page+1}),()=>navigate({name:'arrange',key:w.key,page:w.page},true),'wide-action'));
-    const preview=button(t('preview'),async()=>{if(invalid()){showValidation();return;}await api('preview',{revision:state.revision,draft:payload()});previewing=true;message(t('previewHelp'));render();},'secondary wide-action');preview.disabled=!connected||!!invalid()||working||!!pending;parent.append(preview);
-    if(previewing)parent.append(button(t('cancelPreview'),async()=>{await api('cancel-preview');previewing=false;message('');render();},'wide-action'));
     parent.append(button(t('recommended'),()=>navigate({name:'recommended'}),'wide-action secondary'));
     const advanced=details(parent,t('advanced')),row=el('div',undefined,'two-fields');field(row,t('columns'),draft.columns,value=>draft.columns=value,'number',{min:4,max:24,step:1,required:true});field(row,t('rows'),draft.rows,value=>draft.rows=value,'number',{min:2,max:24,step:1,required:true});advanced.append(row);
   }
@@ -351,43 +348,167 @@
     if(change.kind==='remove')return t('change_remove',{name});if(change.kind==='placement')return t('change_placement',{name})+' · '+t('page',{page:change.widget.page+1})+' · '+t('column')+' '+(change.widget.column+1)+' · '+t('row')+' '+(change.widget.row+1)+' · '+change.widget.width+'×'+change.widget.height;
     return t('change_setting',{name,setting:change.widget.type==='trello'&&change.group==='listId'?t('nTrelloView'):change.widget.type==='notice'&&change.group==='boardId'?t('nBoards'):change.group==='location'?t('location'):settingLabel(change.group)})+' · '+settingsText(change.widget,change.group,change.after);
   }
-  function updateReview(){const region=$('change-summary');if(!region||!state)return;const list=region.querySelector('ul');list.replaceChildren();
-    for(const change of M.diff(state.draft,payload())){const text=changeText(change),row=el('li');if((change.kind==='grocery'||change.kind==='noticeboard')&&text.length>360){let count=0;if(change.kind==='noticeboard'){const more=details(row,t('notice')+' · '+(change.after?.title||change.before?.title||''));more.append(el('p',text));list.append(row);continue;}for(const collection of ['items','products']){const before=change.before?.[collection]||[],after=change.after?.[collection]||[];count+=new Set([...before,...after].filter(v=>!M.same(before.find(x=>x.id===v.id),after.find(x=>x.id===v.id))).map(v=>v.id)).size;}const more=details(row,t('gChanged',{name:change.after?.title||change.before?.title||t('grocery')})+' · '+t('gOutcomeCount',{count}));more.append(el('p',text));}else row.textContent=text;list.append(row);}region.hidden=!list.childNodes.length;}
-  function addReview(parent){const review=details(parent,t('review'));review.id='change-summary';review.append(el('ul'));updateReview();}
-  function updateActions(){
-    if(route.name==='shortcut'||route.name==='providers'){$('actions').replaceChildren();return;}
-    const root=$('actions');root.replaceChildren();if(!state)return;
-    const changes=M.diff(state.draft,payload()),issue=invalid();
-    if(changes.length){const review=button(changes.length===1?t('oneChange'):t('changes',{count:changes.length}),()=>{const summary=$('change-summary');summary.open=true;summary.scrollIntoView({block:'center',behavior:'auto'});},'review-link');root.append(review);}
-    else root.append(el('span',t(issue?'gUnfinished':'noChanges'),'muted'));
-    if(pending){root.append(button(t('checkResult'),()=>connected?reconcile():connect(),'primary'));}
-    else {const action=button(working?t('updating',{tv:tvName()}):t('update',{tv:tvName()}),update,'primary');action.disabled=working||!connected||!changes.length||!!issue||conflicts.some(c=>!c.resolved);root.append(action);}
-    if(issue)root.append(button(validationText(issue),showValidation,'validation-link'));
-    $('editor').inert=working;$('heading').inert=working;
-    $('connection').textContent=!connected?t('disconnected'):expiry>0&&expiry<120000?t('remaining',{minutes:Math.ceil(expiry/60000)}):t('connected');
+  /* ---- Live changes ---- */
+  /* Typing means a text field has focus and was typed in a moment ago: a field that merely holds focus (the grocery entry box
+     takes it back after every change) must not hold off a refresh from the TV. */
+  let typedAt=0;document.addEventListener('input',()=>{typedAt=Date.now();},true);
+  const typingNow=()=>{const a=document.activeElement;return Date.now()-typedAt<4000&&!!a&&(/^textarea$/i.test(a.tagName)||/^input$/i.test(a.tagName)&&!/^(checkbox|radio|range|button|submit)$/.test(a.type||''));};
+  function setStatus(status){live.status=status;updateActions();}
+  /* Waits a moment so a burst of typing is one change, then sends. */
+  function schedule(){clearTimeout(live.timer);if(!connected||!state)return;live.timer=setTimeout(flush,typingNow()?600:60);}
+  function labelFor(){
+    const list=M.diff(state.draft,payload());if(!list.length)return t('liveHistoryTitle');
+    const first=changeText(list[0]).split('\n')[0];return (list.length>1?first+' +'+(list.length-1):first).slice(0,80);
   }
-  function conflictText(conflict,value){
-    if(value===undefined)return t('removed');
-    if(conflict.kind==='noticeboard')return value.title+' · '+t('nMessages',{count:value.notes.length})+value.notes.map(n=>'\n• '+n.body+' · '+t(n.archived?'nArchive':'nRestore')+' · '+t('nPinned')+': '+t(n.pinned?'on':'off')).join('');
-    if(conflict.kind==='appearance')return t('nIcon_'+(value.icon||'auto'))+' · '+(value.color||t('nInheritColor'))+' · '+(value.opacity===undefined?t('nInheritOpacity'):value.opacity+'%');
-    if(conflict.kind==='grocery')return (value.title||t('grocery'))+' · '+t('gCount',{count:value.items.length});
-    const w=draft.widgets.find(w=>w.key===conflict.key)||conflict.mine||conflict.tv;
-    if(conflict.kind==='widget'||conflict.kind==='instance')return widgetType(value)+' · '+(locationName(value)||t('page',{page:value.page+1}));
-    if(conflict.kind==='favorites')return value.map(appName).join(', ');
-    if(conflict.kind==='artwork')return t(value);if(conflict.kind==='grid')return value.columns+' × '+value.rows;
-    if(conflict.kind==='placement')return t('page',{page:value.page+1});return settingsText(w,conflict.group,value);
+  /* The oldest unsent edit goes first and is retried under the same operation id until the TV answers, so a lost reply
+     never applies it twice (the TV remembers operation ids). */
+  async function flush(){
+    clearTimeout(live.timer);
+    if(!connected||!state||sessionEnded)return;
+    if(live.sending)return;
+    const sent=live.retry||(()=>{
+      const ops=M.opsBetween(state.draft,payload());
+      return ops.length?{operation:uid(),label:labelFor(),ops}:null;
+    })();
+    if(!sent){setStatus(invalid()?'waiting':'saved');return;}
+    if(!live.retry&&invalid()){setStatus('waiting');return;}
+    live.sending=true;live.retry=null;setStatus('saving');
+    try{
+      live.ids.add(sent.operation);if(live.ids.size>100)live.ids.delete(live.ids.values().next().value);
+      const reply=await api('ops',{operation:sent.operation,label:sent.label,ops:sent.ops});
+      live.failures=0;live.me=reply.who||live.me;
+      state.draft=M.applyOps(state.draft,sent.ops);
+      if(reply.revision===state.revision+1)state.revision=reply.revision;   // a gap means events from others come first
+      const now=Date.now();for(const op of sent.ops)live.mine.set(op.path.join('\u0000'),now);
+      if(reply.changed){live.canUndo=true;live.canRedo=false;}
+      live.sending=false;
+      if(M.opsBetween(state.draft,payload()).length)schedule();else setStatus(invalid()?'waiting':'saved');
+    }catch(error){
+      live.sending=false;
+      if(error.status===403){disconnect('expired');return;}
+      if(error.field==='busy'){live.retry=sent;setStatus('waiting');live.timer=setTimeout(flush,3000);return;}
+      if(error.status&&error.status<500){await reverted(error);return;}
+      live.retry=sent;setStatus('offline');live.failures++;
+      live.timer=setTimeout(flush,[1000,2000,4000,8000,15000][Math.min(live.failures-1,4)]);
+    }
   }
-  function renderConflicts(parent){
-    const region=section(parent,t('conflictTitle',{tv:tvName()}));
-    for(const conflict of conflicts.filter(c=>!c.resolved)){
-      const card=section(region,conflict.kind==='noticeboard'?t('notice'):conflict.kind==='appearance'?t('nAppearance'):conflict.kind==='grocery'?t('grocery'):conflict.kind==='setting'?settingLabel(conflict.group):conflict.kind==='favorites'?t('favorites'):conflict.key?widgetType(conflict.mine||conflict.tv||{type:'app'}):t('arrange'));
-      if(conflict.kind==='instance')note(card,t('replaced'));
-      card.append(el('p',t('tvValue')+': '+conflictText(conflict,conflict.tv)),el('p',t('mineValue')+': '+conflictText(conflict,conflict.mine)));
-      for(const choice of ['tv','mine']){
-        const label=choice==='tv'?t('useTV'):conflict.kind==='instance'&&['rain','air'].includes(conflict.mine?.type)?t('addMine'):t('keepMine');
-        card.append(button(label,()=>{M.resolveConflict(draft,conflict,choice,state.instances);conflict.resolved=true;changed();render();},choice==='mine'?'secondary':''));
+  /* The TV refused a change: show what the TV has, say so, and keep nothing half-applied. */
+  async function reverted(error){
+    live.retry=null;
+    try{
+      const next=await api('state');state=next;draft=M.clone(next.draft);PhoneGrocery.clear(next.tvId);reorderUndo=null;
+      live.status='reverted';render();message(t('liveReverted',{tv:tvName()}),'warning');
+      const more=details($('message'),t('errorHelp'));more.append(el('p',error.message));
+    }catch(_){setStatus('offline');}
+  }
+  /* Every edit sent and acknowledged (or the wait gave up), for Undo and for leaving. */
+  async function settle(){
+    clearTimeout(live.timer);const deadline=Date.now()+8000;
+    for(;;){
+      while(live.sending&&Date.now()<deadline)await sleep(40);
+      if(Date.now()>=deadline||!state||!connected)return;
+      if(!live.retry&&(invalid()||!M.opsBetween(state.draft,payload()).length))return;
+      await flush();if(live.retry)await sleep(200);
+    }
+  }
+  /* What other devices and the TV changed. Edits not sent yet are kept on top (last writer wins per field). */
+  function applyRemote(events){
+    const local=M.opsBetween(state.draft,payload()),before=M.clone(payload());
+    let confirmed=state.draft,last=null,overridden=null;const fresh=[];
+    for(const e of events){
+      if(e.revision<=state.revision)continue;
+      if(live.ids.has(e.operation)){state.revision=e.revision;continue;}   // this page's own change coming back: it applies it when the TV answers
+      fresh.push(e);confirmed=M.applyOps(confirmed,e.ops);state.revision=e.revision;
+      if(e.kind!=='tv'){last=e;for(const op of e.ops)if(Date.now()-(live.mine.get(op.path.join('\u0000'))||0)<10000&&e.who!==live.me)overridden=e;}
+    }
+    state.draft=confirmed;
+    M.applyOps(draft,fresh.flatMap(e=>e.ops),true);
+    M.applyOps(draft,local,true);
+    if(M.same(before,payload()))return;
+    if(typingNow())live.stale=true;else render();
+    if(overridden)message(t('liveOverridden',{who:overridden.who}),'warning');
+    else if(last)message(t('liveBy',{who:last.who,label:last.label}));
+  }
+  /* The TV was changed in a way the log cannot describe (the remote, or too long away): load it all and keep unsent edits. */
+  async function resync(){
+    const next=await api('state');if(!state||next.tvId!==state.tvId)return;
+    const local=M.opsBetween(state.draft,payload());
+    const was=M.clone(payload());
+    state=next;draft=M.applyOps(next.draft,local);
+    if(!M.same(was,payload())){if(typingNow())live.stale=true;else render();message(t('liveRefreshed',{tv:tvName()}));}
+  }
+  /* A reload of everything replaces the objects forms hold, so it waits until nothing is being typed. */
+  function wantResync(){live.resync=true;if(!live.resyncTimer)live.resyncTimer=setTimeout(runResync,0);}
+  async function runResync(){
+    live.resyncTimer=0;if(!live.resync||!connected)return;
+    if(typingNow()){live.resyncTimer=setTimeout(runResync,500);return;}
+    live.resync=false;
+    try{await resync();}catch(_){live.resync=true;live.resyncTimer=setTimeout(runResync,2000);}
+  }
+  async function followEvents(){
+    const run=++live.run;let delay=0;
+    while(connected&&run===live.run&&!sessionEnded&&state){
+      try{
+        const reply=await api('events',{since:state.revision,wait:25000},35000);delay=0;
+        if(!connected||run!==live.run)return;
+        if(reply.snapshot||reply.events.some(e=>e.kind==='tv'||!e.ops)||(!reply.events.length&&reply.revision>state.revision)){
+          state.revision=Math.max(state.revision,reply.revision);wantResync();   // events keep flowing; the reload waits for typing to stop
+        }else if(reply.events.length)applyRemote(reply.events);
+      }catch(error){
+        if(error.status===403){disconnect('expired');return;}
+        delay=Math.min(15000,Math.max(1000,delay*2));await sleep(delay);
       }
     }
+  }
+  /* Undo and redo act on this device's latest change; a change edited since is left alone by the TV. */
+  async function stepHistory(redo){
+    if(!connected||!state)return;
+    await settle();
+    try{
+      const operation=uid();live.ids.add(operation);
+      const reply=await api(redo?'live-redo':'live-undo',{operation});
+      state.draft=M.applyOps(state.draft,reply.applied||[]);
+      M.applyOps(draft,reply.applied||[],true);
+      if(reply.revision===state.revision+1)state.revision=reply.revision;
+      live.me=reply.who||live.me;live.canRedo=!redo;
+      await refreshHistory();render();
+      message(t(redo?'liveRedone':'liveUndone',{label:String(reply.label||'').replace(/^(Undo|Redo): /,'')}),'success');
+    }catch(error){
+      if(error.status===403){disconnect('expired');return;}
+      if(error.field==='undo'||error.field==='redo'){await refreshHistory();updateActions();message(t(/^Nothing to /.test(error.message)?(redo?'liveNothingRedo':'liveNothingUndo'):'liveCannotUndo'),'warning');return;}
+      showError(error);
+    }
+  }
+  async function refreshHistory(){
+    try{const h=await api('live-history');live.history=h;live.canUndo=!!live.me&&h.undo.some(e=>e.who===live.me);live.canRedo=!!live.me&&h.redo.some(e=>e.who===live.me);}catch(_){/* Buttons stay as they were. */}
+    updateActions();
+  }
+  function historyPage(parent){
+    note(parent,t('liveRecent'));
+    const list=el('ol',undefined,'history-list');parent.append(list);
+    const show=async()=>{
+      await refreshHistory();list.replaceChildren();
+      const rows=[...(live.history?.redo||[]).map(e=>({...e,redo:true})).reverse(),...(live.history?.undo||[])];
+      if(!rows.length)list.append(el('li',t('liveHistoryEmpty'),'muted'));
+      for(const e of rows){
+        const row=el('li',undefined,'history-row'+(e.redo?' redo':''));
+        const time=new Date(e.at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});
+        row.append(el('strong',(e.who===live.me?t('liveYou'):e.who)+' · '+time),el('span',e.label),el('span',t(e.redo?'liveRedoable':'liveUndoable'),'muted'));list.append(row);
+      }
+    };
+    show().catch(()=>{});
+  }
+  function updateActions(){
+    const root=$('actions');root.replaceChildren();
+    if(!state||route.name==='shortcut'||route.name==='providers'||route.name==='play')return;
+    const issue=invalid(),status=live.status==='saved'&&issue?'waiting':live.status;
+    const text=status==='saving'?t('liveSaving'):status==='offline'?t('liveOffline',{tv:tvName()}):status==='waiting'?t('liveWaiting'):t('liveSaved',{tv:tvName()});
+    const badge=el('span',text,'live-status '+status);badge.setAttribute('role','status');root.append(badge);
+    if(issue)root.append(button(validationText(issue),showValidation,'validation-link'));
+    const undo=button(t('liveUndo'),()=>stepHistory(false),'live-undo');undo.disabled=!connected||!live.canUndo;root.append(undo);
+    if(live.canRedo){const redo=button(t('liveRedo'),()=>stepHistory(true),'live-redo');redo.disabled=!connected;root.append(redo);}
+    if(route.name!=='history')root.append(button(t('liveHistory'),()=>navigate({name:'history'}),'live-history'));
+    $('connection').textContent=!connected?t('disconnected'):expiry>0&&expiry<120000?t('remaining',{minutes:Math.ceil(expiry/60000)}):t('connected');
   }
   function render(){
     for(const panel of document.querySelectorAll("details[data-appearance-key]"))appearanceOpen.set(panel.dataset.appearanceKey,panel.open);
@@ -396,22 +517,13 @@
     const focused=document.activeElement?.getAttribute('aria-label'),sameRoute=render.lastRoute===routeKey();
     for(const dispose of disposers)dispose?.();disposers=[];++lookups;
     header();const root=$('editor');root.replaceChildren();if(!state){intro();return;}
-    if(conflicts.some(c=>!c.resolved))renderConflicts(root);
     PhoneGrocery.recovery(root,{draft,state,el,button,field,select,details,note,t,changed,render,uid,disposers,announce});
     if(route.name==='providers'){providerDirectory(root);$('actions').replaceChildren();render.lastRoute=routeKey();return;}
     if(route.name==='shortcut'){shortcutForm(root);$('actions').replaceChildren();render.lastRoute=routeKey();return;}
+    if(route.name==='history'){historyPage(section(root));updateActions();render.lastRoute=routeKey();return;}
     if(route.name==='play'){PhoneVideos.render(section(root),{state,el,button,note,field,t,api,announce,disposers,session:()=>connected?token:''});$('actions').replaceChildren();render.lastRoute=routeKey();return;}
     if(route.name==='widget')widgetForm(root,currentWidget());else if(route.name==='favorites')favoriteList(root);else if(route.name==='favoriteActions')favoriteActions(root);
     else if(route.name==='apps')appPicker(root);else if(route.name==='arrange')arrange(root);else if(route.name==='add')addWidgets(root);else if(route.name==='recommended')recommended(root);else overview(root);
-    addReview(root);
-    const secondary=details(root,t('more'));
-    const refreshButton=button(t('refresh'),async()=>{await refresh();message(t('refreshed'));});refreshButton.disabled=!!pending;secondary.append(refreshButton);
-    secondary.append(button(t('discard'),()=>{draft=M.clone(state.draft);PhoneGrocery.clear(state.tvId);conflicts=[];reorderUndo=null;restoreRecord=null;changed();message('');render();},'danger quiet'));
-    if(state.undo){const undo=button(t('undo'),undoUpdate);undo.disabled=!connected||!!pending||working;secondary.append(undo);}
-    if(restoreRecord)secondary.append(button(t('restore'),()=>{
-      if(restoreRecord.tvId!==state.tvId){message(t('linkedDraft'));return;}
-      PhoneGrocery.restore(state.tvId,restoreRecord.groceryEditors);const merged=M.rebase(restoreRecord.base,restoreRecord.draft,state);draft=merged.draft;conflicts=merged.conflicts;route=restoreRecord.route||route;restoreRecord=null;changed();message(t('draftRestored'));render();
-    }));
     updateActions();render.lastRoute=routeKey();
     if(sameRoute&&focused){const control=[...document.querySelectorAll('[aria-label]')].find(x=>x.getAttribute('aria-label')===focused);control?.focus({preventScroll:true});}
   }
@@ -432,12 +544,12 @@
     const root=$('editor');root.replaceChildren();root.append(el('h1',t('app')),el('p',t('network')),button(t('connect'),connect,'primary'));$('actions').replaceChildren();
   }
   function disconnect(reason='expired'){
-    connected=false;working=false;token='';clearTimeout(pollTimer);persist();
+    connected=false;token='';clearTimeout(pollTimer);clearTimeout(live.timer);clearTimeout(live.resyncTimer);live.resyncTimer=0;live.run++;live.sending=false;
     message(t(reason==='ended'?'ended':'expired',{tv:tvName()}),'warning',sessionEnded?undefined:{label:t('reconnect',{tv:tvName()}),run:connect});
     if(state){header();updateActions();}else intro();
   }
   async function connect(){
-    persist();sessionEnded=false;message('');const response=await api('pair',{invitation,tvId:shortcutTV});invitation='';token=response.token;
+    sessionEnded=false;message('');const response=await api('pair',{invitation,tvId:shortcutTV});invitation='';token=response.token;
     const root=$('editor');for(const dispose of disposers)dispose?.();disposers=[];
     root.replaceChildren(el('h1',t('waiting',{tv:response.tv||tvName()})),el('p',response.code,'pair-code'),el('p',t('match',{code:response.code})),el('p',t('network'),'muted'));
     $('actions').replaceChildren();poll();
@@ -446,66 +558,23 @@
     if(shortcutTV&&shortcutTV!==next.tvId){token='';throw new Error(t('shortcutWrongTV'));}
     PhoneClock.configureDefaults(next.worldClockDefaults);
     if(state&&state.tvId===next.tvId){
-      const merged=M.rebase(state,draft,next);state=next;draft=merged.draft;conflicts=merged.conflicts;message(t('rebased'));
+      // The same TV again after a break: what was edited meanwhile on the TV and here are both kept.
+      const local=M.opsBetween(state.draft,payload());state=next;draft=M.applyOps(next.draft,local);
     }else{
-      persist();state=next;draft=M.clone(next.draft);pending=null;conflicts=[];route={name:'overview'};iconCache.clear();restoreRecord=readRecord();
-      if(restoreRecord?.tvId===state.tvId&&restoreRecord.pending){pending=restoreRecord.pending;draft=M.clone(restoreRecord.draft);PhoneGrocery.restore(state.tvId,restoreRecord.groceryEditors);route=restoreRecord.route||route;}
-      else if(restoreRecord)message(t('retained'));
+      state=next;draft=M.clone(next.draft);route={name:'overview'};iconCache.clear();live.retry=null;live.mine.clear();live.canUndo=live.canRedo=false;live.status='saved';
     }
-    language=next.language==='th'?'th':'en';document.documentElement.lang=language;connected=true;working=false;render();if(pending)await reconcile();
+    language=next.language==='th'?'th':'en';document.documentElement.lang=language;connected=true;render();followEvents();flush();refreshHistory();
   }
   async function poll(){
     clearTimeout(pollTimer);if(sessionEnded||!token)return;
-    try{const result=await api('status');expiry=result.remaining;
-      if(result.status==='approved'){if(!connected)await approved(await api('state'));else{updateActions();await followTv(result);}pollTimer=setTimeout(poll,connected?4000:10000);}
+    try{const result=await api('status');expiry=result.remaining;if(result.who)live.me=result.who;
+      if(result.status==='approved'){if(!connected)await approved(await api('state'));else updateActions();pollTimer=setTimeout(poll,connected?8000:10000);}
       else if(result.status==='pending')pollTimer=setTimeout(poll,1200);else disconnect();
     }catch(_){disconnect();}
   }
-  /* The TV is the source of truth: when its configuration revision moves (Will deleted widgets with the remote and the
-     phone kept showing them), reload the TV's state now and rebase the open draft onto it, as Update would on a conflict.
-     Waits while an edit, a save or a text field is in progress; /api/status does not extend the idle session. */
-  async function followTv(result){
-    if(!state||working||pending||sessionEnded||result.tvId!==state.tvId||typeof result.revision!=='number'||result.revision===state.revision)return;
-    if(/^(input|textarea|select)$/i.test(document.activeElement?.tagName||''))return;
-    try{await refresh();message(t('tvChanged',{tv:tvName()}),'warning');}catch(_){}
-  }
-  async function refresh(){
-    const next=await api('state');if(next.tvId!==state.tvId){persist();message(t('linkedDraft'),'warning');return;}
-    const merged=M.rebase(state,draft,next);state=next;draft=merged.draft;conflicts=merged.conflicts;changed();render();
-  }
-  function accepted(next,operation){
-    const hadNewEdits=operation.kind==='apply'&&!M.same(payload(),operation.body.draft);
-    const merged=operation.kind==='undo'?M.rebase(operation.base||state,draft,next):hadNewEdits?M.rebase({...state,draft:operation.body.draft},payload(),next):{draft:M.clone(next.draft),conflicts:[]};
-    PhoneGrocery.acknowledge(state.tvId,operation.groceryEditors);state=next;draft=merged.draft;conflicts=merged.conflicts;pending=null;working=false;restoreRecord=null;reorderUndo=null;connected=true;
-    persist();render();message(t(operation.kind==='undo'?'undoSuccess':'updated',{tv:tvName()}),'success',operation.kind==='apply'?{label:t('undo'),run:undoUpdate}:undefined);
-  }
-  async function submit(operation){
-    operation.base??=M.clone(state);pending=operation;working=true;persist();updateActions();message(t(operation.kind==='apply'?'updating':'checking',{tv:tvName()}));
-    try{const next=await api(operation.kind==='apply'?'apply':'undo',operation.body);accepted(next,operation);}
-    catch(error){
-      working=false;
-      if(error.status&&error.status<500){pending=null;persist();
-        if(error.field==='revision'){await refresh();message(conflicts.length?t('conflictTitle',{tv:tvName()}):t('rebased'),'warning');}
-        else showError(error);
-      }else {message(t('checking',{tv:tvName()}),'warning');await reconcile();}
-    }finally{working=false;updateActions();}
-  }
-  async function update(){
-    if(!connected||working||pending)return;if(invalid()){showValidation();return;}
-    if(conflicts.some(c=>!c.resolved))return;
-    await submit({kind:'apply',tvId:state.tvId,groceryEditors:PhoneGrocery.snapshot(state.tvId),body:{revision:state.revision,operation:uid(),draft:payload()}});
-  }
-  async function undoUpdate(){if(!connected||working||pending)return;await submit({kind:'undo',tvId:state.tvId,body:{revision:state.revision,operation:uid()}});}
-  async function reconcile(){
-    if(!pending||!connected)return;const operation=pending;
-    if(operation.tvId!==state.tvId){message(t('linkedDraft'),'warning');return;}
-    try{const result=await api('operation',{operation:operation.body.operation});
-      if(result.status==='committed'){accepted(await api('state'),operation);return;}
-      message(t('knownNotApplied'),'warning',{label:t('retryUpdate'),run:()=>submit(operation)});
-    }catch(_){message(t('uncertain'),'warning',{label:t('checkResult'),run:()=>connected?reconcile():connect()});}
-    updateActions();
-  }
-  async function finish(){persist();sessionEnded=true;try{if(connected)await api('stop');}finally{disconnect('ended');}}
-  window.addEventListener('beforeunload',persist);
+  async function finish(){await settle();sessionEnded=true;try{if(connected)await api('stop');}finally{disconnect('ended');}}
+  window.addEventListener('pagehide',()=>{clearTimeout(live.timer);if(connected&&state)flush();});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&connected&&state)flush();});
+  document.addEventListener('focusout',()=>{if(live.stale)setTimeout(()=>{if(live.stale&&!/^(input|textarea|select)$/i.test(document.activeElement?.tagName||'')){live.stale=false;render();}},0);});
   intro();if(invitation)connect().catch(showError);
 })();

@@ -8,6 +8,6 @@ assert.equal(M.validPosition(d,{...w,page:1}),true);
 const resized=clone(d);resized.widgets[0].width=1;assert.equal(M.validate(resized).kind,'placement');
 const dense=clone(d);dense.columns=12;assert.equal(M.validate(dense),null,'grid change preserves a too-small tile');
 const removed=clone(d);removed.widgets=[];assert.equal(M.diff(d,removed)[0].kind,'remove');
-const base={draft:clone(d),instances:{[w.key]:1}},local=clone(d),latest=clone(base);local.widgets[0].page=1;latest.draft.artwork='banner';const rebased=M.rebase(base,local,latest);assert.equal(rebased.conflicts.length,0);assert.equal(rebased.draft.widgets[0].page,1);assert.equal(rebased.draft.widgets[0].presentation.label,'Agenda');
+const local=clone(d),latest=clone(d);local.widgets[0].page=1;latest.artwork='banner';const merged=M.applyOps(M.applyOps(d,M.opsBetween(d,latest)),M.opsBetween(d,local));assert.equal(merged.widgets[0].page,1);assert.equal(merged.artwork,'banner');assert.equal(merged.widgets[0].presentation.label,'Agenda');assert.deepEqual(M.opsBetween(d,local).map(o=>o.path.join('/')),[w.key?'widgets/'+w.key+'/page':'']);
 for(const key of ['androidWidget','androidSetup','unsupportedWidget'])assert.ok(scope.window.PhoneStrings.en[key]&&scope.window.PhoneStrings.th[key]);
-console.log('PASS Android widget constraints, global-grid placeholder, remove/draft/rebase and bilingual setup guidance');
+console.log('PASS Android widget constraints, global-grid placeholder, remove/draft/live merge and bilingual setup guidance');

@@ -9,24 +9,24 @@ assert.equal(M.validate(draft),null);assert.deepEqual(copy(M.move(draft.favorite
 const scaled=copy(draft);scaled.columns=16;scaled.rows=8;scaled.widgets=scaled.widgets.slice(0,1);scaled.widgets[0].width=16;
 assert.equal(M.validate(scaled),null);
 scaled.columns=25;assert.equal(M.validate(scaled).kind,'grid');
-const base={draft:copy(draft),instances:{'widget:rain':1}},local=copy(draft),remote=copy(base);
-local.widgets[0].settings.hours=48;remote.draft.widgets[0].settings.days=3;remote.draft.artwork='banner';
-let merged=M.rebase(base,local,remote);assert.equal(merged.conflicts.length,0);assert.equal(merged.draft.widgets[0].settings.hours,48);assert.equal(merged.draft.widgets[0].settings.days,3);assert.equal(merged.draft.artwork,'banner');
-remote.draft.widgets[0].settings.hours=12;merged=M.rebase(base,local,remote);assert.equal(merged.conflicts.length,1);assert.equal(merged.conflicts[0].group,'hours');M.resolveConflict(merged.draft,merged.conflicts[0],'mine');assert.equal(merged.draft.widgets[0].settings.hours,48);
-remote.instances['widget:rain']=3;merged=M.rebase(base,local,remote);assert.equal(merged.conflicts[0].kind,'instance');M.resolveConflict(merged.draft,merged.conflicts[0],'mine',remote.instances);assert.equal(merged.draft.widgets.filter(w=>w.type==='rain').length,2);assert.equal(merged.draft.widgets.find(w=>w.key==='widget:rain').settings.hours,12);assert.equal(M.validate(merged.draft),null);
-const removed=copy(base);removed.draft.widgets.shift();merged=M.rebase(base,local,removed);assert.equal(merged.conflicts[0].kind,'widget');assert.equal(merged.draft.widgets.length,3);
+const local=copy(draft);local.widgets[0].settings.hours=48;
+// Live changes: a draft difference as path operations and the same operations applied again.
+const ops=M.opsBetween(draft,local);assert.deepEqual(ops,[{op:'set',path:['widgets',draft.widgets[0].key,'settings','hours'],value:48}]);
+assert(M.same(M.applyOps(draft,ops),local),'applying the operations reproduces the edit');assert.equal(draft.widgets[0].settings.hours,24,'applyOps works on a copy');
+const inPlace=copy(draft),held=inPlace.widgets[0].settings;M.applyOps(inPlace,ops,true);assert.equal(held.hours,48,'in place keeps the objects forms hold');
+const added=copy(draft);const key=M.add(added,'rain').key;const addOps=M.opsBetween(draft,added);assert.equal(addOps.length,1);assert.deepEqual(addOps[0].path,['widgets',key]);assert(M.same(M.applyOps(draft,addOps),added));
+const dropped=copy(draft);dropped.widgets.shift();assert.deepEqual(M.opsBetween(draft,dropped).map(o=>o.op),['remove']);
+assert.deepEqual(M.opsBetween(draft,M.applyOps(draft,[{op:'remove',path:['widgets','widget:nothing']}])),[],'removing what is not there changes nothing');
+const lists=copy(draft);lists.groceries={groceries:{id:'groceries',items:[{id:'a',name:'Milk',note:''},{id:'b',name:'Eggs',note:''}],products:[]}};
+const edited=copy(lists);edited.groceries.groceries.items[0].note='oat';edited.groceries.groceries.items.push({id:'c',name:'Limes',note:''});
+const itemOps=M.opsBetween(lists,edited);assert.deepEqual(itemOps.map(o=>o.path.join('/')),['groceries/groceries/items/a/note','groceries/groceries/items/c'],'list records are addressed by id');assert(M.same(M.applyOps(lists,itemOps),edited));
+const reordered=copy(lists);reordered.groceries.groceries.items.reverse();assert.deepEqual(M.opsBetween(lists,reordered).map(o=>o.path.join('/')),['groceries/groceries/items'],'a reorder is one whole-list change');
+const both=M.applyOps(M.applyOps(lists,[{op:'set',path:['groceries','groceries','items','a','note'],value:'oat'}]),[{op:'set',path:['groceries','groceries','items','b','note'],value:'free range'}]);assert.equal(both.groceries.groceries.items[0].note,'oat');assert.equal(both.groceries.groceries.items[1].note,'free range');
 const fixed=copy(draft);fixed.widgets[0].settings={...fixed.widgets[0].settings,locationSource:'fixed',latitude:100,longitude:10};assert.equal(M.validate(fixed).kind,'coordinates');
 const overlap=copy(draft);overlap.widgets[1].column=0;overlap.widgets[1].row=0;assert.equal(M.validate(overlap).kind,'placement');assert.equal(M.validPosition(draft,{...draft.widgets[0],column:-1}),false);
 const extra=copy(draft);M.add(extra,'rain');const recommended=M.recommended(extra);assert.equal(recommended.widgets.length,5);assert.equal(recommended.widgets[4].page,1);assert.equal(M.validate(recommended),null);assert.deepEqual(copy(recommended.favorites),draft.favorites);
 assert.equal(M.diff(draft,local).length,1);assert.equal(M.diff(draft,local)[0].group,'hours');
 assert.deepEqual(Object.keys(scope.window.PhoneStrings.en).sort(),Object.keys(scope.window.PhoneStrings.th).sort());
 for(const key of Object.keys(scope.window.PhoneStrings.en)){const placeholders=s=>(s.match(/\{\w+\}/g)||[]).sort();assert.deepEqual(placeholders(scope.window.PhoneStrings.en[key]),placeholders(scope.window.PhoneStrings.th[key]),key);}
-const clockDraft=copy(draft);M.add(clockDraft,'world_clock');assert.equal(M.validate(clockDraft),null);const clockBase={draft:copy(clockDraft),instances:{}},clockMine=copy(clockDraft),clockLatest=copy(clockBase);clockMine.widgets.at(-1).settings.primary='some-other-place';clockLatest.draft.widgets.at(-1).settings.places.pop();const clockConflict=M.rebase(clockBase,clockMine,clockLatest);assert.equal(clockConflict.conflicts[0].group,'clockPlacesChanged');
-console.log('Phone model: draft isolation, collision/range validation, three-way merge/conflict, instance replacement, recommended extras, semantic review, EN/TH parity passed');
-
-// Shared local note records and per-instance appearance use separate conflict scopes.
-const notices=copy(draft);const noteWidget=M.add(notices,'notice');notices.noticeboards.household.notes=[{id:'note-1',body:'Dinner',pinned:false,archived:false,created:1,edited:1}];
-const noteBase={draft:copy(notices),instances:{}},noteMine=copy(notices),noteRemote=copy(noteBase);noteMine.noticeboards.household.notes[0].body='Dinner in fridge';noteRemote.draft.widgets.find(w=>w.key===noteWidget.key).appearance={icon:'cup',opacity:50};
-let noteMerge=M.rebase(noteBase,noteMine,noteRemote);assert.equal(noteMerge.conflicts.length,0);assert.equal(noteMerge.draft.noticeboards.household.notes[0].body,'Dinner in fridge');assert.equal(noteMerge.draft.widgets.find(w=>w.key===noteWidget.key).appearance.opacity,50);
-noteRemote.draft.noticeboards.household.notes[0].body='Dinner at 7';noteMerge=M.rebase(noteBase,noteMine,noteRemote);assert.equal(noteMerge.conflicts[0].kind,'noticeboard');assert.equal(noteMerge.draft.noticeboards.household.notes[0].body,'Dinner at 7');M.resolveConflict(noteMerge.draft,noteMerge.conflicts[0],'mine');assert.equal(noteMerge.draft.noticeboards.household.notes[0].body,'Dinner in fridge');
-assert(M.diff(notices,noteMine).some(c=>c.kind==='noticeboard'));console.log('Noticeboard model: content/style isolation, explicit conflicting-note review and resolution passed');
+const clockDraft=copy(draft);M.add(clockDraft,'world_clock');assert.equal(M.validate(clockDraft),null);
+console.log('Phone model: draft isolation, collision/range validation, live path operations (by widget key and list-record id), recommended extras, semantic labels, EN/TH parity passed');

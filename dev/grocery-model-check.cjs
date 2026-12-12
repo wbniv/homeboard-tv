@@ -9,12 +9,12 @@ const book=G.defaults();book.groceries.products.push(p);book.groceries.items.pus
 const bad=copy(book);bad.groceries.products[0].stock='-1';assert(!G.valid(bad));bad.groceries.products[0].stock='500';bad.groceries.products[0].target='1000';assert(!G.valid(bad));
 G.removeProduct(book.groceries,'milk');assert.equal(book.groceries.items[0].quantity,'3 carton');assert.equal(book.groceries.items[0].productId,'');assert(!book.groceries.items[0].structured);assert(G.valid(book));
 const header=require('./world-clock-default-fixture.json').settings,draft={headerClock:copy(header),columns:8,rows:4,artwork:'small',favorites:[],widgets:[],groceries:G.defaults()};M.add(draft,'grocery');assert.equal(M.validate(draft),null);
-const base={draft:copy(draft),instances:{}},local=copy(draft),remote=copy(base);local.groceries.groceries.items.push(G.item('a','Limes'));remote.draft.groceries.other=G.emptyList('other','Other');let merged=M.rebase(base,local,remote);assert.equal(merged.conflicts.length,0);assert.equal(merged.draft.groceries.groceries.items.length,1);assert(merged.draft.groceries.other);
-remote.draft.groceries.groceries.items.push(G.item('b','Eggs'));merged=M.rebase(base,local,remote);assert.equal(merged.conflicts[0].kind,'grocery');M.resolveConflict(merged.draft,merged.conflicts[0],'mine');assert.equal(merged.draft.groceries.groceries.items[0].id,'a');
-assert.equal(M.diff(base.draft,local)[0].kind,'grocery');const invalid=copy(draft);delete invalid.groceries.groceries;assert.equal(M.validate(invalid).kind,'grocery');
+const local=copy(draft);local.groceries.groceries.items.push(G.item('a','Limes'));const remote=copy(draft);remote.groceries.other=G.emptyList('other','Other');remote.groceries.groceries.items.push(G.item('b','Eggs'));
+const merged=M.applyOps(M.applyOps(draft,M.opsBetween(draft,remote)),M.opsBetween(draft,local));assert.equal(merged.groceries.groceries.items.length,2,'two devices adding different items keep both');assert(merged.groceries.other);
+assert.equal(M.diff(draft,local)[0].kind,'grocery');const invalid=copy(draft);delete invalid.groceries.groceries;assert.equal(M.validate(invalid).kind,'grocery');
 const unicode=G.defaults();unicode.groceries.items.push(G.item('a','🥛'.repeat(120)));assert(G.valid(unicode));unicode.groceries.items[0].name+='🥛';assert(!G.valid(unicode));
 assert.deepEqual(Object.keys(scope.window.PhoneStrings.en).sort(),Object.keys(scope.window.PhoneStrings.th).sort());
-console.log('Groceries: exact units, package rounding, unknown stock, manual reuse, free-text preservation, validation, per-list conflict and independent-list merge passed');
+console.log('Groceries: exact units, package rounding, unknown stock, manual reuse, free-text preservation, validation, per-record merge of two devices passed');
 
 // Interrupted editors are recoverable but only a valid, owned proposal may publish.
 const owner={tvId:'kitchen'},raw={groceries:G.defaults()};raw.groceries.groceries.items.push(G.item('eggs','Eggs'));
@@ -24,7 +24,7 @@ G.restore('kitchen',[['kitchen-editor',buffer]]);assert.equal(G.proposal(owner,r
 assert.equal(G.proposal({tvId:'other'},raw).book.groceries.items[0].note,'','TV ownership is enforced');
 const retained=copy(G.snapshot('kitchen'));G.clear('kitchen');G.restore('kitchen',retained);assert.equal(G.proposal(owner,raw).book.groceries.items[0].note,'Breakfast');
 retained[0][1].edit.value.name='';G.restore('kitchen',retained);assert.equal(G.proposal(owner,raw).issue.code,'gNameRequired');assert.equal(G.proposal(owner,raw).book.groceries.items[0].name,'Eggs');
-G.restore('kitchen',[['kitchen-editor',buffer]]);raw.groceries.groceries.items[0].note='Other cook';assert.equal(G.proposal(owner,raw).issue.code,'gEditorConflict');G.clear('kitchen');
+G.restore('kitchen',[['kitchen-editor',buffer]]);raw.groceries.groceries.items[0].note='Other cook';assert.equal(G.proposal(owner,raw).issue,null,'Last writer wins: an item changed elsewhere does not block this edit');G.clear('kitchen');
 assert.equal(G.display('500','ml'),'0.5 L');assert.equal(G.display('0.000001','ml'),'0.000000001 L','Never round away a precise report');
 console.log('Groceries: interrupted editor validation, TV-scoped recovery, original-value conflict, and exact familiar display passed');
 

@@ -58,6 +58,26 @@ public class PhoneLiveSyncTest {
         assertEquals(6,widget(skipped.draft,HomeLayout.RAIN).getJSONObject("settings").getInt("hours"));
     }
 
+    @Test public void aPathNamesAListRecordByItsIdSoTwoDevicesEditingDifferentItemsKeepBoth()throws Exception {
+        JSONObject d=draft();
+        JSONObject list=new JSONObject().put("id","groceries").put("title","Groceries").put("products",new JSONArray())
+            .put("items",new JSONArray().put(new JSONObject().put("id","milk").put("name","Milk").put("note","")).put(new JSONObject().put("id","eggs").put("name","Eggs").put("note","")));
+        d.put("groceries",new JSONObject().put("groceries",list));
+        // Device A writes a note on the milk; device B (starting from the same list) adds limes. Both reach the list.
+        PhoneOps.Applied a=PhoneOps.apply(d,ops("{\"op\":\"set\",\"path\":[\"groceries\",\"groceries\",\"items\",\"milk\",\"note\"],\"value\":\"oat\"}"),false);
+        PhoneOps.Applied b=PhoneOps.apply(a.draft,ops("{\"op\":\"set\",\"path\":[\"groceries\",\"groceries\",\"items\",\"limes\"],\"value\":{\"id\":\"limes\",\"name\":\"Limes\",\"note\":\"\"}}"),false);
+        JSONArray items=b.draft.getJSONObject("groceries").getJSONObject("groceries").getJSONArray("items");
+        assertEquals(3,items.length());assertEquals("oat",items.getJSONObject(0).getString("note"));assertEquals("limes",items.getJSONObject(2).getString("id"));
+        // A record is removed by id, and its inverse puts it back.
+        PhoneOps.Applied gone=PhoneOps.apply(b.draft,ops("{\"op\":\"remove\",\"path\":[\"groceries\",\"groceries\",\"items\",\"eggs\"]}"),false);
+        assertEquals(2,gone.draft.getJSONObject("groceries").getJSONObject("groceries").getJSONArray("items").length());
+        PhoneOps.Applied back=PhoneOps.apply(gone.draft,gone.inverse,true);assertTrue(back.skipped.isEmpty());
+        assertEquals(3,back.draft.getJSONObject("groceries").getJSONObject("groceries").getJSONArray("items").length());
+        // A record whose id does not match its path, or one that is not there, is refused.
+        try{PhoneOps.apply(b.draft,ops("{\"op\":\"set\",\"path\":[\"groceries\",\"groceries\",\"items\",\"x\"],\"value\":{\"id\":\"y\"}}"),false);fail();}catch(PhoneConfiguration.Invalid expected){assertEquals("id",expected.field);}
+        try{PhoneOps.apply(b.draft,ops("{\"op\":\"set\",\"path\":[\"groceries\",\"groceries\",\"items\",\"nope\",\"note\"],\"value\":\"z\"}"),false);fail();}catch(PhoneConfiguration.Invalid expected){assertEquals("gone",expected.field);}
+    }
+
     @Test public void anEditToSomethingAnotherDeviceDeletedIsRefusedAsGone()throws Exception {
         JSONObject d=draft();
         PhoneOps.Applied removed=PhoneOps.apply(d,ops("{\"op\":\"remove\",\"path\":"+rain("")+"}"),false);
