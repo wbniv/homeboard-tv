@@ -30,7 +30,11 @@ final class PodcastWidgetView extends LinearLayout {
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
     private void seek(long delta){if(connection!=null&&connection.player!=null&&connection.player.getCurrentMediaItem()!=null)PodcastConnection.seek(connection.player,delta);}
     private static void text(TextView v,CharSequence s){if(!android.text.TextUtils.equals(v.getText(),s))v.setText(s);}
-    private void update(){var p=connection==null?null:connection.player;boolean has=p!=null&&p.getCurrentMediaItem()!=null;
+    private long attachedAt;
+    private void update(){var p=connection==null?null:connection.player;
+        // A card rebuilt a moment ago has no player yet: it keeps what the last card showed rather than flashing the empty library view until the player answers.
+        if(p==null&&haveShown&&android.os.SystemClock.elapsedRealtime()-attachedAt<2500)return;
+        boolean has=p!=null&&p.getCurrentMediaItem()!=null;
         String heading=getContext().getString(R.string.hb_pc_title);if(has){String show=store==null?"":store.showTitle(p.getCurrentMediaItem().mediaId);heading=(show.isEmpty()?heading:show)+" · "+p.getMediaMetadata().title;}
         text(title,heading);boolean pause=has&&PodcastConnection.wantsPause(p);if(pause!=showingPause){showingPause=pause;icon(toggle,pause?PodcastIcon.Kind.PAUSE:PodcastIcon.Kind.PLAY,pause?R.string.hb_pc_pause:R.string.hb_pc_play);}
         back.setEnabled(has);forward.setEnabled(has);
@@ -63,6 +67,6 @@ final class PodcastWidgetView extends LinearLayout {
         next.setVisibility(notes&&remaining>=dp(50)*scale?VISIBLE:GONE);next.getLayoutParams().height=Math.round(dp(50)*scale);
         super.onMeasure(widthSpec,heightSpec);
     }
-    protected void onAttachedToWindow(){super.onAttachedToWindow();showLast();store=new PodcastStore(getContext());connection=new PodcastConnection(getContext(),this::update);handler.post(tick);}
+    protected void onAttachedToWindow(){super.onAttachedToWindow();attachedAt=android.os.SystemClock.elapsedRealtime();showLast();store=new PodcastStore(getContext());connection=new PodcastConnection(getContext(),this::update);handler.post(tick);}
     protected void onDetachedFromWindow(){handler.removeCallbacksAndMessages(null);if(connection!=null){connection.close();connection=null;}if(store!=null){store.close();store=null;}super.onDetachedFromWindow();}
 }
