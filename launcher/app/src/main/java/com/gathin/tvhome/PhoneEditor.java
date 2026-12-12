@@ -170,14 +170,15 @@ final class PhoneEditor implements PhoneEditorServer.Host {
         if(!running())throw new IllegalStateException("Session closed");return new JSONObject().put("places",places);
     }
     /** Turns a committed live change into an event for every connected phone. */
-    private void announce(JSONObject reply)throws JSONException {
-        if(!reply.optBoolean("changed"))return;
+    private long announced;
+    void announce(JSONObject reply)throws JSONException {
+        if(!reply.optBoolean("changed"))return;announced=Math.max(announced,reply.getLong("revision"));
         JSONArray ops=reply.optJSONArray("applied");
         log.append(new PhoneChangeLog.Event(reply.getLong("revision"),reply.getString("kind"),reply.getString("who"),reply.getString("label"),reply.optString("operation",null),ops,System.currentTimeMillis()));
     }
     /** A change made on the TV itself (remote control or its own screens): phones reload their state. */
     void tvChanged(long revision){
-        if(server==null)return;
+        if(server==null||revision<=announced)return;announced=revision;
         log.append(new PhoneChangeLog.Event(revision,"tv","TV","Changed on the TV",null,null,System.currentTimeMillis()));
     }
     void stop(){

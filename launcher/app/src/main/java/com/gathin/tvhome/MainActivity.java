@@ -598,7 +598,7 @@ public class MainActivity extends NativeDashboardActivity {
         try{
             JSONArray undo=storedUndoEntries();
             if(!applyingUndo&&undoGroupStart==null)undo=appendedUndo(undo,"layout","",lastSavedLayout,label);
-            PhoneConfigurationStore.commit(preferences,layout,PhoneConfigurationStore.air(preferences),undo,null,null);
+            PhoneConfigurationStore.commit(preferences,layout,PhoneConfigurationStore.air(preferences),undo,null,null);tvCommitted();
             lastSavedLayout=next;
             if(androidWidgets!=null)androidWidgets.reconcile();
             if(!applyingUndo&&undoGroupStart==null)showUndoBanner(label);
@@ -615,12 +615,14 @@ public class MainActivity extends NativeDashboardActivity {
         try{
             HomeLayout next=HomeLayout.parse(layout.encode());next.androidWidgets.put(key,spec.json());next.addPanel(key);if(!layout.widgets.contains(key))next.setPanelSpan(key,width,height);
             JSONArray undo=appendedUndo(storedUndoEntries(),"layout","",layout.encode(),getString(R.string.hb_aw_title));
-            PhoneConfigurationStore.commit(preferences,next,PhoneConfigurationStore.air(preferences),undo,null,null,true);
+            PhoneConfigurationStore.commit(preferences,next,PhoneConfigurationStore.air(preferences),undo,null,null,true);tvCommitted();
             layout=next;lastSavedLayout=next.encode();androidWidgets.reconcile();allApps=false;focused=homeFocus=key;homePage=homePageOf(key,layout.widgets);render(0);showUndoBanner(getString(R.string.hb_aw_title));
         }catch(Exception failed){androidWidgets.notice(getString(R.string.hb_aw_failed));}
     }
     int androidWidgetHostId(){return AndroidWidgetHostController.HOST_ID;}
     void beginAndroidWidgetTest(ComponentName component){androidWidgets.beginProvider(component);}
+    /** A change made on the TV itself: connected phones are told, so they show it now rather than at their next reload. */
+    private void tvCommitted(){if(phoneEditor!=null&&phoneEditor.running())phoneEditor.tvChanged(preferences.getLong(PhoneConfigurationStore.REVISION,0));}
     private void saveWithoutUndo() {
         if(layoutReadOnly)return;
         String next=layout.encode();SharedPreferences.Editor edit=PhoneConfigurationStore.trackInstances(preferences,preferences.edit(),layout).putString("layout",next);
@@ -727,14 +729,42 @@ public class MainActivity extends NativeDashboardActivity {
     }
     private void openUndoHistory() {
         List<UndoEntry> entries = readUndoHistory();
-        if (entries.isEmpty()) {
+        JSONArray liveUndo = new JSONArray(), liveRedo = new JSONArray();
+        try { JSONObject live = liveHistory().json(); liveUndo = live.getJSONArray("undo"); liveRedo = live.getJSONArray("redo"); } catch (Exception unreadable) { }
+        if (entries.isEmpty() && liveUndo.length() == 0 && liveRedo.length() == 0) {
             menu(getString(R.string.hb_undo_history), getString(R.string.hb_no_recent_homeboard_changes_can_be_undone), new String[0], ignored -> {});
             return;
         }
-        String[] labels = new String[entries.size()];
-        for (int i = 0; i < labels.length; i++) labels[i] = getString(R.string.hb_undo_9) + entries.get(i).label;
-        menu(getString(R.string.hb_undo_history), getString(R.string.hb_newest_first_undoing_an_older_change_also_reverses_newer_changes),
-                labels, this::undoThrough);
+        // Phone and tablet changes first, each with who made it (the newest redo on top), then the TV's own changes.
+        List<String> labels = new ArrayList<>();
+        final int redoRows = liveRedo.length() > 0 ? 1 : 0, undoRows = liveUndo.length();
+        try {
+            if (redoRows > 0) { JSONObject r = liveRedo.getJSONObject(0); labels.add(getString(R.string.hb_live_redo_row, r.getString("who"), r.getString("label"))); }
+            for (int i = 0; i < undoRows; i++) { JSONObject u = liveUndo.getJSONObject(i); labels.add(getString(R.string.hb_live_undo_row, u.getString("who"), u.getString("label"))); }
+        } catch (Exception unreadable) { return; }
+        for (UndoEntry entry : entries) labels.add(getString(R.string.hb_undo_9) + entry.label);
+        menu(getString(R.string.hb_undo_history), getString(undoRows + redoRows > 0 ? R.string.hb_live_history_hint : R.string.hb_newest_first_undoing_an_older_change_also_reverses_newer_changes),
+                labels.toArray(new String[0]), index -> {
+                    if (index < redoRows) liveStep(true, 1);
+                    else if (index < redoRows + undoRows) liveStep(false, index - redoRows + 1);
+                    else undoThrough(index - redoRows - undoRows);
+                });
+    }
+    /** Undoes or redoes the newest phone or tablet changes by anyone, the way a phone would, then tells the phones. */
+    private void liveStep(boolean redo, int count) {
+        if (layoutReadOnly) { toast(getString(R.string.hb_aw_newer_layout)); return; }
+        String last = "";
+        try {
+            for (int n = 0; n < count; n++) {
+                JSONObject body = new JSONObject().put("operation", "tv-" + java.util.UUID.randomUUID().toString().replace("-", "")).put("who", "TV").put("any", true);
+                JSONObject reply = redo ? phoneLiveRedo(body) : phoneLiveUndo(body);
+                if (phoneEditor != null && phoneEditor.running()) phoneEditor.announce(reply);
+                last = reply.optString("label", "").replaceFirst("^(Undo|Redo): ", "");
+            }
+        } catch (PhoneConfiguration.Invalid refused) {
+            showUndoBanner(getString("busy".equals(refused.field) ? R.string.hb_phone_busy : R.string.hb_could_not_undo_that_change), false); return;
+        } catch (Exception failure) { showUndoBanner(getString(R.string.hb_could_not_undo_that_change), false); return; }
+        showUndoBanner(getString(redo ? R.string.hb_live_redone : R.string.hb_undid) + last, false);
     }
     private void undoThrough(int displayedIndex) {
         if(layoutReadOnly){toast(getString(R.string.hb_aw_newer_layout));return;}
@@ -786,7 +816,7 @@ public class MainActivity extends NativeDashboardActivity {
             JSONArray remaining = new JSONArray();
             for (int i = 0; i < targetIndex; i++) remaining.put(stored.getJSONObject(i));
             if(touchUndo!=null&&!preferences.edit().putString(TouchLayout.KEY,touchUndo).commit())throw new IllegalStateException("Touch undo save failed");
-            PhoneConfigurationStore.commit(preferences,layout,restoredAir,remaining,null,null);
+            PhoneConfigurationStore.commit(preferences,layout,restoredAir,remaining,null,null);tvCommitted();
             if (homeButtonTarget != null) HomeButton.set(this, homeButtonTarget);
             for(AirQualityCard a:airWidgets.values())a.close();airWidgets.clear();
             for(RainWidgetController r:rainWidgets.values())r.close();rainWidgets.clear();
@@ -1156,7 +1186,7 @@ public class MainActivity extends NativeDashboardActivity {
     private void chooseTrelloList(){TrelloBoardSnapshot b=trello.board();if(b==null){toast(trelloStatus());return;}java.util.List<String> ids=new ArrayList<>(),labels=new ArrayList<>();ids.add("");labels.add(getString(R.string.hb_notice_all_lists));for(var l:b.lists){ids.add(l.id);labels.add(l.name);}menu(getString(R.string.hb_notice_trello_view),labels.toArray(new String[0]),i->{layout.trelloList=ids.get(i);save(getString(R.string.hb_notice_trello_view));render(0);if(expandedWidget!=null&&expandedWidget.configuring())expandedWidget.resumeAfterConfiguration();});}
     private void commitWidgetDraft(HomeLayout next,String before,String label){
         if(layoutReadOnly||!layout.encode().equals(before))throw new IllegalStateException(getString(R.string.hb_notice_conflict));
-        try{JSONArray undo=appendedUndo(storedUndoEntries(),"layout","",lastSavedLayout,label);PhoneConfigurationStore.commit(preferences,next,PhoneConfigurationStore.air(preferences),undo,null,null);layout=next;lastSavedLayout=next.encode();render(0);showUndoBanner(label);}catch(Exception e){throw new IllegalStateException(getString(R.string.hb_configuration_save_failed),e);}
+        try{JSONArray undo=appendedUndo(storedUndoEntries(),"layout","",lastSavedLayout,label);PhoneConfigurationStore.commit(preferences,next,PhoneConfigurationStore.air(preferences),undo,null,null);tvCommitted();layout=next;lastSavedLayout=next.encode();render(0);showUndoBanner(label);}catch(Exception e){throw new IllegalStateException(getString(R.string.hb_configuration_save_failed),e);}
     }
     private final Set<String> temperatureLookupPending=new HashSet<>();
     private final Set<String> temperatureLookupAttempted=new HashSet<>();
@@ -2952,7 +2982,7 @@ public class MainActivity extends NativeDashboardActivity {
         try {
             JSONObject state = new JSONObject().put("layout", layoutBefore).put("android", androidBefore.json()).put("managed", managedBefore);
             JSONArray undo = appendedUndo(storedUndoEntries(), UNDO_SYSTEM_SCREENSAVER, "", state.toString(), label);
-            PhoneConfigurationStore.commit(preferences, layout, PhoneConfigurationStore.air(preferences), undo, null, null);
+            PhoneConfigurationStore.commit(preferences, layout, PhoneConfigurationStore.air(preferences), undo, null, null);tvCommitted();
             lastSavedLayout = layout.encode();
             if (androidWidgets != null) androidWidgets.reconcile();
             showUndoBanner(label);

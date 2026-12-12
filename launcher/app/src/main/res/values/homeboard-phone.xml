@@ -27,4 +27,8 @@
     <string name="hb_phone_device_since">"connected %1$s"</string>
     <string name="hb_phone_device_edit">"last change %1$s"</string>
     <string name="hb_phone_full">"5 devices are already connected. Disconnect one first."</string>
+    <string name="hb_live_undo_row">"Undo · %1$s · %2$s"</string>
+    <string name="hb_live_redo_row">"Redo · %1$s · %2$s"</string>
+    <string name="hb_live_history_hint">"Newest first. Changes from phones and tablets are listed with who made them; undoing an older one also undoes the newer ones."</string>
+    <string name="hb_live_redone">"Redid "</string>
 </resources>

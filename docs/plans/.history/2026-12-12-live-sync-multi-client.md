@@ -1,10 +1,16 @@
 | Date | Change |
 |------|--------|
+| [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/7ed151e) | Live sync Phase 3: the phone page saves as you go, follows every device and the TV, with Undo and History |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/80cd14b) | Live sync Phase 2: up to five devices on one TV, each approved on its own |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/4024273) | Live sync Phase 1 (TV side): operations, event log with long poll, per-device undo |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/f92b755) | Plan: live sync, shared undo and several devices on one TV (Will's request) |
 
 <!--history-meta v1
+7ed151e	author	Will Norris
+7ed151e	added	16
+7ed151e	deleted	0
+7ed151e	files	1
+7ed151e	body	Removes Update, Review, Preview, Refresh, conflict cards and the kept draft. Each edit is sent as path\noperations; list records (grocery items, notice messages, clock places) are addressed by id so two\ndevices editing different records both keep their changes. Adds dev/phone-live-check.cjs and a fake\nlive TV, and converts the older browser and model checks to it.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 80cd14b	author	Will Norris
 80cd14b	added	11
 80cd14b	deleted	0

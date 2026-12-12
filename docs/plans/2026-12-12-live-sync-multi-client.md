@@ -248,6 +248,15 @@ Host tests: `dev/phone-live-check.cjs` (two phones on a fake TV: a change saved 
 
 Left for later: the TV still has `/api/apply`, `/api/preview`, `/api/cancel-preview`, `/api/undo` and `/api/operation` (the page no longer calls them; three debug probes and the TV's own preview mode still use them), so removing them is a separate clean-up; the phone does not yet show "Pixel is editing…" presence; "Overridden" is a message when another device wrote a field this page saved in the last 10 s.
 
+**Phase 4 (the TV), 2026‑12‑12, compiled and unit-tested on the host; the screens have not been seen on a device.**
+
+| Piece | File | What it does |
+|---|---|---|
+| Undo history | `MainActivity.openUndoHistory` | **Redo · who · what** on top when a device has something to redo, then every phone and tablet change as **Undo · who · what**, newest first, then the TV's own changes as before. Choosing a row takes back that change and every newer phone change (`liveStep`, "anyone" undo, as the plan says the household may). Phones are told at once |
+| TV changes as events | `MainActivity.tvCommitted`, `PhoneEditor.tvChanged` | every commit made on the TV itself (remote edits, adding an Android widget, the Undo history, a screensaver change, widget drafts) now tells connected phones within a moment, instead of the phone noticing at its next 25 s refresh. A revision already announced is not announced twice |
+
+Not seen on a device: the history rows' wording and length on a 1080p TV, and the Redo row after a phone Undo. The TV's own changes still undo in the old way (whole state, linear), as decided.
+
 ## Verification steps
 
 1. Two simulated clients (browser) and a fake TV: client A resizes a widget; client B shows it within 1.5 s with no tap.

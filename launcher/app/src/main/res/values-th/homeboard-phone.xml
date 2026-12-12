@@ -27,4 +27,8 @@
     <string name="hb_phone_device_since">"เชื่อมต่อ %1$s"</string>
     <string name="hb_phone_device_edit">"แก้ไขล่าสุด %1$s"</string>
     <string name="hb_phone_full">"มีอุปกรณ์เชื่อมต่อครบ 5 เครื่องแล้ว ตัดการเชื่อมต่อหนึ่งเครื่องก่อน"</string>
+    <string name="hb_live_undo_row">"เลิกทำ · %1$s · %2$s"</string>
+    <string name="hb_live_redo_row">"ทำซ้ำ · %1$s · %2$s"</string>
+    <string name="hb_live_history_hint">"ใหม่สุดก่อน การเปลี่ยนแปลงจากโทรศัพท์และแท็บเล็ตแสดงชื่อผู้ทำ การเลิกทำรายการเก่าจะเลิกทำรายการที่ใหม่กว่าด้วย"</string>
+    <string name="hb_live_redone">"ทำซ้ำแล้ว "</string>
 </resources>
