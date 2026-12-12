@@ -1078,7 +1078,8 @@ public class MainActivity extends NativeDashboardActivity {
         surface.setFocusable(true);
         surface.setFocusableInTouchMode(true);
         surface.setClipChildren(false);
-        if (seamless && old != null && root.indexOfChild(old) >= 0) {
+        final boolean swap = seamless && old != null && root.indexOfChild(old) >= 0;
+        if (swap) {
             // The new screen is built invisible, on top; once it has drawn twice it appears in the same frame that the old one goes,
             // so the two are never seen together (stacked, their translucent cards and borders show doubled).
             root.addView(surface, new FrameLayout.LayoutParams(-1, -1));
@@ -1100,7 +1101,9 @@ public class MainActivity extends NativeDashboardActivity {
         applyUiBackgroundOpacity(uiBackgroundOpacity);
         updateAir();
         focused = requestedFocus;
-        if (overlay == null) restoreFocus();
+        // When the old screen stays up for a swap, focus stays on it too until the swap: moving it now would take the focus border off the
+        // visible card for a frame or two, which showed as the card flashing.
+        if (overlay == null && !swap) restoreFocus();
         if (direction != 0 && !reducedMotion() && !touchUi()) {
             // Both surfaces stay in the same window. Outgoing content remains visible during the slide.
             int width = dashboardWidthPixels();
