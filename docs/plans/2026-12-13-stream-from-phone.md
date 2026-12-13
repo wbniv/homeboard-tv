@@ -58,7 +58,7 @@ stateDiagram-v2
 2. **Hand-off from the paired page, not a second pairing.** The page passes the TV's address and its session token to the app in an explicit Android `intent:` link naming the app's package (the TV reports the package name in its state, because debug and release differ). **Because** the page has already paired and the user has already pressed Allow; a custom `homeboard://` link would let any other app that registers the same scheme read the token, an explicit-package intent cannot be.
 3. **An unguessable path and a single reader.** The address is `/TOKEN/name` with 18 random bytes; only the TV's IP address may read it (checked on every request); one file at a time; a new stream ends the old one. **Because** the server listens on the Wi‑Fi, unlike the TV's loopback.
 4. **Foreground service, `dataSync` type, with a Wi‑Fi lock.** Android 14 requires a type; the notification carries Pause and Stop. **Because** a screen-off phone throttles Wi‑Fi unless something holds it, and a notification is the honest sign that the phone is serving.
-5. **Stops by itself.** When the TV has not asked for 2 minutes, when the user stops it, or when the file is finished and the TV closes. It never keeps serving a file in the background. **Because** that would be a standing open file on the Wi‑Fi.
+5. **Stops by itself.** When the TV has not asked for 2 minutes, when the user stops it, or when the file is finished and the TV closes. It never keeps serving a file in the background. **Because** that would be a standing open file on the Wi‑Fi.
 6. **Check the Wi‑Fi first.** The app reads the file's bitrate and times a test read against the TV's link before starting, and warns when the headroom is under 2 times. **Because** a stall is the failure users will actually meet.
 7. **No change to the TV for phase 1.** `/api/video-play` already plays an `http` link and `/api/video-status` already reports it. A small tag "Streaming from {phone}" and a clearer message when the phone stops answering come in phase 3.
 8. **Not in this plan:** iPhone (no app; Send and play remains), streaming to several TVs, and subtitles from the phone.
@@ -75,6 +75,17 @@ stateDiagram-v2
 | TV player | `VideoPlayerActivity` (phase 3) | the "Streaming from {phone}" tag and the paused wording |
 | Tests | new `StreamFileServerTest`, a browser check for the page | range correctness and the IP and token rules on the JVM; the page's button in a browser |
 
+## The phone's stream screen, second pass (2026‑12‑13)
+
+From Will's use of the first build on his Pixel: "'Stream again' is weird phrasing", "i'm streaming one video and 'choose a video' button is still showing, but doesn't work", "i feel like there needs to be some separation between (choose new video) and the current video controls", "add icons to choose and stream buttons", "consider better layout / wrapping", and "should we also add note about ok to 'turn off' phone?".
+
+[![The stream screen: ready, streaming, stopped](2026-12-13-stream-from-phone/stream-screen.png)](2026-12-13-stream-from-phone/stream-screen.html)
+
+1. **The chosen video is one card.** Its heading says what state it is in: "Selected video" before the stream, "Now streaming" during it. The file name gets its own line (two lines at most, cut in the middle so the start and the extension both show), and the size sits under it, with "118 MB sent" added while streaming. The Stream button and the scrubber and VTR keys live inside this card, because they act on this video.
+2. **The note is a card of its own inside it**, in readable text and with the one useful sentence first: "OK to turn this phone's screen off or switch apps: the video keeps playing. Keep the phone on this Wi‑Fi until it ends."
+3. **Choosing another video is apart from the current one:** below the card, past a divider, under the heading "Play something else". It was shown dimmed and dead while streaming; now it works, and picking a video switches the stream at once (the old stream's file server and poller go, the new one starts, and the TV plays the new address).
+4. **"Stream again" is gone.** The button always reads "Stream to Bedroom TV", with a cast icon; the status line above it says what happened ("Stopped. The TV closed the video."). Both Choose buttons carry a video‑library icon.
+
 ## Build plan
 
 | Phase | What | Tier | Checks |
@@ -89,12 +100,12 @@ stateDiagram-v2
 1. JVM: the file server answers `Range: 0-`, `a-b`, `-n` and no `Range` exactly; `HEAD` gives `Content-Length`; a wrong token or another client address is refused.
 2. JVM: two overlapping reads do not mix bytes; closing a read midway does not stop the other.
 3. Pixel and Cast1: tap **Stream a video from this phone** in the page; the app opens on the right screen with the TV named; no new Allow is asked.
-4. Pixel and Cast1: choose a 3 minute test video and start; it plays on the TV within 3 s; seek forward, back, and to the end.
-5. Pixel: switch the screen off for 2 minutes during playback; playback does not stall; the notification stays.
+4. Pixel and Cast1: choose a 3 minute test video and start; it plays on the TV within 3 s; seek forward, back, and to the end.
+5. Pixel: switch the screen off for 2 minutes during playback; playback does not stall; the notification stays.
 6. Pixel: press Stop in the notification; the TV says the phone stopped answering, and the address no longer works from another device.
-7. Pixel: turn Wi‑Fi off for 20 s and on; the TV pauses and carries on, or says it lost the phone.
+7. Pixel: turn Wi‑Fi off for 20 s and on; the TV pauses and carries on, or says it lost the phone.
 8. Pixel: Share a video from Photos to **Play on Homeboard TV**; it starts the same way.
-9. Pixel and Cast1: stream a film of 1 GB or more; record the start time, stalls and battery used over 30 minutes.
+9. Pixel and Cast1: stream a film of 1 GB or more; record the start time, stalls and battery used over 30 minutes.
 
 ### Checklist
 

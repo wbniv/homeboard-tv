@@ -13,9 +13,12 @@ import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
+import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
-import android.widget.Button;
+import android.graphics.drawable.RippleDrawable;
+import android.text.TextUtils;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.SeekBar;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -30,28 +33,52 @@ public final class StreamActivity extends Activity {
     private static final int PICK = 41, NOTIFICATIONS = 42;
     private String tv = "", token = "", tvName = "";
     private Uri video; private String videoName = ""; private long videoSize;
-    private TextView target, chosen, status;
-    private Button choose, start;
+    private TextView target, fileName, fileMeta, status;
+    private ActionButton choose, chooseAnother, start;
+    /** The chosen video and what acts on it live in one card; choosing a different video is a separate section below it. */
+    private LinearLayout nowCard; private TextView cardHeader, sectionHeader; private View divider;
+    private View hint;
+    private static final int MUTED = 0xFFB5C6CD, ACCENT = 0xFF8FE3C7, ACCENT_DARK = 0xFF06241A, TEXT = 0xFFEDF5F7, DISC = 0xFF1C2B38, LINE = 0xFF2B3A47;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable refresh = new Runnable() { @Override public void run() { show(); handler.postDelayed(this, 1000); } };
     /** The VTR row and scrubber, shown while the TV plays the stream (docs/plans/2026-12-13-phone-page-redesign.md, stage 1). */
     private LinearLayout vtr; private SeekBar scrubber; private TextView elapsed, remaining;
     private ImageButton keyStop, keyBack, keyPlay, keyForward;
     private boolean scrubbing;
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable refresh = new Runnable() { @Override public void run() { show(); handler.postDelayed(this, 1000); } };
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         readLink(getIntent());
-        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        int pad = dp(20);
         LinearLayout column = new LinearLayout(this); column.setOrientation(LinearLayout.VERTICAL); column.setPadding(pad, pad * 2, pad, pad);
         column.setBackgroundColor(Color.parseColor("#101a23"));
         TextView title = text(getString(R.string.hb_stream_title), 22, true);
-        target = text("", 16, false); chosen = text("", 15, false); status = text("", 15, false);
-        choose = button(getString(R.string.hb_stream_choose), v -> pick());
-        start = button("", v -> begin());
+        target = text("", 15, false); target.setTextColor(MUTED);
+        choose = new ActionButton(R.drawable.ic_stream_choose, false); choose.setLabel(getString(R.string.hb_stream_choose)); choose.setOnClickListener(v -> pick());
+        chooseAnother = new ActionButton(R.drawable.ic_stream_choose, false); chooseAnother.setLabel(getString(R.string.hb_stream_choose_another)); chooseAnother.setOnClickListener(v -> pick());   // works while streaming: the new video replaces the old
+        fileName = text("", 18, true); fileName.setMaxLines(2); fileName.setEllipsize(TextUtils.TruncateAt.MIDDLE);   // a long name keeps its start and its extension
+        fileMeta = text("", 14, false); fileMeta.setTextColor(MUTED);
         buildVtr();
-        TextView keep = text(getString(R.string.hb_stream_keep), 13, false); keep.setTextColor(Color.parseColor("#b5c6cd"));
-        for (View v : new View[]{title, target, choose, chosen, start, vtr, status, keep}) column.addView(v, new LinearLayout.LayoutParams(-1, -2));
+        start = new ActionButton(R.drawable.ic_stream_cast, true); start.setOnClickListener(v -> begin());
+        status = text("", 15, false);
+        hint = card(text(getString(R.string.hb_stream_keep), 14, false));
+        cardHeader = text("", 12, true); cardHeader.setTextColor(MUTED); cardHeader.setAllCaps(true); cardHeader.setLetterSpacing(0.06f);
+        nowCard = new LinearLayout(this); nowCard.setOrientation(LinearLayout.VERTICAL); nowCard.setPadding(dp(16), dp(8), dp(16), dp(16));
+        GradientDrawable cardShape = new GradientDrawable(); cardShape.setCornerRadius(dp(16)); cardShape.setColor(0xFF16222D); cardShape.setStroke(dp(1), LINE);
+        nowCard.setBackground(cardShape);
+        for (View v : new View[]{cardHeader, fileName, fileMeta, vtr, start, hint}) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            if (v == vtr || v == start || v == hint) lp.topMargin = dp(12);
+            nowCard.addView(v, lp);
+        }
+        divider = new View(this); divider.setBackgroundColor(LINE);
+        sectionHeader = text(getString(R.string.hb_stream_something_else), 12, true); sectionHeader.setTextColor(MUTED); sectionHeader.setAllCaps(true); sectionHeader.setLetterSpacing(0.06f);
+        for (View v : new View[]{title, target, choose, nowCard, status, divider, sectionHeader, chooseAnother}) {
+            LinearLayout.LayoutParams lp = v == divider ? new LinearLayout.LayoutParams(-1, 1) : new LinearLayout.LayoutParams(-1, -2);
+            if (v == choose || v == nowCard || v == chooseAnother) lp.topMargin = dp(12);
+            if (v == divider) lp.topMargin = dp(24);
+            column.addView(v, lp);
+        }
         ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(Color.parseColor("#101a23")); scroll.addView(column);
         setContentView(scroll);
     }
@@ -85,6 +112,7 @@ public final class StreamActivity extends Activity {
                 if (s >= 0 && !c.isNull(s)) videoSize = c.getLong(s);
             }
         }
+        if (StreamService.state.equals("serving") || StreamService.state.equals("starting")) begin();   // picked while streaming: switch to it at once
         show();
     }
 
@@ -101,26 +129,35 @@ public final class StreamActivity extends Activity {
         if (StreamService.sessionEnded) { token = ""; StreamService.sessionEnded = false; }   // the TV no longer knows this session: only the page can give a new one
         boolean linked = !tv.isEmpty() && !token.isEmpty();
         String name = tvName.isEmpty() ? "TV" : tvName;
-        target.setText(linked ? getString(R.string.hb_stream_to_tv, name) : getString(R.string.hb_stream_no_tv));
-        chosen.setText(video == null ? "" : getString(R.string.hb_stream_chosen, videoName, size(videoSize)));
         String state = StreamService.state;
         boolean running = state.equals("starting") || state.equals("serving");
-        choose.setEnabled(linked && !running);
-        start.setText(getString(state.equals("ended") || state.equals("failed") ? R.string.hb_stream_again : R.string.hb_stream_start, name));
-        start.setEnabled(linked && video != null && !running); start.setVisibility(running ? View.GONE : View.VISIBLE);
+        target.setText(linked ? getString(running ? R.string.hb_stream_to_tv : R.string.hb_stream_ready, name) : getString(R.string.hb_stream_no_tv));
+        // What is shown comes from the service while it streams, so the screen is right after it is left and reopened.
+        boolean haveVideo = video != null || running;
+        String shownName = running && !StreamService.currentName.isEmpty() ? StreamService.currentName : videoName;
+        long shownSize = running && StreamService.currentSize > 0 ? StreamService.currentSize : videoSize;
+        choose.setVisibility(haveVideo ? View.GONE : View.VISIBLE); choose.setEnabled(linked);
+        nowCard.setVisibility(haveVideo ? View.VISIBLE : View.GONE);
+        divider.setVisibility(haveVideo ? View.VISIBLE : View.GONE); sectionHeader.setVisibility(haveVideo ? View.VISIBLE : View.GONE);
+        chooseAnother.setVisibility(haveVideo ? View.VISIBLE : View.GONE); chooseAnother.setEnabled(linked);
+        cardHeader.setText(running ? R.string.hb_stream_now_streaming : R.string.hb_stream_selected);
+        fileName.setText(shownName);
+        fileMeta.setText(running ? getString(R.string.hb_stream_size_sent, size(shownSize), size(StreamService.bytesSent)) : size(shownSize));
+        start.setLabel(getString(R.string.hb_stream_start, name));   // always "Stream to <TV>": the status line says what happened
+        start.setEnabled(linked && video != null); start.setVisibility(running ? View.GONE : View.VISIBLE);
         showVtr(state.equals("serving"));
         switch (state) {
             case "starting": status.setText(R.string.hb_stream_starting); break;
-            case "serving": status.setText(getString(R.string.hb_stream_status_serving, name, size(StreamService.bytesSent))); break;
             case "ended": status.setText(R.string.hb_stream_stopped); break;
             case "failed": status.setText(getString(R.string.hb_stream_failed, StreamService.detail)); break;
             default: status.setText("");
         }
+        status.setVisibility(status.getText().length() == 0 ? View.GONE : View.VISIBLE);
     }
 
     private void buildVtr() {
         vtr = new LinearLayout(this); vtr.setOrientation(LinearLayout.VERTICAL);
-        scrubber = new SeekBar(this); scrubber.setMax(1000); scrubber.setContentDescription(getString(R.string.hb_stream_scrubber));
+        scrubber = new SeekBar(this); scrubber.setMax(1000); scrubber.setProgressTintList(ColorStateList.valueOf(ACCENT)); scrubber.setThumbTintList(ColorStateList.valueOf(ACCENT)); scrubber.setProgressBackgroundTintList(ColorStateList.valueOf(LINE)); scrubber.setContentDescription(getString(R.string.hb_stream_scrubber));
         elapsed = text("", 13, false); remaining = text("", 13, false); remaining.setGravity(Gravity.END);
         LinearLayout times = new LinearLayout(this);
         times.addView(elapsed, new LinearLayout.LayoutParams(0, -2, 1)); times.addView(remaining, new LinearLayout.LayoutParams(0, -2, 1));
@@ -187,6 +224,43 @@ public final class StreamActivity extends Activity {
         return h > 0 ? String.format(java.util.Locale.ROOT, "%d:%02d:%02d", h, m, s % 60) : String.format(java.util.Locale.ROOT, "%d:%02d", m, s % 60);
     }
 
+    private int dp(int value) { return (int) (value * getResources().getDisplayMetrics().density); }
+
+    /** A rounded panel around a note, so the one thing worth reading before the screen goes dark does not look like footnote text. */
+    private View card(TextView inside) {
+        FrameLayoutCard c = new FrameLayoutCard(this);
+        inside.setTextColor(0xFFD5E2E8);
+        c.addView(inside);
+        return c;
+    }
+    private static final class FrameLayoutCard extends LinearLayout {
+        FrameLayoutCard(Activity a) {
+            super(a);
+            float d = a.getResources().getDisplayMetrics().density;
+            GradientDrawable bg = new GradientDrawable(); bg.setCornerRadius(12 * d); bg.setColor(0xFF16222D); bg.setStroke((int) d, LINE);
+            setBackground(bg); setPadding((int) (14 * d), (int) (6 * d), (int) (14 * d), (int) (6 * d));
+        }
+    }
+
+    /** An icon and a label centred in a rounded button: primary is the mint action, the other the dark one. Dimmed while it does nothing. */
+    private final class ActionButton extends LinearLayout {
+        private final TextView label;
+        ActionButton(int iconRes, boolean primary) {
+            super(StreamActivity.this);
+            int ink = primary ? ACCENT_DARK : TEXT;
+            setOrientation(HORIZONTAL); setGravity(Gravity.CENTER); setClickable(true); setFocusable(true); setMinimumHeight(dp(54)); setPadding(dp(16), 0, dp(16), 0);
+            GradientDrawable shape = new GradientDrawable(); shape.setCornerRadius(dp(14)); shape.setColor(primary ? ACCENT : DISC); shape.setStroke(dp(1), primary ? ACCENT : LINE);
+            GradientDrawable mask = new GradientDrawable(); mask.setCornerRadius(dp(14)); mask.setColor(Color.WHITE);
+            setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), shape, mask));
+            ImageView icon = new ImageView(StreamActivity.this); icon.setImageResource(iconRes); icon.setColorFilter(ink);
+            addView(icon, new LinearLayout.LayoutParams(dp(24), dp(24)));
+            label = new TextView(StreamActivity.this); label.setTextColor(ink); label.setTextSize(16); label.setTypeface(Typeface.DEFAULT_BOLD); label.setGravity(Gravity.CENTER); label.setMaxLines(2);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.setMarginStart(dp(10)); addView(label, lp);
+        }
+        void setLabel(CharSequence text) { label.setText(text); setContentDescription(text); }
+        @Override public void setEnabled(boolean enabled) { super.setEnabled(enabled); setAlpha(enabled ? 1f : 0.4f); }
+    }
+
     private static String size(long bytes) {
         if (bytes <= 0) return "0 MB";
         return bytes >= 1L << 30 ? String.format(java.util.Locale.ROOT, "%.1f GB", bytes / (double) (1L << 30)) : String.format(java.util.Locale.ROOT, "%d MB", Math.max(1, bytes >> 20));
@@ -199,8 +273,4 @@ public final class StreamActivity extends Activity {
         return v;
     }
 
-    private Button button(String label, View.OnClickListener action) {
-        Button b = new Button(this); b.setText(label); b.setOnClickListener(action); b.setAllCaps(false); b.setMinHeight((int) (52 * getResources().getDisplayMetrics().density));
-        return b;
-    }
 }

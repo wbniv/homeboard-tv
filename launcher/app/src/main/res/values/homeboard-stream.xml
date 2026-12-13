@@ -7,11 +7,8 @@
     <string name="hb_stream_stop">"Stop"</string>
     <string name="hb_stream_title">"Stream to the TV"</string>
     <string name="hb_stream_to_tv">"Streaming to %1$s"</string>
-    <string name="hb_stream_status_serving">"Streaming to %1$s. The TV plays it from this phone.
-%2$s sent so far"</string>
     <string name="hb_stream_no_tv">"Open this from the paired page on the TV: Play on the TV, Stream a video from this phone."</string>
     <string name="hb_stream_choose">"Choose a video"</string>
-    <string name="hb_stream_chosen">"%1$s · %2$s"</string>
     <string name="hb_stream_start">"Stream to %1$s"</string>
     <string name="hb_stream_stopped">"The stream ended. The phone stopped serving the video."</string>
     <string name="hb_stream_failed">"Could not start: %1$s"</string>
@@ -21,7 +18,12 @@
     <string name="hb_stream_vtr_play">"Play"</string>
     <string name="hb_stream_vtr_pause">"Pause"</string>
     <string name="hb_stream_scrubber">"Position in the video"</string>
-    <string name="hb_stream_again">"Stream again"</string>
-    <string name="hb_stream_keep">"You can turn the screen off or use other apps. The video plays from this phone, so keep it on this Wi‑Fi."</string>
+    <string name="hb_stream_keep">"OK to turn this phone's screen off or switch apps: the video keeps playing. Keep the phone on this Wi‑Fi until it ends."</string>
     <string name="hb_stream_session_ended">"The TV no longer knows this phone. Go back to the page on this phone and tap Open Homeboard again."</string>
+    <string name="hb_stream_size_sent">"%1$s · %2$s sent"</string>
+    <string name="hb_stream_ready">"Ready to stream to %1$s"</string>
+    <string name="hb_stream_choose_another">"Choose another video"</string>
+    <string name="hb_stream_now_streaming">"Now streaming"</string>
+    <string name="hb_stream_selected">"Selected video"</string>
+    <string name="hb_stream_something_else">"Play something else"</string>
 </resources>

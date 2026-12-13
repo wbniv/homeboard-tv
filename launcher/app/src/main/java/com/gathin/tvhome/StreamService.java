@@ -59,6 +59,8 @@ public final class StreamService extends Service {
     static volatile boolean sessionEnded;
     /** The TV's player as the last poll saw it, for the screen's VTR row. All of it is zero or false unless the TV is playing this file. */
     static volatile boolean tvActive, tvPlaying;
+    /** The file being served, for the screen to show after it was left and reopened. */
+    static volatile String currentName = ""; static volatile long currentSize;
     static volatile long tvPositionMs, tvLengthMs;
     /** Where the controls go: the TV's phone link, the session, and the file name its player shows. Set when the TV accepts the stream. */
     private static volatile String ctlHost = "", ctlToken = "", ctlFile = "";
@@ -79,7 +81,7 @@ public final class StreamService extends Service {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) { endStream(true); return START_NOT_STICKY; }
         if (intent == null || intent.getData() == null) { stopSelf(); return START_NOT_STICKY; }
-        if (server != null) finish("ended", "");   // one stream at a time: a new one ends the old
+        if (server != null) replaceStream();   // one stream at a time: a new one replaces the old, and the service stays up
         tvName = intent.getStringExtra(EXTRA_TV_NAME) == null ? "TV" : intent.getStringExtra(EXTRA_TV_NAME);
         String name = intent.getStringExtra(EXTRA_NAME) == null ? "video" : intent.getStringExtra(EXTRA_NAME);
         Notification first = notification(name, getString(R.string.hb_stream_starting));
@@ -108,7 +110,7 @@ public final class StreamService extends Service {
             LocalHttp.Answer answer = LocalHttp.postJson(tvUrl.getHost(), tvUrl.getPort(), "/api/video-play", token, body.toString());
             if (answer.status == 403 && answer.body.contains("Approval expired")) { sessionEnded = true; throw new IOException(getString(R.string.hb_stream_session_ended)); }
             if (answer.status / 100 != 2) throw new IOException("The TV answered " + answer.status + " " + tvMessage(answer.body));
-            ctlHost = tvUrl.getHost(); ctlPort = tvUrl.getPort(); ctlToken = token; ctlFile = name;
+            ctlHost = tvUrl.getHost(); ctlPort = tvUrl.getPort(); ctlToken = token; ctlFile = name; currentName = name; currentSize = size;
             poller = Executors.newSingleThreadScheduledExecutor();
             poller.scheduleWithFixedDelay(this::poll, 1, 1, TimeUnit.SECONDS);   // a steady once-a-second look at the TV's player, for the screen's position and for noticing it closed
             state = "serving"; detail = tvName;
@@ -184,6 +186,14 @@ public final class StreamService extends Service {
             }
             handler.post(() -> finish("ended", ""));
         }, "stream-stop").start();
+    }
+
+    /** The old stream's file server, poller and locks go; the service and its notification stay for the stream that replaces it. */
+    private void replaceStream() {
+        if (poller != null) { poller.shutdownNow(); poller = null; }
+        StreamFileServer old = server; server = null; if (old != null) old.close();
+        releaseLocks(); handler.removeCallbacksAndMessages(null);
+        tvActive = false; tvPlaying = false;
     }
 
     private void finish(String endState, String why) {
