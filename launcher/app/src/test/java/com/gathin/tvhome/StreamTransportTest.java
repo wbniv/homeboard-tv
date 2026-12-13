@@ -23,6 +23,13 @@ public class StreamTransportTest {
         assertEquals(0f, StreamTransport.speed(PlaybackState.STATE_BUFFERING), 0);
     }
 
+    @Test public void theBarStaysAtTheTargetWhileASeekIsOnItsWayAndFollowsTheTvAfter() {
+        assertEquals("pending: the target, not the TV's old position", 2_400_000, StreamTransport.position(true, 2_400_000, 1_000_000));
+        assertEquals("arrived: the TV's position", 2_401_000, StreamTransport.position(false, -1, 2_401_000));
+        assertEquals("a stale target is ignored once nothing is pending", 1_000_000, StreamTransport.position(false, 2_400_000, 1_000_000));
+        assertEquals("pending without a target falls back to the TV", 1_000_000, StreamTransport.position(true, -1, 1_000_000));
+    }
+
     @Test public void backAndForwardAreCustomKeysOnlyOnceASeekIsPossible() {
         assertTrue(StreamTransport.skipKeys(true, 3_885_000));
         assertFalse("no TV yet", StreamTransport.skipKeys(false, 3_885_000));

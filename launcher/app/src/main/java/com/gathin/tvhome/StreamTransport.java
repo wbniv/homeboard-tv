@@ -19,6 +19,12 @@ final class StreamTransport {
         return playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
     }
 
+    /**
+     * The position the card shows: the target while a seek is on its way, so the bar stays where the user put it until the TV arrives (the in-app
+     * scrubber does the same), and the TV's own position otherwise. Reporting the TV's old position instead made the bar jump back after a drag.
+     */
+    static long position(boolean seekPending, long targetMs, long tvPositionMs) { return seekPending && targetMs >= 0 ? targetMs : tvPositionMs; }
+
     /** Position advances only while playing. */
     static float speed(int state) { return state == PlaybackState.STATE_PLAYING ? 1f : 0f; }
 

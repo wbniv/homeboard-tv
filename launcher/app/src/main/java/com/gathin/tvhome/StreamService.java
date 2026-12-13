@@ -317,7 +317,7 @@ public final class StreamService extends Service {
             .putString(MediaMetadata.METADATA_KEY_ARTIST, getString(R.string.hb_stream_to_tv, tvName))
             .putLong(MediaMetadata.METADATA_KEY_DURATION, tvLengthMs > 0 ? tvLengthMs : -1).build());
         PlaybackState.Builder playback = new PlaybackState.Builder().setActions(StreamTransport.keys(tvActive, tvLengthMs))
-            .setState(state, tvPositionMs, StreamTransport.speed(state), SystemClock.elapsedRealtime());
+            .setState(state, StreamTransport.position(SEEK.pending(), SEEK.target(), tvPositionMs), StreamTransport.speed(state), SystemClock.elapsedRealtime());
         if (StreamTransport.skipKeys(tvActive, tvLengthMs)) {
             playback.addCustomAction(ACTION_BACK, getString(R.string.hb_stream_vtr_back), R.drawable.ic_vtr_back);
             playback.addCustomAction(ACTION_FORWARD, getString(R.string.hb_stream_vtr_forward), R.drawable.ic_vtr_forward);
