@@ -93,7 +93,7 @@ public final class StreamActivity extends Activity {
     private void show() {
         boolean linked = !tv.isEmpty() && !token.isEmpty();
         String name = tvName.isEmpty() ? "TV" : tvName;
-        target.setText(linked ? getString(R.string.hb_stream_to) + " " + name : getString(R.string.hb_stream_no_tv));
+        target.setText(linked ? getString(R.string.hb_stream_to_tv, name) : getString(R.string.hb_stream_no_tv));
         chosen.setText(video == null ? "" : getString(R.string.hb_stream_chosen, videoName, size(videoSize)));
         String state = StreamService.state;
         boolean running = state.equals("starting") || state.equals("serving");
@@ -103,7 +103,7 @@ public final class StreamActivity extends Activity {
         stop.setVisibility(running ? View.VISIBLE : View.GONE);
         switch (state) {
             case "starting": status.setText(R.string.hb_stream_starting); break;
-            case "serving": status.setText(getString(R.string.hb_stream_serving, name) + "\n" + getString(R.string.hb_stream_sent, size(StreamService.bytesSent))); break;
+            case "serving": status.setText(getString(R.string.hb_stream_status_serving, name, size(StreamService.bytesSent))); break;
             case "ended": status.setText(R.string.hb_stream_stopped); break;
             case "failed": status.setText(getString(R.string.hb_stream_failed, StreamService.detail)); break;
             default: status.setText("");

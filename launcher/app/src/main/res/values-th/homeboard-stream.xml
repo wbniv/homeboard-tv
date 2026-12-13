@@ -5,13 +5,14 @@
     <string name="hb_stream_serving">"กำลังสตรีมไปยัง %1$s ทีวีเล่นจากโทรศัพท์เครื่องนี้"</string>
     <string name="hb_stream_stop">"หยุด"</string>
     <string name="hb_stream_title">"สตรีมไปยังทีวี"</string>
-    <string name="hb_stream_to">"สตรีมไปยัง"</string>
+    <string name="hb_stream_to_tv">"สตรีมไปยัง %1$s"</string>
+    <string name="hb_stream_status_serving">"กำลังสตรีมไปยัง %1$s ทีวีเล่นจากโทรศัพท์เครื่องนี้
+ส่งแล้ว %2$s"</string>
     <string name="hb_stream_no_tv">"เปิดจากหน้าที่จับคู่บนทีวี: เล่นบนทีวี แล้วเลือก สตรีมวิดีโอจากโทรศัพท์เครื่องนี้"</string>
     <string name="hb_stream_choose">"เลือกวิดีโอ"</string>
     <string name="hb_stream_chosen">"%1$s · %2$s"</string>
     <string name="hb_stream_start">"สตรีมไปยัง %1$s"</string>
     <string name="hb_stream_stopped">"การสตรีมสิ้นสุดแล้ว โทรศัพท์หยุดส่งวิดีโอ"</string>
-    <string name="hb_stream_sent">"ส่งแล้ว %1$s"</string>
     <string name="hb_stream_failed">"เริ่มไม่ได้: %1$s"</string>
     <string name="hb_stream_wifi">"เชื่อมต่อ Wi‑Fi เดียวกับทีวีก่อน"</string>
     <string name="hb_stream_stop_button">"หยุดสตรีม"</string>
