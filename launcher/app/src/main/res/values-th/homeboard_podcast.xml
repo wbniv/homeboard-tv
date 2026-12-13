@@ -34,4 +34,41 @@
     <string name="hb_pc_search_error">ค้นหาไม่สำเร็จ โปรดลองคำค้นเดิมอีกครั้ง</string>
     <string name="hb_pc_card_hint">เปิดคลังเพื่อเลือกตอนหรือเพิ่มรายการ</string>
     <string name="hb_pc_queue_empty">ยังไม่มีตอนในคิว</string>
+    <!-- Podcasts full screen on a TV (docs/plans/2026-12-13-podcast-oscilloscope.md) -->
+    <string name="hb_pc_now_show">%1$s · %2$s</string>
+    <string name="hb_pc_nothing_playing">ยังไม่มีตอนที่เล่นอยู่ เลือกตอนทางขวา</string>
+    <string name="hb_pc_remaining">−%1$s</string>
+    <string name="hb_pc_speed_label">ความเร็ว</string>
+    <string name="hb_pc_speed_value">%1$s×</string>
+    <string name="hb_pc_speed_next">OK → %1$s×</string>
+    <string name="hb_pc_speed_description">ความเร็วในการเล่น %1$s× กด OK เพื่อเปลี่ยนเป็น %2$s×</string>
+    <string name="hb_pc_episodes_week">ตอนต่างๆ · 7 วันที่ผ่านมา</string>
+    <string name="hb_pc_episodes">ตอนต่างๆ</string>
+    <string name="hb_pc_updated_never">ยังไม่ได้อัปเดต</string>
+    <string name="hb_pc_updated_now">อัปเดตเมื่อสักครู่</string>
+    <plurals name="hb_pc_updated_minutes">
+        <item quantity="one">อัปเดตเมื่อ %d นาทีที่แล้ว</item>
+        <item quantity="other">อัปเดตเมื่อ %d นาทีที่แล้ว</item>
+    </plurals>
+    <plurals name="hb_pc_updated_hours">
+        <item quantity="one">อัปเดตเมื่อ %d ชั่วโมงที่แล้ว</item>
+        <item quantity="other">อัปเดตเมื่อ %d ชั่วโมงที่แล้ว</item>
+    </plurals>
+    <plurals name="hb_pc_updated_days">
+        <item quantity="one">อัปเดตเมื่อ %d วันที่แล้ว</item>
+        <item quantity="other">อัปเดตเมื่อ %d วันที่แล้ว</item>
+    </plurals>
+    <plurals name="hb_pc_gap">
+        <item quantity="one">ไม่มีตอนใหม่ %d วัน</item>
+        <item quantity="other">ไม่มีตอนใหม่ %d วัน</item>
+    </plurals>
+    <string name="hb_pc_episode_meta">%1$s · %2$s</string>
+    <string name="hb_pc_state_new">ใหม่</string>
+    <string name="hb_pc_state_started">หยุดไว้ที่ %1$s</string>
+    <string name="hb_pc_state_playing">กำลังเล่น</string>
+    <string name="hb_pc_state_played">ฟังแล้ว</string>
+    <string name="hb_pc_row_play">เล่น</string>
+    <string name="hb_pc_row_resume">เล่นต่อจาก %1$s</string>
+    <string name="hb_pc_position">%1$s / %2$s</string>
+    <string name="hb_pc_strip_description">ตอนต่างๆ ใน 7 วันที่ผ่านมา</string>
 </resources>

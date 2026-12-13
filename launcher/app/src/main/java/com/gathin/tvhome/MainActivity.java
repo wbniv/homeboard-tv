@@ -1054,7 +1054,7 @@ public class MainActivity extends NativeDashboardActivity {
     private List<String> appItems() {
         return moving && moveInApps ? preview : layout.visibleApps(new ArrayList<>(apps.keySet()));
     }
-    private boolean reducedMotion() {
+    boolean reducedMotion() {
         return layout.reducedMotion || configReducedMotion || !android.animation.ValueAnimator.areAnimatorsEnabled();
     }
 
@@ -2394,7 +2394,7 @@ public class MainActivity extends NativeDashboardActivity {
             case RAIN -> new RainExpanded(host,rainFor(key),state);
             case AIR -> new AirExpanded(host,airFor(key),this::requestAirLocation,state);
             case TRELLO -> (trelloExpanded=new TrelloExpanded(host,trelloDisplayBoard(),trelloStatus(),trello::refresh,state));
-            case PODCAST -> new PodcastExpanded(host,state);
+            case PODCAST -> new PodcastExpanded(host,state,reducedMotion());
             case TIMER -> new KitchenTimerExpanded(host,()->{expandedWidget.dismiss();if(phoneEditor==null)phoneEditor=new PhoneEditor(this);phoneEditor.open();},state);
             case GROCERY -> new GroceryExpanded(host,()->layout.grocery(key),()->expandedWidget.configure(()->configureGroceries(key)),()->{expandedWidget.dismiss();if(phoneEditor==null)phoneEditor=new PhoneEditor(this);phoneEditor.open();},state);
             case WORLD_CLOCK -> new WorldClockExpanded(host,layout.clock(key),state);

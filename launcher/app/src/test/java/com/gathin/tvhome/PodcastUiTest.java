@@ -22,7 +22,7 @@ public class PodcastUiTest {
         activity=Robolectric.buildActivity(Activity.class).create();
         var a=activity.get();a.setTheme(android.R.style.Theme_DeviceDefault_NoActionBar);
         var host=new WidgetExpansion(a,HomeLayout.PODCAST,"Podcasts",PaletteColors.from(0xff101a23),100,0,null,(h,b)->null,()->{},()->{});
-        content=new PodcastExpanded(host,new Bundle());
+        content=new PodcastExpanded(host,new Bundle(),false);
     }
     @After public void close(){if(content!=null)content.close();if(activity!=null)activity.destroy();}
     @Test public void wideLibraryAndEpisodesScrollIndependently(){LinearLayout panels=ReflectionHelpers.getField(content,"libraryPanels");assertTrue(panels.getChildAt(0) instanceof ScrollView);assertTrue(panels.getChildAt(1) instanceof ScrollView);assertNotSame(panels.getChildAt(0),panels.getChildAt(1));}

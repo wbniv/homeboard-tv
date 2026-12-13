@@ -34,4 +34,41 @@
     <string name="hb_pc_search_error">Search failed. Keep your query and retry</string>
     <string name="hb_pc_card_hint">Open the library to choose an episode or add a show</string>
     <string name="hb_pc_queue_empty">Nothing queued</string>
+    <!-- Podcasts full screen on a TV (docs/plans/2026-12-13-podcast-oscilloscope.md) -->
+    <string name="hb_pc_now_show">%1$s · %2$s</string>
+    <string name="hb_pc_nothing_playing">Nothing playing. Choose an episode on the right</string>
+    <string name="hb_pc_remaining">−%1$s</string>
+    <string name="hb_pc_speed_label">Speed</string>
+    <string name="hb_pc_speed_value">%1$s×</string>
+    <string name="hb_pc_speed_next">OK → %1$s×</string>
+    <string name="hb_pc_speed_description">Playback speed %1$s×. Press OK for %2$s×</string>
+    <string name="hb_pc_episodes_week">Episodes · last 7 days</string>
+    <string name="hb_pc_episodes">Episodes</string>
+    <string name="hb_pc_updated_never">Not updated yet</string>
+    <string name="hb_pc_updated_now">Updated just now</string>
+    <plurals name="hb_pc_updated_minutes">
+        <item quantity="one">Updated %d min ago</item>
+        <item quantity="other">Updated %d min ago</item>
+    </plurals>
+    <plurals name="hb_pc_updated_hours">
+        <item quantity="one">Updated %d hour ago</item>
+        <item quantity="other">Updated %d hours ago</item>
+    </plurals>
+    <plurals name="hb_pc_updated_days">
+        <item quantity="one">Updated %d day ago</item>
+        <item quantity="other">Updated %d days ago</item>
+    </plurals>
+    <plurals name="hb_pc_gap">
+        <item quantity="one">%d day with no new episode</item>
+        <item quantity="other">%d days with no new episode</item>
+    </plurals>
+    <string name="hb_pc_episode_meta">%1$s · %2$s</string>
+    <string name="hb_pc_state_new">New</string>
+    <string name="hb_pc_state_started">Stopped at %1$s</string>
+    <string name="hb_pc_state_playing">Playing now</string>
+    <string name="hb_pc_state_played">Played</string>
+    <string name="hb_pc_row_play">Play</string>
+    <string name="hb_pc_row_resume">Resume at %1$s</string>
+    <string name="hb_pc_position">%1$s / %2$s</string>
+    <string name="hb_pc_strip_description">Episodes over the last 7 days</string>
 </resources>

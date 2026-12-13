@@ -36,6 +36,14 @@ Shows publish in bursts (three episodes in one day, then days of nothing), which
 
 Variant A (the rows above) is the cheaper build and keeps today's focus behaviour. Variant B adds the strip and the grouping, and needs episode dates, which the feed already carries. The rows in both mockups are illustrative: only the two NPR episodes seen on Cast1 are real.
 
+**Switching back to Variant A.** Will chose Variant B but may change his mind, so the variant is one flag: `PodcastTimeline.TIMELINE` in `launcher/app/src/main/java/com/gathin/tvhome/PodcastTimeline.java`, `true` by default. Set it to `false` and the TV page draws plain rows (no strip, no rail, no day labels, no gap markers, header "Episodes") in the same two columns; everything else on the page is shared. `PodcastTvUiTest.variantAIsPlainRowsInTheSameColumns` covers the `false` side.
+
+What Variant B needed underneath, as built:
+
+- **Dates, lengths and played marks are stored.** The feed parser keeps each episode's `pubDate` (Atom `published`, else `updated`) and `itunes:duration`; the podcast database goes to version 2 with `published`, `duration` and `played` columns, upgraded in place from version 1. The service marks an episode played when it ends, which is what draws it hollow.
+- **The decisions are plain Java** in `PodcastTimeline`, unit tested: grouping by local day, quiet days between groups (a marker from 2 empty days, counting the days with nothing, so 12 and 8 December give "3 days with no new episode"), the strip position, the speed notch and next speed, the 30‑minute stale rule and "Updated N ago".
+- **The focused row** shows Play, Resume with its position or Pause, and Add to queue (kept from today's TV rows, which had it as a button); OK on the row still opens the details. Up next opens its own screen on a TV instead of sitting under the episodes.
+
 ## How
 
 ```mermaid
