@@ -125,10 +125,13 @@ final class ScrubberView extends View {
                 dragFraction = Math.max(0f, Math.min(1f, (event.getX() - 14 * d) / Math.max(1f, getWidth() - 28 * d)));
                 if (listener != null) listener.onScrub((long) (dragFraction * length));
                 invalidate(); return true;
-            case MotionEvent.ACTION_UP:
-                dragging = false; invalidate();
-                if (listener != null) listener.onSeek((long) (dragFraction * length));
+            case MotionEvent.ACTION_UP: {
+                long ms = (long) (dragFraction * length);
+                dragging = false;
+                setPending(ms);   // the ring and line must not drop out between the release and the screen's next refresh
+                if (listener != null) listener.onSeek(ms);
                 return true;
+            }
             case MotionEvent.ACTION_CANCEL:
                 dragging = false; invalidate();
                 if (listener != null) listener.onCancel();

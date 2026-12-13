@@ -173,8 +173,8 @@ public final class StreamActivity extends Activity {
         keys.addView(keyStop); keys.addView(spacer()); keys.addView(divider); keys.addView(spacer());
         keys.addView(keyBack); keys.addView(spacer()); keys.addView(keyPlay); keys.addView(spacer()); keys.addView(keyForward);
         keyStop.setOnClickListener(v -> startService(new Intent(this, StreamService.class).setAction(StreamService.ACTION_STOP)));   // closes the TV's player too, then ends the stream
-        keyBack.setOnClickListener(v -> StreamService.skip(-10_000));   // the target shows at once and stays until the TV is there
-        keyForward.setOnClickListener(v -> StreamService.skip(30_000));
+        keyBack.setOnClickListener(v -> { StreamService.skip(-10_000); showTargetNow(); });   // the target shows at once and stays until the TV is there
+        keyForward.setOnClickListener(v -> { StreamService.skip(30_000); showTargetNow(); });
         keyPlay.setOnClickListener(v -> StreamService.control(StreamService.tvPlaying ? "pause" : "play", 0));
         scrubber.listener = new ScrubberView.Listener() {
             @Override public void onScrub(long ms) {
@@ -182,12 +182,15 @@ public final class StreamActivity extends Activity {
                 long length = StreamService.tvLengthMs;
                 elapsed.setText(clock(ms)); remaining.setText("\u2212" + clock(Math.max(0, length - ms)));   // the target's time shows while dragging
             }
-            @Override public void onSeek(long ms) { scrubbing = false; StreamService.seek(ms); }   // once, on release
+            @Override public void onSeek(long ms) { scrubbing = false; StreamService.seek(ms); scrubber.setPending(StreamService.SEEK.target()); handler.removeCallbacks(refresh); handler.post(refresh); }   // once, on release; the target shows at once
             @Override public void onCancel() { scrubbing = false; }
         };
         vtr.addView(scrubber, new LinearLayout.LayoutParams(-1, dp(64))); vtr.addView(times, new LinearLayout.LayoutParams(-1, -2)); vtr.addView(keys, new LinearLayout.LayoutParams(-1, -2));
         vtr.setVisibility(View.GONE);
     }
+
+    /** A seek or skip was just sent: draw its target now and refresh quickly, not at the next slow tick. */
+    private void showTargetNow() { scrubber.setPending(StreamService.SEEK.target()); handler.removeCallbacks(refresh); handler.post(refresh); }
 
     private View spacer() { View v = new View(this); v.setLayoutParams(new LinearLayout.LayoutParams(0, 1, 1)); return v; }
 
