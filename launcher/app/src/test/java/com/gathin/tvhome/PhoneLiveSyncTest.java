@@ -12,6 +12,16 @@ import java.nio.charset.StandardCharsets;
 
 /** Live phone changes: operations and their inverses, the event log with its long poll, the shared undo history. */
 public class PhoneLiveSyncTest {
+    @Test public void tabletArrangementUndoDoesNotOverwriteAnotherChange() throws Exception {
+        JSONObject before=new JSONObject("{\"touchLayout\":{\"order\":[\"a\",\"b\"],\"pages\":{\"a\":0,\"b\":0},\"sizes\":{\"a\":1,\"b\":1}}}");
+        JSONArray change=new JSONArray("[{\"op\":\"set\",\"path\":[\"touchLayout\"],\"value\":{\"order\":[\"b\",\"a\"],\"pages\":{\"a\":0,\"b\":0},\"sizes\":{\"a\":1,\"b\":1}}}]");
+        PhoneOps.Applied changed=PhoneOps.apply(before,change,false);
+        assertTrue(PhoneOps.same(before,PhoneOps.apply(changed.draft,changed.inverse,true).draft));
+        changed.draft.getJSONObject("touchLayout").getJSONObject("pages").put("a",1);
+        PhoneOps.Applied skipped=PhoneOps.apply(changed.draft,changed.inverse,true);
+        assertEquals(1,skipped.skipped.size());assertEquals(1,skipped.draft.getJSONObject("touchLayout").getJSONObject("pages").getInt("a"));
+        assertThrows(PhoneConfiguration.Invalid.class,()->PhoneOps.apply(before,new JSONArray("[{\"op\":\"set\",\"path\":[\"touchLayout\",\"order\"],\"value\":[]}]"),false));
+    }
     private JSONObject air()throws Exception{return new JSONObject().put(HomeLayout.AIR,PhoneConfiguration.defaultAir());}
     private JSONObject draft()throws Exception{return PhoneConfiguration.snapshot(HomeLayout.firstRun(),air(),8,4);}
     private static JSONArray ops(String... json)throws Exception{JSONArray a=new JSONArray();for(String j:json)a.put(new JSONObject(j));return a;}

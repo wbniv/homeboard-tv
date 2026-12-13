@@ -4,6 +4,7 @@
   let language=navigator.language.startsWith('th')?'th':'en',state=null,draft=null,token='',invitation=location.hash.slice(1),connected=false;
   let route={name:'overview'},pollTimer=0,lastTouch=0,lookups=0,sessionEnded=false;
   let reorderUndo=null,disposers=[],expiry=0,iconCache=new Map();
+  let touchEdit=null,touchEditBase=null;
   /* Live changes (docs/plans/2026-12-12-live-sync-multi-client.md): state.draft is what the TV holds as far as this page knows;
      draft is that plus edits not sent yet. Every edit is sent on its own as path operations, and what other devices and the TV
      change arrives through /api/events. status: saved | saving | waiting (invalid or TV busy) | offline | reverted. */
@@ -102,14 +103,19 @@
     const intro=section(parent,t('dashboard'));
     // Every page of the dashboard, stacked; a single page looks as before, with no caption (Will: "only shows 1 page").
     const pages=Math.max(1,...draft.widgets.map(w=>w.page+1));
+    if(draft.touchLayout){
+      note(intro,t('touchLayoutHelp'));
+      for(const key of draft.touchLayout.order){const w=draft.widgets.find(w=>w.key===key);if(w)intro.append(button(icon(w)+' '+title(w)+' · '+t('page',{page:(draft.touchLayout.pages[key]||0)+1}),()=>navigate({name:w.type==='favorites'?'favorites':'widget',key:w.key}),'widget-row'));}
+    } else {
     for(let page=0;page<pages;page++){
       if(pages>1){const head=el('div',undefined,'page-head'),add=button('+',()=>navigate({name:'add',page}),'page-add');add.setAttribute('aria-label',t('addToPage',{page:page+1}));head.append(el('h3',t('pageOf',{page:page+1,pages}),'diagram-page'),add);intro.append(head);}
       diagram(intro,{page});
     }
     if(pages>1&&pages<16)intro.append(button(t('newPage'),()=>navigate({name:'add',page:pages}),'wide-action secondary'));
+    }
     note(intro,t('tap'));
     const list=el('div',undefined,'widget-list');intro.append(list);
-    for(const w of draft.widgets){const row=button('',()=>navigate({name:w.type==='favorites'?'favorites':'widget',key:w.key}),'widget-row');row.append(el('span',icon(w),'widget-icon'),el('span',undefined,'widget-copy'));
+    for(const w of draft.touchLayout?[]:draft.widgets){const row=button('',()=>navigate({name:w.type==='favorites'?'favorites':'widget',key:w.key}),'widget-row');row.append(el('span',icon(w),'widget-icon'),el('span',undefined,'widget-copy'));
       row.lastChild.append(el('strong',title(w)),el('span',summary(w),'muted'));row.append(el('span','›','chevron'));list.append(row);}
     if(!draft.widgets.length)note(intro,t('empty'));
     parent.append(button('▶ '+t('pvTitle'),()=>navigate({name:'play'}),'wide-action'),button(t('arrange'),()=>navigate({name:'arrange',page:0}),'wide-action'),button('+ '+t('add'),()=>navigate({name:'add'}),'wide-action secondary'),button(t('providers'),()=>navigate({name:'providers'}),'wide-action secondary'));
@@ -284,6 +290,7 @@
   }
   function placementAction(w,change){const next={...w,...change};if(!M.validPosition(draft,next)){message(t('blocked'),'warning');return;}Object.assign(w,change);changed();render();}
   function arrange(parent){
+    if(draft.touchLayout){touchArrange(parent);return;}
     topBar(parent,true);
     const page=route.page||0,box=section(parent);select(box,t('pageLabel'),page,Array.from({length:Math.max(1,...draft.widgets.map(w=>w.page+1))},(_,i)=>[i,t('page',{page:i+1})]),value=>navigate({name:'arrange',page:Number(value)},true));
     diagram(box,{arrange:true,page});note(box,t('schematic'));
@@ -304,6 +311,25 @@
     for(const w of draft.widgets)cardList.append(button(title(w)+' · '+t('page',{page:w.page+1}),()=>navigate({name:'arrange',key:w.key,page:w.page},true),'wide-action'));
     parent.append(button(t('recommended'),()=>navigate({name:'recommended'}),'wide-action secondary'));
     const advanced=details(parent,t('advanced')),row=el('div',undefined,'two-fields');field(row,t('columns'),draft.columns,value=>draft.columns=value,'number',{min:4,max:24,step:1,required:true});field(row,t('rows'),draft.rows,value=>draft.rows=value,'number',{min:2,max:24,step:1,required:true});advanced.append(row);
+  }
+  function touchArrange(parent){
+    topBar(parent,true);note(parent,t('touchLayoutHelp'));
+    if(!touchEdit){touchEdit=M.clone(draft.touchLayout);touchEditBase=M.clone(state.draft.touchLayout);}
+    const layout=touchEdit, box=section(parent,t('arrange'));
+    for(const [index,key] of layout.order.entries()){
+      const w=draft.widgets.find(w=>w.key===key);if(!w)continue;
+      const card=section(box,title(w));
+      const controls=el('div',undefined,'placement-actions');
+      const move=(delta)=>{const next=index+delta;if(next<0||next>=layout.order.length)return;[layout.order[index],layout.order[next]]=[layout.order[next],layout.order[index]];render();};
+      const up=button(t('moveUp'),()=>move(-1)),down=button(t('moveDown'),()=>move(1));up.disabled=index===0;down.disabled=index===layout.order.length-1;controls.append(up,down);card.append(controls);
+      select(card,t('pageLabel'),layout.pages[key]||0,Array.from({length:Math.min(16,Math.max(2,...Object.values(layout.pages).map(p=>p+2)))},(_,i)=>[i,t('page',{page:i+1})]),v=>{layout.pages[key]=Number(v);render();});
+      select(card,t('size'),layout.sizes[key]??1,[[0,t('touchSmall')],[1,t('touchRegular')],[2,t('touchWide')]],v=>{layout.sizes[key]=Number(v);render();});
+    }
+    const apply=button(t('touchUpdate'),()=>{
+      if(!M.same(touchEditBase,state.draft.touchLayout)){message(t('touchConflict'),'warning');return;}
+      draft.touchLayout=M.clone(touchEdit);touchEdit=null;touchEditBase=null;changed();navigate({name:'overview'});
+    },'primary wide-action');apply.disabled=M.same(touchEditBase,touchEdit);parent.append(apply);
+    parent.append(button(t('touchDiscard'),()=>{touchEdit=null;touchEditBase=null;navigate({name:'overview'});},'wide-action secondary'));
   }
   function addWidgets(parent){
     const box=section(parent),page=route.page;note(box,t('androidSetup'));
@@ -389,6 +415,7 @@
       const reply=await api('ops',{operation:sent.operation,label:sent.label,ops:sent.ops});
       live.failures=0;live.me=reply.who||live.me;
       state.draft=M.applyOps(state.draft,sent.ops);
+      if(state.draft.touchLayout&&sent.ops.some(op=>op.path[0]==='widgets'&&op.path.length===2))wantResync();
       if(reply.revision===state.revision+1)state.revision=reply.revision;   // a gap means events from others come first
       const now=Date.now();for(const op of sent.ops)live.mine.set(op.path.join('\u0000'),now);
       if(reply.changed){live.canUndo=true;live.canRedo=false;}
@@ -577,7 +604,7 @@
       // The same TV again after a break: what was edited meanwhile on the TV and here are both kept.
       const local=M.opsBetween(state.draft,payload());state=next;draft=M.applyOps(next.draft,local);
     }else{
-      state=next;draft=M.clone(next.draft);route={name:'overview'};iconCache.clear();live.retry=null;live.mine.clear();live.canUndo=live.canRedo=false;live.status='saved';
+      state=next;draft=M.clone(next.draft);touchEdit=null;touchEditBase=null;route={name:'overview'};iconCache.clear();live.retry=null;live.mine.clear();live.canUndo=live.canRedo=false;live.status='saved';
     }
     language=next.language==='th'?'th':'en';document.documentElement.lang=language;connected=true;render();followEvents();flush();refreshHistory();
   }

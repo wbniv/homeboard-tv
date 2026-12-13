@@ -54,12 +54,16 @@ final class PhoneConfigurationStore {
         return commit(prefs,layout,air,undo,id,outcome,false);
     }
     static long commit(SharedPreferences prefs,HomeLayout layout,JSONObject air,JSONArray undo,String id,String outcome,boolean completeWidgetSetup)throws JSONException {
+        return commit(prefs,layout,air,undo,id,outcome,completeWidgetSetup,null);
+    }
+    static long commit(SharedPreferences prefs,HomeLayout layout,JSONObject air,JSONArray undo,String id,String outcome,boolean completeWidgetSetup,String touchLayout)throws JSONException {
         long revision=prefs.getLong(REVISION,0)+1;
         JSONObject operations=operations(prefs);
         if(id!=null){if(operations.length()>=32)operations.remove(operations.keys().next());operations.put(id,outcome);}
-        String[] keys={"layout",AIR,"undo_history",OPERATIONS,REVISION,"widget-instance-generations","android-widget-pending"};
+        String[] keys={"layout",AIR,"undo_history",OPERATIONS,REVISION,"widget-instance-generations","android-widget-pending",TouchLayout.KEY};
         java.util.Map<String,?> before=prefs.getAll();
         SharedPreferences.Editor transaction=trackInstances(prefs,prefs.edit(),layout);
+        if(touchLayout!=null)transaction.putString(TouchLayout.KEY,touchLayout);
         if(completeWidgetSetup)transaction.remove("android-widget-pending");
         if(!transaction.putString("layout",layout.encode()).putString(AIR,air.toString()).putString("undo_history",undo.toString())
                 .putString(OPERATIONS,operations.toString()).putLong(REVISION,revision).commit()){

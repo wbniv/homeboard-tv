@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="hb_phone_title">"ตั้งค่าจากโทรศัพท์"</string>
+    <string name="hb_phone_connect_tablet">"เชื่อมต่อโทรศัพท์"</string>
+    <string name="hb_phone_tablet_qr">"เชื่อมต่อโทรศัพท์ สแกนรหัสหรือแตะเพื่อดูรหัสขนาดใหญ่และอุปกรณ์ที่เชื่อมต่อ"</string>
     <string name="hb_phone_no_network">"เชื่อมต่อทีวีกับเครือข่ายบ้านก่อน"</string>
     <string name="hb_phone_unavailable">"เปิดตัวแก้ไขบนโทรศัพท์ไม่ได้ โปรดลองอีกครั้ง"</string>
     <string name="hb_phone_pair_hint">"สแกนด้วยโทรศัพท์แล้วเชื่อมต่อได้ทันที รหัสจะเปลี่ยนทุกครั้งที่มีโทรศัพท์เชื่อมต่อ ใช้เครือข่ายบ้านที่เชื่อถือได้เดียวกัน การเชื่อมต่อนี้ไม่เข้ารหัส เปิด Homeboard ค้างไว้"</string>

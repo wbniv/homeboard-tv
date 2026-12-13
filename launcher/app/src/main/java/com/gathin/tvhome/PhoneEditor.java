@@ -68,7 +68,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
     void show(){
         try{
         String url=server.url()+"/#"+session.invitation();
-        activity.phonePanel(activity.getString(R.string.hb_phone_title),activity.phoneName()+"\n"+server.url()+"\n"+activity.getString(R.string.hb_phone_pair_hint),qr(url),
+        activity.phonePanel(activity.getString(activity.tabletPairing()?R.string.hb_phone_connect_tablet:R.string.hb_phone_title),activity.phoneName()+"\n"+server.url()+"\n"+activity.getString(R.string.hb_phone_pair_hint),qr(url),
                 new String[]{activity.getString(R.string.hb_phone_dashboard),activity.getString(R.string.hb_phone_devices_button,session.clientCount()),activity.getString(R.string.hb_phone_stop)},
                 i->{if(i==1){devices();return;}if(i==2){stop();start(false);}activity.phoneDismiss();});   // new code: everyone is disconnected, and the link restarts with a fresh code
         }catch(Exception e){stop();activity.phoneMessage(R.string.hb_phone_unavailable);}

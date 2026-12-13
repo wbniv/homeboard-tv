@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="hb_phone_title">"Configure from phone"</string>
+    <string name="hb_phone_connect_tablet">"Connect a phone"</string>
+    <string name="hb_phone_tablet_qr">"Connect a phone. Scan this code or tap for a larger code and connected devices."</string>
     <string name="hb_phone_no_network">"Connect the TV to your home network first."</string>
     <string name="hb_phone_unavailable">"Phone editor could not start. Try again."</string>
     <string name="hb_phone_pair_hint">"Scan with your phone and it connects. The code changes each time a phone connects. Use the same trusted home network; this local connection is unencrypted. Keep Homeboard open."</string>

@@ -426,6 +426,7 @@ public class MainActivity extends NativeDashboardActivity {
 
     @Override protected void onResume() {
         super.onResume(); active = true; AudioSignalHub.INSTANCE.foreground=true; armPhoneLink();
+        if(tabletPairing()){handler.removeCallbacks(phoneLinkRetry);handler.postDelayed(phoneLinkRetry,5000);}
         if(touchUi()&&touchPausedMenu!=null){MenuSpec menu=touchPausedMenu;touchPausedMenu=null;menuStack.clear();menuStack.addAll(touchPausedStack);touchPausedStack.clear();activeMenu=menu;showMenuPage(menu,menu.page,menu.focusedChoice);}
         if(layout.widgets.contains(HomeLayout.TRELLO))trello.start();
         root.post(()->{if(active&&androidWidgets!=null&&!layoutReadOnly)androidWidgets.resume();});
@@ -459,6 +460,7 @@ public class MainActivity extends NativeDashboardActivity {
         });
     }
     @Override protected void onPause() {
+        handler.removeCallbacks(phoneLinkRetry);
         AudioSignalHub.INSTANCE.foreground=false;AudioSignalHub.INSTANCE.clear();ScopeCaptureService.releaseIfUnused(this);
         boolean keepTouchPanel=touchUi()&&overlay!=null&&!phonePanelOpen;
         if(touchUi()&&overlay!=null){touchPausedMenu=adjustmentCancel!=null||wallpaperDraft!=null||phonePanelOpen?touchSettingsRoot:activeMenu;touchPausedStack=new java.util.ArrayList<>(menuStack);if(touchPausedMenu==touchSettingsRoot)touchPausedStack.clear();}
@@ -1079,7 +1081,7 @@ public class MainActivity extends NativeDashboardActivity {
         calendarWidgets.clear();
         for(WorldClockWidgetView widget:clockWidgets.values())widget.stop();clockWidgets.clear();
         favoritesWidget=null;trelloTile=null;
-        tiles.clear(); visibleCells.clear();
+        tiles.clear(); visibleCells.clear(); phoneQr=null;
         surface = new FrameLayout(this);
         uiBackgroundOpacity = layout.uiOpacityPercent;
         syncBackground();
@@ -1443,9 +1445,15 @@ public class MainActivity extends NativeDashboardActivity {
     /** The tile shows whatever link the phone editor has now: its code, or a placeholder while it is not running. */
     void phoneQrChanged() { refreshPhoneQr(); }
     private void refreshPhoneQr() { if (phoneQr != null) phoneQr.setLink(phoneEditor != null ? phoneEditor.link() : null); }
-    /** Home is on screen: arm the phone link so the code on the top row can be scanned with no menu. TV only, and quiet when there is no network. */
+    boolean tabletPairing() { return touchUi() && getResources().getConfiguration().smallestScreenWidthDp >= 600; }
+    private final Runnable phoneLinkRetry=new Runnable(){@Override public void run(){
+        if(!active||closed||!tabletPairing())return;
+        if(phoneEditor==null||!phoneEditor.running())armPhoneLink();
+        handler.postDelayed(this,5000);
+    }};
+    /** Home is on screen: arm the phone link quietly when there is no network. */
     private void armPhoneLink() {
-        if (touchUi() || layout == null) return;
+        if ((touchUi() && !tabletPairing()) || layout == null) return;
         if (phoneEditor == null) phoneEditor = new PhoneEditor(this);
         phoneEditor.start(false);
         refreshPhoneQr();
@@ -2581,7 +2589,7 @@ public class MainActivity extends NativeDashboardActivity {
     /** A Homeboard screen is in front (Home or the player): enough for the phone's video requests, not for editing Home. */
     boolean phoneVisible(){return !closed&&HomeboardScreens.get(getApplication()).visible();}
     boolean phoneCanPair(){return phonePanelOpen||!phoneBusy();}
-    private boolean phoneBusy(){for(AirQualityCard card:airWidgets.values())if(!card.ready())return true;return layoutReadOnly||(androidWidgets!=null&&androidWidgets.busy())||backUndo.down()||!active||closed||overlay!=null||clockEditor!=null||groceryEditor!=null||noticeEditor!=null||appearanceEditor!=null||moving||resizing||firstPageBefore!=null||favoriteOrderPreview!=null||expandedWidget!=null||undoGroupStart!=null;}
+    private boolean phoneBusy(){for(AirQualityCard card:airWidgets.values())if(!card.ready())return true;return layoutReadOnly||touchDraft!=null||(androidWidgets!=null&&androidWidgets.busy())||backUndo.down()||!active||closed||overlay!=null||clockEditor!=null||groceryEditor!=null||noticeEditor!=null||appearanceEditor!=null||moving||resizing||firstPageBefore!=null||favoriteOrderPreview!=null||expandedWidget!=null||undoGroupStart!=null;}
     String phoneName(){String name=android.provider.Settings.Global.getString(getContentResolver(),"device_name");if(name==null||name.isBlank())name=android.os.Build.MODEL;String id=android.provider.Settings.Secure.getString(getContentResolver(),android.provider.Settings.Secure.ANDROID_ID);return name+" · "+(id==null?"TV":id.substring(Math.max(0,id.length()-4)));}
     void phoneMessage(int id){toast(getString(id));}
     void phoneDismiss(){if(trelloEnrollment!=null)trelloEnrollment.dismiss();phonePanelIdentity++;dismissMenu();activeMenu=null;menuStack.clear();touchSettingsRoot=null;trelloSetupFinished();}
@@ -2595,9 +2603,12 @@ public class MainActivity extends NativeDashboardActivity {
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(24),dp(18),dp(24),dp(18));panel.setBackground(shape(paletteColors.raised,paletteColors.edge,1));
         panel.addView(text(title,23));TextView detail=text("",17);detail.setText(message);detail.setPadding(0,dp(8),0,dp(8));panel.addView(detail);
         if(bitmap!=null){ImageView qr=new ImageView(this);qr.setImageBitmap(bitmap);qr.setContentDescription(getString(R.string.hb_phone_scan));panel.addView(qr,new LinearLayout.LayoutParams(dp(160),dp(160)));}
-        LinearLayout buttons=new LinearLayout(this);View first=null;
-        for(int i=0;i<choices.length;i++){final int index=i;View button=infoButton(choices[i],()->action.accept(index));buttons.addView(button,new LinearLayout.LayoutParams(0,dp(48),1));if(first==null)first=button;}
-        panel.addView(buttons);overlay.addView(panel,new FrameLayout.LayoutParams(Math.min(dp(740),dashboardWidthPixels()-dp(48)),-2,Gravity.CENTER));root.addView(overlay,new FrameLayout.LayoutParams(-1,-1));updateUndoHint();if(first!=null)first.requestFocus();
+        LinearLayout buttons=new LinearLayout(this);if(touchUi())buttons.setOrientation(LinearLayout.VERTICAL);View first=null;
+        for(int i=0;i<choices.length;i++){final int index=i;View button=infoButton(choices[i],()->action.accept(index));buttons.addView(button,touchUi()?new LinearLayout.LayoutParams(-1,dp(48)):new LinearLayout.LayoutParams(0,dp(48),1));if(first==null)first=button;}
+        panel.addView(buttons);int panelWidth=Math.min(dp(740),dashboardWidthPixels()-dp(48));
+        if(touchUi()){ScrollView scroll=new ScrollView(this);scroll.addView(panel,new ScrollView.LayoutParams(-1,-2));overlay.addView(scroll,new FrameLayout.LayoutParams(panelWidth,-1,Gravity.CENTER));}
+        else overlay.addView(panel,new FrameLayout.LayoutParams(panelWidth,-2,Gravity.CENTER));
+        root.addView(overlay,new FrameLayout.LayoutParams(-1,-1));updateUndoHint();if(first!=null)first.requestFocus();
     }
     void phoneConnectionChanged(boolean connected){
         if(root==null)return;if(phoneIndicator!=null){root.removeView(phoneIndicator);phoneIndicator=null;}
@@ -2638,7 +2649,7 @@ public class MainActivity extends NativeDashboardActivity {
         List<UndoEntry> undo=readUndoHistory();
         JSONArray trelloLists=new JSONArray();if(trello!=null&&trello.board()!=null)for(var list:trello.board().lists)trelloLists.put(new JSONObject().put("id",list.id).put("name",list.name));
         JSONObject state=new JSONObject().put("trelloLists",trelloLists).put("appearanceDefaults",new JSONObject().put("color",String.format(java.util.Locale.ROOT,"#%06X",paletteColors.surface&0xffffff)).put("opacity",layout.uiOpacityPercent)).put("timers",KitchenTimerStore.snapshot(this)).put("tv",phoneName()).put("appId",getPackageName()).put("tvId",PhoneConfigurationStore.tvId(preferences)).put("instances",PhoneConfigurationStore.initializeInstances(preferences,saved)).put("revision",preferences.getLong(PhoneConfigurationStore.REVISION,0))
-                .put("providers",phoneProviders()).put("draft",androidWidgets.presentation(PhoneConfiguration.snapshot(saved,air,cols,rows))).put("apps",catalog).put("busy",phoneBusy()||phonePreviewBefore!=null)
+                .put("providers",phoneProviders()).put("draft",phonePresentation(saved,air,cols,rows)).put("apps",catalog).put("busy",phoneBusy()||phonePreviewBefore!=null)
                 .put("undo",undo.isEmpty()?"":undo.get(0).label).put("language",getResources().getConfiguration().getLocales().get(0).getLanguage());
         JSONArray stations=new JSONArray();String[] ids={"114","119","122","70","65"},names=getResources().getStringArray(R.array.hb_station_names);
         for(int i=0;i<ids.length;i++)stations.put(new JSONObject().put("id",ids[i]).put("name",names[i]));
@@ -2653,6 +2664,7 @@ public class MainActivity extends NativeDashboardActivity {
     JSONObject phoneOperation(JSONObject body)throws Exception{String id=phoneOperationId(body),result=PhoneConfigurationStore.result(preferences,id);return result.isEmpty()?new JSONObject().put("status","unknown"):new JSONObject(result).put("status","committed");}
     private String phoneHash(String value)throws Exception{return android.util.Base64.encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)),android.util.Base64.NO_WRAP);}
     JSONObject phoneApply(JSONObject body)throws Exception{
+        if(tabletPairing())throw new PhoneConfiguration.Invalid("layout","Use the live tablet editor to make changes");
         String id=phoneOperationId(body),hash=phoneHash(body.getJSONObject("draft").toString()),previous=PhoneConfigurationStore.result(preferences,id);
         if(!previous.isEmpty()){if(!new JSONObject(previous).getString("hash").equals(hash))throw new PhoneConfiguration.Invalid("operation","Operation already used for a different change");return phoneState().put("appliedRevision",new JSONObject(previous).getLong("revision"));}
         if(phonePreviewBefore!=null)phoneCancelPreview();
@@ -2680,7 +2692,24 @@ public class MainActivity extends NativeDashboardActivity {
     private JSONObject phoneDraftNow()throws Exception{
         HomeLayout saved=HomeLayout.parse(preferences.getString("layout",layout.encode()));
         int cols=saved.homeColumns==0?homeGridFitColumnsFor(saved.homeAppSize,saved.dashboardScale):saved.homeColumns,rows=saved.homeRows==0?homeGridFitRowsFor(saved.homeAppSize,saved.dashboardScale):saved.homeRows;
-        return androidWidgets.presentation(PhoneConfiguration.snapshot(saved,PhoneConfigurationStore.air(preferences),cols,rows));
+        return phonePresentation(saved,PhoneConfigurationStore.air(preferences),cols,rows);
+    }
+    private JSONObject phonePresentation(HomeLayout saved,JSONObject air,int cols,int rows)throws Exception{
+        JSONObject draft=androidWidgets.presentation(PhoneConfiguration.snapshot(saved,air,cols,rows));
+        if(tabletPairing())draft.put("touchLayout",new JSONObject(new TouchLayout(preferences.getString(TouchLayout.KEY,"")).resolved(saved.cells(saved.widgets,saved.homeColumns==0?8:saved.homeColumns,saved.homeRows==0?4:saved.homeRows)).encode()));
+        return draft;
+    }
+    private String phoneTouchLayout(JSONObject draft,HomeLayout next)throws Exception{
+        if(!tabletPairing())return null;
+        if(!draft.has("touchLayout"))throw new PhoneConfiguration.Invalid("touchLayout","Tablet arrangement is missing; reconnect and try again");
+        TouchLayout proposed;
+        try{proposed=new TouchLayout(draft.getJSONObject("touchLayout").toString());}catch(IllegalArgumentException e){throw new PhoneConfiguration.Invalid("touchLayout","Invalid tablet arrangement");}
+        TouchLayout current=touchLayout();
+        for(String key:proposed.order){
+            if(!layout.widgets.contains(key)&&!next.widgets.contains(key))throw new PhoneConfiguration.Invalid("touchLayout","Unknown tablet widget");
+            if(next.widgets.contains(key)&&proposed.size(key)!=current.size(key)&&!touchSizeAllowed(key,proposed.size(key)))throw new PhoneConfiguration.Invalid("touchLayout","This widget does not fit at that size");
+        }
+        return proposed.resolved(next.cells(next.widgets,next.homeColumns==0?8:next.homeColumns,next.homeRows==0?4:next.homeRows)).encode();
     }
     private static String phoneWho(JSONObject body){String who=body.optString("who","Phone").trim();return who.isEmpty()||who.length()>40?"Phone":who;}
     private static String phoneLabel(JSONObject body,String fallback){String label=body.optString("label",fallback).trim();return label.isEmpty()||label.length()>80?fallback:label;}
@@ -2688,15 +2717,38 @@ public class MainActivity extends NativeDashboardActivity {
     private PhoneOps.Applied phoneChange(String id,JSONArray ops,boolean checked,JSONObject reply)throws Exception{
         if(phonePreviewBefore!=null)phoneCancelPreview();
         if(phoneBusy())throw new PhoneConfiguration.Invalid("busy",getString(R.string.hb_phone_busy));
-        PhoneOps.Applied applied=PhoneOps.apply(phoneDraftNow(),ops,checked);
+        JSONObject current=phoneDraftNow();
+        if(!checked)for(int i=0;i<ops.length();i++){
+            JSONObject op=ops.getJSONObject(i);JSONArray path=op.getJSONArray("path");
+            if(path.length()>0&&"touchLayout".equals(path.getString(0))&&(!tabletPairing()||!op.has("expect")||!PhoneOps.same(current.opt("touchLayout"),op.get("expect"))))
+                throw new PhoneConfiguration.Invalid("touchLayout","Tablet arrangement changed; review it and try again");
+        }
+        PhoneOps.Applied applied=PhoneOps.apply(current,ops,checked);
         reply.put("skipped",new JSONArray(applied.skipped)).put("applied",applied.applied).put("changed",false);
         if(applied.applied.length()==0)return applied;
+        if(tabletPairing()){
+            for(String key:new String[]{"columns","rows","artwork"})if(!PhoneOps.same(current.get(key),applied.draft.get(key)))throw new PhoneConfiguration.Invalid("layout","Use tablet arrangement to change this dashboard");
+            JSONArray old=current.getJSONArray("widgets"),updated=applied.draft.getJSONArray("widgets");
+            for(int i=0;i<old.length();i++){JSONObject a=old.getJSONObject(i);for(int j=0;j<updated.length();j++){JSONObject b=updated.getJSONObject(j);if(!a.getString("key").equals(b.getString("key")))continue;for(String key:new String[]{"page","column","row","width","height"})if(!PhoneOps.same(a.get(key),b.get(key)))throw new PhoneConfiguration.Invalid("layout","Use tablet arrangement to change this dashboard");}}
+        }
         PhoneConfiguration.Result next=PhoneConfiguration.validate(applied.draft,layout,PhoneConfigurationStore.air(preferences),apps.keySet());
         androidWidgets.validateDraft(layout,next.layout);
-        boolean changed=!layout.encode().equals(next.layout.encode())||!PhoneConfigurationStore.air(preferences).toString().equals(next.air.toString());
+        if(tabletPairing()){
+            next.layout.homeColumns=layout.homeColumns;next.layout.homeRows=layout.homeRows;
+            for(String key:layout.widgets)if(next.layout.widgets.contains(key)){
+                if(layout.homePositions.containsKey(key))next.layout.homePositions.put(key,layout.homePositions.get(key));else next.layout.homePositions.remove(key);
+                if(layout.panelSpans.containsKey(key))next.layout.panelSpans.put(key,layout.panelSpans.get(key));else next.layout.panelSpans.remove(key);
+            }
+            if(new java.util.HashSet<>(next.layout.widgets).equals(new java.util.HashSet<>(layout.widgets))){next.layout.widgets.clear();next.layout.widgets.addAll(layout.widgets);}
+        }
+        String touch=phoneTouchLayout(applied.draft,next.layout);
+        boolean touchOnly=tabletPairing();for(int i=0;i<applied.applied.length();i++)if(!"touchLayout".equals(applied.applied.getJSONObject(i).getJSONArray("path").getString(0)))touchOnly=false;
+        HomeLayout saveLayout=touchOnly?layout:next.layout;
+        boolean touchChanged=touch!=null&&!PhoneOps.same(new JSONObject(touch),phoneDraftNow().getJSONObject("touchLayout"));
+        boolean changed=touchChanged||!layout.encode().equals(saveLayout.encode())||!PhoneConfigurationStore.air(preferences).toString().equals(next.air.toString());
         long rev=preferences.getLong(PhoneConfigurationStore.REVISION,0)+(changed?1:0);
         JSONObject outcome=new JSONObject().put("revision",rev).put("hash","live");
-        if(changed){Set<String> reset=phoneResets(next);PhoneConfigurationStore.commit(preferences,next.layout,next.air,storedUndoEntries(),id,outcome.toString());phoneReload(reset);}
+        if(changed){Set<String> reset=touchOnly?java.util.Collections.emptySet():phoneResets(next);PhoneConfigurationStore.commit(preferences,saveLayout,next.air,storedUndoEntries(),id,outcome.toString(),false,touch);phoneReload(reset);}
         else{JSONObject operations=PhoneConfigurationStore.operations(preferences);if(operations.length()>=32)operations.remove(operations.keys().next());operations.put(id,outcome.toString());if(!preferences.edit().putString(PhoneConfigurationStore.OPERATIONS,operations.toString()).commit())throw new IllegalStateException("Save failed");}
         reply.put("revision",rev).put("changed",changed).put("operation",id);
         return applied;
@@ -2775,7 +2827,10 @@ public class MainActivity extends NativeDashboardActivity {
         String was=focused;boolean wasWidget=layout.widgets.contains(was);
         try{layout=HomeLayout.parse(preferences.getString("layout",layout.encode()));}catch(Exception e){throw new IllegalStateException(e);}
         lastSavedLayout=layout.encode();if(!layout.widgets.contains(homeFocus))homeFocus=layout.widgets.isEmpty()?"":layout.widgets.get(0);
-        if(!allApps){
+        if(!allApps&&tabletPairing()){
+            homePage=Math.max(0,Math.min(homePage,touchLayout().pageCount()-1));
+            if(wasWidget&&!layout.widgets.contains(was))focused=homeFocus;
+        } else if(!allApps){
             // Redraw where the user is (Will, 2026-12-12: an Update from the phone must not move the TV to another page).
             // Focus on a widget that is still there stays on it and on its page; focus on a header control stays put on
             // the same page, clamped if pages went away; only a removed widget sends focus to the home focus.
@@ -2786,6 +2841,7 @@ public class MainActivity extends NativeDashboardActivity {
         renderSeamless=true;render(0);
     }
     JSONObject phonePreview(JSONObject body)throws Exception{
+        if(tabletPairing())throw new PhoneConfiguration.Invalid("layout","Tablet layout preview is unavailable");
         if(phonePreviewBefore!=null)phoneCancelPreview();phoneRequireRevision(body);
         if(phoneBusy())throw new PhoneConfiguration.Invalid("busy",getString(R.string.hb_phone_busy));
         PhoneConfiguration.Result draft=PhoneConfiguration.validate(body.getJSONObject("draft"),layout,PhoneConfigurationStore.air(preferences),apps.keySet());
@@ -5736,6 +5792,11 @@ public class MainActivity extends NativeDashboardActivity {
     private void buildTouchHome(){
         appearanceRoots.clear();TouchLayout touch=touchLayout();homePage=Math.max(0,Math.min(homePage,touch.pageCount()-1));
         LinearLayout body=touchColumn();body.setTag("touch:content");LinearLayout header=touchHeader(getString(R.string.app_name));
+        if(tabletPairing()){
+            PhoneQrTileView qr=new PhoneQrTileView(this,paletteColors.focus,paletteColors.text);
+            qr.setContentDescription(getString(R.string.hb_phone_tablet_qr));qr.setOnClickListener(v->openPhoneConnect());
+            header.addView(qr,new LinearLayout.LayoutParams(dp(60),dp(60)));phoneQr=qr;refreshPhoneQr();
+        }
         View add=touchIcon(getString(R.string.hb_add_widget),"add",this::touchAddPicker);add.setEnabled(!layoutReadOnly);header.addView(add,new LinearLayout.LayoutParams(dp(48),dp(48)));
         if(!touchWide())header.addView(touchIcon(getString(R.string.hb_touch_settings),"settings",this::homeSettings),new LinearLayout.LayoutParams(dp(48),dp(48)));body.addView(header);
         TouchUi.Pager pager=new TouchUi.Pager(this,this::touchPage,()->overlay==null&&touchDraft==null,()->!reducedMotion());pager.setContentDescription(getString(R.string.hb_touch_page,homePage+1,touch.pageCount()));
@@ -5788,7 +5849,7 @@ public class MainActivity extends NativeDashboardActivity {
     private void startTouchArrangement(String key){if(layoutReadOnly||touchLayoutBroken)return;try{touchDraft=touchLayout();touchDraftBefore=touchDraft.encode();touchArrangeKey=key;openMenu(new MenuSpec(getString(R.string.hb_touch_arrange),this::drawTouchArrangement));}catch(IllegalArgumentException invalid){toast(getString(R.string.hb_configuration_save_failed));}}
     private void drawTouchArrangement(){if(touchDraft==null)return;TouchArrangement editor=new TouchArrangement(this,paletteColors,touchDraft,this::touchTitle,()->finishTouchArrangement(true),this::cancelTouchArrangement,()->!touchDraftBefore.equals(touchDraft.encode()),this::touchSizeAllowed);touchPanel(editor);}
     private void cancelTouchArrangement(){if(touchDraft==null)return;if(touchDraftBefore.equals(touchDraft.encode())){finishTouchArrangement(false);return;}new android.app.AlertDialog.Builder(this).setTitle(R.string.hb_touch_discard).setMessage(R.string.hb_touch_unsaved).setPositiveButton(R.string.hb_touch_keep,(d,w)->{}).setNegativeButton(R.string.hb_touch_discard,(d,w)->finishTouchArrangement(false)).show();}
-    private void finishTouchArrangement(boolean commit){if(touchDraft==null)return;if(commit&&!layoutReadOnly){String before=preferences.getString(TouchLayout.KEY,"");String beforeUndo=preferences.getString(PREF_UNDO_HISTORY,"[]");JSONArray undo=storedUndoEntries();if(undo.length()>=MAX_UNDO_ENTRIES){JSONArray bounded=new JSONArray();for(int i=undo.length()-MAX_UNDO_ENTRIES+1;i<undo.length();i++)bounded.put(undo.opt(i));undo=bounded;}try{undo.put(new JSONObject().put("kind","touch-layout").put("key","").put("state",before).put("label",getString(R.string.hb_touch_arrange)));if(!preferences.edit().putString(TouchLayout.KEY,touchDraft.encode()).putString(PREF_UNDO_HISTORY,undo.toString()).commit()){preferences.edit().putString(TouchLayout.KEY,before).putString(PREF_UNDO_HISTORY,beforeUndo).commit();toast(getString(R.string.hb_configuration_save_failed));return;}}catch(org.json.JSONException e){throw new IllegalStateException(e);}}
+    private void finishTouchArrangement(boolean commit){if(touchDraft==null)return;if(commit&&!layoutReadOnly){String before=preferences.getString(TouchLayout.KEY,"");String beforeUndo=preferences.getString(PREF_UNDO_HISTORY,"[]");long beforeRevision=preferences.getLong(PhoneConfigurationStore.REVISION,0);JSONArray undo=storedUndoEntries();if(undo.length()>=MAX_UNDO_ENTRIES){JSONArray bounded=new JSONArray();for(int i=undo.length()-MAX_UNDO_ENTRIES+1;i<undo.length();i++)bounded.put(undo.opt(i));undo=bounded;}try{undo.put(new JSONObject().put("kind","touch-layout").put("key","").put("state",before).put("label",getString(R.string.hb_touch_arrange)));if(!PhoneConfigurationStore.revision(preferences,preferences.edit()).putString(TouchLayout.KEY,touchDraft.encode()).putString(PREF_UNDO_HISTORY,undo.toString()).commit()){preferences.edit().putString(TouchLayout.KEY,before).putString(PREF_UNDO_HISTORY,beforeUndo).putLong(PhoneConfigurationStore.REVISION,beforeRevision).commit();toast(getString(R.string.hb_configuration_save_failed));return;}tvCommitted();}catch(org.json.JSONException e){throw new IllegalStateException(e);}}
         touchDraft=null;touchDraftBefore=null;dismissMenu();menuStack.clear();activeMenu=null;touchSettingsRoot=null;allApps=false;render(0);if(commit)showUndoBanner(getString(R.string.hb_touch_arrange));}
 
     private void touchAppearanceSettings(){

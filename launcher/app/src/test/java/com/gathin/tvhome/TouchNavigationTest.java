@@ -30,6 +30,22 @@ public class TouchNavigationTest {
     private void call(String method){ReflectionHelpers.callInstanceMethod(activity,method);idle();}
     private List<View> views(View root){List<View> all=new ArrayList<>();all.add(root);if(root instanceof ViewGroup g)for(int i=0;i<g.getChildCount();i++)all.addAll(views(g.getChildAt(i)));return all;}
     private View button(int string){String title=activity.getString(string);return views(root()).stream().filter(v->((v instanceof android.widget.Button&&((TextView)v).getText().toString().replace("   ›","").equals(title))||title.contentEquals(v.getContentDescription()==null?"":v.getContentDescription()))&&v.isShown()).findFirst().orElseThrow(()->new AssertionError("Missing "+title));}
+    @Test @Config(qualifiers="sw600dp-w1000dp-h800dp") public void tabletShowsPairingAndProvidesTouchArrangementToPhone() throws Exception {
+        assertTrue(views(root()).stream().anyMatch(v->v instanceof PhoneQrTileView&&v.isShown()));
+        org.json.JSONObject draft=activity.phoneState().getJSONObject("draft"),touch=draft.getJSONObject("touchLayout");
+        assertEquals(2,touch.getJSONArray("order").length());
+        assertEquals(1,touch.getJSONObject("pages").getInt(HomeLayout.GROCERY+":2"));
+        String grid=activity.getSharedPreferences("widget-home",0).getString("layout","");
+        org.json.JSONObject changed=new org.json.JSONObject(touch.toString());changed.getJSONObject("sizes").put(HomeLayout.GROCERY,2);
+        org.json.JSONObject op=new org.json.JSONObject().put("op","set").put("path",new org.json.JSONArray().put("touchLayout")).put("value",changed).put("expect",touch);
+        org.json.JSONObject body=new org.json.JSONObject().put("operation","tabletchange00001").put("ops",new org.json.JSONArray().put(op));
+        assertTrue(activity.phoneOps(body).getBoolean("changed"));
+        assertEquals(2,new TouchLayout(activity.getSharedPreferences("widget-home",0).getString(TouchLayout.KEY,"")).size(HomeLayout.GROCERY));
+        assertEquals(grid,activity.getSharedPreferences("widget-home",0).getString("layout",""));
+        assertThrows(PhoneConfiguration.Invalid.class,()->activity.phoneOps(new org.json.JSONObject().put("operation","tabletchange00002").put("ops",new org.json.JSONArray().put(op))));
+        activity.phoneLiveUndo(new org.json.JSONObject().put("operation","tabletundo000001"));
+        assertEquals(1,new TouchLayout(activity.getSharedPreferences("widget-home",0).getString(TouchLayout.KEY,"")).size(HomeLayout.GROCERY));
+    }
     @Test public void visibleDestinationsAndPageControlsRestoreHome(){
         assertFalse(TouchUi.television(activity));assertEquals(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,activity.getRequestedOrientation());
         assertTrue(views(root()).stream().noneMatch(v->v instanceof Button&&((Button)v).getText().toString().equals(activity.getString(R.string.hb_previous))));ReflectionHelpers.callInstanceMethod(activity,"touchPage",ReflectionHelpers.ClassParameter.from(int.class,1));idle();assertEquals(1,(int)ReflectionHelpers.getField(activity,"homePage"));

@@ -19,7 +19,7 @@ import java.util.*;
  */
 final class PhoneOps {
     static final int MAX_OPS=64,MAX_PATH=12;
-    static final Set<String> TOP=Set.of("columns","rows","artwork","favorites","headerClock","headerAppearance","groceries","noticeboards");
+    static final Set<String> TOP=Set.of("columns","rows","artwork","favorites","headerClock","headerAppearance","groceries","noticeboards","touchLayout");
 
     /** The target of an operation is not there (a widget someone else deleted): refused with the field "gone". */
     static PhoneConfiguration.Invalid gone(String path){return new PhoneConfiguration.Invalid("gone","That item is no longer on the TV: "+path);}
@@ -72,6 +72,7 @@ final class PhoneOps {
         List<String> p=new ArrayList<>();
         for(int i=0;i<path.length();i++){Object s=path.get(i);if(!(s instanceof String)||((String)s).isEmpty()||((String)s).length()>180)throw new PhoneConfiguration.Invalid("path","Invalid path");p.add((String)s);}
         if(!p.get(0).equals("widgets")&&!TOP.contains(p.get(0)))throw new PhoneConfiguration.Invalid("path","Unknown setting: "+p.get(0));
+        if(p.get(0).equals("touchLayout")&&p.size()!=1)throw new PhoneConfiguration.Invalid("path","Touch arrangement must be changed together");
         if(p.get(0).equals("widgets")&&p.size()<2)throw new PhoneConfiguration.Invalid("path","A widget is needed");
         return p;
     }

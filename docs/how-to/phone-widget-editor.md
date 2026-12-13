@@ -1,5 +1,20 @@
 # Configure widgets from your phone
 
+On a tablet, Home shows a pairing QR code. Scan it to connect, or tap it for a
+larger code and connected-device controls. The same connection also provides
+the phone's video sending and playback page. The tablet must be running Homeboard
+on the same trusted local network; an invitation in view of the camera connects
+without an Allow press, then the code changes. Anyone who can see and scan it
+can connect, so use the Devices panel to disconnect a phone or generate a new
+code. A manually entered address without the invitation still requires approval.
+
+For tablet arrangement, the phone editor shows the tablet's own page, order and
+size choices. Changes stay in the arrangement draft until **Update tablet**;
+**Discard arrangement** abandons it. If the tablet or another phone changes the
+arrangement meanwhile, discard the draft and start again from the current layout.
+Other phone edits use the existing live-save and Undo behavior. Video sending and
+playback on the tablet require separate physical-device acceptance.
+
 1. Open **Home settings → More → Configure from phone** on the TV.
 2. Scan the QR code or enter the displayed address in your phone browser. Use the
    same trusted home network and keep Homeboard open on the TV.

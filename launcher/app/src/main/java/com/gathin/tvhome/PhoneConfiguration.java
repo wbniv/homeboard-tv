@@ -26,7 +26,7 @@ final class PhoneConfiguration {
     static JSONObject defaultAir()throws JSONException{return new JSONObject().put("source","model").put("location-mode","auto").put("location-name","").put("station","114");}
     static final class Result {final HomeLayout layout;final JSONObject air;Result(HomeLayout l,JSONObject a){layout=l;air=a;}}
     static Result validate(JSONObject draft,HomeLayout before,JSONObject beforeAir,Set<String> available)throws JSONException {
-        keys(draft,"draft","widgets","favorites","columns","rows","artwork","headerClock","groceries","noticeboards","headerAppearance");
+        keys(draft,"draft","widgets","favorites","columns","rows","artwork","headerClock","groceries","noticeboards","headerAppearance","touchLayout");
         int columns=integer(draft,"columns",4,24),rows=integer(draft,"rows",2,24);
         String artwork=choice(draft,"artwork","small","banner");
         HomeLayout result=HomeLayout.parse(before.encode());

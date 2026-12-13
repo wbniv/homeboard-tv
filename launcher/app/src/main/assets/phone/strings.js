@@ -1,6 +1,7 @@
 'use strict';
 window.PhoneStrings = {
  en:{
+  touchLayoutHelp:'Arrange the tablet’s dashboard, then review and update it. Your changes remain here until you update or discard them.',touchSmall:'Small',touchRegular:'Regular',touchWide:'Wide',touchUpdate:'Update tablet',touchDiscard:'Discard arrangement',touchConflict:'The arrangement changed on the tablet. Discard this draft and arrange it again using the latest version.',
   androidWidget:'Android app widget',androidSetup:'Add and configure Android widgets on the TV/device. You can move, resize or remove configured widgets here.',unsupportedWidget:'Widget not supported by this Homeboard version',
   providers:'Get wallpaper providers',providerFor:'Providers for {tv}',providerHelp:'Install a separate app. In Google Play choose the TV yourself; pairing does not select a TV in Google Play. Availability depends on account and region. Installing never changes the background. Store availability does not establish safety or Homeboard compatibility.',providerInstalled:'Installed on this TV · {version}',providerMissing:'Not installed on this TV',providerPlay:'Open Google Play',providerPublisher:'Open publisher page',providerOnTV:'On this TV: Settings → Appearance → Background → Get providers → Configure / Preview. Then choose Use background.',
 
@@ -30,6 +31,7 @@ window.PhoneStrings = {
   on:'On', off:'Off', empty:'Your dashboard is empty. Add a widget when you want one.', renameHint:'Use a label to distinguish cards with the same location.',
   inputHours:'Forecast hours', inputDays:'Following-day count', pickAnother:'Choose another card',  },
  th:{
+  touchLayoutHelp:'จัดเรียงหน้าจอแท็บเล็ต แล้วตรวจสอบและอัปเดต การเปลี่ยนแปลงจะอยู่ที่นี่จนกว่าจะอัปเดตหรือยกเลิก',touchSmall:'เล็ก',touchRegular:'ปกติ',touchWide:'กว้าง',touchUpdate:'อัปเดตแท็บเล็ต',touchDiscard:'ยกเลิกการจัดเรียง',touchConflict:'การจัดเรียงบนแท็บเล็ตเปลี่ยนไป โปรดยกเลิกฉบับร่างแล้วจัดเรียงใหม่',
   androidWidget:'วิดเจ็ตจากแอป Android',androidSetup:'เพิ่มและตั้งค่าวิดเจ็ต Android บนทีวีหรืออุปกรณ์นี้ จากหน้านี้สามารถย้าย ปรับขนาด หรือลบวิดเจ็ตที่ตั้งค่าแล้วได้',unsupportedWidget:'Homeboard เวอร์ชันนี้ไม่รองรับวิดเจ็ตนี้',
   providers:'รับผู้ให้บริการพื้นหลัง',providerFor:'ผู้ให้บริการสำหรับ {tv}',providerHelp:'ติดตั้งแอปแยก แล้วเลือกทีวีเองใน Google Play การจับคู่ไม่ได้เลือกทีวีใน Play ความพร้อมขึ้นอยู่กับบัญชีและภูมิภาค การติดตั้งไม่เปลี่ยนพื้นหลัง การมีในร้านค้าไม่ได้ยืนยันความปลอดภัยหรือความเข้ากันได้',providerInstalled:'ติดตั้งบนทีวีนี้แล้ว · {version}',providerMissing:'ยังไม่ได้ติดตั้งบนทีวีนี้',providerPlay:'เปิด Google Play',providerPublisher:'เปิดหน้าผู้เผยแพร่',providerOnTV:'บนทีวีนี้: ตั้งค่า → รูปลักษณ์ → พื้นหลัง → รับผู้ให้บริการ → ตั้งค่า / ดูตัวอย่าง แล้วเลือกใช้พื้นหลัง',
 

@@ -144,6 +144,7 @@ window.PhoneModel = (() => {
       ops.push({op:'set',path,value:clone(y)});
     };
     for(const k of TOP)walk([k],a[k],b[k]);
+    if(!same(a.touchLayout,b.touchLayout)&&b.touchLayout!==undefined)ops.push({op:'set',path:['touchLayout'],value:clone(b.touchLayout),expect:clone(a.touchLayout)});
     const before=new Map(a.widgets.map(w=>[w.key,w])),after=new Map(b.widgets.map(w=>[w.key,w]));
     for(const key of before.keys())if(!after.has(key))ops.push({op:'remove',path:['widgets',key]});
     for(const [key,w] of after){
