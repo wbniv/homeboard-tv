@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/1145d94) | Deploy: quick checks, install, the feature's e2e, then the full suite in the background |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/dcbbb77) | Top row: the QR tile is the real pairing code, and the phone link starts when Home is on screen |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/81a2f06) | Plan: the phone page redesigned, with a Play page, VTR and scrubber |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/3fcbd71) | Plan: a mono oscilloscope on the Podcasts full screen, with the layout refined around it |
@@ -86,6 +87,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+1145d94	author	Will Norris
+1145d94	added	1
+1145d94	deleted	0
+1145d94	files	1
+1145d94	body	task deploy no longer runs about 1000 unit tests and lint before installing. deploy:full keeps the old behaviour. e2e runs a\ndev/<feature>-e2e.cjs against the device. check:background runs the full suite detached as shards, one container run each, so a deploy\nthat starts meanwhile waits one shard and not the suite (the Gradle cache lock is shared and there is no disk for a second cache).\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 dcbbb77	author	Will Norris
 dcbbb77	added	1
 dcbbb77	deleted	0

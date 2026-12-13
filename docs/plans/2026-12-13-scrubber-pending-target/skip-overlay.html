@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Skip overlay on the TV</title><style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;--muted:#a9b2bf}
+*{box-sizing:border-box}html,body{margin:0;background:#080d12;color:#e8eaed;width:1440px;height:900px;overflow:hidden}
+.cap{height:56px;padding:14px 30px 0;font-size:19px;color:var(--muted)}.cap b{color:#e8eaed;font-size:22px;margin-right:12px}
+.wrap{display:grid;grid-template-columns:860px 480px;gap:24px;padding:0 40px}.col{display:flex;flex-direction:column;gap:14px}
+.tv{position:relative;overflow:hidden;border-radius:10px;border:2px solid #2a3440;background:radial-gradient(120% 90% at 30% 25%,#35506b 0%,#1b2a3a 45%,#0b1117 100%)}
+.tv:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 60%,rgba(0,0,0,.55))}
+.big{width:860px;height:484px}.small{width:480px;height:270px}
+.scene{position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 38px,transparent 38px 90px)}
+.ov{position:absolute;top:50%;transform:translateY(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:6px;padding:18px 30px 14px;border-radius:34px;background:rgba(8,12,16,.55);backdrop-filter:blur(2px)}
+.ov.r{right:9%}.ov.l{left:9%}
+.ov svg{display:block}.ov b{font-size:46px;letter-spacing:.02em;color:#fff;text-shadow:0 2px 10px #000}.small .ov b{font-size:26px}.small .ov{padding:10px 18px 8px;border-radius:22px}
+.c1{animation:a 1s steps(1) infinite}.c2{animation:b 1s steps(1) infinite}
+@keyframes a{0%{opacity:1}50%{opacity:.28}}@keyframes b{0%{opacity:.28}50%{opacity:1}}
+.fade{animation:fade 2.4s ease-in-out infinite}@keyframes fade{0%{opacity:0}12%{opacity:1}72%{opacity:1}100%{opacity:0}}
+.bar{position:absolute;left:5%;right:5%;bottom:7%;height:8px;border-radius:4px;background:rgba(255,255,255,.22);z-index:2}.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#8fe3c7}.bar u{position:absolute;top:-6px;width:20px;height:20px;border-radius:50%;border:3px solid #8fe3c7;background:#101a23;margin-left:-10px}
+.lab{font-size:15px;color:#cdd9df;margin:2px 0 0}.n{position:absolute;top:-10px;left:-10px;width:30px;height:30px;border-radius:50%;background:#ffd166;color:#241a00;font:800 16px system-ui;display:flex;align-items:center;justify-content:center;border:2px solid #241a00;z-index:6}
+.n{top:8px!important;left:8px!important}.big .ov{padding:26px 44px 20px;border-radius:48px}.big .ov b{font-size:84px}.ov.r{right:7%}.ov.l{left:7%}</style></head><body>
+<div class="cap"><b>A big VTR skip mark over the video</b>The TV reacts at once. The marks march while it is showing; it fades a moment after the last skip.</div>
+<div class="wrap"><div class="col"><div class="tv big"><i class="n">1</i><div class="scene"></div><div class="ov r "><svg width="240" height="150" viewBox="0 0 84 60"><polygon class="c1" points="2,4 36,30 2,56" fill="#fff"/><polygon class="c2" points="44,4 78,30 44,56" fill="#fff"/></svg><b>30 s</b></div><div class="bar"><i style="width:27%"></i><u style="left:27%"></u></div></div><div class="lab"><b>1. Forward:</b> ▶▶ 30 s, on the right of the picture. The two chevrons light in turn, like a tape counter.</div></div>
+<div class="col"><div class="tv small"><i class="n">2</i><div class="scene"></div><div class="ov l "><svg width="96.0" height="60" viewBox="0 0 84 60"><polygon class="c1" points="78,4 44,30 78,56" fill="#fff"/><polygon class="c2" points="36,4 2,30 36,56" fill="#fff"/></svg><b>10 s</b></div></div><div class="lab"><b>2. Back:</b> ◀◀ 10 s, on the left.</div>
+<div class="tv small"><i class="n">3</i><div class="scene"></div><div class="ov r "><svg width="96.0" height="60" viewBox="0 0 84 60"><polygon class="c1" points="2,4 36,30 2,56" fill="#fff"/><polygon class="c2" points="44,4 78,30 44,56" fill="#fff"/></svg><b>90 s</b></div></div><div class="lab"><b>3. Several taps in a row:</b> the amount adds up (30 + 30 + 30), and the mark stays until a moment after the last one.</div></div></div>
+</body></html>
