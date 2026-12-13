@@ -91,7 +91,8 @@ public final class StreamService extends Service {
             String address = started.url(mine.getHostAddress());
             JSONObject body = new JSONObject().put("url", address);
             int code = LocalHttp.postJson(tvUrl.getHost(), tvUrl.getPort(), "/api/video-play", token, body.toString());
-            if (code / 100 != 2) throw new IOException("The TV answered " + code + (code == 403 ? " (the session has ended: pair again)" : ""));
+            if (code == 403) throw new IOException(getString(R.string.hb_stream_session_ended));
+            if (code / 100 != 2) throw new IOException("The TV answered " + code);
             state = "serving"; detail = tvName;
             Log.i(TAG, "serving " + size + " bytes at port " + started.port() + " to " + tvAddress.getHostAddress());
             handler.post(this::watch);

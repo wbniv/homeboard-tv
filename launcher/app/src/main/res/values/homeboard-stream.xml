@@ -19,4 +19,5 @@
     <string name="hb_stream_stop_button">"Stop streaming"</string>
     <string name="hb_stream_again">"Stream again"</string>
     <string name="hb_stream_keep">"You can turn the screen off or use other apps. The video plays from this phone, so keep it on this Wi‑Fi."</string>
+    <string name="hb_stream_session_ended">"The TV no longer knows this phone. Go back to the page on this phone and tap Open Homeboard again."</string>
 </resources>

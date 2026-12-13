@@ -18,4 +18,5 @@
     <string name="hb_stream_stop_button">"หยุดสตรีม"</string>
     <string name="hb_stream_again">"สตรีมอีกครั้ง"</string>
     <string name="hb_stream_keep">"ปิดหน้าจอหรือใช้แอปอื่นได้ วิดีโอเล่นจากโทรศัพท์เครื่องนี้ จึงควรอยู่ใน Wi‑Fi เดียวกัน"</string>
+    <string name="hb_stream_session_ended">"ทีวีไม่รู้จักโทรศัพท์เครื่องนี้แล้ว กลับไปที่หน้าเว็บบนโทรศัพท์แล้วแตะ เปิด Homeboard อีกครั้ง"</string>
 </resources>
