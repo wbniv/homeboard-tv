@@ -47,6 +47,18 @@ Each viewer pulls its own copy of the file, so the phone's Wi‑Fi uplink carrie
 
 So three devices on the Traitors file would ask for about 15 Mbit/s out of the phone, and the same again across the air. That is well inside a healthy Wi‑Fi 5 or 6 link, and not inside a crowded one. **Not measured here:** the phone's real sustained uplink to the access point, its heat, and its battery use while serving several streams. These are the first numbers to collect.
 
+## Could multicast fix that? (Will: "has the industry given up on multicast?")
+
+No, it has not given up, but it lives where someone controls the whole network path, and a home Wi‑Fi is the hardest place for it.
+
+- **Where it still wins.** Pay‑TV and IPTV operators send one copy that every set‑top box receives. The DVB project standardised adaptive streaming over multicast as DVB‑MABR (BlueBook A176), and ETSI published implementation guidelines in December 2024 ([ETSI TR 104 094](https://www.etsi.org/deliver/etsi_TR/104000_104099/104094/01.01.01_60/tr_104094v010101p.pdf)). A broadcast‑industry paper I found says it is "standardised but not widely deployed". A Broadpeak talk at IETF 127 reports large live events (Euro 2024 among them) with 85 % of 27 million sessions served from multicast, but its slides do not say whether that was the DVB standard or a vendor variant ([slides](https://datatracker.ietf.org/meeting/127/materials/slides-127-mboned-multicast-adaptive-bit-rate-mabr-solution-footprint-facts-hurdles-and-evolution-02)).
+- **Why it lost on the open internet and at home.** The internet never routed multicast between networks, so content delivery networks and plain unicast won. On Wi‑Fi specifically, [RFC 9119](https://www.rfc-editor.org/rfc/rfc9119) explains the problem: multicast frames get no acknowledgement and are never retransmitted, they go out at the slowest rate any associated device needs (so one weak device slows the stream for everyone), and a packet loss of 5 % or more "is not uncommon", which is fatal for video.
+- **The fixes exist and vary by access point.** The RFC lists converting multicast to unicast at the access point, retrying multicast frames (802.11aa group‑cast retries, left to the implementation) and Directed Multicast Service. Several consumer and prosumer access points offer "multicast to unicast" as a setting. I have not checked this home's access point, which would be the first thing to look at.
+- **What it would mean here.** libvlc, the engine inside Homeboard's player, can play a multicast address, so the receiving side is not the obstacle. The costs are on the sending side and in what you give up: the phone would have to cut the file into a live stream on the fly (the .mkv files would need re‑wrapping), and a multicast stream is *live*, so there is **no per‑device pause or seek**. Everything is in lock‑step by construction, which is exactly the sync problem solved, and exactly the VTR per device that Will asked for gone. Android phones and tablets also drop most multicast in Wi‑Fi power save unless the app holds a multicast lock (from Android's documentation as I recall it, not re‑checked for this report).
+- **The useful part is the access point's conversion.** With multicast‑to‑unicast on, the phone sends **one** copy to the access point and the access point makes the *N* copies for the devices. That keeps the phone's uplink at 1× while the downlink stays at *N*×, which is what the relay option below does in software, without any of the live‑stream limits.
+
+So multicast is a good fit for "one film in several rooms, everyone in lock‑step, on a network I control", and a poor fit for per‑device control. It is worth a spike only if sync turns out to be the hard part.
+
 ## Options
 
 ```mermaid
@@ -139,4 +151,6 @@ sequenceDiagram
 
 - [Google Cast: supported media](https://developers.google.com/cast/docs/media), for containers and codecs per Chromecast generation.
 - [Google Chromecast Help: Play media on multiple Google devices](https://support.google.com/chromecast/answer/10012636), for which devices can join multi‑room playback.
+- [RFC 9119: Multicast Considerations over IEEE 802 Wireless Media](https://www.rfc-editor.org/rfc/rfc9119), for why Wi‑Fi multicast is lossy and slow, and the fixes.
+- [ETSI TR 104 094](https://www.etsi.org/deliver/etsi_TR/104000_104099/104094/01.01.01_60/tr_104094v010101p.pdf) and [Broadpeak at IETF 127](https://datatracker.ietf.org/meeting/127/materials/slides-127-mboned-multicast-adaptive-bit-rate-mabr-solution-footprint-facts-hurdles-and-evolution-02), for multicast adaptive streaming in operator networks.
 - In this repository: `StreamFileServer`, `StreamService`, `PhoneEditor.armPhoneLink` (in `MainActivity`), `PhoneEditorSession` and the [stream from the phone plan](../plans/2026-12-13-stream-from-phone.md).
