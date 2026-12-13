@@ -70,7 +70,7 @@ tasks:
       - sh: 'test -f dev/{{.FEATURE}}-e2e.cjs'
         msg: 'FEATURE must name a dev/<feature>-e2e.cjs script'
     cmds:
-      - 'DEVICE={{.DEVICE | default "chromecast-test-01"}} node dev/{{.FEATURE}}-e2e.cjs'
+      - 'E2E_DEVICE={{.DEVICE | default "chromecast-test-01"}} node dev/{{.FEATURE}}-e2e.cjs'
   check:fast:
     desc: The checks that take seconds, run before every deploy (calendar, cleanup, deploy script)
     cmds:

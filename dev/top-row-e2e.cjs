@@ -8,8 +8,10 @@
 const {execFileSync}=require('child_process'),fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..');
 const {PNG}=require(ROOT+'/artifacts/phone-browser/node_modules/pngjs'),jsQR=require(ROOT+'/artifacts/phone-browser/node_modules/jsqr');
-const DEVICE=process.env.DEVICE||'chromecast-test-01',DEADLINE_MS=Number(process.env.DEADLINE_MS||20000);
-const task=(...args)=>{try{return execFileSync('task',args,{cwd:ROOT,encoding:'utf8',stdio:['ignore','pipe','pipe']});}catch(e){return (e.stdout||'')+(e.stderr||'');}};
+const DEVICE=process.env.E2E_DEVICE||'chromecast-test-01',DEADLINE_MS=Number(process.env.DEADLINE_MS||20000);
+/** A task started from inside `task e2e` must not inherit the variables the outer task exported (TASK_*, WF_CC_*, DEVICE, FEATURE...): the nested one loses its own DEVICE. */
+const cleanEnv=()=>Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^(TASK_|WF_CC_|DEVICE$|FEATURE$|CLI_|E2E_DEVICE$)/.test(k)));
+const task=(...args)=>{try{return execFileSync('task',args,{cwd:ROOT,encoding:'utf8',stdio:['ignore','pipe','pipe'],env:cleanEnv()});}catch(e){return (e.stdout||'')+(e.stderr||'');}};
 const fail=m=>{console.error('FAIL: '+m);process.exitCode=1;throw new Error(m);};
 const ok=m=>console.log('ok   '+m);
 let job=process.env.JOB,started=false;

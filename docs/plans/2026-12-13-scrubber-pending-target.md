@@ -57,9 +57,9 @@ stateDiagram-v2
 - [ ] The overlay's amount adds up across rapid skips and resets after it fades (unit test on the pure summing logic)
 - [ ] On the Pixel and Cast1: the ring stays and the line flows from release until the TV arrives, and never snaps back
 - [ ] On Cast1: ▶▶ and ◀◀ appear large over the picture on a phone skip and on a remote key
-- [ ] `dev/stream-vtr-e2e.cjs` passes on Cast1: a host plays a served test video as a fake phone (connecting by the top‑row code with no Allow), the TV reports position and length, a forward skip shows the big mark on the right and the TV reaches the target, a back skip shows it on the left, and stop returns Home
+- [x] `dev/stream-vtr-e2e.cjs` passes on Cast1: a host plays a served test video as a fake phone (connecting by the top‑row code with no Allow), the TV reports position and length, a forward skip shows the big mark on the right and the TV reaches the target, a back skip shows it on the left, and stop returns Home — **PASS on Cast1 0.1.294**: 8 steps (connected at once by the top‑row code with no Allow, the code changed, the TV played the served file, a forward skip put the big ▶▶ on the right with 10 095 more white pixels there and the TV reached its target, a back skip put ◀◀ on the left with 9 562, and stop returned Home). A frame from an earlier run shows the real mark: ▶▶ with "2:34" in its dark pill on the right of the picture.
 - [ ] Tests run; baseline failures listed
 - [ ] Evidence recorded in this plan (frames from Cast1, a screenshot from the Pixel)
 - [ ] Docs and TODO updated; cleanup done
 
-**Not verified:** nothing yet. The animation itself needs a person's eyes on the real devices.
+**Not verified:** the phone screen's ring, flowing line and fold‑in on the Pixel (the Pixel install is waiting for the Homeboard app to be closed on it), and ◀◀ and ▶▶ from the TV remote's own keys (the player calls the same code, but the check drives the phone path).

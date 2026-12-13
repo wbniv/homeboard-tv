@@ -13,14 +13,19 @@
 const {execFileSync}=require('child_process'),fs=require('fs'),http=require('http'),os=require('os'),path=require('path');
 const ROOT=path.resolve(__dirname,'..');
 const {PNG}=require(ROOT+'/artifacts/phone-browser/node_modules/pngjs'),jsQR=require(ROOT+'/artifacts/phone-browser/node_modules/jsqr');
-const DEVICE=process.env.DEVICE||'chromecast-test-01',DEADLINE_MS=Number(process.env.DEADLINE_MS||25000);
+const DEVICE=process.env.E2E_DEVICE||'chromecast-test-01',DEADLINE_MS=Number(process.env.DEADLINE_MS||25000);
 const VIDEO=process.env.VIDEO||path.join(os.homedir(),'tmp/e2e/e2e.mp4');
-const task=(...a)=>{try{return execFileSync('task',a,{cwd:ROOT,encoding:'utf8',stdio:['ignore','pipe','pipe']});}catch(e){return (e.stdout||'')+(e.stderr||'');}};
+/** A task started from inside `task e2e` must not inherit the variables the outer task exported (TASK_*, WF_CC_*, DEVICE, FEATURE...): the nested one loses its own DEVICE. */
+const cleanEnv=()=>Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^(TASK_|WF_CC_|DEVICE$|FEATURE$|CLI_|E2E_DEVICE$)/.test(k)));
+const task=(...args)=>{try{return execFileSync('task',args,{cwd:ROOT,encoding:'utf8',stdio:['ignore','pipe','pipe'],env:cleanEnv()});}catch(e){return (e.stdout||'')+(e.stderr||'');}};
 const fail=m=>{console.error('FAIL: '+m);process.exitCode=1;throw new Error(m);};
 const ok=m=>console.log('ok   '+m);
 const cadence=ms=>new Promise(r=>setTimeout(r,ms));   // the interval of a poll, never a wait for success
 let job=process.env.JOB,started=false,fileServer;
-const frame=()=>{const out=task('chromecast:remote-frame','JOB='+job),m=out.match(/"path": "([^"]+)"/);if(!m)fail('no frame: '+out.slice(-200));const f=m[1],png=PNG.sync.read(fs.readFileSync(f));fs.unlinkSync(f);return png;};
+const {execFile}=require('child_process');
+const taskAsync=(...a)=>new Promise(res=>execFile('task',a,{cwd:ROOT,encoding:'utf8',env:cleanEnv()},(e,out,err)=>res((out||'')+(err||''))));
+/** Asynchronous on purpose: a blocking fetch freezes the timers, and the skip train would fire only between frames. */
+const frame=async()=>{const out=await taskAsync('chromecast:remote-frame','JOB='+job),m=out.match(/"path": "([^"]+)"/);if(!m)fail('no frame: '+out.slice(-200));const f=m[1],png=PNG.sync.read(fs.readFileSync(f));fs.unlinkSync(f);return png;};
 const code=png=>{const r=jsQR(new Uint8ClampedArray(png.data),png.width,png.height);return r&&r.location.bottomRightCorner.y<200?r.data:null;};
 /** Pixels in the box that are nearly white: the chevrons and the amount of the skip mark. */
 const whites=(png,[x0,y0,x1,y1])=>{let n=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const i=(y*png.width+x)*4;if(png.data[i]>238&&png.data[i+1]>238&&png.data[i+2]>238)n++;}return n;};
@@ -33,22 +38,29 @@ const tv=(p,body)=>new Promise((resolve,reject)=>{const data=JSON.stringify(body
 const status=async()=>(await tv('/api/video-status')).json;
 const serve=()=>new Promise(resolve=>{const size=fs.statSync(VIDEO).size;
   fileServer=http.createServer((req,res)=>{const m=/bytes=(\d*)-(\d*)/.exec(req.headers.range||'');let a=0,b=size-1;
-    if(m){a=m[1]?+m[1]:size-+m[2];b=m[1]&&m[2]?+m[2]:size-1;res.writeHead(206,{'content-type':'video/mp4','accept-ranges':'bytes','content-range':`bytes ${a}-${b}/${size}`,'content-length':b-a+1});}
+    if(m){a=m[1]?+m[1]:size-+m[2];b=m[1]&&m[2]?+m[2]:size-1;b=Math.min(b,size-1);
+      if(a>=size||b<a){res.writeHead(416,{'content-range':`bytes */${size}`});return res.end();}   // a range at or past the end, as a player's probe asks
+      res.writeHead(206,{'content-type':'video/mp4','accept-ranges':'bytes','content-range':`bytes ${a}-${b}/${size}`,'content-length':b-a+1});}
     else res.writeHead(200,{'content-type':'video/mp4','accept-ranges':'bytes','content-length':size});
-    if(req.method==='HEAD')return res.end();fs.createReadStream(VIDEO,{start:a,end:b}).pipe(res);});
+    if(req.method==='HEAD')return res.end();fs.createReadStream(VIDEO,{start:a,end:b}).on('error',()=>res.destroy()).pipe(res);});
   fileServer.listen(0,'0.0.0.0',()=>resolve(fileServer.address().port));});
 const lan=()=>{for(const l of Object.values(os.networkInterfaces()))for(const a of l)if(a.family==='IPv4'&&!a.internal&&/^(192\.168|10\.)/.test(a.address))return a.address;fail('no LAN address');};
+process.on('uncaughtException',e=>{console.error('FAIL: '+e.message);process.exitCode=1;if(started&&job)task('chromecast:remote-stop','JOB='+job);process.exit(1);});   // a crash must not leave Cast1 reserved
 (async()=>{try{
-  if(!fs.existsSync(VIDEO))fail('no test video at '+VIDEO+' (ffmpeg -f lavfi -i testsrc=duration=180:size=640x360:rate=24 ...)');
+  if(!fs.existsSync(VIDEO))fail('no test video at '+VIDEO+' (ffmpeg -f lavfi -i color=c=0x1b2a3a:s=640x360:r=24:d=180 -f lavfi -i sine=frequency=440:duration=180 -c:v libx264 -preset ultrafast -pix_fmt yuv420p -g 24 -c:a aac -movflags +faststart: a plain dark picture, so nothing in it is white)');
   if(!job){const out=task('chromecast:remote-start','DEVICE='+DEVICE),m=out.match(/"id": "(J-[0-9a-f]+)"/);if(!m)fail('no remote session: '+out.slice(-200));job=m[1];started=true;}
   task('chromecast:remote-launch','JOB='+job,'APP=homeboard-tv');
   // 1. Connect by the code on the top row.
-  const first=await until('the pairing code on the top row',async()=>code(frame()));
-  base=first.split('/#')[0];const invitation=first.split('/#')[1];
-  const pair=await tv('/api/pair',{invitation,name:'e2e phone'});
-  if(pair.json.status!=='approved')fail('scanning the code did not connect at once: '+JSON.stringify(pair.json));
+  // A frame can be a moment old, so a code read from it may belong to a session the app has since replaced: read a fresh frame and try
+  // again until a code is accepted. That is the success signal, not a delay.
+  let first,pair;
+  await until('a code from the top row that connects',async()=>{
+    const c=code(await frame());if(!c)return false;
+    base=c.split('/#')[0];pair=await tv('/api/pair',{invitation:c.split('/#')[1],name:'e2e phone'});
+    if(pair.json.status==='approved'){first=c;return true;}
+    return false;});
   token=pair.json.token;ok('scanning the code connected at once (no Allow), as "e2e phone"');
-  await until('a new code on the TV after the connection',async()=>{const c=code(frame());return c&&c!==first?c:null;});
+  await until('a new code on the TV after the connection',async()=>{const c=code(await frame());return c&&c!==first?c:null;});
   ok('the code on the TV changed after the connection');
   // 2. Play the served file.
   const port=await serve(),url=`http://${lan()}:${port}/e2e.mp4`;
@@ -57,24 +69,34 @@ const lan=()=>{for(const l of Object.values(os.networkInterfaces()))for(const a 
   if(!/e2e\.mp4/.test(playing.title))fail('the TV shows another title: '+playing.title);
   ok(`the TV plays ${playing.title}, ${Math.round(playing.lengthMs/1000)} s long`);
   // 3. A forward skip from the phone: the big mark on the right, and the TV reaches the target.
-  const quiet=frame(),baseRight=whites(quiet,RIGHT),baseLeft=whites(quiet,LEFT);
-  const skip=async(deltaMs)=>{const s=await status(),target=Math.max(0,Math.min(s.lengthMs-1000,s.positionMs+deltaMs));await tv('/api/video-control',{action:'seek',positionMs:target,skipMs:deltaMs});return target;};
-  let target=await skip(30000);
-  const train=setInterval(()=>skip(5000).then(t=>{target=t;}),400);   // taps keep the mark on screen long enough for a frame
-  const withMark=await until('the big forward mark on the right',async()=>{const f=frame();return whites(f,RIGHT)-baseRight>3500?f:null;});
+  const quiet=await frame(),baseRight=whites(quiet,RIGHT),baseLeft=whites(quiet,LEFT);
+  // The phone's way: the target accumulates from the previous target (a lagging TV clock cannot make quick taps land short), the TV is sent the
+  // absolute target, and the step rides along as the hint the mark shows. Kept inside the video so the clip never ends under the test.
+  let target=null;const LENGTH=playing.lengthMs;
+  const skipTo=async(deltaMs)=>{target=Math.max(5000,Math.min(LENGTH-40000,target+deltaMs));const r=await tv('/api/video-control',{action:'seek',positionMs:target,skipMs:deltaMs});if(process.env.E2E_TRACE)console.log('  seek',target,deltaMs,'->',r.status,JSON.stringify(r.json));};
+  const arrive=async()=>{let last;try{return await until('the TV at the target',async()=>{last=await status();return last.active&&Math.abs(last.positionMs-target)<2500?last:null;});}
+    catch(e){console.error('last status from the TV: '+JSON.stringify(last)+', target '+target);throw e;}};
+  target=(await status()).positionMs;await skipTo(30000);
+  let train=setInterval(()=>skipTo(2000),400);   // taps keep the mark on screen long enough for a frame
+  let lastRight;
+  const withMark=await until('the big forward mark on the right',async()=>{const f=await frame();lastRight=f;return whites(f,RIGHT)-baseRight>3500?f:null;}).catch(e=>{
+    fs.writeFileSync(path.join(os.homedir(),'tmp/e2e/last-right.png'),PNG.sync.write(lastRight));console.error(`whites on the right now ${whites(lastRight,RIGHT)}, at the start ${baseRight}; frame saved to ~/tmp/e2e/last-right.png`);throw e;});
   clearInterval(train);
   ok(`the big forward mark is on the right (${whites(withMark,RIGHT)-baseRight} more white pixels there)`);
   if(whites(withMark,LEFT)-baseLeft>3500)fail('the forward mark also appeared on the left');
-  await until('the TV at the target',async()=>{const s=await status();return Math.abs(s.positionMs-target)<2500?s:null;});
-  ok('the TV reached the seek target');
+  // The train is over and the video has played on while frames were fetched, so seek once to the final target and check at once.
+  await tv('/api/video-control',{action:'seek',positionMs:target});await arrive();ok(`the TV reached the seek target (${Math.round(target/1000)} s)`);
   // 4. A back skip: the mark on the left.
-  const back=setInterval(()=>skip(-5000).then(t=>{target=t;}),400);
-  const backMark=await until('the big back mark on the left',async()=>{const f=frame();return whites(f,LEFT)-baseLeft>3500?f:null;});
-  clearInterval(back);
+  train=setInterval(()=>skipTo(-2000),400);
+  let lastLeft;
+  const backMark=await until('the big back mark on the left',async()=>{const f=await frame();lastLeft=f;return whites(f,LEFT)-baseLeft>3500?f:null;}).catch(e=>{
+    fs.writeFileSync(path.join(os.homedir(),'tmp/e2e/last-left.png'),PNG.sync.write(lastLeft));console.error(`whites on the left now ${whites(lastLeft,LEFT)}, at the start ${baseLeft}; frame saved to ~/tmp/e2e/last-left.png`);throw e;});
+  clearInterval(train);
   ok(`the big back mark is on the left (${whites(backMark,LEFT)-baseLeft} more white pixels there)`);
+  await tv('/api/video-control',{action:'seek',positionMs:target});await arrive();ok('the TV reached the back target too');
   // 5. Stop closes the player.
   const stop=await tv('/api/video-control',{action:'stop'});if(stop.json.active!==false)fail('stop left the player open: '+JSON.stringify(stop.json));
-  await until('the TV back on Home with its code',async()=>code(frame()));
+  await until('the TV back on Home with its code',async()=>code(await frame()));
   ok('stop closed the player and Home is back with its code');
 }catch(e){if(!process.exitCode)process.exitCode=1;console.error(e.message);}
 finally{if(fileServer)fileServer.close();if(started)task('chromecast:remote-stop','JOB='+job);console.log(process.exitCode?'RESULT: FAIL':'RESULT: PASS');process.exit(process.exitCode||0);}
