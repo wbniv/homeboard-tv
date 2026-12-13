@@ -5,6 +5,10 @@ services:
       context: .
       dockerfile: Dockerfile.build
     platform: linux/amd64
+    # Docker's built-in bridge, not a per-directory "<dir>_default" network: compose names its project after the working directory
+    # and `run --rm` never removes that network, so every worktree leaked one until the daemon ran out of address pools
+    # ("all predefined address pools have been fully subnetted"). The build needs outbound access only, so it shares one network.
+    network_mode: bridge
     user: "${BUILD_UID:-1000}:${BUILD_GID:-1000}"
     environment:
       GRADLE_USER_HOME: /cache/gradle
