@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/d5ff4f2) | Plan: stream a video from the phone to the TV with no upload first (Will's request) |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/065518c) | Plan index: live sync, shared undo and several devices |
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/79afba2) | Plan: audio-reactive screensaver (When sound plays layer, audio-frame callback, order-proof hub hand-off) |
 | [2026-12-11](https://github.com/wbniv/homeboard-tv/commit/33c7a05) | Plan index: add the VLC parity extras plan |
@@ -81,6 +82,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+d5ff4f2	author	Will Norris
+d5ff4f2	added	1
+d5ff4f2	deleted	0
+d5ff4f2	files	1
+d5ff4f2	body	Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 065518c	author	Will Norris
 065518c	added	1
 065518c	deleted	0
