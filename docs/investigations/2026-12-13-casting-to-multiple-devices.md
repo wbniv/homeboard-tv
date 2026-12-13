@@ -164,6 +164,26 @@ Costs that follow whichever is chosen:
 - **One conversion can feed every Cast target,** so the cost does not multiply with the number of Hubs. The phone's heat and battery do not go away.
 - **Homeboard targets never need this:** libvlc plays .mkv as it is.
 
+#### The controls must show the limit (Will: "UI controls should reflect this limitation (until HLS implemented, if it's implemented)")
+
+Each target reports what it can do, and every control is drawn from that, so a limit is visible instead of discovered by tapping. This is one rule for all target types, not a special case for converted streams.
+
+| Capability | Values | Where it shows |
+| --- | --- | --- |
+| Seek | **instant** (a file on a Homeboard target), **restarts** (a converted stream: a moment's wait), **none** (a live source) | The scrubber and the notification's seek bar |
+| Skip back and forward | instant or restarts, as for seek | The ◀◀ and ▶▶ keys |
+| Speed, subtitles, audio tracks, picture, chapters | yes or no per target | The player-options sheet shows only what the target has; a Cast receiver shows none of them |
+| Pause | yes | Always |
+
+What each state looks like:
+
+- **Seek instant:** as built today, with the ring and the line that stay until the target arrives.
+- **Seek restarts:** the scrubber stays draggable but is **marked** (a small "restarts" tag on the track, a different thumb), and on release it says "Restarting at 40:08…" and shows the wait as a pending state, which the existing arrival rule and 20 s failure guard already handle. Nothing is hidden, and nothing looks instant when it is not.
+- **Seek none:** the scrubber is a read-only position bar, the skip keys are greyed with the reason ("live conversion"), and the notification omits its seek action, so the lock screen shows no seek bar either.
+- **A group takes the lowest common ability:** a Hub in the group makes the group's seek "restarts" and its options sheet empty, and the picker says why per row.
+
+When on-demand segments (HLS) exist, the same target reports "instant" and nothing else in the UI changes. That is the point of driving the controls from the report: the limit is a value, not a branch in each screen. In the code, `StreamTransport.keys` already takes what is available and returns which keys to offer; it grows to take the target's capabilities, and its test grows with it.
+
 Two things follow:
 
 - **The two Hubs are 720p screens.** A 480p x264 episode like the Survivor file is within their limits. A 1080p file is not, and would need a smaller copy.
@@ -175,7 +195,7 @@ The design consequence is good for the work already planned: a `Target` interfac
 
 1. **Measure first, one afternoon.** With Cast1 and the Pixel: the phone's sustained uplink, its heat and battery over 30 minutes of one and then two streams, and the control channel's round‑trip time and jitter. A **Nest Hub test in the same afternoon**: does it accept a plain `http://` address from the phone, and does a re‑wrapped MP4 of the Survivor file play and seek on it. That is the cheapest way to find out whether the Cast path is real.
 2. **Stage 1, fan‑out to Homeboard devices with independent playback.** An allowed list of addresses (or one token per target) on the file server. A list of targets in the service, each with its own state, idle rule, keep‑alive and Stop. A "Stream to" picker with a row per device, each with its own VTR, plus group Play, Pause and Stop. Adding a target by scanning its code with the camera. Tablet and phone as targets as a second step, behind a "receive videos" setting.
-3. **Stage 2, Cast targets,** brought forward because Will wants the Hubs: the `Target` interface, a Cast sender implementation for play, pause, seek and stop, discovery of Cast devices in the picker, and the MP4 re‑wrap decision from the measurement.
+3. **Stage 2, Cast targets,** brought forward because Will wants the Hubs: the `Target` interface **with its capabilities report, so the controls show each target's limits**, a Cast sender implementation for play, pause, seek and stop, discovery of Cast devices in the picker, and the MP4 re‑wrap decision from the measurement.
 4. **Stage 3, sync, only if the measurements allow it:** the leader, followers and speed‑nudge loop above (Homeboard targets only), with a tolerance shown to the user, and "Same room" and "Different rooms" as honest labels. A Hub in the group would follow by seeks only.
 5. **Relay later,** if three or more devices at once becomes a real need, since it moves the load off the phone. Multicast, per the section above, is worth a spike only if sync is the hard part.
 
