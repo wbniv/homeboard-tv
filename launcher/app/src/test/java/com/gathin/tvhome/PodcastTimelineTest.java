@@ -85,4 +85,43 @@ public class PodcastTimelineTest {
         assertEquals(304_000,PodcastFeed.duration("5:04"));assertEquals(3_723_000,PodcastFeed.duration("1:02:03"));assertEquals(304_000,PodcastFeed.duration("304"));
         assertEquals(0,PodcastFeed.duration("NaN"));assertEquals(0,PodcastFeed.duration("-5"));assertEquals(0,PodcastFeed.duration("abc"));assertEquals(0,PodcastFeed.duration("1::2"));
     }
+    private static long day(String d){return LocalDate.parse(d).toEpochDay();}
+    private static long[] days(String... ds){return Arrays.stream(ds).mapToLong(PodcastTimelineTest::day).toArray();}
+    @Test public void earlierSkipsEmptyWeeksAndEndsWhenNothingIsOlder(){
+        long[] d=days("2026-12-12","2026-12-12","2026-12-08","2026-12-04","2026-12-01","2026-11-03");
+        assertEquals(new PodcastTimeline.Window(day("2026-11-28"),day("2026-12-04"),2),PodcastTimeline.earlier(d,day("2026-12-07")));
+        assertEquals("a month with nothing is skipped: the window ends on the next older episode",new PodcastTimeline.Window(day("2026-10-28"),day("2026-11-03"),1),PodcastTimeline.earlier(d,day("2026-11-28")));
+        assertNull(PodcastTimeline.earlier(d,day("2026-10-28")));
+        assertEquals(2,PodcastTimeline.countOn(d,day("2026-12-12")));assertEquals(0,PodcastTimeline.countOn(d,day("2026-12-13")));
+    }
+    @Test public void pickingADayMovesByOneAndScrollsTheAxisByWeeks(){
+        long today=day("2026-12-13");long[] d=days("2026-12-12","2026-12-08","2026-11-20");
+        assertEquals("focus lands on the newest day with an episode",day("2026-12-12"),PodcastTimeline.firstPick(d,today));
+        assertEquals("an empty axis picks its last day",day("2026-12-06"),PodcastTimeline.firstPick(d,day("2026-12-06")));
+        assertEquals(today,PodcastTimeline.movePick(today,1,d,today));
+        assertEquals(day("2026-12-12"),PodcastTimeline.movePick(today,-1,d,today));
+        assertEquals("never before the oldest episode",day("2026-11-20"),PodcastTimeline.movePick(day("2026-11-20"),-1,d,today));
+        assertEquals("inside the axis it stays",today,PodcastTimeline.axisEnd(today,day("2026-12-07"),today));
+        assertEquals("one day before the axis scrolls it back a week",day("2026-12-06"),PodcastTimeline.axisEnd(today,day("2026-12-06"),today));
+        assertEquals("forward a week, but never past today",today,PodcastTimeline.axisEnd(day("2026-12-06"),day("2026-12-07"),today));
+        assertEquals(day("2026-11-22"),PodcastTimeline.axisEnd(today,day("2026-11-20"),today));
+    }
+    @Test public void positionOnAnyAxis(){
+        long first=day("2026-11-16"),last=day("2026-12-13");
+        assertEquals(0f,PodcastTimeline.position(at("2026-11-16T00:00"),first,last,BANGKOK),1e-4);
+        assertEquals((27+.5f)/28,PodcastTimeline.position(at("2026-12-13T12:00"),first,last,BANGKOK),1e-4);
+        assertEquals(-1f,PodcastTimeline.position(at("2026-11-15T23:00"),first,last,BANGKOK),0);
+    }
+    @Test public void searchMatchesEveryWordInTitleOrDateAndHighlightsTheTitle(){
+        String title="9pm ET, Friday, December 12 | The latest headlines from NPR";
+        assertTrue(PodcastTimeline.matches("friday",title));
+        assertTrue("words may come from the title and the date",PodcastTimeline.matches("headlines saturday",title,"Saturday, December 13, 2026"));
+        assertFalse(PodcastTimeline.matches("friday weather",title,"Saturday, December 13, 2026"));
+        assertFalse("blank finds nothing",PodcastTimeline.matches("  ",title));
+        assertEquals(List.of(),PodcastTimeline.terms(" \t"));
+        var marks=PodcastTimeline.highlights("FRIDAY  the",title);
+        assertEquals(2,marks.size());assertArrayEquals(new int[]{8,14},marks.get(0));assertEquals("The",title.substring(marks.get(1)[0],marks.get(1)[1]));
+        assertEquals("overlapping words merge",List.of(8,14),Arrays.stream(PodcastTimeline.highlights("fri friday",title).get(0)).boxed().toList());
+        assertEquals("Thai titles match too",1,PodcastTimeline.highlights("ข่าว","สรุปข่าวเช้า").size());
+    }
 }

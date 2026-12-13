@@ -105,6 +105,16 @@ stateDiagram-v2
 
 Not changed by this step: Variant B's rows, the scope, or the transport row.
 
+As built, and where it decides what the mockups leave open:
+
+- **Week windows and day picking are plain Java** in `PodcastTimeline` (`earlier`, `firstPick`, `movePick`, `axisEnd`, `position`), and so is matching (`terms`, `matches`, `highlights`), all unit tested.
+- **The strip takes focus** between the episode rows and the search box. On focus it picks the newest day with an episode; Left and Right move one day; one step past either end scrolls the axis a week (the arrows show which ends can scroll); Down or OK goes to the first row on or before the picked day. The list reaches back as far as the axis has scrolled.
+- **The Earlier row** adds the 7 days ending on the newest older episode, so a press never adds an empty week; after it the header reads "Episodes · Nov 30 – Dec 13".
+- **Back** clears a search first, then returns a picked day or earlier weeks to the last 7 days.
+- **Find episode** matches every word, ignoring case, in the title or the date written out in full ("Friday, December 12, 2026"), across every stored episode (up to 200). It marks the words in the titles; the strip spans the oldest stored episode to today, with non-matches as faint marks; the day picker and the Earlier row are off while it is active. The search box takes the header's place, so "Updated N ago" moved under the status line in the title row.
+- **Typing on the phone:** not built. `PhonePodcasts` serves only directory search, feed preview and subscribe; nothing in it reaches an open TV screen, so it would need a new route and a way to the live `PodcastExpanded`.
+- `PodcastTimeline.TIMELINE=false` (Variant A) turns all of this off: no strip, no search box, no Earlier row.
+
 ## Verification
 
 ### Checklist

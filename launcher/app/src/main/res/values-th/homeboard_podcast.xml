@@ -71,4 +71,27 @@
     <string name="hb_pc_row_resume">เล่นต่อจาก %1$s</string>
     <string name="hb_pc_position">%1$s / %2$s</string>
     <string name="hb_pc_strip_description">ตอนต่างๆ ใน 7 วันที่ผ่านมา</string>
+    <!-- Finding earlier episodes (plan follow-up, items 8 to 10) -->
+    <string name="hb_pc_episodes_range">ตอนต่างๆ · %1$s – %2$s</string>
+    <plurals name="hb_pc_episodes_all">
+        <item quantity="one">ตอนต่างๆ · ทั้งหมด %d ตอน</item>
+        <item quantity="other">ตอนต่างๆ · ทั้งหมด %d ตอน</item>
+    </plurals>
+    <plurals name="hb_pc_day_count">
+        <item quantity="one">%1$s · %2$d ตอน</item>
+        <item quantity="other">%1$s · %2$d ตอน</item>
+    </plurals>
+    <string name="hb_pc_day_none">%1$s · ไม่มีตอน</string>
+    <plurals name="hb_pc_earlier">
+        <item quantity="one">ก่อนหน้า ▸ %1$s – %2$s · %3$d ตอน</item>
+        <item quantity="other">ก่อนหน้า ▸ %1$s – %2$s · %3$d ตอน</item>
+    </plurals>
+    <string name="hb_pc_find">ค้นหาตอน</string>
+    <plurals name="hb_pc_matches">
+        <item quantity="one">พบ %d ตอน</item>
+        <item quantity="other">พบ %d ตอน</item>
+    </plurals>
+    <string name="hb_pc_find_clear">✕ ล้าง</string>
+    <string name="hb_pc_find_help">ตอนที่ตรงกันเป็นขีดสว่างบนแถบ กดลงเพื่อไปที่รายการ กดขึ้นเพื่อกลับไปที่การค้นหา</string>
+    <string name="hb_pc_strip_pick_description">ตอนต่างๆ ตามวัน กดซ้ายหรือขวาเพื่อเลือกวัน กดลงเพื่อไปที่ตอนของวันนั้น</string>
 </resources>

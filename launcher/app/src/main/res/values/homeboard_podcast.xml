@@ -71,4 +71,27 @@
     <string name="hb_pc_row_resume">Resume at %1$s</string>
     <string name="hb_pc_position">%1$s / %2$s</string>
     <string name="hb_pc_strip_description">Episodes over the last 7 days</string>
+    <!-- Finding earlier episodes (plan follow-up, items 8 to 10) -->
+    <string name="hb_pc_episodes_range">Episodes · %1$s – %2$s</string>
+    <plurals name="hb_pc_episodes_all">
+        <item quantity="one">Episodes · all %d</item>
+        <item quantity="other">Episodes · all %d</item>
+    </plurals>
+    <plurals name="hb_pc_day_count">
+        <item quantity="one">%1$s · %2$d episode</item>
+        <item quantity="other">%1$s · %2$d episodes</item>
+    </plurals>
+    <string name="hb_pc_day_none">%1$s · no episodes</string>
+    <plurals name="hb_pc_earlier">
+        <item quantity="one">Earlier ▸ %1$s – %2$s · %3$d episode</item>
+        <item quantity="other">Earlier ▸ %1$s – %2$s · %3$d episodes</item>
+    </plurals>
+    <string name="hb_pc_find">Find episode</string>
+    <plurals name="hb_pc_matches">
+        <item quantity="one">%d match</item>
+        <item quantity="other">%d matches</item>
+    </plurals>
+    <string name="hb_pc_find_clear">✕ Clear</string>
+    <string name="hb_pc_find_help">Matches are bright ticks on the strip. Down moves into the list, Up returns to the search.</string>
+    <string name="hb_pc_strip_pick_description">Episodes by day. Left and Right pick a day, Down goes to its episodes.</string>
 </resources>

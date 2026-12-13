@@ -27,7 +27,7 @@ public class PodcastTvUiTest {
     @Before public void open(){
         var c=RuntimeEnvironment.getApplication();c.deleteDatabase("podcasts.db");
         long now=System.currentTimeMillis(),hour=3_600_000L;
-        for(long[] e:new long[][]{{2,304},{6,303},{10,302},{4*24,304},{5*24,301}})episodes.add(new PodcastFeed.Episode("e"+e[0],"Episode published "+e[0]+" hours ago, with a title long enough to need an ellipsis on a television screen","https://example.com/"+e[0]+".mp3","<p>Details "+e[0]+"</p>",now-e[0]*hour,e[1]*1000));
+        for(long[] e:new long[][]{{2,304},{6,303},{10,302},{4*24,304},{5*24,301},{10*24,300},{20*24,299}})episodes.add(new PodcastFeed.Episode("e"+e[0],(e[0]==6?"Zebrafish special: ":"")+"Episode published "+e[0]+" hours ago, with a title long enough to need an ellipsis on a television screen","https://example.com/"+e[0]+".mp3","<p>Details "+e[0]+"</p>",now-e[0]*hour,e[1]*1000));
         try(var store=new PodcastStore(c)){store.set("initialized","1");store.subscribe(new PodcastFeed.Feed(FEED,"Show",episodes));store.subscribe(new PodcastFeed.Feed("https://podcast.invalid/g","Another show",List.of()));store.fetched(FEED,now);store.select(HomeLayout.PODCAST,FEED);}
         // No media session in a unit test: binding fails, so the screen stays with no player, as before a connection.
         shadowOf(c).declareComponentUnbindable(new android.content.ComponentName(c,PodcastService.class));
@@ -82,8 +82,9 @@ public class PodcastTvUiTest {
         View play=tagged("play:e2");focus(play);
         assertEquals("Right from Play reaches Add to queue","queue:e2",tagOf(play.focusSearch(View.FOCUS_RIGHT)));
         focus(first);assertEquals("Down moves to the next row","ep:e6",tagOf(first.focusSearch(View.FOCUS_DOWN)));
-        View up=first.focusSearch(View.FOCUS_UP);assertTrue("Up from the first row reaches a show chip: "+tagOf(up),tagOf(up)!=null&&tagOf(up).startsWith("show:"));
-        focus(up);View title=up.focusSearch(View.FOCUS_UP);assertTrue("Up from the chips reaches the title row",title instanceof Button&&List.of(activity.get().getString(R.string.hb_touch_add_podcast),activity.get().getString(R.string.hb_pc_queue),activity.get().getString(R.string.hb_touch_show_options)).contains(((Button)title).getText().toString()));
+        assertEquals("Up from the first row reaches the strip","strip",tagOf(first.focusSearch(View.FOCUS_UP)));
+        EditText find=ReflectionHelpers.getField(content,"find");focus(tagged("strip"));assertSame("Up from the strip reaches the search",find,tagged("strip").focusSearch(View.FOCUS_UP));
+        View up=content.view().findViewWithTag("show:"+FEED);focus(up);View title=up.focusSearch(View.FOCUS_UP);assertTrue("Up from the chips reaches the title row",title instanceof Button&&List.of(activity.get().getString(R.string.hb_touch_add_podcast),activity.get().getString(R.string.hb_pc_queue),activity.get().getString(R.string.hb_touch_show_options)).contains(((Button)title).getText().toString()));
         focus(first);View left=first.focusSearch(View.FOCUS_LEFT);
         LinearLayout transport=ReflectionHelpers.getField(content,"transport");assertTrue("Left from the episodes reaches the transport: "+left,left!=null&&all(transport).contains(left));
         SpeedChip chip=ReflectionHelpers.getField(content,"speedChip");Button pause=ReflectionHelpers.getField(content,"playPause");
@@ -109,11 +110,51 @@ public class PodcastTvUiTest {
         assertTrue(texts().contains(activity.get().getString(R.string.hb_pc_episodes)));
         assertFalse(texts().stream().anyMatch(t->t.contains("with no new episode")));
         assertFalse(all(content.view()).stream().anyMatch(v->v instanceof EpisodeTimelineStrip.Rail));
-        List<?> rows=ReflectionHelpers.getField(content,"tvRows");assertEquals(5,rows.size());
+        List<?> rows=ReflectionHelpers.getField(content,"tvRows");assertEquals("Variant A lists every stored episode",7,rows.size());
+        assertNull("no search box",ReflectionHelpers.getField(content,"find"));assertNull("no Earlier row",tagged("earlier"));
     }
     @Test public void aFreshFeedIsNotFetchedAndAStaleOneIs(){
         assertFalse("fetched just now: no refresh on open",ReflectionHelpers.<Boolean>getField(content,"busy"));
         content.close();try(var store=new PodcastStore(RuntimeEnvironment.getApplication())){store.fetched(FEED,System.currentTimeMillis()-31*60_000L);}
         content=build();assertTrue("older than 30 minutes: refreshed on open",ReflectionHelpers.<Boolean>getField(content,"busy"));
+    }
+    private void press(View v,int key){v.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,key));v.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP,key));shadowOf(Looper.getMainLooper()).idle();}
+    private long today(){return PodcastTimeline.epochDay(System.currentTimeMillis(),java.time.ZoneId.systemDefault());}
+    @Test public void theStripPicksADayAndScrollsByAWeek(){
+        EpisodeTimelineStrip strip=(EpisodeTimelineStrip)tagged("strip");assertTrue(strip.isFocusable());assertFalse("at today there is nothing newer",strip.newerArrow());assertTrue("older episodes exist",strip.olderArrow());
+        focus(strip);long picked=ReflectionHelpers.getField(content,"pickedDay");
+        assertEquals("focus picks the newest day with an episode",PodcastTimeline.epochDay(episodes.get(0).published(),java.time.ZoneId.systemDefault()),picked);
+        assertTrue("the label counts that day's episodes: "+strip.pickLabel(),strip.pickLabel().matches(".* · [0-9]+ episodes?"));
+        press(strip,KeyEvent.KEYCODE_DPAD_LEFT);assertEquals(picked-1,(long)ReflectionHelpers.getField(content,"pickedDay"));assertSame("Left stays on the strip",strip,content.view().findFocus());
+        for(int i=0;i<7;i++)press(strip,KeyEvent.KEYCODE_DPAD_LEFT);
+        long now=ReflectionHelpers.getField(content,"pickedDay");assertEquals(picked-8,now);
+        assertTrue("stepping past the first day scrolls the axis back a week",(long)ReflectionHelpers.getField(content,"shownAxisEnd")<today());assertTrue(strip.newerArrow());assertTrue(strip.picked()>=0);
+        assertSame("focus stays on the strip through the re-render",strip,content.view().findFocus());
+        press(strip,KeyEvent.KEYCODE_DPAD_DOWN);View row=content.view().findFocus();assertTrue("Down goes to the picked day's episodes: "+tagOf(row),tagOf(row)!=null&&tagOf(row).startsWith("ep:"));
+        assertTrue("Back returns to the last 7 days",content.back());assertEquals(-1,strip.picked());assertEquals(today(),(long)ReflectionHelpers.getField(content,"shownAxisEnd"));assertFalse(content.back());
+    }
+    @Test public void theEarlierRowAddsThePreviousWeekWithEpisodes(){
+        View earlier=tagged("earlier");assertNotNull(earlier);assertNull(tagged("ep:e240"));
+        assertTrue(((Button)earlier).getText().toString(),((Button)earlier).getText().toString().matches("Earlier ▸ .+ – .+ · 1 episode"));
+        focus(tagged("ep:e120"));assertEquals("Down from the last row reaches Earlier","earlier",tagOf(tagged("ep:e120").focusSearch(View.FOCUS_DOWN)));
+        earlier.performClick();shadowOf(Looper.getMainLooper()).idle();
+        assertNotNull(tagged("ep:e240"));assertEquals("focus lands on the week it added","ep:e240",tagOf(content.view().findFocus()));
+        assertTrue(texts().stream().anyMatch(t->t.startsWith("Episodes · ")&&t.contains(" – ")));
+        tagged("earlier").performClick();shadowOf(Looper.getMainLooper()).idle();
+        assertNotNull(tagged("ep:e480"));assertNull("nothing older: no Earlier row",tagged("earlier"));
+    }
+    @Test public void findFiltersHighlightsAndLightsOnlyMatches(){
+        EditText find=ReflectionHelpers.getField(content,"find");find.setText("ZEBRAFISH");shadowOf(Looper.getMainLooper()).idle();
+        List<?> rows=ReflectionHelpers.getField(content,"tvRows");assertEquals(1,rows.size());
+        TextView title=(TextView)((ViewGroup)tagged("ep:e6")).getChildAt(0);var spans=((android.text.Spanned)title.getText()).getSpans(0,title.length(),android.text.style.BackgroundColorSpan.class);
+        assertEquals(1,spans.length);assertEquals(0,((android.text.Spanned)title.getText()).getSpanStart(spans[0]));assertEquals(9,((android.text.Spanned)title.getText()).getSpanEnd(spans[0]));
+        EpisodeTimelineStrip strip=(EpisodeTimelineStrip)tagged("strip");
+        assertEquals("the strip spans the whole feed",7,strip.ticks().size());assertEquals("only the match is bright",1,strip.ticks().stream().filter(t->!t.dim()).count());assertFalse("no day picking while searching",strip.isFocusable());
+        assertTrue(texts().contains("1 match"));assertTrue(texts().contains(activity.get().getString(R.string.hb_pc_find_clear)));assertTrue(texts().contains("Episodes · all 7"));
+        assertNull("no Earlier row while searching",tagged("earlier"));
+        focus(find);assertEquals("Down from the search goes into the list","ep:e6",tagOf(find.focusSearch(View.FOCUS_DOWN)));
+        focus(tagged("ep:e6"));assertSame("Up from the list returns to the search",find,tagged("ep:e6").focusSearch(View.FOCUS_UP));
+        find.setText("friday zebrafish nothing-like-this");shadowOf(Looper.getMainLooper()).idle();assertTrue(texts().contains("0 matches"));
+        assertTrue("Back clears the search",content.back());shadowOf(Looper.getMainLooper()).idle();assertEquals("",find.getText().toString());assertEquals(5,((List<?>)ReflectionHelpers.getField(content,"tvRows")).size());assertTrue(strip.isFocusable());
     }
 }

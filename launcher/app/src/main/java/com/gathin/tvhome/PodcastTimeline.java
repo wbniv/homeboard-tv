@@ -56,8 +56,70 @@ final class PodcastTimeline {
         if(column<0||column>=STRIP_DAYS)return -1;
         return (column+at.toLocalTime().toSecondOfDay()/86400f)/STRIP_DAYS;
     }
+    /** Where a publication time sits on an axis running from the start of {@code firstDay} to the end of {@code lastDay}, from 0 to 1; -1 outside it. */
+    static float position(long published,long firstDay,long lastDay,ZoneId zone){
+        if(published<=0||lastDay<firstDay)return -1;
+        ZonedDateTime at=Instant.ofEpochMilli(published).atZone(zone);long column=at.toLocalDate().toEpochDay()-firstDay,span=lastDay-firstDay+1;
+        if(column<0||column>=span)return -1;
+        return (column+at.toLocalTime().toSecondOfDay()/86400f)/span;
+    }
     /** The local day of each strip column, oldest first. */
     static long[] stripDays(long now,ZoneId zone){long today=epochDay(now,zone);long[] days=new long[STRIP_DAYS];for(int i=0;i<STRIP_DAYS;i++)days[i]=today-(STRIP_DAYS-1)+i;return days;}
+
+    // Browse by date (plan item 8) and the Earlier row (item 9). Days are local epoch days.
+
+    /** A span of days, first to last inclusive, and how many episodes it holds. */
+    record Window(long first,long last,int count){}
+    /** How many of the episode days fall on {@code day}. */
+    static int countOn(long[] days,long day){int n=0;for(long d:days)if(d==day)n++;return n;}
+    static int countIn(long[] days,long first,long last){int n=0;for(long d:days)if(d>=first&&d<=last)n++;return n;}
+    /**
+     * What the Earlier row adds below a list that starts at {@code listFrom}: the 7 days ending on the newest episode day
+     * before it, so one press never adds an empty week; null when no older episode exists.
+     */
+    static Window earlier(long[] days,long listFrom){
+        long newest=UNDATED;for(long d:days)if(d<listFrom&&d>newest)newest=d;
+        return newest==UNDATED?null:new Window(newest-(STRIP_DAYS-1),newest,countIn(days,newest-(STRIP_DAYS-1),newest));
+    }
+    /** The day the strip highlights when it gets focus: the newest day with an episode on the axis ending at {@code axisEnd}, else that last day. */
+    static long firstPick(long[] days,long axisEnd){long best=UNDATED;for(long d:days)if(d<=axisEnd&&d>axisEnd-STRIP_DAYS&&d>best)best=d;return best==UNDATED?axisEnd:best;}
+    /** Left or Right on the strip: one day, never after today, never before the oldest episode's week. */
+    static long movePick(long picked,int delta,long[] days,long today){
+        long oldest=today-(STRIP_DAYS-1);for(long d:days)oldest=Math.min(oldest,d);
+        return Math.max(oldest,Math.min(today,picked+delta));
+    }
+    /** The axis's last day once {@code picked} must be on it: scrolled by whole weeks, never past today. */
+    static long axisEnd(long axisEnd,long picked,long today){
+        long end=Math.min(axisEnd,today);
+        while(picked<end-(STRIP_DAYS-1))end-=STRIP_DAYS;
+        while(picked>end)end=Math.min(today,end+STRIP_DAYS);
+        return end;
+    }
+
+    // Find episode (plan item 10).
+
+    /** The words of a search, lower-cased; blank text has none. */
+    static List<String> terms(String query){
+        List<String> out=new ArrayList<>();if(query==null)return out;
+        for(String t:query.trim().split("\\s+"))if(!t.isEmpty())out.add(t.toLowerCase(Locale.ROOT));
+        return out;
+    }
+    /** True when every word of the search appears, ignoring case, in one of the texts (the title, then the date written out). */
+    static boolean matches(String query,String... texts){
+        List<String> terms=terms(query);if(terms.isEmpty())return false;
+        for(String term:terms){boolean found=false;for(String t:texts)if(t!=null&&indexOf(t,term,0)>=0){found=true;break;}if(!found)return false;}
+        return true;
+    }
+    /** Every place a search word appears in {@code text}, as merged [start, end) ranges in the text's own indices. */
+    static List<int[]> highlights(String query,String text){
+        List<int[]> ranges=new ArrayList<>();if(text==null)return ranges;
+        for(String term:terms(query))for(int at=indexOf(text,term,0);at>=0;at=indexOf(text,term,at+1))ranges.add(new int[]{at,at+term.length()});
+        ranges.sort(Comparator.comparingInt(r->r[0]));List<int[]> merged=new ArrayList<>();
+        for(int[] r:ranges){if(!merged.isEmpty()&&r[0]<=merged.get(merged.size()-1)[1])merged.get(merged.size()-1)[1]=Math.max(merged.get(merged.size()-1)[1],r[1]);else merged.add(r);}
+        return merged;
+    }
+    /** Case-insensitive search that keeps the text's own indices (lower-casing can change a string's length). */
+    private static int indexOf(String text,String term,int from){for(int i=Math.max(0,from);i+term.length()<=text.length();i++)if(text.regionMatches(true,i,term,0,term.length()))return i;return -1;}
 
     /** The lit notch: the nearest of {@link #SPEEDS}. */
     static int notch(float speed){int best=0;for(int i=1;i<SPEEDS.length;i++)if(Math.abs(SPEEDS[i]-speed)<Math.abs(SPEEDS[best]-speed))best=i;return best;}
