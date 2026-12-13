@@ -17,9 +17,16 @@ window.PhoneVideos={SLICE:8*1024*1024,jobs:new Map(),render(parent,c){
  const clock=ms=>{const s=Math.floor(Math.max(0,ms)/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+r:m+':'+r;};
  function view(){
   if(!session()){const off=el('p',t('pvDisconnected',{tv:state.tv}),'video-error');off.setAttribute('role','status');parent.append(off);}
-  parent.append(nowBox);paintNow();
+  parent.append(nowBox);paintNow();streamCard();
   if(job.phase!=='sending'&&job.phase!=='paused'&&job.phase!=='closed')linkCard();
   fileCard();parent.append(status);status.textContent=job.error;
+ }
+ /* Stream a video from this phone (docs/plans/2026-12-13-stream-from-phone.md): on Android, open the Homeboard app with this TV's address
+    and this page's session in an explicit-package intent, so no other app can receive the session. The app serves the file; the phone can sleep. */
+ function streamCard(){
+  if(!/Android/i.test(navigator.userAgent)||!state.appId||!session())return;
+  const link='intent://stream?tv='+encodeURIComponent(location.origin)+'&token='+encodeURIComponent(session())+'&name='+encodeURIComponent(state.tv)+'#Intent;scheme=homeboard;package='+String(state.appId).replace(/[^A-Za-z0-9_.]/g,'')+';end';
+  const box=el('section','', 'video-stream');box.dataset.link=link;box.append(el('h3',t('pvStreamTitle')),el('p',t('pvStreamHint'),'muted'),button(t('pvStreamOpen'),()=>{location.href=link;},'primary'),el('p',t('pvStreamNeed'),'muted'));parent.append(box);
  }
  // What the TV plays, read every 2 s while this page is open; reading does not count as activity on the TV.
  function paintNow(){

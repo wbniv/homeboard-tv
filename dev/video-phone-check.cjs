@@ -58,12 +58,21 @@ for(const [engine,device,label]of (CHROME?[[chromium,devices['Pixel 7'],'chromiu
   const field=(p,label,value,edit,type,limits)=>{const wrap=el('label'),input=el('input');wrap.append(el('span',label),input);input.type=type;input.value=value;Object.assign(input,limits);input.setAttribute('aria-label',label);input.oninput=()=>edit(input.value);p.append(wrap);return input;};
   const api=async(path,body)=>{const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Homeboard-Session':token},body:JSON.stringify(body)});const j=await r.json();if(!r.ok){const e=new Error(j.error||'');e.field=j.field;e.status=r.status;throw e;}return j;};
   window.draw=()=>{disposers.forEach(f=>f());disposers=[];const box=document.querySelector('#editor');box.replaceChildren();
-   PhoneVideos.render(box,{state:{tvId:'living',tv:'Living room TV'},el,button,note:(p,s)=>p.append(el('p',s,'muted')),field,t,api,announce:s=>announced.push(s),disposers,session:()=>token});};
+   PhoneVideos.render(box,{state:{tvId:'living',tv:'Living room TV',appId:window.appId},el,button,note:(p,s)=>p.append(el('p',s,'muted')),field,t,api,announce:s=>announced.push(s),disposers,session:()=>token});};
   draw();
  });
  const text=()=>page.locator('#editor').innerText();
  await page.getByText('Up to 2.1 GB fits on this TV right now',{exact:false}).waitFor();
 
+ // Stream a video from this phone (the app serves it): the card appears only when the TV reports its app, and its intent link names that
+ // package, so no other app can receive the session it carries.
+ assert.equal(await page.locator('.video-stream').count(),0,'no app known: no stream card');
+ await page.evaluate(()=>{window.appId='net.biohack.homeboard.debug';draw();});
+ await page.getByRole('heading',{name:'Stream a video from this phone'}).waitFor();
+ const link=await page.locator('.video-stream').getAttribute('data-link');
+ assert(link.startsWith('intent://stream?tv=http%3A%2F%2F'),link);assert(link.includes('&token='+encodeURIComponent('fixture'))||/&token=[^&]+&/.test(link),link);assert(link.endsWith(';package=net.biohack.homeboard.debug;end'),link);
+ await page.getByRole('button',{name:'Open Homeboard to choose a video'}).waitFor();
+ await page.evaluate(()=>{window.appId=undefined;draw();});
  // A link that is not a video says why; a good one hands off to the TV.
  await page.getByLabel('Video address').fill('magnet:?xt=urn:btih:abc');await page.getByRole('button',{name:'Play link'}).click();
  await page.getByText('That is not a video address',{exact:false}).waitFor();assert.equal(tv.played.length,0);

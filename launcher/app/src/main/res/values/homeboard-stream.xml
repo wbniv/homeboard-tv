@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Stream a video from this phone to the TV (docs/plans/2026-12-13-stream-from-phone.md). -->
+    <string name="hb_stream_channel">"Streaming to the TV"</string>
+    <string name="hb_stream_starting">"Starting…"</string>
+    <string name="hb_stream_serving">"Streaming to %1$s. The TV plays it from this phone."</string>
+    <string name="hb_stream_stop">"Stop"</string>
+    <string name="hb_stream_title">"Stream to the TV"</string>
+    <string name="hb_stream_to">"Streaming to"</string>
+    <string name="hb_stream_no_tv">"Open this from the paired page on the TV: Play on the TV, Stream a video from this phone."</string>
+    <string name="hb_stream_choose">"Choose a video"</string>
+    <string name="hb_stream_chosen">"%1$s · %2$s"</string>
+    <string name="hb_stream_start">"Stream to %1$s"</string>
+    <string name="hb_stream_stopped">"The stream ended. The phone stopped serving the video."</string>
+    <string name="hb_stream_sent">"%1$s sent so far"</string>
+    <string name="hb_stream_failed">"Could not start: %1$s"</string>
+    <string name="hb_stream_wifi">"Connect to the same Wi‑Fi as the TV first."</string>
+    <string name="hb_stream_stop_button">"Stop streaming"</string>
+    <string name="hb_stream_again">"Stream again"</string>
+    <string name="hb_stream_keep">"You can turn the screen off or use other apps. The video plays from this phone, so keep it on this Wi‑Fi."</string>
+</resources>

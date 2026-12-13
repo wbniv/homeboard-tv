@@ -409,3 +409,7 @@ Object.assign(window.PhoneStrings.th,{tvFull:'{tv} มีอุปกรณ์�
 // Adding a widget: say where it went, and add to a chosen page.
 Object.assign(window.PhoneStrings.en,{addToPage:'Add a widget to page {page}',addedOnPage:'Added {name} on page {page}',alreadyOnPage:'{name} is already on page {page}',newPage:'+ New page'});
 Object.assign(window.PhoneStrings.th,{addToPage:'เพิ่มวิดเจ็ตในหน้า {page}',addedOnPage:'เพิ่ม {name} ในหน้า {page} แล้ว',alreadyOnPage:'{name} อยู่ในหน้า {page} อยู่แล้ว',newPage:'+ หน้าใหม่'});
+
+// Stream a video from this phone: the Homeboard app serves the file, the phone can sleep.
+Object.assign(window.PhoneStrings.en,{pvStreamTitle:'Stream a video from this phone',pvStreamHint:'Plays at once and seeks, with nothing sent to the TV first. Your phone can sleep while it plays.',pvStreamOpen:'Open Homeboard to choose a video',pvStreamNeed:'Needs the Homeboard app on this phone. Without it, use Send a video below, which copies the file to the TV first.'});
+Object.assign(window.PhoneStrings.th,{pvStreamTitle:'สตรีมวิดีโอจากโทรศัพท์เครื่องนี้',pvStreamHint:'เล่นทันทีและเลื่อนดูได้ โดยไม่ต้องส่งไฟล์ไปที่ทีวีก่อน โทรศัพท์พักหน้าจอได้ระหว่างเล่น',pvStreamOpen:'เปิด Homeboard เพื่อเลือกวิดีโอ',pvStreamNeed:'ต้องมีแอป Homeboard บนโทรศัพท์เครื่องนี้ หากไม่มี ให้ใช้ ส่งวิดีโอ ด้านล่าง ซึ่งคัดลอกไฟล์ไปที่ทีวีก่อน'});
