@@ -43,6 +43,7 @@ import org.json.JSONObject;
 import org.json.JSONException;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -69,6 +70,10 @@ public class MainActivity extends NativeDashboardActivity {
     private static final String HOME_SETTINGS = "control:homeboard-settings";
     /** Start screensaver, left of Homeboard settings on the top row (docs/plans/2026-11-26-top-row-start-screensaver.md). */
     private static final String START_SCREENSAVER = "control:start-screensaver";
+    /** Opens Configure from phone, which shows the QR code to scan, left of Start screensaver on the top row. */
+    private static final String PHONE_CONNECT = "control:phone-connect";
+    /** The top row, left to right. */
+    private static final List<String> HEADER_CONTROLS = Arrays.asList(HomeLayout.HEADER_CLOCK, PHONE_CONNECT, START_SCREENSAVER, HOME_SETTINGS);
     private static final int REQUEST_HOME_ROLE = 7402;
     private static final int MENU_PAGE_SIZE = 4;
     private static final int MAX_UNDO_ENTRIES = 20;
@@ -1406,8 +1411,10 @@ public class MainActivity extends NativeDashboardActivity {
         clock.setOnFocusChangeListener((v,has)->{if(has){focused=HomeLayout.HEADER_CLOCK;if(allApps)appsFocus=focused;else homeFocus=focused;}});
         clock.setOnLongClickListener(v->{commonWidgetActions(HomeLayout.HEADER_CLOCK);return true;});
         FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-1,dp(60),Gravity.TOP);
-        cp.setMargins(dp(touchUi()?12:32),dp(16),dp(touchUi()?12:174),0);surface.addView(clock,cp);tiles.put(HomeLayout.HEADER_CLOCK,clock);clockWidgets.put(HomeLayout.HEADER_CLOCK,clock);
+        cp.setMargins(dp(touchUi()?12:32),dp(16),dp(touchUi()?12:234),0);surface.addView(clock,cp);tiles.put(HomeLayout.HEADER_CLOCK,clock);clockWidgets.put(HomeLayout.HEADER_CLOCK,clock);
         if(touchUi())return;
+        addTopSettingsButton(PHONE_CONNECT, R.drawable.ic_phone_qr, getString(R.string.hb_phone_title),
+                this::openPhoneConnect, dp(170));
         addTopSettingsButton(START_SCREENSAVER, R.drawable.ic_screensaver_start, getString(R.string.hb_ss_start_screensaver),
                 this::startScreensaverFromTopRow, dp(110));
         addTopSettingsButton(HOME_SETTINGS, R.drawable.ic_app_settings, getString(R.string.hb_homeboard_settings),
@@ -1418,6 +1425,10 @@ public class MainActivity extends NativeDashboardActivity {
      * preview screen is played here directly instead of through an intent to Home itself. Any key ends it and Home
      * comes back with this button focused.
      */
+    private void openPhoneConnect() {
+        if (phoneEditor == null) phoneEditor = new PhoneEditor(this);
+        phoneEditor.open();
+    }
     private void startScreensaverFromTopRow() {
         if (layout == null) return;
         RemoteKeys.startScreensaver(this, layout.screensaver.choice, () -> {
@@ -2221,22 +2232,15 @@ public class MainActivity extends NativeDashboardActivity {
             render(0); return;
         }
         if(allApps&&appItems().isEmpty()&&key==KeyEvent.KEYCODE_DPAD_LEFT){showHome();return;}
-        if(HomeLayout.HEADER_CLOCK.equals(focused)){
-            if(key==KeyEvent.KEYCODE_DPAD_RIGHT){focused=START_SCREENSAVER;restoreFocus();}
-            else if(key==KeyEvent.KEYCODE_DPAD_DOWN)focusFirstSurfaceItem();
-            else if(key==KeyEvent.KEYCODE_DPAD_LEFT&&allApps)showHome();
-            return;
-        }
-        if (START_SCREENSAVER.equals(focused)) {
-            if (key == KeyEvent.KEYCODE_DPAD_LEFT) { focused = HomeLayout.HEADER_CLOCK; restoreFocus(); }
-            else if (key == KeyEvent.KEYCODE_DPAD_RIGHT) { focused = HOME_SETTINGS; restoreFocus(); }
-            else if (key == KeyEvent.KEYCODE_DPAD_DOWN) focusFirstSurfaceItem();
-            return;
-        }
-        if (HOME_SETTINGS.equals(focused)) {
-            if (key == KeyEvent.KEYCODE_DPAD_DOWN) focusFirstSurfaceItem();
-            else if (key == KeyEvent.KEYCODE_DPAD_LEFT) { focused = START_SCREENSAVER; restoreFocus(); }
-            else if(key==KeyEvent.KEYCODE_DPAD_RIGHT&&!allApps)advanceHomePage(1);
+        int control=HEADER_CONTROLS.indexOf(focused);
+        if(control>=0){   // one rule for the whole top row: Left and Right walk the controls, and stepping off either end changes page
+            if(key==KeyEvent.KEYCODE_DPAD_DOWN)focusFirstSurfaceItem();
+            else if(key==KeyEvent.KEYCODE_DPAD_LEFT||key==KeyEvent.KEYCODE_DPAD_RIGHT){
+                int step=key==KeyEvent.KEYCODE_DPAD_LEFT?-1:1,to=control+step;
+                if(to>=0&&to<HEADER_CONTROLS.size()){focused=HEADER_CONTROLS.get(to);restoreFocus();}
+                else if(allApps){if(step<0)showHome();}   // All Apps has no page beyond the row's right end
+                else advanceHomePage(step);
+            }
             return;
         }
         if (allApps) {
@@ -2357,6 +2361,7 @@ public class MainActivity extends NativeDashboardActivity {
     private void activate(String key) {
         if(HomeLayout.HEADER_CLOCK.equals(key)){expandWidget(key,null);return;}
         if (SETTINGS.equals(key)) { homeSettings(); return; }
+        if (PHONE_CONNECT.equals(key)) { openPhoneConnect(); return; }
         if (START_SCREENSAVER.equals(key)) { startScreensaverFromTopRow(); return; }
         if (HOME_SETTINGS.equals(key)) { homeSettings(); return; }
         if(AndroidWidgetSpec.key(key)){expandWidget(key,null);return;}
@@ -2415,6 +2420,7 @@ public class MainActivity extends NativeDashboardActivity {
         if((HomeLayout.HEADER_CLOCK.equals(key)||layout.widgets.contains(key))&&PhoneConfiguration.kind(key)!=null&&!key.startsWith("app:")){commonWidgetActions(key);return;}
         if(HomeLayout.HEADER_CLOCK.equals(key)){configureClock(key);return;}
         // Hold OK on Start screensaver (D1): Home settings · Screensaver on its own, so Back returns to the button.
+        if (PHONE_CONNECT.equals(key)) { openPhoneConnect(); return; }
         if (START_SCREENSAVER.equals(key)) { screensaverSettings(); return; }
         if (HOME_SETTINGS.equals(key)) { homeSettings(); return; }
         if (key.isEmpty() || SETTINGS.equals(key)) { homeSettings(); return; }
