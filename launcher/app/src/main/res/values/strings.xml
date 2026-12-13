@@ -161,4 +161,9 @@
     <string name="air_station" translatable="false">BANGKOK · %1$s</string>
     <string name="air_no_value" translatable="false">PM2.5  — µg/m³</string>
     <string name="air_detail" translatable="false">24-hour average · AirBKK / BMA\n%1$s\nOK: refresh or choose station</string>
+    <string name="hb_jump_back">Back %1$s</string>
+    <string name="hb_jump_forward">Forward %1$s</string>
+    <string name="hb_jump_pending">%1$s → %2$s   ·   %3$s   ·   Jumping…</string>
+    <string name="hb_jump_arrived">%1$s   ·   %2$s   ·   Arrived</string>
+    <string name="hb_jump_failed">Could not jump</string>
 </resources>

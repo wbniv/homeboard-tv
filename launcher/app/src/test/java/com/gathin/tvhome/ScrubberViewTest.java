@@ -19,7 +19,7 @@ import static org.junit.Assert.*;
  */
 @RunWith(RobolectricTestRunner.class) @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class ScrubberViewTest {
-    private static final int W = 360, H = 64;
+    private static final int W = 360, H = 90;
     private ScrubberView view;
     private long target = -1;
 
@@ -64,6 +64,31 @@ public class ScrubberViewTest {
         assertEquals("nothing black on it", 0, pixels[1]);
     }
 
+    @Test public void backwardDragShowsGapsAgainstThePlayedTrack() {
+        view.setPlayback(80_000, 100_000, true);
+        touch(MotionEvent.ACTION_DOWN, 14 + 0.2f * (W - 28));
+        Bitmap bitmap = draw();
+        int row = (int) (H * 0.62f), mintCount = 0, gapCount = 0;
+        for (int x = 100; x < 260; x++) {
+            if (mint(bitmap.getPixel(x, row))) mintCount++;
+            else gapCount++;
+        }
+        assertTrue("dashes are visible", mintCount > 10);
+        assertTrue("gaps are visible over the played track", gapCount > 10);
+    }
+
+    @Test public void dragTimeBubbleFitsInsideTheView() {
+        touch(MotionEvent.ACTION_DOWN, 14 + 0.6f * (W - 28));
+        Bitmap bitmap = draw();
+        int atTop = 0, inside = 0;
+        for (int x = 0; x < W; x++) {
+            if (mint(bitmap.getPixel(x, 0))) atTop++;
+            for (int y = 3; y < 20; y++) if (mint(bitmap.getPixel(x, y))) inside++;
+        }
+        assertEquals("bubble does not touch the clipped top edge", 0, atTop);
+        assertTrue("bubble is visible above the track", inside > 10);
+    }
+
     @Test public void theLineStaysMintTheMomentTheFingerLifts() {
         touch(MotionEvent.ACTION_DOWN, 14 + 0.6f * (W - 28));
         touch(MotionEvent.ACTION_UP, 14 + 0.6f * (W - 28));
@@ -87,5 +112,17 @@ public class ScrubberViewTest {
     @Test public void noTargetMeansNoLineBetweenTheDotAndNothing() {
         int[] pixels = between(draw(), 0.6f);
         assertEquals("only the dark track there", 0, pixels[0]);
+    }
+
+    /** The dashes carry toward the circle in both directions: one offset rule, the same for a forward and a backward seek, advancing one way over time. */
+    @Test public void theDashesRunTowardTheCircleForwardAndBackward() {
+        float period = 18f;
+        assertEquals("not moving: no offset", 0f, ScrubberView.dashPhase(1_000, period, false), 0);
+        float a = ScrubberView.dashPhase(0, period, true), b = ScrubberView.dashPhase(28 * 5, period, true);
+        assertEquals("five steps on, the offset is five steps further along the line (negative)", -5f, b - a, 0.001);
+        for (long t = 0; t < 2_000; t += 37) {
+            float phase = ScrubberView.dashPhase(t, period, true);
+            assertTrue("always within one period and never positive: " + phase, phase <= 0 && phase > -period);
+        }
     }
 }

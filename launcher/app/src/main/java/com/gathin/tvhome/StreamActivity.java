@@ -185,7 +185,7 @@ public final class StreamActivity extends Activity {
             @Override public void onSeek(long ms) { scrubbing = false; StreamService.seek(ms); scrubber.setPending(StreamService.SEEK.target()); handler.removeCallbacks(refresh); handler.post(refresh); }   // once, on release; the target shows at once
             @Override public void onCancel() { scrubbing = false; }
         };
-        vtr.addView(scrubber, new LinearLayout.LayoutParams(-1, dp(64))); vtr.addView(times, new LinearLayout.LayoutParams(-1, -2)); vtr.addView(keys, new LinearLayout.LayoutParams(-1, -2));
+        vtr.addView(scrubber, new LinearLayout.LayoutParams(-1, dp(90))); vtr.addView(times, new LinearLayout.LayoutParams(-1, -2)); vtr.addView(keys, new LinearLayout.LayoutParams(-1, -2));
         vtr.setVisibility(View.GONE);
     }
 

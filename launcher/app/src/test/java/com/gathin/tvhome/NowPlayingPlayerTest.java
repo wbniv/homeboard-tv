@@ -88,9 +88,9 @@ public class NowPlayingPlayerTest {
         NowPlaying.apply("seek", 180_000, 30_000);   // the phone sends an absolute target and the step as a hint
         assertEquals("taps in a row add up", 60_000, activity.skipMark().shownMs());
         NowPlaying.apply("seek", 100_000, 0);
-        assertEquals("a plain scrub adds nothing", 60_000, activity.skipMark().shownMs());
+        assertEquals("an absolute scrub shows its net distance", -20_000, activity.skipMark().shownMs());
         NowPlaying.apply("skip", -10_000);
-        assertEquals("the other direction starts again, as back", -10_000, activity.skipMark().shownMs());
+        assertEquals("a repeated backwards skip updates the requested target", -30_000, activity.skipMark().shownMs());
         controller.pause().stop().destroy();
     }
 

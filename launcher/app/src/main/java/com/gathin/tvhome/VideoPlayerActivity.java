@@ -222,6 +222,7 @@ public class VideoPlayerActivity extends Activity {
         }
         @Override public void onTime(long ms) {
             timeMs = ms;
+            if (skipMark != null) skipMark.position(ms, playback != null && playback.isPlaying());
             updateSeek();
             if (ms - lastSaveMs >= SAVE_MS) saveNow();
         }
@@ -358,10 +359,14 @@ public class VideoPlayerActivity extends Activity {
 
     private void seekBy(long deltaMs) {
         if (!playback.seekable()) return;
-        long target = timeMs + deltaMs;
-        if (lengthMs > 0) target = Math.min(target, lengthMs - 1_000);
-        playback.seekTo(Math.max(0, target));
-        if (skipMark != null) skipMark.add(deltaMs);
+        jumpTo(skipMark != null ? skipMark.relativeTarget(timeMs, deltaMs) : timeMs + deltaMs);
+    }
+
+    private void jumpTo(long requested) {
+        if (playback == null || !playback.seekable()) return;
+        long target = lengthMs > 0 ? Math.max(0, Math.min(requested, Math.max(0, lengthMs - 1_000))) : Math.max(0, requested);
+        if (skipMark != null) skipMark.jump(timeMs, target, lengthMs, playback.isPlaying());
+        playback.seekTo(target);
     }
 
     SkipMark skipMark() { return skipMark; }
@@ -888,9 +893,9 @@ public class VideoPlayerActivity extends Activity {
         public void play() { if (playback != null) playback.play(); }
         public void pause() { if (playback != null) { pausedFromPhone = playback.isPlaying(); playback.pause(); } }   // only a pause that will really happen leaves the mark behind
         public void stop() { close("stopped from the phone"); }
-        public void seekTo(long ms) { if (playback != null && playback.seekable()) playback.seekTo(lengthMs > 0 ? Math.max(0, Math.min(ms, lengthMs - 1_000)) : Math.max(0, ms)); }
+        public void seekTo(long ms) { jumpTo(ms); }
         public void skipBy(long deltaMs) { if (playback != null) seekBy(deltaMs); }
-        public void showSkip(long deltaMs) { if (skipMark != null) skipMark.add(deltaMs); }
+        public void showSkip(long deltaMs) { /* seekTo already displays the actual requested target. */ }
     };
 
     private void saveNow() {
@@ -977,7 +982,7 @@ public class VideoPlayerActivity extends Activity {
         chip.setBackground(rounded(0xF0101A23, STROKE, 1));
         chip.setPadding(dp(20), dp(8), dp(12), dp(8));
         chip.addView(text("", 22));
-        chip.addView(button(getString(R.string.hb_video_start_over), () -> { playback.seekTo(0); chip.setVisibility(View.GONE); chipUntil = 0; }));
+        chip.addView(button(getString(R.string.hb_video_start_over), () -> { jumpTo(0); chip.setVisibility(View.GONE); chipUntil = 0; }));
         FrameLayout.LayoutParams chipParams = new FrameLayout.LayoutParams(-2, -2, Gravity.START | Gravity.BOTTOM);
         chipParams.setMargins(dp(40), 0, 0, dp(220));
         root.addView(chip, chipParams);
@@ -1004,8 +1009,8 @@ public class VideoPlayerActivity extends Activity {
         panelScroll.addView(panel);
         root.addView(panelScroll, new FrameLayout.LayoutParams(dp(PANEL_DP), -1, Gravity.END));
         skipMark = new SkipMark(this);
-        FrameLayout.LayoutParams markParams = new FrameLayout.LayoutParams(dp(240), dp(170), Gravity.END | Gravity.CENTER_VERTICAL);
-        markParams.setMarginStart(dp(72)); markParams.setMarginEnd(dp(72));
+        FrameLayout.LayoutParams markParams = new FrameLayout.LayoutParams(-1, dp(100), Gravity.BOTTOM);
+        markParams.setMargins(dp(72), 0, dp(72), dp(80));
         root.addView(skipMark, markParams);
         pauseBadge = new TextView(this);
         pauseBadge.setText("\u275A\u275A"); pauseBadge.setTextColor(Color.WHITE); pauseBadge.setTextSize(22); pauseBadge.setGravity(Gravity.CENTER);

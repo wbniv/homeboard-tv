@@ -61,7 +61,7 @@ final class ScrubberView extends View {
     boolean busy() { return pending >= 0 || dragging || folding() || failing(); }
 
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
-        setMeasuredDimension(resolveSize(getSuggestedMinimumWidth(), widthSpec), resolveSize((int) (64 * d), heightSpec));
+        setMeasuredDimension(resolveSize(getSuggestedMinimumWidth(), widthSpec), resolveSize((int) (90 * d), heightSpec));
     }
 
     private boolean folding() { return foldStart >= 0 && SystemClock.uptimeMillis() - foldStart < FOLD_MS; }
@@ -87,12 +87,14 @@ final class ScrubberView extends View {
         if (ringFraction >= 0) {
             float ringX = x(ringFraction, w) + shake;
             if (Math.abs(ringX - playX) > 2 * d) {
+                // The played part of the track is mint too. Clear it under the line so
+                // the gaps stay visible when the target is behind the playhead.
+                paint.setStyle(Paint.Style.STROKE); paint.setStrokeCap(Paint.Cap.ROUND);
+                paint.setStrokeWidth(track); paint.setColor(TRACK); paint.setPathEffect(null);
+                canvas.drawLine(playX, cy, ringX, cy, paint);
                 paint.setStyle(Paint.Style.STROKE); paint.setStrokeCap(Paint.Cap.ROUND); paint.setStrokeWidth(3 * d); paint.setColor(ink); paint.setAlpha((int) (255 * fade));
-                if (dragging) paint.setPathEffect(null);
-                else {
-                    float period = 18 * d, phase = moving ? ((now / 28f) % period) * Math.signum(ringX - playX) * -1 : 0;   // the dashes run toward the target
-                    paint.setPathEffect(new DashPathEffect(new float[]{10 * d, 8 * d}, phase));
-                }
+                float period = 18 * d, phase = dashPhase(now, period, moving);
+                paint.setPathEffect(new DashPathEffect(new float[]{10 * d, 8 * d}, phase));
                 canvas.drawLine(playX, cy, ringX, cy, paint);
                 paint.setPathEffect(null);
             }
@@ -107,6 +109,13 @@ final class ScrubberView extends View {
         paint.setStyle(Paint.Style.FILL);
         if (moving && busy()) postInvalidateOnAnimation();
     }
+
+    /**
+     * The dash offset. The line is drawn from the playhead to the target, so a negative, growing offset carries the dashes toward the target
+     * whichever side it is on. It must not depend on the direction: multiplying by the sign made a backward seek's dashes run toward the playhead
+     * (Will, 2026-12-13: "even when going back in time, i want the animated line going to the circle").
+     */
+    static float dashPhase(long now, float period, boolean moving) { return moving ? -((now / 28f) % period) : 0f; }
 
     private void drawBubble(Canvas canvas, float cx, float baseline, String text) {
         paint.setTextSize(14 * d); paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); paint.setTextAlign(Paint.Align.CENTER);

@@ -71,4 +71,9 @@
     <string name="clock_format_system">ระบบ</string>
     <string name="clock_format_12">12 ชั่วโมง</string>
     <string name="clock_format_24">24 ชั่วโมง</string>
+    <string name="hb_jump_back">ย้อนกลับ %1$s</string>
+    <string name="hb_jump_forward">ไปข้างหน้า %1$s</string>
+    <string name="hb_jump_pending">%1$s → %2$s   ·   %3$s   ·   กำลังข้าม…</string>
+    <string name="hb_jump_arrived">%1$s   ·   %2$s   ·   ถึงแล้ว</string>
+    <string name="hb_jump_failed">ข้ามไม่ได้</string>
 </resources>

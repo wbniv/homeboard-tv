@@ -3,69 +3,87 @@ package com.gathin.tvhome;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.DashPathEffect;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.Typeface;
 import android.os.SystemClock;
-import android.view.Gravity;
 import android.view.View;
-import android.widget.FrameLayout;
 
-/**
- * The big VTR mark over the video when it skips (docs/plans/2026-12-13-scrubber-pending-target.md): two chevrons, ▶▶ on the right for forward and
- * ◀◀ on the left for back, with the amount under them. The chevrons light in turn like a tape counter (still, when animations are off), taps in a
- * row add up ({@link SkipTotal}), and the mark fades a moment after the last one. Draws only; it takes no input.
- */
+/** Non-interactive, temporary TV timeline for requested and confirmed jumps. */
 final class SkipMark extends View {
-    static final long HOLD_MS = 700, FADE_MS = 300, BEAT_MS = 350;
-    private final SkipTotal sum = new SkipTotal();
+    private final JumpState state = new JumpState();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path chevron = new Path();
-    private long shown;
-    private final Runnable hide = () -> animate().alpha(0f).setDuration(FADE_MS).withEndAction(() -> { setVisibility(GONE); shown = 0; }).start();
+    private final float density;
+    private long position;
+    private boolean playing;
+    private final Runnable update = new Runnable() { @Override public void run() {
+        JumpState.Phase before = state.phase();
+        state.tick(SystemClock.uptimeMillis());
+        if (state.phase() != before && state.phase() != JumpState.Phase.HIDDEN) setContentDescription(description());
+        if (state.phase() == JumpState.Phase.HIDDEN) { setVisibility(GONE); return; }
+        invalidate(); postDelayed(this, 200);
+    } };
 
     SkipMark(Context context) {
         super(context);
-        setVisibility(GONE); setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        density = getResources().getDisplayMetrics().density;
+        setVisibility(GONE);
+        setFocusable(false);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
-    /** A skip of {@code deltaMs} (negative is back): shows the mark at once, with the running total. */
-    void add(long deltaMs) {
-        if (deltaMs == 0) return;
-        shown = sum.add(deltaMs, SystemClock.uptimeMillis());
-        if (getLayoutParams() instanceof FrameLayout.LayoutParams lp) {
-            int gravity = (shown > 0 ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL;
-            if (lp.gravity != gravity) { lp.gravity = gravity; setLayoutParams(lp); }
-        }
-        animate().cancel(); removeCallbacks(hide);
-        setAlpha(1f); setVisibility(VISIBLE);
-        postDelayed(hide, HOLD_MS);
+    void jump(long current, long target, long duration, boolean isPlaying) {
+        position = current; playing = isPlaying;
+        state.request(current, target, duration, SystemClock.uptimeMillis());
+        setVisibility(VISIBLE);
+        setContentDescription(description());
+        removeCallbacks(update); post(update); invalidate();
+    }
+    long relativeTarget(long current, long delta) { return state.relativeTarget(current, delta); }
+    void position(long current, boolean isPlaying) {
+        position = current; playing = isPlaying;
+        JumpState.Phase before = state.phase();
+        state.report(current, isPlaying, SystemClock.uptimeMillis());
+        if (state.phase() != before) setContentDescription(description());
         invalidate();
     }
+    long shownMs() { return state.phase() == JumpState.Phase.HIDDEN ? 0 : state.distance(); }
+    JumpState.Phase phase() { return state.phase(); }
 
-    /** The signed amount on show, in milliseconds, or 0 when nothing is. */
-    long shownMs() { return getVisibility() == VISIBLE ? shown : 0; }
-
-    @Override protected void onDraw(Canvas canvas) {
-        if (shown == 0) return;
-        float w = getWidth(), h = getHeight();
-        paint.setStyle(Paint.Style.FILL); paint.setColor(0x990A0F14);
-        canvas.drawRoundRect(0, 0, w, h, h * 0.28f, h * 0.28f, paint);
-        boolean forward = shown > 0, moving = ValueAnimator.areAnimatorsEnabled();
-        boolean first = !moving || (SystemClock.uptimeMillis() / BEAT_MS) % 2 == 0;   // which chevron is lit this beat
-        float cw = w * 0.20f, ch = h * 0.40f, top = h * 0.12f, gap = w * 0.04f, left = (w - (2 * cw + gap)) / 2f;
-        for (int i = 0; i < 2; i++) {
-            boolean lit = i == 0 ? first : (!moving || !first);
-            float x = left + i * (cw + gap);
-            chevron.rewind();
-            if (forward) { chevron.moveTo(x, top); chevron.lineTo(x + cw, top + ch / 2); chevron.lineTo(x, top + ch); }
-            else { chevron.moveTo(x + cw, top); chevron.lineTo(x, top + ch / 2); chevron.lineTo(x + cw, top + ch); }
-            chevron.close();
-            paint.setColor(lit ? 0xFFFFFFFF : 0x55FFFFFF);
-            canvas.drawPath(chevron, paint);
-        }
-        paint.setColor(0xFFFFFFFF); paint.setTextAlign(Paint.Align.CENTER); paint.setTypeface(Typeface.DEFAULT_BOLD); paint.setTextSize(h * 0.26f);
-        canvas.drawText(SkipTotal.label(shown), w / 2f, h * 0.86f, paint);
-        if (moving) postInvalidateOnAnimation();
+    private String description() {
+        if (state.phase() == JumpState.Phase.FAILED) return getContext().getString(R.string.hb_jump_failed);
+        String direction = getContext().getString(state.distance() < 0 ? R.string.hb_jump_back : R.string.hb_jump_forward,
+                VideoText.time(Math.abs(state.distance())));
+        if (state.phase() == JumpState.Phase.ARRIVED)
+            return getContext().getString(R.string.hb_jump_arrived, VideoText.time(state.confirmed()), direction);
+        return getContext().getString(R.string.hb_jump_pending, VideoText.time(state.origin()), VideoText.time(state.target()), direction);
     }
+
+    @Override protected void onDraw(Canvas c) {
+        if (state.phase() == JumpState.Phase.HIDDEN) return;
+        float w = getWidth(), h = getHeight(), d = density;
+        paint.setStyle(Paint.Style.FILL); paint.setColor(0xE609151C);
+        c.drawRoundRect(0, 0, w, h, 14*d, 14*d, paint);
+        paint.setTypeface(Typeface.DEFAULT_BOLD); paint.setTextSize(20*d); paint.setTextAlign(Paint.Align.LEFT); paint.setColor(0xFFFFFFFF);
+        String text = description();
+        c.drawText(text, 24*d, 34*d, paint);
+        if (state.length() <= 0) return;
+        float left = 28*d, right = w - 28*d, y = h - 35*d;
+        float current = left + (right-left) * Math.min(1f, state.confirmed() / (float) state.length());
+        float target = left + (right-left) * Math.min(1f, state.target() / (float) state.length());
+        paint.setStrokeCap(Paint.Cap.ROUND); paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(6*d);
+        paint.setColor(0xFF45606B); c.drawLine(left, y, right, y, paint);
+        paint.setColor(0xFF9DE9D3); c.drawLine(left, y, current, y, paint);
+        if (state.phase() != JumpState.Phase.ARRIVED) {
+            paint.setColor(0xFF14232A); paint.setStrokeWidth(8*d); c.drawLine(current, y, target, y, paint);
+            paint.setColor(state.phase() == JumpState.Phase.FAILED ? 0xFFFFD183 : 0xFF9DE9D3); paint.setStrokeWidth(3*d);
+            float offset = ValueAnimator.areAnimatorsEnabled() ? -(SystemClock.uptimeMillis() / 28f) % (18*d) : 0;
+            paint.setPathEffect(new DashPathEffect(new float[]{10*d, 8*d}, offset)); c.drawLine(current, y, target, y, paint); paint.setPathEffect(null);
+            paint.setStyle(Paint.Style.FILL); paint.setColor(0xFF09151C); c.drawCircle(target, y, 9*d, paint);
+            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(3*d); paint.setColor(0xFF9DE9D3); c.drawCircle(target, y, 9*d, paint);
+        }
+        paint.setStyle(Paint.Style.FILL); paint.setColor(0xFF9DE9D3); c.drawCircle(current, y, 7*d, paint);
+        if (state.phase() == JumpState.Phase.PENDING && ValueAnimator.areAnimatorsEnabled()) postInvalidateOnAnimation();
+    }
+    @Override protected void onDetachedFromWindow() { removeCallbacks(update); super.onDetachedFromWindow(); }
 }
