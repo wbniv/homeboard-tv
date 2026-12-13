@@ -92,9 +92,9 @@ public final class StreamService extends Service {
             holdLocks();
             String address = started.url(mine.getHostAddress());
             JSONObject body = new JSONObject().put("url", address);
-            int code = LocalHttp.postJson(tvUrl.getHost(), tvUrl.getPort(), "/api/video-play", token, body.toString());
-            if (code == 403) { sessionEnded = true; throw new IOException(getString(R.string.hb_stream_session_ended)); }
-            if (code / 100 != 2) throw new IOException("The TV answered " + code);
+            LocalHttp.Answer answer = LocalHttp.postJson(tvUrl.getHost(), tvUrl.getPort(), "/api/video-play", token, body.toString());
+            if (answer.status == 403 && answer.body.contains("Approval expired")) { sessionEnded = true; throw new IOException(getString(R.string.hb_stream_session_ended)); }
+            if (answer.status / 100 != 2) throw new IOException("The TV answered " + answer.status + " " + tvMessage(answer.body));
             state = "serving"; detail = tvName;
             Log.i(TAG, "serving " + size + " bytes at port " + started.port() + " to " + tvAddress.getHostAddress());
             handler.post(this::watch);
@@ -114,6 +114,11 @@ public final class StreamService extends Service {
         if (s.bytesSent() > 0 || s.activeRequests() > 0) asked = true;
         if (s.activeRequests() == 0 && quiet > (asked ? IDLE_STOP_MS : NEVER_ASKED_MS)) { finish("ended", ""); return; }
         handler.postDelayed(this::watch, CHECK_MS);
+    }
+
+    /** The TV's own words for a refusal ({"error": "..."}), or nothing. */
+    private static String tvMessage(String body) {
+        try { return new JSONObject(body).optString("error", ""); } catch (org.json.JSONException notJson) { return ""; }
     }
 
     private void finish(String endState, String why) {
