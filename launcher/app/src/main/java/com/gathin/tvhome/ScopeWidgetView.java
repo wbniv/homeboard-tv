@@ -11,7 +11,7 @@ final class ScopeWidgetView extends View {
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float[] extrema=new float[2];
     private final PaletteColors palette;
-    private final boolean reducedMotion,rich;
+    private final boolean reducedMotion,rich,bare;
     private boolean analyzer;
     private final SpectrumPeaks peaks=new SpectrumPeaks();
     private final ScopeSpectrum spectrum=new ScopeSpectrum();
@@ -21,9 +21,14 @@ final class ScopeWidgetView extends View {
     Runnable changed;
     private final Runnable tick=new Runnable(){public void run(){update();if(attached&&enabled&&getWindowVisibility()==VISIBLE)postDelayed(this,reducedMotion?500:rich?33:66);}};
     ScopeWidgetView(Context c,PaletteColors palette,int opacity,boolean reducedMotion,boolean rich,ScopeSettings settings){
-        super(c);this.palette=palette;this.reducedMotion=reducedMotion;this.rich=rich;this.settings=settings;
+        super(c);this.palette=palette;this.reducedMotion=reducedMotion;this.rich=rich;this.settings=settings;this.bare=false;
         UiBackgroundDrawable fill=new UiBackgroundDrawable(palette.surface);fill.setFillOpacity(opacity);fill.setCornerRadius(12*getResources().getDisplayMetrics().density);setBackground(fill);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+    }
+    /** The trace alone, in one mono lane with no card, title or text: the Podcasts full screen places it beside what is playing. */
+    ScopeWidgetView(Context c,PaletteColors palette,boolean reducedMotion,ScopeSettings settings){
+        super(c);this.palette=palette;this.reducedMotion=reducedMotion;this.rich=false;this.settings=settings;this.bare=true;
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
     ScopeWidgetView(Context c,PaletteColors palette,int opacity,boolean reducedMotion,boolean rich,ScopeSettings settings,boolean analyzer){
         this(c,palette,opacity,reducedMotion,rich,settings);this.analyzer=analyzer;
@@ -64,8 +69,14 @@ final class ScopeWidgetView extends View {
     @Override protected void onAttachedToWindow(){super.onAttachedToWindow();attached=true;removeCallbacks(tick);post(tick);}
     @Override protected void onDetachedFromWindow(){attached=false;removeCallbacks(tick);removeCallbacks(refreshFrame);refreshing=false;subscription(false);frame.clear();super.onDetachedFromWindow();}
     @Override protected void onWindowVisibilityChanged(int visibility){super.onWindowVisibilityChanged(visibility);if(hub==null)return;removeCallbacks(tick);if(visibility==VISIBLE&&attached&&enabled)post(tick);else subscription(false);}
+    private void drawBare(Canvas canvas){
+        float d=getResources().getDisplayMetrics().density,pad=4*d,w=getWidth()-2*pad,mid=getHeight()/2f,amp=getHeight()*.42f;
+        if(w<=0||amp<=0)return;
+        paint.setColor(palette.muted);paint.setStrokeWidth(d);canvas.drawLine(pad,mid,getWidth()-pad,mid,paint);
+        paint.setColor(0xff70edcc);ScopeTrace.lane(canvas,paint,frame,AudioSignalHub.MONO,settings.gain,pad,w,mid,amp,d,extrema);
+    }
     @Override protected void onDraw(Canvas canvas){
-        super.onDraw(canvas);float d=getResources().getDisplayMetrics().density,pad=10*d,w=getWidth()-2*pad,h=getHeight()-2*pad;
+        super.onDraw(canvas);if(bare){drawBare(canvas);return;}float d=getResources().getDisplayMetrics().density,pad=10*d,w=getWidth()-2*pad,h=getHeight()-2*pad;
         if(w<=0||h<=0)return;canvas.save();canvas.clipRect(pad,pad,getWidth()-pad,getHeight()-pad);
         paint.setTextSize(Math.min(16*d*getResources().getConfiguration().fontScale,Math.max(10*d,h/8)));paint.setColor(palette.text);
         String title=getContext().getString(analyzer?R.string.hb_spectrum_title:R.string.hb_scope_title);if(!analyzer||rich||getContext().getPackageManager().hasSystemFeature("android.software.leanback"))canvas.drawText(title,pad,pad+paint.getTextSize(),paint);
@@ -78,7 +89,6 @@ final class ScopeWidgetView extends View {
             if(!analyzer)canvas.drawLine(pad,mid,getWidth()-pad,mid,paint);
             paint.setColor(ch==0?0xff70edcc:0xffffca76);
             canvas.drawText((lanes==1?getContext().getString(R.string.hb_scope_mono):ch==0?"L":"R")+(analyzer?" · dBFS":""),pad,mid-amp,paint);
-            int cols=Math.min(frame.count,Math.max(1,(int)(w-28*d)));
             if(analyzer){
                 float left=pad+48*d,right=getWidth()-pad,base=top+laneHeight*(ch+1)-22*d,plotTop=top+laneHeight*ch+18*d,ph=Math.max(1,base-plotTop);
                 paint.setTextSize(10*d);
@@ -96,11 +106,7 @@ final class ScopeWidgetView extends View {
                 }
                 paint.setColor(palette.muted);canvas.drawText("Hz",right-15*d,base+13*d,paint);
             }
-            if(!analyzer&&frame.count>0&&ch<frame.channels)for(int x=0;x<cols;x++){
-                AudioSignalHub.envelope(frame,ch,x,cols,extrema);float xx=pad+28*d+x*(w-28*d)/cols;
-                float y1=mid-Math.max(-1,Math.min(1,extrema[0]*settings.gain))*amp,y2=mid-Math.max(-1,Math.min(1,extrema[1]*settings.gain))*amp;
-                canvas.drawLine(xx,y1,xx,Math.abs(y2-y1)<d?y1+d:y2,paint);
-            }
+            if(!analyzer)ScopeTrace.lane(canvas,paint,frame,ch,settings.gain,pad+28*d,w-28*d,mid,amp,d,extrema);
         }
         if(fft){float base=getHeight()-pad-25*d,bw=w/ScopeSpectrum.BANDS;
             for(int ch=0;ch<frame.channels;ch++){paint.setColor(ch==0?0xff70edcc:0xffffca76);for(int b=0;b<ScopeSpectrum.BANDS;b++){float x=pad+b*bw+ch*bw/2;canvas.drawRect(x,base-45*d*Math.max(0,Math.min(1,(spectrum.db[ch][b]+90)/90)),x+bw/2-1,base,paint);}}

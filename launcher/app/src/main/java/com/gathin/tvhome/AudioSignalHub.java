@@ -90,10 +90,14 @@ final class AudioSignalHub {
     static double rms(Frame frame, int channel) { double sum=0;for(int i=0;i<frame.count;i++) { double v=frame.samples[channel][i];sum+=v*v; }return frame.count==0?0:Math.sqrt(sum/frame.count); }
     static String db(double amplitude) { return amplitude <= 0 ? "−∞" : String.format(java.util.Locale.ROOT,"%.1f",20*Math.log10(amplitude)); }
     /** Min/max preserves impulses that a simple decimator would discard. */
+    /** The channel number that asks {@link #envelope} for the mix of both channels, drawn as one lane. */
+    static final int MONO = -1;
     static void envelope(Frame frame, int channel, int column, int columns, float[] result) {
         int start=column*frame.count/columns,end=Math.min(frame.count,Math.max(start+1,(column+1)*frame.count/columns));
         float min=Float.POSITIVE_INFINITY,max=Float.NEGATIVE_INFINITY;
-        for(int i=start;i<end;i++){float v=frame.samples[channel][i];min=Math.min(min,v);max=Math.max(max,v);}
+        boolean mix=channel==MONO&&frame.channels>1;
+        float[] first=frame.samples[Math.max(0,channel)],second=frame.samples[1];
+        for(int i=start;i<end;i++){float v=mix?(first[i]+second[i])/2:first[i];min=Math.min(min,v);max=Math.max(max,v);}
         result[0]=min;result[1]=max;
     }
 }
