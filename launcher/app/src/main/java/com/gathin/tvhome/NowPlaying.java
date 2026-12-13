@@ -26,6 +26,8 @@ final class NowPlaying {
         void seekTo(long ms);
         /** Jumps {@code deltaMs} from where it is, forward or back. */
         void skipBy(long deltaMs);
+        /** Shows the big skip mark for a step the phone took (a seek to an absolute target carries the step as a hint). */
+        void showSkip(long deltaMs);
     }
 
     private static Player current;
@@ -40,14 +42,17 @@ final class NowPlaying {
     static JSONObject apply(String action) throws JSONException { return apply(action, 0); }
 
     /** As {@link #apply(String)}; {@code value} is the position for {@code seek} and the step for {@code skip}, in milliseconds. */
-    static JSONObject apply(String action, long value) throws JSONException {
+    static JSONObject apply(String action, long value) throws JSONException { return apply(action, value, 0); }
+
+    /** {@code shownStep} is the step a seek stands for, in milliseconds, so the TV can show it as a skip; 0 shows none. */
+    static JSONObject apply(String action, long value, long shownStep) throws JSONException {
         Player p = current;
         if (action != null && p != null) {
             switch (action) {
                 case "pause": p.pause(); break;
                 case "play": p.play(); break;
                 case "stop": p.stop(); detach(p); p = null; break;
-                case "seek": p.seekTo(Math.max(0, value)); break;
+                case "seek": p.seekTo(Math.max(0, value)); if (shownStep != 0) p.showSkip(shownStep); break;
                 case "skip": p.skipBy(value); break;
                 default: throw new IllegalArgumentException("Unknown action");
             }

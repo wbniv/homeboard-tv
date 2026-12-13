@@ -77,6 +77,23 @@ public class NowPlayingPlayerTest {
         controller.pause().stop().destroy();
     }
 
+    @Test public void aSkipFromThePhoneOrTheRemoteShowsTheBigMarkAndTapsAddUp() throws Exception {
+        ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class,
+            new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/films/clip.mp4")));
+        VideoPlayerActivity activity = controller.create().start().resume().visible().get();
+        fake.listener.onPlaying(); fake.listener.onLength(600_000); fake.listener.onTime(120_000);
+        assertEquals("nothing shows before a skip", 0, activity.skipMark().shownMs());
+        NowPlaying.apply("skip", 30_000);
+        assertEquals("a relative skip shows its step", 30_000, activity.skipMark().shownMs());
+        NowPlaying.apply("seek", 180_000, 30_000);   // the phone sends an absolute target and the step as a hint
+        assertEquals("taps in a row add up", 60_000, activity.skipMark().shownMs());
+        NowPlaying.apply("seek", 100_000, 0);
+        assertEquals("a plain scrub adds nothing", 60_000, activity.skipMark().shownMs());
+        NowPlaying.apply("skip", -10_000);
+        assertEquals("the other direction starts again, as back", -10_000, activity.skipMark().shownMs());
+        controller.pause().stop().destroy();
+    }
+
     @Test public void aClosedPlayerIsNoLongerReported() throws Exception {
         ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class,
             new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/films/clip.mp4")));

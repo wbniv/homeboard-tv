@@ -65,6 +65,8 @@ public class VideoPlayerActivity extends Activity {
     private int demuxIndex;
     private boolean started, ended, errorShown, overlayVisible, panelShown, heavyNoted, silentNoted, resumeOnGain;
     private FrameLayout root;
+    /** The big ▶▶ / ◀◀ mark shown when the video skips, from the remote or from the phone. */
+    private SkipMark skipMark;
     private View video;
     private LinearLayout top, bottom, chip, banner, error, panel;
     private ScrollView panelScroll;
@@ -351,7 +353,10 @@ public class VideoPlayerActivity extends Activity {
         long target = timeMs + deltaMs;
         if (lengthMs > 0) target = Math.min(target, lengthMs - 1_000);
         playback.seekTo(Math.max(0, target));
+        if (skipMark != null) skipMark.add(deltaMs);
     }
+
+    SkipMark skipMark() { return skipMark; }
 
     // ---- overlay, notices, panel ---------------------------------------------------------------------------
 
@@ -873,6 +878,7 @@ public class VideoPlayerActivity extends Activity {
         public void stop() { close("stopped from the phone"); }
         public void seekTo(long ms) { if (playback != null && playback.seekable()) playback.seekTo(lengthMs > 0 ? Math.max(0, Math.min(ms, lengthMs - 1_000)) : Math.max(0, ms)); }
         public void skipBy(long deltaMs) { if (playback != null) seekBy(deltaMs); }
+        public void showSkip(long deltaMs) { if (skipMark != null) skipMark.add(deltaMs); }
     };
 
     private void saveNow() {
@@ -985,6 +991,10 @@ public class VideoPlayerActivity extends Activity {
         panelScroll = new ScrollView(this);
         panelScroll.addView(panel);
         root.addView(panelScroll, new FrameLayout.LayoutParams(dp(PANEL_DP), -1, Gravity.END));
+        skipMark = new SkipMark(this);
+        FrameLayout.LayoutParams markParams = new FrameLayout.LayoutParams(dp(240), dp(170), Gravity.END | Gravity.CENTER_VERTICAL);
+        markParams.setMarginStart(dp(72)); markParams.setMarginEnd(dp(72));
+        root.addView(skipMark, markParams);
 
         focusLabel = text("", 18);
         focusLabel.setBackground(rounded(0xF0101A23, FOCUS, 1));

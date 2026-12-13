@@ -26,4 +26,6 @@
     <string name="hb_stream_now_streaming">"Now streaming"</string>
     <string name="hb_stream_selected">"Selected video"</string>
     <string name="hb_stream_something_else">"Play something else"</string>
+    <string name="hb_stream_jumping">"Jumping…"</string>
+    <string name="hb_stream_jump_failed">"Could not jump"</string>
 </resources>

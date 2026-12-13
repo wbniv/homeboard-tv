@@ -66,6 +66,10 @@ public final class StreamService extends Service {
     private static volatile String ctlHost = "", ctlToken = "", ctlFile = "";
     private static volatile int ctlPort;
     private static final ExecutorService CONTROL = Executors.newSingleThreadExecutor();
+    /** Where a seek or skip asked the TV to go, until the TV has got there (docs/plans/2026-12-13-scrubber-pending-target.md). The screen draws it. */
+    static final SeekTarget SEEK = new SeekTarget();
+    /** Counts of seeks that arrived and seeks given up, so the screen can play the matching animation once per change. */
+    static volatile int seekArrivals, seekFailures;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private StreamFileServer server;
@@ -112,7 +116,7 @@ public final class StreamService extends Service {
             if (answer.status / 100 != 2) throw new IOException("The TV answered " + answer.status + " " + tvMessage(answer.body));
             ctlHost = tvUrl.getHost(); ctlPort = tvUrl.getPort(); ctlToken = token; ctlFile = name; currentName = name; currentSize = size;
             poller = Executors.newSingleThreadScheduledExecutor();
-            poller.scheduleWithFixedDelay(this::poll, 1, 1, TimeUnit.SECONDS);   // a steady once-a-second look at the TV's player, for the screen's position and for noticing it closed
+            poller.schedule(this::pollAgain, 1, TimeUnit.SECONDS);   // a look at the TV's player, for the screen's position and for noticing it closed
             state = "serving"; detail = tvName;
             Log.i(TAG, "serving " + size + " bytes at port " + started.port() + " to " + tvAddress.getHostAddress());
             handler.post(this::watch);
@@ -139,6 +143,14 @@ public final class StreamService extends Service {
         try { return new JSONObject(body).optString("error", ""); } catch (org.json.JSONException notJson) { return ""; }
     }
 
+    /** A look at the TV, then the next one: every second, and every 300 ms while a seek is on its way (the TV cannot push, so this is a cadence). */
+    private void pollAgain() {
+        poll();
+        ScheduledExecutorService next = poller;
+        if (next == null || next.isShutdown()) return;
+        try { next.schedule(this::pollAgain, SEEK.pending() ? 300 : 1000, TimeUnit.MILLISECONDS); } catch (java.util.concurrent.RejectedExecutionException shutDown) { /* the stream ended */ }
+    }
+
     /** One look at the TV's player. Our file playing keeps the stream going; once it has played and then stops being ours (closed on the TV, or another video), the stream is over. */
     private void poll() {
         try {
@@ -157,17 +169,36 @@ public final class StreamService extends Service {
         boolean ours = status.optBoolean("active") && StreamTitle.matches(status.optString("title", ""), ctlFile);
         tvActive = ours; tvPlaying = ours && status.optBoolean("playing");
         tvPositionMs = ours ? status.optLong("positionMs") : 0; tvLengthMs = ours ? status.optLong("lengthMs") : 0;
+        if (ours) {
+            SeekTarget.Outcome outcome = SEEK.status(tvPositionMs, tvPlaying, System.currentTimeMillis());
+            if (outcome == SeekTarget.Outcome.ARRIVED) seekArrivals++; else if (outcome == SeekTarget.Outcome.FAILED) seekFailures++;
+        }
         return ours;
     }
 
-    /** Sends the TV a control (pause, play, seek with a position, skip with a step, both in milliseconds); the answer updates the screen at once. */
-    static void control(String action, long value) {
+    /** Seeks to a position. The screen shows it as the target at once and keeps it until the TV arrives. */
+    static void seek(long positionMs) { jump(positionMs, 0, false); }
+
+    /** Skips by a step (negative is back). Taps in a row add up, because each starts from the previous target, and the TV is sent the absolute target. */
+    static void skip(long deltaMs) { jump(0, deltaMs, true); }
+
+    private static void jump(long positionMs, long deltaMs, boolean relative) {
+        long now = System.currentTimeMillis();
+        if (relative) SEEK.skip(deltaMs, tvPositionMs, tvLengthMs, now); else SEEK.seek(positionMs, tvLengthMs, now);
+        long target = SEEK.target();
+        control("seek", target, relative ? deltaMs : 0);   // absolute, so a lagging TV clock cannot make quick taps land short; the step is only what the TV's mark shows
+    }
+
+    /** Sends the TV a control (pause, play, or seek with a position in milliseconds); the answer updates the screen at once. */
+    static void control(String action, long value) { control(action, value, 0); }
+
+    private static void control(String action, long value, long shownStepMs) {
         final String host = ctlHost, token = ctlToken; final int port = ctlPort;
         if (host.isEmpty()) return;
         CONTROL.execute(() -> {
             try {
                 JSONObject body = new JSONObject().put("action", action);
-                if (action.equals("seek")) body.put("positionMs", value); else if (action.equals("skip")) body.put("deltaMs", value);
+                if (action.equals("seek")) { body.put("positionMs", value); if (shownStepMs != 0) body.put("skipMs", shownStepMs); }
                 LocalHttp.Answer answer = LocalHttp.postJson(host, port, "/api/video-control", token, body.toString());
                 if (answer.status / 100 == 2) applyStatus(new JSONObject(answer.body));
             } catch (Exception failed) { Log.w(TAG, action + " failed: " + failed.getMessage()); }
@@ -193,12 +224,12 @@ public final class StreamService extends Service {
         if (poller != null) { poller.shutdownNow(); poller = null; }
         StreamFileServer old = server; server = null; if (old != null) old.close();
         releaseLocks(); handler.removeCallbacksAndMessages(null);
-        tvActive = false; tvPlaying = false;
+        tvActive = false; tvPlaying = false; SEEK.clear();
     }
 
     private void finish(String endState, String why) {
         if (poller != null) { poller.shutdownNow(); poller = null; }
-        tvActive = false; tvPlaying = false; ctlHost = "";   // controls end with the stream
+        tvActive = false; tvPlaying = false; ctlHost = ""; SEEK.clear();   // controls end with the stream
         handler.removeCallbacksAndMessages(null);
         StreamFileServer s = server; server = null;
         if (s != null) s.close();

@@ -56,6 +56,8 @@ public class PhoneVideosTest {
         public void stop() { stopped = true; }
         public void seekTo(long ms) { position = ms; }
         public void skipBy(long deltaMs) { position += deltaMs; }
+        long shownStep;
+        public void showSkip(long deltaMs) { shownStep = deltaMs; }
     }
 
     @Before public void setUp() throws Exception {
@@ -69,6 +71,7 @@ public class PhoneVideosTest {
             public void receiving(String name, int percent) { receiving.add(name == null ? "-" : name + " " + percent); }
             public JSONObject nowPlaying(String action) throws Exception { return NowPlaying.apply(action); }
             public JSONObject nowPlaying(String action, long value) throws Exception { return NowPlaying.apply(action, value); }
+            public JSONObject nowPlaying(String action, long value, long shownStep) throws Exception { return NowPlaying.apply(action, value, shownStep); }
         });
         session = new PhoneEditorSession(sessionClock::get);
         server = new PhoneEditorServer("127.0.0.1", 0, new PhoneEditorServer.Host() {
@@ -240,6 +243,11 @@ public class PhoneVideosTest {
         assertEquals("a skip needs a step", 422, post("/api/video-control", new JSONObject().put("action", "skip")).status);
         assertEquals("a step of more than an hour is refused", 422, post("/api/video-control", new JSONObject().put("action", "skip").put("deltaMs", 7_200_000)).status);
         assertEquals("a refused request moved nothing", 20_000, player.position);
+        post("/api/video-control", new JSONObject().put("action", "seek").put("positionMs", 50_000).put("skipMs", 30_000));
+        assertEquals(50_000, player.position);assertEquals("a seek that stands for a skip shows its step", 30_000, player.shownStep);
+        player.shownStep = 0;post("/api/video-control", new JSONObject().put("action", "seek").put("positionMs", 10_000));
+        assertEquals("a plain scrub shows no mark", 0, player.shownStep);
+        assertEquals(422, post("/api/video-control", new JSONObject().put("action", "seek").put("positionMs", 1).put("skipMs", 9_000_000)).status);
         assertFalse(post("/api/video-control", new JSONObject().put("action", "stop")).body.getBoolean("active"));
         assertTrue(player.stopped);
         assertFalse(post("/api/video-status", new JSONObject()).body.getBoolean("active"));

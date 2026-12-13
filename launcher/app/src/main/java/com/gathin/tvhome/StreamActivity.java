@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
@@ -19,7 +20,6 @@ import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.SeekBar;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -40,11 +40,13 @@ public final class StreamActivity extends Activity {
     private View hint;
     private static final int MUTED = 0xFFB5C6CD, ACCENT = 0xFF8FE3C7, ACCENT_DARK = 0xFF06241A, TEXT = 0xFFEDF5F7, DISC = 0xFF1C2B38, LINE = 0xFF2B3A47;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable refresh = new Runnable() { @Override public void run() { show(); handler.postDelayed(this, 1000); } };
+    private final Runnable refresh = new Runnable() { @Override public void run() { show(); handler.postDelayed(this, StreamService.SEEK.pending() ? 250 : 1000); } };   // quicker while a seek is on its way
     /** The VTR row and scrubber, shown while the TV plays the stream (docs/plans/2026-12-13-phone-page-redesign.md, stage 1). */
-    private LinearLayout vtr; private SeekBar scrubber; private TextView elapsed, remaining;
+    private LinearLayout vtr; private ScrubberView scrubber; private TextView elapsed, remaining;
     private ImageButton keyStop, keyBack, keyPlay, keyForward;
     private boolean scrubbing;
+    private int seenArrivals, seenFailures;
+    private long failedUntil;
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -157,7 +159,7 @@ public final class StreamActivity extends Activity {
 
     private void buildVtr() {
         vtr = new LinearLayout(this); vtr.setOrientation(LinearLayout.VERTICAL);
-        scrubber = new SeekBar(this); scrubber.setMax(1000); scrubber.setProgressTintList(ColorStateList.valueOf(ACCENT)); scrubber.setThumbTintList(ColorStateList.valueOf(ACCENT)); scrubber.setProgressBackgroundTintList(ColorStateList.valueOf(LINE)); scrubber.setContentDescription(getString(R.string.hb_stream_scrubber));
+        scrubber = new ScrubberView(this); scrubber.setContentDescription(getString(R.string.hb_stream_scrubber));
         elapsed = text("", 13, false); remaining = text("", 13, false); remaining.setGravity(Gravity.END);
         LinearLayout times = new LinearLayout(this);
         times.addView(elapsed, new LinearLayout.LayoutParams(0, -2, 1)); times.addView(remaining, new LinearLayout.LayoutParams(0, -2, 1));
@@ -171,22 +173,19 @@ public final class StreamActivity extends Activity {
         keys.addView(keyStop); keys.addView(spacer()); keys.addView(divider); keys.addView(spacer());
         keys.addView(keyBack); keys.addView(spacer()); keys.addView(keyPlay); keys.addView(spacer()); keys.addView(keyForward);
         keyStop.setOnClickListener(v -> startService(new Intent(this, StreamService.class).setAction(StreamService.ACTION_STOP)));   // closes the TV's player too, then ends the stream
-        keyBack.setOnClickListener(v -> StreamService.control("skip", -10_000));
-        keyForward.setOnClickListener(v -> StreamService.control("skip", 30_000));
+        keyBack.setOnClickListener(v -> StreamService.skip(-10_000));   // the target shows at once and stays until the TV is there
+        keyForward.setOnClickListener(v -> StreamService.skip(30_000));
         keyPlay.setOnClickListener(v -> StreamService.control(StreamService.tvPlaying ? "pause" : "play", 0));
-        scrubber.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                if (!fromUser) return;
-                long length = StreamService.tvLengthMs, target = length * progress / 1000;
-                elapsed.setText(clock(target)); remaining.setText("\u2212" + clock(Math.max(0, length - target)));   // the target shows while dragging
+        scrubber.listener = new ScrubberView.Listener() {
+            @Override public void onScrub(long ms) {
+                scrubbing = true;
+                long length = StreamService.tvLengthMs;
+                elapsed.setText(clock(ms)); remaining.setText("\u2212" + clock(Math.max(0, length - ms)));   // the target's time shows while dragging
             }
-            @Override public void onStartTrackingTouch(SeekBar bar) { scrubbing = true; }
-            @Override public void onStopTrackingTouch(SeekBar bar) {
-                scrubbing = false;
-                StreamService.control("seek", StreamService.tvLengthMs * bar.getProgress() / 1000);   // once, on release
-            }
-        });
-        vtr.addView(scrubber, new LinearLayout.LayoutParams(-1, -2)); vtr.addView(times, new LinearLayout.LayoutParams(-1, -2)); vtr.addView(keys, new LinearLayout.LayoutParams(-1, -2));
+            @Override public void onSeek(long ms) { scrubbing = false; StreamService.seek(ms); }   // once, on release
+            @Override public void onCancel() { scrubbing = false; }
+        };
+        vtr.addView(scrubber, new LinearLayout.LayoutParams(-1, dp(64))); vtr.addView(times, new LinearLayout.LayoutParams(-1, -2)); vtr.addView(keys, new LinearLayout.LayoutParams(-1, -2));
         vtr.setVisibility(View.GONE);
     }
 
@@ -208,15 +207,20 @@ public final class StreamActivity extends Activity {
         vtr.setVisibility(serving ? View.VISIBLE : View.GONE);
         if (!serving) return;
         boolean live = StreamService.tvActive && StreamService.tvLengthMs > 0;
-        for (View k : new View[]{keyBack, keyPlay, keyForward, scrubber}) { k.setEnabled(live); k.setAlpha(live ? 1f : 0.4f); }
+        for (View k : new View[]{keyBack, keyPlay, keyForward}) { k.setEnabled(live); k.setAlpha(live ? 1f : 0.4f); }
         keyStop.setEnabled(true);
         boolean playing = StreamService.tvPlaying;
         keyPlay.setImageResource(playing ? R.drawable.ic_vtr_pause : R.drawable.ic_vtr_play);
         keyPlay.setContentDescription(getString(playing ? R.string.hb_stream_vtr_pause : R.string.hb_stream_vtr_play));
+        long length = StreamService.tvLengthMs, position = Math.min(StreamService.tvPositionMs, length), target = StreamService.SEEK.target();
+        scrubber.setPlayback(position, length, live); scrubber.setPending(target);
+        int arrivals = StreamService.seekArrivals, failures = StreamService.seekFailures;
+        if (arrivals != seenArrivals) { seenArrivals = arrivals; scrubber.arrived(); }
+        if (failures != seenFailures) { seenFailures = failures; scrubber.failed(); failedUntil = SystemClock.uptimeMillis() + 4_000; }
         if (scrubbing) return;
-        long length = StreamService.tvLengthMs, position = Math.min(StreamService.tvPositionMs, length);
-        scrubber.setProgress(length > 0 ? (int) (position * 1000 / length) : 0);
-        elapsed.setText(live ? clock(position) : ""); remaining.setText(live && length > 0 ? "\u2212" + clock(length - position) : "");
+        boolean couldNot = SystemClock.uptimeMillis() < failedUntil;
+        elapsed.setText(!live ? "" : target >= 0 ? clock(position) + " \u2192 " + clock(target) : clock(position));
+        remaining.setText(!live ? "" : target >= 0 ? getString(R.string.hb_stream_jumping) : couldNot ? getString(R.string.hb_stream_jump_failed) : length > 0 ? "\u2212" + clock(length - position) : "");
     }
 
     static String clock(long ms) {
