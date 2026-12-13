@@ -425,7 +425,7 @@ public class MainActivity extends NativeDashboardActivity {
     }
 
     @Override protected void onResume() {
-        super.onResume(); active = true; AudioSignalHub.INSTANCE.foreground=true;
+        super.onResume(); active = true; AudioSignalHub.INSTANCE.foreground=true; armPhoneLink();
         if(touchUi()&&touchPausedMenu!=null){MenuSpec menu=touchPausedMenu;touchPausedMenu=null;menuStack.clear();menuStack.addAll(touchPausedStack);touchPausedStack.clear();activeMenu=menu;showMenuPage(menu,menu.page,menu.focusedChoice);}
         if(layout.widgets.contains(HomeLayout.TRELLO))trello.start();
         root.post(()->{if(active&&androidWidgets!=null&&!layoutReadOnly)androidWidgets.resume();});
@@ -1411,10 +1411,9 @@ public class MainActivity extends NativeDashboardActivity {
         clock.setOnFocusChangeListener((v,has)->{if(has){focused=HomeLayout.HEADER_CLOCK;if(allApps)appsFocus=focused;else homeFocus=focused;}});
         clock.setOnLongClickListener(v->{commonWidgetActions(HomeLayout.HEADER_CLOCK);return true;});
         FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-1,dp(60),Gravity.TOP);
-        cp.setMargins(dp(touchUi()?12:32),dp(16),dp(touchUi()?12:234),0);surface.addView(clock,cp);tiles.put(HomeLayout.HEADER_CLOCK,clock);clockWidgets.put(HomeLayout.HEADER_CLOCK,clock);
+        cp.setMargins(dp(touchUi()?12:32),dp(16),dp(touchUi()?12:240),0);surface.addView(clock,cp);tiles.put(HomeLayout.HEADER_CLOCK,clock);clockWidgets.put(HomeLayout.HEADER_CLOCK,clock);
         if(touchUi())return;
-        addTopSettingsButton(PHONE_CONNECT, R.drawable.ic_phone_qr, getString(R.string.hb_phone_title),
-                this::openPhoneConnect, dp(170));
+        addTopQrTile();
         addTopSettingsButton(START_SCREENSAVER, R.drawable.ic_screensaver_start, getString(R.string.hb_ss_start_screensaver),
                 this::startScreensaverFromTopRow, dp(110));
         addTopSettingsButton(HOME_SETTINGS, R.drawable.ic_app_settings, getString(R.string.hb_homeboard_settings),
@@ -1425,6 +1424,30 @@ public class MainActivity extends NativeDashboardActivity {
      * preview screen is played here directly instead of through an intent to Home itself. Any key ends it and Home
      * comes back with this button focused.
      */
+    /** The real pairing code on the top row (the same link as the dialog it opens), 60 dp square like the clock beside it is tall. */
+    private void addTopQrTile() {
+        PhoneQrTileView tile = new PhoneQrTileView(this, paletteColors.focus, paletteColors.text);
+        tile.setContentDescription(getString(R.string.hb_phone_scan));
+        tile.setOnFocusChangeListener((v, hasFocus) -> { if (hasFocus) { focused = PHONE_CONNECT; if (allApps) appsFocus = focused; else homeFocus = focused; } });
+        tile.setOnClickListener(v -> openPhoneConnect());
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(60), dp(60), Gravity.TOP | Gravity.RIGHT);
+        lp.setMargins(0, dp(16), dp(170), 0);
+        surface.addView(tile, lp);
+        tiles.put(PHONE_CONNECT, tile);
+        phoneQr = tile;
+        refreshPhoneQr();
+    }
+    private PhoneQrTileView phoneQr;
+    /** The tile shows whatever link the phone editor has now: its code, or a placeholder while it is not running. */
+    void phoneQrChanged() { refreshPhoneQr(); }
+    private void refreshPhoneQr() { if (phoneQr != null) phoneQr.setLink(phoneEditor != null ? phoneEditor.link() : null); }
+    /** Home is on screen: arm the phone link so the code on the top row can be scanned with no menu. TV only, and quiet when there is no network. */
+    private void armPhoneLink() {
+        if (touchUi() || layout == null) return;
+        if (phoneEditor == null) phoneEditor = new PhoneEditor(this);
+        phoneEditor.start(false);
+        refreshPhoneQr();
+    }
     private void openPhoneConnect() {
         if (phoneEditor == null) phoneEditor = new PhoneEditor(this);
         phoneEditor.open();

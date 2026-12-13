@@ -32,8 +32,16 @@ final class PhoneEditor implements PhoneEditorServer.Host {
     boolean running(){return server!=null&&session.running();}
     void open(){
         if(running()){show();return;}
-        address=address(activity);
-        if(address==null){activity.phoneMessage(R.string.hb_phone_no_network);return;}
+        if(start(true))show();
+    }
+    /**
+     * Starts the phone link without the dialog, so the code on Home's top row can be scanned at any time. Quiet when there is no
+     * network ({@code announce} false). The invitation, and so the code, stays the same until the link closes.
+     */
+    boolean start(boolean announce){
+        if(running())return true;
+        try{address=address(activity);}catch(RuntimeException noNetworkService){address=null;}
+        if(address==null){if(announce)activity.phoneMessage(R.string.hb_phone_no_network);return false;}
         PhoneVideos.sweepLater(activity);videos=new PhoneVideos(PhoneVideos.store(activity),PhoneVideos.screen(activity));
         try{
             session=new PhoneEditorSession(SystemClock::elapsedRealtime);
@@ -51,15 +59,18 @@ final class PhoneEditor implements PhoneEditorServer.Host {
                 catch(java.io.IOException unavailable){listener.stop();session=new PhoneEditorSession(SystemClock::elapsedRealtime);last=unavailable;}
             }
             if(server==null)throw last;
-            activity.getWindow().getDecorView().postDelayed(tick,5000);HomeboardScreens.get(activity.getApplication()).whenHidden(hidden);show();
-        }catch(Exception failure){stop();activity.phoneMessage(R.string.hb_phone_unavailable);}
+            activity.getWindow().getDecorView().postDelayed(tick,5000);HomeboardScreens.get(activity.getApplication()).whenHidden(hidden);
+            activity.phoneQrChanged();return true;
+        }catch(Exception failure){stop();if(announce)activity.phoneMessage(R.string.hb_phone_unavailable);return false;}
     }
+    /** What the code stands for (the same link as the dialog), or null while the link is not running. */
+    String link(){PhoneEditorServer listening=server;return listening!=null&&session.running()?listening.url()+"/#"+session.invitation():null;}
     void show(){
         try{
         String url=server.url()+"/#"+session.invitation();
         activity.phonePanel(activity.getString(R.string.hb_phone_title),activity.phoneName()+"\n"+server.url()+"\n"+activity.getString(R.string.hb_phone_pair_hint),qr(url),
                 new String[]{activity.getString(R.string.hb_phone_dashboard),activity.getString(R.string.hb_phone_devices_button,session.clientCount()),activity.getString(R.string.hb_phone_stop)},
-                i->{if(i==1){devices();return;}if(i==2)stop();activity.phoneDismiss();});
+                i->{if(i==1){devices();return;}if(i==2){stop();start(false);}activity.phoneDismiss();});   // new code: everyone is disconnected, and the link restarts with a fresh code
         }catch(Exception e){stop();activity.phoneMessage(R.string.hb_phone_unavailable);}
     }
     @Override public String id(){return PhoneConfigurationStore.tvId(PhoneConfigurationStore.preferences(activity));}
@@ -188,7 +199,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
         activity.getWindow().getDecorView().removeCallbacks(tick);HomeboardScreens.get(activity.getApplication()).forget(hidden);
         PhoneEditorServer old=server;server=null;podcasts=new PhonePodcasts();if(old!=null)old.stop();
         activity.phoneReceiving(null,0);
-        activity.phoneCancelPreview();activity.phoneConnectionChanged(false);
+        activity.phoneCancelPreview();activity.phoneConnectionChanged(false);activity.phoneQrChanged();
     }
     private byte[] shortcutIcon(){
         Bitmap bitmap=Bitmap.createBitmap(192,192,Bitmap.Config.ARGB_8888);android.graphics.Canvas c=new android.graphics.Canvas(bitmap);

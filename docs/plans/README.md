@@ -153,3 +153,4 @@ missing rows on commit.*
 | 2026‑12‑13 | [Stream a video from the phone to the TV, no upload first](2026-12-13-stream-from-phone.md) | The Homeboard app on the phone serves the file over Wi‑Fi with Range; the TV plays the link; the phone can sleep | plan |
 | 2026‑12‑13 | [Podcasts full screen: a mono oscilloscope](2026-12-13-podcast-oscilloscope.md) | The scope widget's renderer, shared, as a bare mono trace under the now‑playing lines | plan |
 | 2026‑12‑13 | [The phone page, redesigned](2026-12-13-phone-page-redesign.md) | App bar and tab bar, a Play page with a VTR and scrubber, drag and drop, and a settings pattern | plan |
+| 2026‑12‑13 | [The QR code on the top row is the real code](2026-12-13-top-row-qr.md) | The scannable pairing code in the top row, always there, with the dialog one press away | built |

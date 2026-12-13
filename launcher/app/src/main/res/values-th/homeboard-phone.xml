@@ -5,7 +5,7 @@
     <string name="hb_phone_unavailable">"เปิดตัวแก้ไขบนโทรศัพท์ไม่ได้ โปรดลองอีกครั้ง"</string>
     <string name="hb_phone_pair_hint">"สแกนด้วยโทรศัพท์ แล้วอนุญาตรหัสที่ตรงกันที่นี่ ใช้เครือข่ายบ้านที่เชื่อถือได้เดียวกัน การเชื่อมต่อนี้ไม่เข้ารหัส เปิด Homeboard ค้างไว้"</string>
     <string name="hb_phone_dashboard">"กลับแดชบอร์ด"</string>
-    <string name="hb_phone_stop">"หยุดแก้ไขจากโทรศัพท์"</string>
+    <string name="hb_phone_stop">"ตัดการเชื่อมต่อโทรศัพท์ทั้งหมดและสร้างรหัสใหม่"</string>
     <string name="hb_phone_allow">"อนุญาตตัวแก้ไขบนโทรศัพท์นี้หรือไม่"</string>
     <string name="hb_phone_match">"ตรวจสอบว่ารหัสตรงกับโทรศัพท์ การอนุญาตจะเพิ่มอุปกรณ์นี้ แก้ไขพร้อมกันได้สูงสุด 5 เครื่อง"</string>
     <string name="hb_phone_accept">"อนุญาต"</string>
