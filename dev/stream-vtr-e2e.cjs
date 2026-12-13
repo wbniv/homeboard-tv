@@ -6,7 +6,8 @@
    2. The TV plays the served file and reports its position and length.
    3. A seek that stands for a forward skip puts the big ▶▶ mark on the right of the picture, and the TV reaches the target.
    4. A back skip puts the big ◀◀ mark on the left.
-   5. Stop closes the player: the top row is back and the TV reports nothing playing.
+   5. A pause from the phone shows only a small mark in the corner (no overlay and menu), and play clears it.
+   6. Stop closes the player: the top row is back and the TV reports nothing playing.
    Nothing waits a guessed time for success: each step polls the TV's own status or fetches frames until the expected change shows, and
    fails at a deadline. The only cadence is the poll interval itself.
    Run:  node dev/stream-vtr-e2e.cjs   (JOB=J-... reuses an open remote session; VIDEO=path.mp4 serves another file) */
@@ -94,7 +95,16 @@ process.on('uncaughtException',e=>{console.error('FAIL: '+e.message);process.exi
   clearInterval(train);
   ok(`the big back mark is on the left (${whites(backMark,LEFT)-baseLeft} more white pixels there)`);
   await tv('/api/video-control',{action:'seek',positionMs:target});await arrive();ok('the TV reached the back target too');
-  // 5. Stop closes the player.
+  // 5. A pause from the phone leaves the picture alone: a small mark in the corner, no overlay and menu.
+  const CORNER=[1700,20,1900,130],BOTTOM=[200,900,1700,1060];
+  await tv('/api/video-control',{action:'pause'});
+  const paused=await until('the small pause mark in the corner',async()=>{const f=await frame();return whites(f,CORNER)>250?f:null;});
+  if(whites(paused,BOTTOM)>300)fail('the pause opened the overlay over the picture ('+whites(paused,BOTTOM)+' white pixels at the bottom)');
+  ok(`a pause from the phone shows only the corner mark (${whites(paused,CORNER)} white pixels there, ${whites(paused,BOTTOM)} at the bottom)`);
+  await tv('/api/video-control',{action:'play'});
+  await until('the corner mark gone after play',async()=>{const f=await frame();return whites(f,CORNER)<60?f:null;});
+  ok('playing again cleared the mark');
+  // 6. Stop closes the player.
   const stop=await tv('/api/video-control',{action:'stop'});if(stop.json.active!==false)fail('stop left the player open: '+JSON.stringify(stop.json));
   await until('the TV back on Home with its code',async()=>code(await frame()));
   ok('stop closed the player and Home is back with its code');

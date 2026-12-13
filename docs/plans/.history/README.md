@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/d263263) | Plan: the scrubber keeps its target until the TV arrives, and big VTR skip marks over the video |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/1145d94) | Deploy: quick checks, install, the feature's e2e, then the full suite in the background |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/dcbbb77) | Top row: the QR tile is the real pairing code, and the phone link starts when Home is on screen |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/81a2f06) | Plan: the phone page redesigned, with a Play page, VTR and scrubber |
@@ -87,6 +88,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+d263263	author	Will Norris
+d263263	added	1
+d263263	deleted	0
+d263263	files	1
+d263263	body	Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 1145d94	author	Will Norris
 1145d94	added	1
 1145d94	deleted	0

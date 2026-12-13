@@ -94,6 +94,41 @@ public class NowPlayingPlayerTest {
         controller.pause().stop().destroy();
     }
 
+    @Test public void aPauseFromThePhoneLeavesThePictureAloneAndAPauseFromTheRemoteOpensTheOverlay() throws Exception {
+        ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class,
+            new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/films/clip.mp4")));
+        VideoPlayerActivity activity = controller.create().start().resume().visible().get();
+        fake.listener.onPlaying();
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(activity, "hideOverlay");
+        assertFalse(activity.overlayShown());
+        NowPlaying.apply("pause");   // the phone's pause: the fake engine reports it at once
+        assertFalse("no overlay and menu over the picture", activity.overlayShown());
+        assertTrue("a small mark in the corner instead", activity.pauseBadgeShown());
+        NowPlaying.apply("play");
+        assertFalse("playing again clears the mark", activity.pauseBadgeShown());
+        fake.playing = true;
+        fake.listener.onPaused();   // a pause that did not come from the phone, as the TV remote's
+        assertTrue("the remote's pause opens the overlay as before", activity.overlayShown());
+        assertFalse(activity.pauseBadgeShown());
+        controller.pause().stop().destroy();
+    }
+
+    @Test public void aPhonePauseOfAnAlreadyPausedVideoDoesNotSilenceTheNextRemotePause() throws Exception {
+        ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class,
+            new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/films/clip.mp4")));
+        VideoPlayerActivity activity = controller.create().start().resume().visible().get();
+        fake.listener.onPlaying();
+        NowPlaying.apply("pause");   // pauses it
+        fake.listener.onPlaying();
+        fake.playing = false;
+        NowPlaying.apply("pause");   // already paused: no event follows, so nothing may be left waiting
+        fake.playing = true;
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(activity, "hideOverlay");
+        fake.listener.onPaused();
+        assertTrue("the remote's pause still opens the overlay", activity.overlayShown());
+        controller.pause().stop().destroy();
+    }
+
     @Test public void aClosedPlayerIsNoLongerReported() throws Exception {
         ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class,
             new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/films/clip.mp4")));

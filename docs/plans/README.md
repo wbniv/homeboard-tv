@@ -156,3 +156,4 @@ missing rows on commit.*
 | 2026‑12‑13 | [The QR code on the top row is the real code](2026-12-13-top-row-qr.md) | The scannable pairing code in the top row, always there, with the dialog one press away | built |
 | 2026‑12‑13 | [A fast deploy gate: device check first, full suite after](2026-12-13-fast-deploy-gate.md) | Quick checks, install, the feature's e2e on the device, then the full suite in the background | built |
 | 2026‑12‑13 | [The scrubber keeps its target until the TV arrives](2026-12-13-scrubber-pending-target.md) | A ring that stays and a flowing line until the TV is there, and big ▶▶ ◀◀ skip marks over the video | plan |
+| 2026‑12‑13 | [The TV player's menu on the phone](2026-12-13-phone-player-options.md) | Audio, subtitles, speed, picture, delay and chapters from the Pixel, and a pause that stays out of the picture | plan |

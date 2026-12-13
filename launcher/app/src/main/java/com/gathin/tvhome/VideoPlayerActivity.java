@@ -67,6 +67,9 @@ public class VideoPlayerActivity extends Activity {
     private FrameLayout root;
     /** The big ▶▶ / ◀◀ mark shown when the video skips, from the remote or from the phone. */
     private SkipMark skipMark;
+    /** A pause the phone asked for: the picture is left alone (a small corner mark), because the person is looking at the phone. A pause from the remote opens the overlay. */
+    private boolean pausedFromPhone;
+    private TextView pauseBadge;
     private View video;
     private LinearLayout top, bottom, chip, banner, error, panel;
     private ScrollView panelScroll;
@@ -199,6 +202,7 @@ public class VideoPlayerActivity extends Activity {
         @Override public void onPlaying() {
             ended = false;
             updatePlayButton();
+            showPauseBadge(false);
             if (!started) {
                 started = true;
                 applySettings();
@@ -211,7 +215,11 @@ public class VideoPlayerActivity extends Activity {
             }
             scheduleHide();
         }
-        @Override public void onPaused() { updatePlayButton(); showOverlay(false); saveNow(); }
+        @Override public void onPaused() {
+            updatePlayButton();
+            if (pausedFromPhone) { pausedFromPhone = false; showPauseBadge(true); } else showOverlay(false);
+            saveNow();
+        }
         @Override public void onTime(long ms) {
             timeMs = ms;
             updateSeek();
@@ -357,6 +365,10 @@ public class VideoPlayerActivity extends Activity {
     }
 
     SkipMark skipMark() { return skipMark; }
+
+    private void showPauseBadge(boolean shown) { if (pauseBadge != null) pauseBadge.setVisibility(shown ? View.VISIBLE : View.GONE); }
+    boolean overlayShown() { return overlayVisible; }
+    boolean pauseBadgeShown() { return pauseBadge != null && pauseBadge.getVisibility() == View.VISIBLE; }
 
     // ---- overlay, notices, panel ---------------------------------------------------------------------------
 
@@ -874,7 +886,7 @@ public class VideoPlayerActivity extends Activity {
         public long lengthMs() { return lengthMs; }
         public boolean playing() { return playback != null && playback.isPlaying(); }
         public void play() { if (playback != null) playback.play(); }
-        public void pause() { if (playback != null) playback.pause(); }
+        public void pause() { if (playback != null) { pausedFromPhone = playback.isPlaying(); playback.pause(); } }   // only a pause that will really happen leaves the mark behind
         public void stop() { close("stopped from the phone"); }
         public void seekTo(long ms) { if (playback != null && playback.seekable()) playback.seekTo(lengthMs > 0 ? Math.max(0, Math.min(ms, lengthMs - 1_000)) : Math.max(0, ms)); }
         public void skipBy(long deltaMs) { if (playback != null) seekBy(deltaMs); }
@@ -995,6 +1007,13 @@ public class VideoPlayerActivity extends Activity {
         FrameLayout.LayoutParams markParams = new FrameLayout.LayoutParams(dp(240), dp(170), Gravity.END | Gravity.CENTER_VERTICAL);
         markParams.setMarginStart(dp(72)); markParams.setMarginEnd(dp(72));
         root.addView(skipMark, markParams);
+        pauseBadge = new TextView(this);
+        pauseBadge.setText("\u275A\u275A"); pauseBadge.setTextColor(Color.WHITE); pauseBadge.setTextSize(22); pauseBadge.setGravity(Gravity.CENTER);
+        GradientDrawable badgeShape = new GradientDrawable(); badgeShape.setCornerRadius(dp(10)); badgeShape.setColor(0x990A0F14);
+        pauseBadge.setBackground(badgeShape); pauseBadge.setPadding(dp(14), dp(8), dp(14), dp(8)); pauseBadge.setVisibility(View.GONE);
+        FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+        badgeParams.setMargins(0, dp(32), dp(32), 0);
+        root.addView(pauseBadge, badgeParams);
 
         focusLabel = text("", 18);
         focusLabel.setBackground(rounded(0xF0101A23, FOCUS, 1));
