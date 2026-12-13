@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Stream from this phone: states</title><style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;--bg:#101a23;--card:#182630;--line:#354651;--accent:#99e1c6;--warn:#ffd1b0;--muted:#b5c6cd}
+*{box-sizing:border-box}body{margin:0;background:#0b1218;color:#edf5f7;width:1440px;height:900px;padding:28px 32px}
+h1{font-size:22px;margin:0 0 4px}p.sub{margin:0 0 18px;color:var(--muted);font-size:14px}
+.row{display:flex;gap:22px;align-items:flex-start}
+.phone{width:300px;height:400px;background:var(--bg);border:2px solid var(--line);border-radius:26px;padding:14px;display:flex;flex-direction:column;gap:9px;position:relative;overflow:hidden}
+.cap{font-size:13px;color:var(--muted);margin:6px 0 0;width:300px}
+.phone h2{font-size:17px;margin:2px 0 0}.phone small{color:var(--muted);font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}
+.btn{background:#233b50;border:1px solid #55748d;border-radius:12px;padding:11px;text-align:center;font-size:14px}.btn.primary{background:var(--accent);color:#06241a;border-color:var(--accent);font-weight:600}
+.bar{height:8px;background:#233b50;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.foot{margin-top:auto;border-top:1px solid var(--line);padding-top:8px;font-size:12px;color:var(--muted)}
+.warn{color:var(--warn);border-left:3px solid #eeb098;background:#2a1f1b;padding:7px 9px;border-radius:0 8px 8px 0;font-size:12px}
+.tv{width:520px;height:200px;background:linear-gradient(135deg,#1b3a52,#0d1b27);border:2px solid var(--line);border-radius:10px;position:relative;margin-top:4px}
+.tv .hud{position:absolute;left:14px;right:14px;bottom:12px;background:#000a;border-radius:10px;padding:8px 12px;font-size:13px}
+.tv .hud b{color:var(--accent)}.tv .tag{position:absolute;top:12px;left:14px;background:#000a;border-radius:8px;padding:4px 9px;font-size:12px}
+.tv.paused .big{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;text-align:center;background:#000a;border-radius:8px}
+.col{display:flex;flex-direction:column;gap:12px}.k{color:var(--accent);font-weight:600}
+</style></head><body>
+<h1>Stream from this phone — the page, and what the TV shows</h1>
+<p class="sub">The file stays on the phone. The TV asks for the bytes it needs, and the page reads exactly those from the file and sends them. Keep the page open with the screen on.</p>
+<div class="row">
+ <div class="col"><div class="phone"><h2>Play on the TV</h2>
+  <div class="card"><span class="k">Stream from this phone</span><br><small>Plays at once and seeks. Keep this page open; the phone screen stays on.</small></div>
+  <div class="btn">Choose a video</div>
+  <div class="card">holiday-clip.mp4<br><small>1.4 GB · 1080p · H.264/AAC</small><br><small class="k">✓ Streams at 3 Mb/s; this Wi‑Fi gives about 40 Mb/s</small></div>
+  <div class="btn primary">Stream to Bedroom TV</div>
+  <div class="card"><span class="k">Or</span> <small>copy it to the TV first (it keeps it 24 h) — <u>Send and play</u></small></div>
+  <div class="foot">Saved on Bedroom TV · Undo · History</div></div><p class="cap"><b>1 · Ready.</b> The file is chosen; the page measured the Wi‑Fi and says whether the bitrate will keep up.</p></div>
+ <div class="col"><div class="phone"><h2>Streaming to Bedroom TV</h2>
+  <div class="card">holiday-clip.mp4<br><small>Playing at 12:41 of 1:32:05</small><div class="bar" style="margin-top:7px"><i style="width:14%"></i></div><small>Sent 212 MB · 38 Mb/s · TV buffer 14 s</small></div>
+  <div class="btn">Pause on the TV</div><div class="btn">Stop streaming</div>
+  <div class="card"><small>Seeking on the TV or from here asks for a different part of the file; nothing is uploaded ahead of time.</small></div>
+  <div class="foot">Screen is kept on while streaming</div></div><p class="cap"><b>2 · Streaming.</b> The page answers the TV's requests; progress shows what has been read, the rate and the TV's buffer.</p></div>
+ <div class="col"><div class="phone"><h2>Streaming paused</h2>
+  <div class="warn"><b>Lost touch with the TV</b><br>The phone slept or Wi‑Fi dropped. The TV paused at 12:41 and keeps its place.</div>
+  <div class="btn primary">Continue streaming</div><div class="btn">Stop streaming</div>
+  <div class="card"><small>Browsers pause pages that are not on screen. Keep this page in front while the video plays.</small></div>
+  <div class="foot">Disconnected from Bedroom TV</div></div><p class="cap"><b>3 · Phone left.</b> No request for 10 s: the TV pauses (not stops). Coming back resumes from the same place; the file must match by name, size and date.</p></div>
+</div>
+<div class="row" style="margin-top:10px">
+ <div class="col"><div class="tv"><div class="tag">▶ Streaming from Pixel</div><div class="hud"><b>holiday-clip.mp4</b> · 12:41 / 1:32:05 · 38 Mb/s · buffer 14 s</div></div><p class="cap" style="width:520px"><b>TV, playing:</b> a small tag says it is streaming from the phone, and the bar adds the rate and the buffer.</p></div>
+ <div class="col"><div class="tv paused"><div class="big">Waiting for Pixel…<br><small>Open the phone page again to continue</small></div></div><p class="cap" style="width:520px"><b>TV, phone left:</b> paused, with the phone's name and what to do; Back stops and forgets the stream.</p></div>
+</div></body></html>
