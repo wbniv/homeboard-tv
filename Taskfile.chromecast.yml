@@ -82,6 +82,9 @@ tasks:
   check-connection:
     desc: Check the enrolled connection without interrupting Personal use
     cmds: ['"{{.CC_CLIENT}}" check-connection']
+  sleep:
+    desc: Put one streaming device to sleep (DEVICE=id [OUT=dir] [ASYNC=true]); an install over a playing app asks for it, and any later job wakes the device
+    cmds: ['"{{.CC_CLIENT}}" sleep']
   readd:
     desc: 'Coordinator readd'
     cmds: ['"{{.CC_CLIENT}}" readd']
