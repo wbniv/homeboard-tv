@@ -66,7 +66,9 @@ final class StreamFileServer implements Closeable {
     String token() { return token; }
     /** The address to give the player, written with {@code host} (the phone's address as the TV sees it). */
     String url(String host) {
-        return "http://" + host + ":" + port() + "/" + token + "/" + URLEncoder.encode(name.replaceAll("[\\\\/]", "_"), StandardCharsets.UTF_8).replace("+", "%20");
+        String leaf;
+        try { leaf = URLEncoder.encode(name.replaceAll("[\\\\/]", "_"), "UTF-8").replace("+", "%20"); } catch (java.io.UnsupportedEncodingException never) { throw new IllegalStateException(never); }
+        return "http://" + host + ":" + port() + "/" + token + "/" + leaf;
     }
     /** When the TV last asked for anything, or when serving began. */
     long lastRequestAt() { return lastRequest.get(); }
