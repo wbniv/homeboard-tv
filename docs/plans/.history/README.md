@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/3fcbd71) | Plan: a mono oscilloscope on the Podcasts full screen, with the layout refined around it |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/4cb598b) | Plan: stream from the phone with the app serving the file, so the phone can sleep (Will: the page version is not what he wants) |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/d5ff4f2) | Plan: stream a video from the phone to the TV with no upload first (Will's request) |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/065518c) | Plan index: live sync, shared undo and several devices |
@@ -83,6 +84,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+3fcbd71	author	Will Norris
+3fcbd71	added	1
+3fcbd71	deleted	0
+3fcbd71	files	1
+3fcbd71	body	Mockups of the proposed screen and of today's, a diagram of how the widget's renderer is shared,\nand the verification checklist. Nothing is built yet.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 4cb598b	author	Will Norris
 4cb598b	added	1
 4cb598b	deleted	1
