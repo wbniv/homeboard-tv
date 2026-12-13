@@ -19,9 +19,22 @@ Today's screen, at the same scale, for comparison:
 3. **Transport in one row:** back 15, pause (largest, focused on opening), forward 30, and the speed as a chip that cycles 1–2× when pressed. Today's full‑width speed bar goes away. A progress bar with time elapsed and remaining is new.
 4. **The rarely used buttons move to the title row:** Add podcast, Up next and Podcast options, so they stop taking a full row of the page.
 5. **Shows are chips and episodes get the whole right side:** six episodes are visible without scrolling, where today one or two are.
-6. **The focused episode shows its action inline** (Play, or Resume with the position). Refresh becomes a small button; Unsubscribe moves into Podcast options (not yet checked: whether that menu can hold it).
+6. **The focused episode shows its action inline** (Play, or Resume with the position). The big Refresh episodes and Unsubscribe buttons go: both are already items in Podcast options, which also holds Add by feed address (checked in `PodcastExpanded`).
+7. **No Refresh button; the screen refreshes itself.** Feeds are fetched today only when someone presses Refresh, so a show that published overnight is missing until then. The page now refreshes a feed when it opens if the last fetch is older than 30 minutes, and shows "Updated 4 min ago". Manual Refresh stays in Podcast options. This needs a stored fetch time per show (new).
 
 Touch layout (phone and tablet) is not touched: it already has its own mini player.
+
+### Variant B: episodes on a timeline
+
+[![The Podcasts full screen with episodes on a timeline](2026-12-13-podcast-oscilloscope/podcast-timeline.png)](2026-12-13-podcast-oscilloscope/podcast-timeline.html)
+
+Shows publish in bursts (three episodes in one day, then days of nothing), which a plain list hides and a strict time axis crams together. This variant does both:
+
+- **Overview strip (new, number 7 in the mockup):** the last 7 days on a time axis, one tick per episode. Blue is new, hollow is played, teal is playing, white outline is the focused one. It shows at a glance that three episodes landed today and none for four days.
+- **Rail with day labels:** the list below keeps readable rows, grouped by day on a vertical rail, with a dashed marker for a gap ("4 days with no new episode"). Dot colours match the ticks.
+- Long titles are cut with an ellipsis; the details open on OK as today.
+
+Variant A (the rows above) is the cheaper build and keeps today's focus behaviour. Variant B adds the strip and the grouping, and needs episode dates, which the feed already carries. The rows in both mockups are illustrative: only the two NPR episodes seen on Cast1 are real.
 
 ## How
 
@@ -56,6 +69,7 @@ Risk to watch: `PodcastExpanded` is 114 dense lines and `PodcastUiTest` covers i
 - [ ] `PodcastUiTest` passes, and a new case covers the two‑column TV layout
 - [ ] On Cast1, the Podcasts full screen shows the trace moving while an episode plays, and a flat line when paused
 - [ ] On Cast1, six episodes are visible without scrolling, and Up, Down, Left and Right reach every control
+- [ ] Opening the screen refreshes a feed older than 30 minutes and leaves a fresh one alone; "Updated" shows the stored time
 - [ ] Tests run; baseline failures listed
 - [ ] Evidence recorded in this plan (frames from Cast1)
 - [ ] Docs and TODO updated; shared state restored; cleanup done
