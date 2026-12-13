@@ -1,0 +1,142 @@
+# Streaming from the Pixel to more than one device: what it would take
+
+13 December 2026 · Homeboard TV · research, nothing built · follows from [stream a video from the phone](../plans/2026-12-13-stream-from-phone.md)
+
+Will, 2026‑12‑13: "what about casting from pixel to multiple devices? (multiple chromecasts and/or tablets and/or phone, etc)".
+
+## Short answer
+
+It is a moderate change, not a rewrite, **for devices that run Homeboard**, and a separate piece of work for devices that do not.
+
+- **Homeboard devices (Cast1 today, the tablet and another phone with a small addition):** the phone can serve the same file to several of them at once. The file server already accepts many connections and reads the file in a way several readers can share. What stops it today is three single‑target assumptions in our own code: one allowed address, one token, and one stream state. Fixing those is about one stage of work.
+- **Playing in step on several devices** (one film, several rooms) is the hard part. Each player keeps its own clock, so they drift. The control channel gives enough to correct the drift, but how well has **not been measured**, and measuring it is the first thing to do.
+- **Devices with no Homeboard** (a Nest Hub, a stock Chromecast with no app, an iPad) cannot take our link at all. They need the Google Cast sender protocol, which accepts far fewer file types: MP4, WebM, MP3 and a few more, **not Matroska (.mkv)**. Most of Will's files are .mkv, so they would need converting first.
+- **The phone's network is the likely limit,** not its CPU: every extra viewer is another full copy of the video leaving the phone.
+
+My recommendation is in the last section: fan‑out to Homeboard devices first, with independent playback, then measure sync before promising it.
+
+## What exists today
+
+| Piece | What it does now | What it means for several targets |
+| --- | --- | --- |
+| `StreamFileServer` | A plain socket server. Every connection gets its own thread (a cached thread pool), and the file is read with positional reads on one open channel, so readers do not disturb each other. | **Several viewers already work at the transport level.** |
+| Its client check | `onlyClient` is **one** address: anything else is dropped without an answer. The URL carries **one** token. | One viewer only. Needs an allowed list. |
+| `StreamService` | One server, one set of static fields for the TV's address, session, file name, position and length, and one poller. A new stream replaces the old. | One TV only. Needs a list of targets, each with its own state. |
+| The target's side | The TV runs a phone link (`/api/video-play`, `video-status`, `video-control`) **only when Home is on screen, and only on a TV** (`armPhoneLink` skips touch devices). | A tablet or phone as a **target** has no link running. It would need a "receive videos" setting. |
+| Pairing | The paired web page hands the app **one** TV address and session by an intent. | The app has no list of targets and no way to add one of its own. |
+| Stop, idle, keep‑alive | One idle rule, one Stop, one keep‑alive poll (all added on 2026‑12‑13). | Each must become per target. Stop means "stop this device" and "stop all". |
+
+## The devices on hand
+
+| Device | What it is | As a target |
+| --- | --- | --- |
+| ▭ Cast1 | Chromecast HD, Android 14, Homeboard installed | Works today (it is the test target for everything so far). |
+| ▭ Cast2 | Chromecast, Android 14, in the coordinator's pool as personal use | Would work once Homeboard is installed on it. Not installed. |
+| ▯ Pixel 8 Pro | Android 17 | The sender. |
+| ▢ Lenovo Tab P11 Pro | Android 11, in the default deploy list so Homeboard is installed | Plays video through the same player screen, which has on‑screen buttons. **Not tried**, and a tablet is personal per the coordinator rules, so it was not touched for this report. Needs the "receive videos" setting. |
+| Nest Hub Max | Cast only (no apps) | Cast protocol only. |
+
+## Why the phone's network is the limit
+
+Each viewer pulls its own copy of the file, so the phone's Wi‑Fi uplink carries *N* times the video's bitrate. The access point then sends each copy on to its device, so the air is used twice per copy (phone to access point, access point to the device).
+
+| File | Size and length | Average bitrate |
+| --- | --- | --- |
+| The Survivor episode Will streamed | 723 MiB over 64 min 45 s (the screen showed 50:22 elapsed and 14:23 left) | **about 1.6 Mbit/s**, worked out from those two numbers |
+| The Traitors episode | 2.0 GiB (the length was not recorded, assumed about 55 min) | **about 5 Mbit/s**, an estimate |
+
+So three devices on the Traitors file would ask for about 15 Mbit/s out of the phone, and the same again across the air. That is well inside a healthy Wi‑Fi 5 or 6 link, and not inside a crowded one. **Not measured here:** the phone's real sustained uplink to the access point, its heat, and its battery use while serving several streams. These are the first numbers to collect.
+
+## Options
+
+```mermaid
+flowchart TB
+  subgraph A["A. Fan-out: the phone serves every device"]
+    P1["Pixel<br/>serves the file"] --> T1["Cast1"]
+    P1 --> T2["Cast2"]
+    P1 --> T3["Tablet"]
+  end
+  subgraph B["B. Relay: send once, play many"]
+    P2["Pixel<br/>sends once"] --> H["A hub on the LAN<br/>(a TV, or the desktop)"]
+    H --> U1["Cast1"]
+    H --> U2["Cast2"]
+    H --> U3["Tablet"]
+  end
+  subgraph C["C. Cast protocol for devices without Homeboard"]
+    P3["Pixel<br/>Cast sender"] --> N["Nest Hub or stock Chromecast<br/>MP4, WebM, MP3 only"]
+  end
+```
+
+| Option | What it gives | Cost and risk | Rough size |
+| --- | --- | --- | --- |
+| **A. Fan‑out** (same file, independent players) | Everything in the app works per device: VTR, scrubber, player options. The phone is the one source of truth. | The phone's uplink and battery carry *N* copies. The phone must stay on Wi‑Fi until the last viewer finishes. | One stage. T3 to T4. |
+| **A2. Fan‑out with sync** | The same film in several rooms, kept within a few hundred milliseconds. | Needs the drift measured and a correction loop. Same‑room listening would still hear echo. | T4 plus an experiment. |
+| **A3. Different files to different devices** | Two people watch two films. | Several servers or paths at once, and the uplink is the limit. The service becomes multi‑stream. | T4. |
+| **B. Relay** | The phone sends once and may leave. The hub carries the fan‑out. | A hub to build and trust. The existing "send a copy" path already moves a file to one TV, so it could seed the first target, but a 2 GB film copied to every TV is slow and takes TV storage. | T4. Later. |
+| **C. Cast protocol** | Reaches devices that run no apps. | A second player protocol. Fewer formats, so .mkv needs converting. No Homeboard features (our VTR, subtitles, audio tracks, player options). | T4, separate. |
+| Screen mirroring | Works with anything. | Re‑encodes the whole screen. Poor for video and for battery. Not recommended. | Not planned. |
+
+## Keeping several players in step
+
+Each player has its own clock and its own buffering, so two TVs started together drift apart, by small amounts at first and then more. What the control channel offers today:
+
+- **Position:** each target reports it once a second, and every 300 ms while a seek is in flight.
+- **Seek:** an absolute seek is exact, but it makes a visible jump and re‑buffers.
+- **Speed:** the player can run a little fast or slow (it already has a speed control, and the [player options plan](../plans/2026-12-13-phone-player-options.md) exposes it). A follower that runs 2 to 3 % faster or slower closes a gap without a jump.
+
+A correction loop would be: pick a leader, poll everyone, compute each follower's offset from the leader (corrected for the time each answer took), nudge the speed to close it, and fall back to a seek if the gap is large. That is a known technique, and it is **an engineering estimate here, not a measurement**, that a good result is a few hundred milliseconds: the poll's round trip over Wi‑Fi and the clock's own resolution are the limits.
+
+```mermaid
+sequenceDiagram
+  participant P as Phone (leader clock)
+  participant A as Cast1
+  participant B as Cast2
+  loop every second
+    P->>A: video-status
+    A-->>P: position, answered after a measured delay
+    P->>B: video-status
+    B-->>P: position, answered after a measured delay
+  end
+  P->>P: offset of each from the leader, corrected for the delay
+  P->>B: speed 1.02 (closing a 400 ms gap)
+  Note over P,B: a gap over about 2 s is closed with a seek instead
+```
+
+## Google Cast, checked against Google's own pages
+
+- **File types.** The [Cast media page](https://developers.google.com/cast/docs/media) lists these containers: MP2T, MP3, MP4, OGG, WAV and WebM. **Matroska is not among them.** It lists the video codecs per Chromecast generation: first and second generation, H.264 High profile to level 4.1 and VP8; third generation, H.264 to level 4.2; Chromecast Ultra adds HEVC and VP9, and the page warns HEVC is not supported inside Transport Stream. (The copy I could fetch was in Hebrew, machine‑translated from the English page, so the lists are the reliable part and the wording is not.) Receivers can test support at runtime with `canDisplayType()`.
+- **Several devices at once.** Google's help page [Play media on multiple Google devices](https://support.google.com/chromecast/answer/10012636) says multi‑room playback works across speakers, displays, Pixel Tablets (in Hub mode) and streaming devices including Chromecast and Chromecast with Google TV, and that it plays "music or other media". It says nothing about **video** sync quality or limits. I found no developer documentation on multi‑device video sessions, so that is **unverified**. An older third‑party article says speaker groups did not work with video Chromecasts. The two conflict, and I cannot resolve them from here.
+
+## What a phone or tablet would need to be a target
+
+1. A **"receive videos" setting** that starts the same phone link a TV starts on its own. Today `armPhoneLink` skips every touch device, on purpose.
+2. A player screen that is comfortable by touch. The player has on‑screen buttons, but it was built for a remote control and has not been tried on the tablet.
+3. A way to **find and pair targets from the Pixel app**. Today the web page hands over one TV. For several, the app should keep its own list and add a target by scanning that device's code with the camera.
+
+## Recommendation
+
+1. **Measure first, one afternoon.** With Cast1 and the Pixel: the phone's sustained uplink, its heat and battery over 30 minutes of one and then two streams, and the control channel's round‑trip time and jitter. Those three numbers decide how many targets and how tight a sync are realistic. Cast2 and the tablet were not used because they are shared or personal, so a second target needs Will's go‑ahead.
+2. **Stage 1, fan‑out to Homeboard devices with independent playback.** An allowed list of addresses (or one token per target) on the file server. A list of targets in the service, each with its own state, idle rule, keep‑alive and Stop. A "Stream to" picker with a row per device, each with its own VTR, plus group Play, Pause and Stop. Adding a target by scanning its code with the camera. Tablet and phone as targets as a second step, behind the setting above.
+3. **Stage 2, sync, only if the measurements allow it:** the leader, followers and speed‑nudge loop above, with a tolerance shown to the user, and "Same room" and "Different rooms" as honest labels.
+4. **Cast sender last, and only if** a Cast‑only device (a Nest Hub) becomes a target Will cares about, accepting MP4 sources only until a conversion step exists.
+5. **Relay later,** if three or more devices at once becomes a real need, since it moves the load off the phone.
+
+## Decisions for Will
+
+- Is it **one film in several places** (sync matters), **different films** (it does not), or both?
+- Which targets matter: only Chromecasts with Homeboard, or tablets and phones too? What about a Nest Hub?
+- How many at once is realistic in this home? Two is easy. Five is a network question.
+- OK to use Cast2 and the tablet for the measurement afternoon?
+
+## What I could not check
+
+- Real throughput, heat and battery with several streams.
+- Sync accuracy between two players: nothing was run, because Cast1 was in use for Will's own pause test and the other devices are shared.
+- Whether multi‑device **video** works through Cast groups at all.
+- The tablet as a target.
+
+## Sources
+
+- [Google Cast: supported media](https://developers.google.com/cast/docs/media), for containers and codecs per Chromecast generation.
+- [Google Chromecast Help: Play media on multiple Google devices](https://support.google.com/chromecast/answer/10012636), for which devices can join multi‑room playback.
+- In this repository: `StreamFileServer`, `StreamService`, `PhoneEditor.armPhoneLink` (in `MainActivity`), `PhoneEditorSession` and the [stream from the phone plan](../plans/2026-12-13-stream-from-phone.md).
