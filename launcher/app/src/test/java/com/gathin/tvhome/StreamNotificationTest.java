@@ -1,6 +1,7 @@
 package com.gathin.tvhome;
 
 import android.app.Notification;
+import android.media.session.PlaybackState;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -38,5 +39,37 @@ public class StreamNotificationTest {
         String shown = String.valueOf(n.publicVersion.extras.getCharSequence(Notification.EXTRA_TITLE)) + n.publicVersion.extras.getCharSequence(Notification.EXTRA_TEXT);
         assertFalse("the public version names no file: " + shown, shown.contains("Survivor"));
         assertEquals("Survivor.S51E12.mkv", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString());
+    }
+
+    private void resetTv() { StreamService.SEEK.clear(); StreamService.tvActive = false; StreamService.tvPlaying = false; StreamService.tvLengthMs = 0; StreamService.tvPositionMs = 0; }
+
+    /** Will, 2026-12-13: the card's bar jumped back after a drag. The card was refreshed only on the next poll, up to a second later; a seek now refreshes it at once. */
+    @Test public void aSeekRefreshesTheCardAtOnceNotOnTheNextPoll() {
+        StreamService service = Robolectric.buildService(StreamService.class).create().get();
+        ReflectionHelpers.callInstanceMethod(service, "startSession");
+        try {
+            assertNotNull("the static seek path can reach the service", ReflectionHelpers.getStaticField(StreamService.class, "transportHook"));
+            final int[] refreshes = {0};
+            ReflectionHelpers.setStaticField(StreamService.class, "transportHook", (Runnable) () -> refreshes[0]++);
+            StreamService.tvActive = true; StreamService.tvPlaying = true; StreamService.tvLengthMs = 3_885_000; StreamService.tvPositionMs = 1_000_000;
+            StreamService.seek(2_400_000);
+            assertEquals("the card is refreshed by the seek itself", 1, refreshes[0]);
+            StreamService.skip(30_000);
+            assertEquals("and by a skip", 2, refreshes[0]);
+        } finally { ReflectionHelpers.setStaticField(StreamService.class, "transportHook", null); resetTv(); }
+    }
+
+    @Test public void theCardShowsTheTargetAsBufferingUntilTheTvArrives() {
+        StreamService service = Robolectric.buildService(StreamService.class).create().get();
+        try {
+            StreamService.tvActive = true; StreamService.tvPlaying = true; StreamService.tvLengthMs = 3_885_000; StreamService.tvPositionMs = 1_000_000;
+            assertEquals(PlaybackState.STATE_PLAYING, service.playbackState().getState());
+            assertEquals(1_000_000, service.playbackState().getPosition());
+            StreamService.seek(2_400_000);
+            PlaybackState card = service.playbackState();
+            assertEquals("the bar stays at the target", 2_400_000, card.getPosition());
+            assertEquals("and does not run on from the old position", PlaybackState.STATE_BUFFERING, card.getState());
+            assertEquals(0f, card.getPlaybackSpeed(), 0);
+        } finally { resetTv(); }
     }
 }

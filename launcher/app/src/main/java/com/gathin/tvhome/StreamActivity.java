@@ -164,7 +164,7 @@ public final class StreamActivity extends Activity {
         LinearLayout times = new LinearLayout(this);
         times.addView(elapsed, new LinearLayout.LayoutParams(0, -2, 1)); times.addView(remaining, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout keys = new LinearLayout(this); keys.setGravity(Gravity.CENTER_VERTICAL);
-        keyStop = vtrKey(R.drawable.ic_vtr_stop, R.string.hb_stream_stop, 52, 0xFFFF9D8F, 0xFF1C2B38);
+        keyStop = vtrKey(R.drawable.ic_vtr_stop, R.string.hb_stream_stop, 52, 0xFFEDF5F7, 0xFF1C2B38);   // a plain square: a red one reads as record on a VTR (Will, 2026-12-13)
         keyBack = vtrKey(R.drawable.ic_vtr_back, R.string.hb_stream_vtr_back, 60, 0xFFEDF5F7, 0xFF1C2B38);
         keyPlay = vtrKey(R.drawable.ic_vtr_play, R.string.hb_stream_vtr_play, 76, 0xFF06241A, 0xFF8FE3C7);
         keyForward = vtrKey(R.drawable.ic_vtr_forward, R.string.hb_stream_vtr_forward, 60, 0xFFEDF5F7, 0xFF1C2B38);

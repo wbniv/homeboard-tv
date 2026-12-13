@@ -88,6 +88,8 @@ public final class StreamService extends Service {
     private ScheduledExecutorService poller;
     /** Android's media controls for this stream: the notification, the lock screen and a headset button all call back into the same functions as the screen. */
     private MediaSession mediaSession;
+    /** Lets the static seek and skip paths refresh the media card at once, on this service's thread; set while the session exists. */
+    private static volatile Runnable transportHook;
     private int shownState = -1;
 
     @Override public IBinder onBind(Intent intent) { return null; }
@@ -206,6 +208,8 @@ public final class StreamService extends Service {
     private static void jump(long positionMs, long deltaMs, boolean relative) {
         long now = System.currentTimeMillis();
         if (relative) SEEK.skip(deltaMs, tvPositionMs, tvLengthMs, now); else SEEK.seek(positionMs, tvLengthMs, now);
+        Runnable hook = transportHook;
+        if (hook != null) hook.run();   // the card shows the new target now, not after the next poll, so its bar does not fall back to the old position first
         long target = SEEK.target();
         control("seek", target, relative ? deltaMs : 0);   // absolute, so a lagging TV clock cannot make quick taps land short; the step is only what the TV's mark shows
     }
@@ -250,6 +254,7 @@ public final class StreamService extends Service {
 
     private void finish(String endState, String why) {
         if (poller != null) { poller.shutdownNow(); poller = null; }
+        transportHook = null;
         if (mediaSession != null) { mediaSession.setActive(false); mediaSession.release(); mediaSession = null; }
         tvActive = false; tvPlaying = false; ctlHost = ""; SEEK.clear();   // controls end with the stream
         handler.removeCallbacksAndMessages(null);
@@ -265,6 +270,7 @@ public final class StreamService extends Service {
         StreamFileServer s = server; server = null;
         if (s != null) s.close();
         releaseLocks();
+        transportHook = null;
         if (mediaSession != null) { mediaSession.release(); mediaSession = null; }
         super.onDestroy();
     }
@@ -306,6 +312,7 @@ public final class StreamService extends Service {
             }
         }, handler);
         mediaSession.setActive(true);
+        transportHook = () -> handler.post(this::refreshTransport);
     }
 
     /** The TV's real state, for Android's media controls; the notification is re-posted only when its keys change (play and pause swap). */
@@ -316,6 +323,14 @@ public final class StreamService extends Service {
             .putString(MediaMetadata.METADATA_KEY_TITLE, currentName)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, getString(R.string.hb_stream_to_tv, tvName))
             .putLong(MediaMetadata.METADATA_KEY_DURATION, tvLengthMs > 0 ? tvLengthMs : -1).build());
+        mediaSession.setPlaybackState(playbackState());
+        if (state == PlaybackState.STATE_PLAYING != (shownState == PlaybackState.STATE_PLAYING) || shownState < 0) { shownState = state; update(currentName, getString(R.string.hb_stream_to_tv, tvName)); }
+        shownState = state;
+    }
+
+    /** What the media card is told: the state, the position (the target while a seek is on its way), and the keys. */
+    PlaybackState playbackState() {
+        int state = StreamTransport.state(tvActive, tvPlaying, SEEK.pending());
         PlaybackState.Builder playback = new PlaybackState.Builder().setActions(StreamTransport.keys(tvActive, tvLengthMs))
             .setState(state, StreamTransport.position(SEEK.pending(), SEEK.target(), tvPositionMs), StreamTransport.speed(state), SystemClock.elapsedRealtime());
         if (StreamTransport.skipKeys(tvActive, tvLengthMs)) {
@@ -323,9 +338,7 @@ public final class StreamService extends Service {
             playback.addCustomAction(ACTION_FORWARD, getString(R.string.hb_stream_vtr_forward), R.drawable.ic_vtr_forward);
         }
         playback.addCustomAction(ACTION_STOP, getString(R.string.hb_stream_stop), R.drawable.ic_vtr_stop);
-        mediaSession.setPlaybackState(playback.build());
-        if (state == PlaybackState.STATE_PLAYING != (shownState == PlaybackState.STATE_PLAYING) || shownState < 0) { shownState = state; update(currentName, getString(R.string.hb_stream_to_tv, tvName)); }
-        shownState = state;
+        return playback.build();
     }
 
     private Notification.Action key(int icon, int title, String action, int code) {
