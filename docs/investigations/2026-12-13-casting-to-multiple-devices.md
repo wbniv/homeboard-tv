@@ -143,6 +143,27 @@ A Nest Hub runs no apps, so it can never take our link. The only way in is the G
 | Features | VTR, scrubber, player options, subtitles, audio tracks | Play, pause, seek and stop, plus whatever the default receiver offers. Our overlays and options sheets are not available |
 | Sync | The correction loop above | Position is readable and a seek is exact, but no speed nudge is known to be available: **unverified** |
 
+### Real-time conversion on the phone (Will: "well, real-time transcoding?")
+
+Two different jobs, with very different costs:
+
+- **Re-wrapping** puts the same video and audio into an MP4 without re-encoding. An x264 .mkv with AAC or AC‑3 audio (the Survivor file) needs only this. Light on CPU and battery.
+- **Transcoding** re-encodes. Needed only when the stream itself is unsupported on the target: HEVC on a Hub, 1080p on a 720p Hub, or an audio codec outside Google's list. The Pixel has hardware encoders, so real time is plausible, but heat and battery are **unmeasured**.
+
+Ways to do it, all **unverified here**:
+
+| Option | Why | Open question |
+| --- | --- | --- |
+| libvlc on the phone | Already in the app for the TV player; can convert and serve a stream over HTTP | Whether the phone's build ships it for the Pixel's CPU |
+| Android Media3 | Has a fragmented-MP4 writer (the streamable kind) and uses the hardware encoder | Recalled, not re-checked; how it behaves on a live source |
+| A bundled ffmpeg | Most capable | I recall the popular Android wrapper was retired in 2025; check before depending on it |
+
+Costs that follow whichever is chosen:
+
+- **A converted live stream is not a file.** Seeking means restarting the conversion at the new point, so the scrubber waits a moment. Cutting the output into on-demand segments (HLS) fixes it at the price of more to build.
+- **One conversion can feed every Cast target,** so the cost does not multiply with the number of Hubs. The phone's heat and battery do not go away.
+- **Homeboard targets never need this:** libvlc plays .mkv as it is.
+
 Two things follow:
 
 - **The two Hubs are 720p screens.** A 480p x264 episode like the Survivor file is within their limits. A 1080p file is not, and would need a smaller copy.

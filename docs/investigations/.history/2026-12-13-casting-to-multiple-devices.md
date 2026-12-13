@@ -1,9 +1,15 @@
 | Date | Change |
 |------|--------|
+| [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/54a8112) | Investigation: Will wants every Homeboard platform and the Nest Hub as targets; what the Hub's limits and the Cast protocol change |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/2c0f62b) | Investigation: could multicast fix the phone's uplink? (it moved to managed networks; the access point's conversion is the useful part) |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/5078dff) | Investigation: streaming from the Pixel to more than one device |
 
 <!--history-meta v1
+54a8112	author	Will Norris
+54a8112	added	31
+54a8112	deleted	11
+54a8112	files	1
+54a8112	body	Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 2c0f62b	author	Will Norris
 2c0f62b	added	14
 2c0f62b	deleted	0
