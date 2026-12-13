@@ -115,7 +115,7 @@ Will, looking at the notification on his Pixel during a long pause test: "can we
 
 [![The media card on the Pixel with back, forward, stop and pause, 0.1.299](2026-12-13-stream-from-phone/stream-notification-pixel-0.1.299.png)](2026-12-13-stream-from-phone/stream-notification-pixel-0.1.299.png)
 
-**Confirmed on the Pixel (0.1.299, 2026‑12‑13 18:15):** the card shows ◀◀ back, ▶▶ forward, ■ stop and a large ❚❚ pause around a wavy seek bar. Not yet confirmed: that each key acts on the TV, and the lock-screen card with all four.
+**Confirmed on the Pixel (0.1.299, 2026‑12‑13 18:15):** the card shows ◀◀ back, ▶▶ forward, ■ stop and a large ❚❚ pause around a wavy seek bar. **Will, 2026‑12‑13 (18:2x): "the buttons work"**, so the keys act on the TV. Not yet confirmed: dragging the seek bar from the card, and the lock-screen card with all four keys.
 
 **How:** `StreamService` publishes a `MediaSession` (a title, the length, a playback state with the TV's real position and whether it is playing, buffering while a seek is on its way) and a media‑style notification over it. The session's callbacks (play, pause, seek, rewind, fast‑forward, stop) call the same functions as the screen's keys, so the notification, the lock screen, a headset button and the screen all drive one thing, and the scrubber's pending ring shows the same targets. A small plain‑Java class maps the TV's state to the session's state and allowed actions, and is unit tested.
 
