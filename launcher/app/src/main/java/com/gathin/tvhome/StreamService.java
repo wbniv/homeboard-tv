@@ -49,7 +49,7 @@ public final class StreamService extends Service {
     private static final String CHANNEL = "stream";
     private static final int NOTIFICATION = 7301;
     /** The TV has not asked for the file for this long (after it has asked at least once): the stream is over. */
-    static final long IDLE_STOP_MS = 120_000, NEVER_ASKED_MS = 60_000, CHECK_MS = 10_000;
+    static final long CHECK_MS = 10_000;
 
     /** What the app screen shows; set from this service's thread, read on the main thread. */
     static volatile String state = "";   // "", "starting", "serving", "ended", "failed"
@@ -77,7 +77,7 @@ public final class StreamService extends Service {
     private PowerManager.WakeLock wake;
     private String tvName = "TV";
     private boolean asked, seen;
-    private int notOurs;
+    private int notOurs, unreachable;
     private ScheduledExecutorService poller;
 
     @Override public IBinder onBind(Intent intent) { return null; }
@@ -132,9 +132,8 @@ public final class StreamService extends Service {
         StreamFileServer s = server;
         if (s == null) return;
         bytesSent = s.bytesSent();
-        long quiet = System.currentTimeMillis() - s.lastRequestAt();
         if (s.bytesSent() > 0 || s.activeRequests() > 0) asked = true;
-        if (s.activeRequests() == 0 && quiet > (asked ? IDLE_STOP_MS : NEVER_ASKED_MS)) { finish("ended", ""); return; }
+        if (StreamIdle.shouldStop(s.activeRequests(), s.lastRequestAt(), System.currentTimeMillis(), asked, tvActive)) { finish("ended", ""); return; }
         handler.postDelayed(this::watch, CHECK_MS);
     }
 
@@ -154,13 +153,16 @@ public final class StreamService extends Service {
     /** One look at the TV's player. Our file playing keeps the stream going; once it has played and then stops being ours (closed on the TV, or another video), the stream is over. */
     private void poll() {
         try {
-            LocalHttp.Answer answer = LocalHttp.postJson(ctlHost, ctlPort, "/api/video-status", ctlToken, "{}");
+            // keepAlive: a stream the user started is activity, so the TV does not drop the phone link as idle while the video is paused
+            LocalHttp.Answer answer = LocalHttp.postJson(ctlHost, ctlPort, "/api/video-status", ctlToken, "{\"keepAlive\":true}");
             if (answer.status == 403 && answer.body.contains("Approval expired")) { sessionEnded = true; handler.post(() -> finish("failed", getString(R.string.hb_stream_session_ended))); return; }
             if (answer.status / 100 != 2) return;
+            unreachable = 0;
             if (applyStatus(new JSONObject(answer.body))) { seen = true; notOurs = 0; }
             else if (seen && ++notOurs >= 2) handler.post(() -> finish("ended", ""));
         } catch (Exception transientFailure) {
             Log.w(TAG, "status poll failed: " + transientFailure.getMessage());
+            if (++unreachable >= StreamIdle.UNREACHABLE_POLLS) tvActive = false;   // the TV is gone (off, or off the network): the quiet server may now end the stream
         }
     }
 

@@ -105,6 +105,24 @@ public class PhoneEditorTest {
             assertEquals("pending",new JSONObject(typed.body).getString("status"));assertEquals(1,prompts.get());
         }finally{server.stop();}
     }
+    @Test public void aStatusPollThatSaysKeepAliveCountsAsActivityAndAPlainOneDoesNot()throws Exception {
+        AtomicLong time=new AtomicLong();PhoneEditorSession session=new PhoneEditorSession(time::get);
+        PhoneEditorServer server=new PhoneEditorServer("127.0.0.1",0,new PhoneEditorServer.Host(){
+            public JSONObject command(String path,JSONObject body,String credential)throws Exception {return new JSONObject().put("active",true);}
+            public void pairing(String request,String code){}
+        },session,Map.of("/","Editor".getBytes(StandardCharsets.UTF_8)));
+        server.open();try{
+            int port=new URL(server.url()).getPort();
+            String token=new JSONObject(LocalHttp.postJson("127.0.0.1",port,"/api/pair","","{\"invitation\":\""+session.invitation()+"\"}").body).getString("token");
+            time.addAndGet(10*60_000L);   // ten quiet minutes, as a paused video is
+            LocalHttp.postJson("127.0.0.1",port,"/api/video-status",token,"{}");
+            assertEquals("a plain status poll does not keep the link alive",PhoneEditorSession.IDLE-10*60_000L,session.remaining(token));
+            LocalHttp.postJson("127.0.0.1",port,"/api/video-status",token,"{\"keepAlive\":true}");
+            assertEquals("the stream screen's poll does",PhoneEditorSession.IDLE,session.remaining(token));
+            time.addAndGet(PhoneEditorSession.IDLE-1);
+            assertTrue("still connected just inside the idle time",session.authorized(token,false));
+        }finally{server.stop();}
+    }
     private String get(String url)throws Exception {
         try(BufferedReader reader=new BufferedReader(new InputStreamReader(new URL(url).openStream(),StandardCharsets.UTF_8))){return reader.lines().collect(java.util.stream.Collectors.joining("\n"));}
     }
