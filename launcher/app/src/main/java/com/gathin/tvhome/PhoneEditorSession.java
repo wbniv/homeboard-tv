@@ -14,8 +14,10 @@ import java.util.function.LongSupplier;
  * The phone link and the devices connected to it (docs/plans/2026-12-12-live-sync-multi-client.md, decision 5).
  * Up to {@link #MAX_CLIENTS} devices at once, each approved on its own by a person on the TV after checking its
  * six-digit code, each with its own secret token and its own {@link #IDLE} clock that restarts when that device acts.
- * The link stays open while any device is active. The invitation (the QR code) stays valid until the link closes:
- * the code and the Allow press are the real gate. Pending devices have no configuration access. Nothing is persisted.
+ * The link stays open while any device is active. A device that arrives with the current invitation (it scanned the QR code on the TV, so it
+ * is in the room) is connected at once, and the invitation changes, so a photo of the code stops working the moment anyone uses it. A device
+ * that arrives without the invitation (the address typed by hand) waits for a person on the TV to allow it after checking its six-digit
+ * code. Pending devices have no configuration access. Nothing is persisted.
  */
 final class PhoneEditorSession {
     static final long IDLE=15*60_000L,PENDING=120_000L,REQUEST_GAP=3_000L;
@@ -29,7 +31,7 @@ final class PhoneEditorSession {
     private static final class Pending {final String code,name;final long at;Pending(String code,String name,long at){this.code=code;this.name=name;this.at=at;}}
 
     private final LongSupplier clock;
-    private final String invitation=random();
+    private String invitation=random();
     private final LinkedHashMap<String,Client> clients=new LinkedHashMap<>();
     private final LinkedHashMap<String,Pending> pending=new LinkedHashMap<>();
     private final LinkedHashMap<String,String> refused=new LinkedHashMap<>();
@@ -51,6 +53,19 @@ final class PhoneEditorSession {
         return "Device";
     }
 
+    /**
+     * Connects a device that scanned the QR code, with no Allow step. Returns its token, which is also what a turned-away device polls with:
+     * when the TV is full that device has no client and its status reads "expired" with the reason "full". The invitation changes at once.
+     */
+    synchronized String join(String invite,String name){
+        long now=clock.getAsLong();purge(now);
+        if(!running()||now-lastRequest<REQUEST_GAP)throw new IllegalArgumentException("Please wait before requesting another connection");
+        if(invite.isEmpty()||!equal(invitation,invite))throw new IllegalArgumentException("Invitation expired; scan the current QR code");
+        lastRequest=now;String key=random();
+        if(clients.size()>=MAX_CLIENTS){remember(key,"full");return key;}
+        clients.put(key,new Client(key,uniqueName(name),now));lastActivity=now;invitation=random();
+        return key;
+    }
     synchronized String request(String invite){return request(invite,"Phone");}
     synchronized String request(String invite,String name){
         long now=clock.getAsLong();purge(now);

@@ -72,6 +72,33 @@ public class PhoneClientsTest {
         time.addAndGet(PhoneEditorSession.REQUEST_GAP+1);assertThrows(IllegalArgumentException.class,()->s.request("not-the-invitation","C"));
     }
 
+    @Test public void aDeviceThatScannedTheCodeIsConnectedAtOnceAndTheCodeChanges(){
+        AtomicLong time=new AtomicLong();PhoneEditorSession s=new PhoneEditorSession(time::get);String scanned=s.invitation();
+        String a=s.join(scanned,"Pixel");
+        assertTrue("no Allow step",s.authorized(a,false));assertEquals("approved",s.status(a));assertEquals("Pixel",s.name(a));
+        assertNotEquals("a photo of the code is dead once anyone used it",scanned,s.invitation());
+        time.addAndGet(PhoneEditorSession.REQUEST_GAP+1);
+        assertThrows("the old code no longer works",IllegalArgumentException.class,()->s.join(scanned,"Tablet"));
+        String b=s.join(s.invitation(),"Tablet");assertTrue(s.authorized(b,false));assertEquals(2,s.clientCount());
+    }
+
+    @Test public void aDeviceWithoutTheInvitationStillWaitsForAnAllowOnTheTv(){
+        AtomicLong time=new AtomicLong();PhoneEditorSession s=new PhoneEditorSession(time::get);
+        assertThrows("joining needs the invitation",IllegalArgumentException.class,()->s.join("","Typed by hand"));
+        time.addAndGet(PhoneEditorSession.REQUEST_GAP+1);
+        String request=s.request("","Typed by hand");assertEquals("pending",s.status(request));assertFalse(s.authorized(request,false));
+        assertTrue(s.approve(request,true));assertTrue(s.authorized(request,false));
+    }
+
+    @Test public void aSixthDeviceThatScannedTheCodeIsTurnedAwayWithTheReasonFull(){
+        AtomicLong time=new AtomicLong();PhoneEditorSession s=new PhoneEditorSession(time::get);
+        for(int i=0;i<PhoneEditorSession.MAX_CLIENTS;i++){time.addAndGet(PhoneEditorSession.REQUEST_GAP+1);assertTrue(s.authorized(s.join(s.invitation(),"D"+i),false));}
+        time.addAndGet(PhoneEditorSession.REQUEST_GAP+1);String code=s.invitation();
+        String sixth=s.join(code,"Sixth");
+        assertFalse(s.authorized(sixth,false));assertEquals("expired",s.status(sixth));assertEquals("full",s.reason(sixth));
+        assertEquals("a refused device does not use up the code",code,s.invitation());
+    }
+
     @Test public void deviceNamesComeFromThePageOrTheBrowserAndAreCleaned(){
         assertEquals("Will's Pixel",PhoneEditorSession.deviceName("Will's Pixel","anything"));
         String cleaned=PhoneEditorSession.deviceName("  Pixel <b>8</b> Pro  ",null);assertFalse(cleaned.contains("<")||cleaned.contains(">")||cleaned.contains("/"));assertTrue(cleaned.startsWith("Pixel"));

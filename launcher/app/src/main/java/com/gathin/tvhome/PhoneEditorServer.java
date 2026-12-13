@@ -12,7 +12,7 @@ import java.util.concurrent.*;
  * (docs/plans/2026-12-11-play-from-phone.md). It never serves a file back.
  */
 final class PhoneEditorServer extends NanoHTTPD {
-    interface Host {JSONObject command(String path,JSONObject body,String credential)throws Exception;void pairing(String request,String code);default String name(){return "TV";}default String id(){return "";}default long revision(){return 0;}
+    interface Host {JSONObject command(String path,JSONObject body,String credential)throws Exception;void pairing(String request,String code);default void joined(String name){}default String name(){return "TV";}default String id(){return "";}default long revision(){return 0;}
         /** One video upload slice; {@code length} bytes of {@code in}, already bounded by {@link SentVideoStore#SLICE}. */
         default JSONObject upload(String uploadId,String contentRange,long length,InputStream in,String credential)throws Exception{throw new IllegalArgumentException("Unknown action");}}
     /** A refusal with its own status and extra fields, such as 409 with the offset the TV really has. */
@@ -81,7 +81,12 @@ final class PhoneEditorServer extends NanoHTTPD {
             JSONObject body=new JSONObject(new String(bytes,StandardCharsets.UTF_8));
             if(path.equals("/api/pair")){
                 if(!body.optString("tvId","").isEmpty()&&!host.id().equals(body.getString("tvId")))return error(422,"tvId","This shortcut belongs to another TV. Scan this TV's QR code.");
-                String id=session.request(body.optString("invitation",""),PhoneEditorSession.deviceName(body.optString("name",""),request.getHeaders().get("user-agent")));host.pairing(id,session.code(id));
+                String invite=body.optString("invitation",""),device=PhoneEditorSession.deviceName(body.optString("name",""),request.getHeaders().get("user-agent"));
+                if(!invite.isEmpty()){   // it scanned the code: connected at once, and the code changes
+                    String id=session.join(invite,device);boolean in=session.authorized(id,false);if(in)host.joined(session.name(id));
+                    return response(new JSONObject().put("token",id).put("code","").put("status",in?"approved":"pending").put("tv",host.name()).put("tvId",host.id()));
+                }
+                String id=session.request(invite,device);host.pairing(id,session.code(id));
                 return response(new JSONObject().put("token",id).put("code",session.code(id)).put("status","pending").put("tv",host.name()).put("tvId",host.id()));
             }
             String token=request.getHeaders().getOrDefault("x-homeboard-session","");

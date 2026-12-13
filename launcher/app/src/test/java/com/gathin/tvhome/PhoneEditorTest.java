@@ -82,6 +82,29 @@ public class PhoneEditorTest {
             assertEquals(200,post(url,"/api/pair","{\"tvId\":\"cast-one-id\"}","",url));assertEquals(1,prompts.get());
         }finally{server.stop();}
     }
+    @Test public void scanningTheCodeConnectsAtOnceTellsTheTvAndChangesTheCode()throws Exception {
+        AtomicLong time=new AtomicLong();PhoneEditorSession session=new PhoneEditorSession(time::get);
+        java.util.concurrent.atomic.AtomicInteger prompts=new java.util.concurrent.atomic.AtomicInteger();java.util.List<String> joined=new java.util.concurrent.CopyOnWriteArrayList<>();
+        PhoneEditorServer server=new PhoneEditorServer("127.0.0.1",0,new PhoneEditorServer.Host(){
+            public JSONObject command(String path,JSONObject body,String credential){return new JSONObject();}
+            public void pairing(String request,String code){prompts.incrementAndGet();}
+            public void joined(String name){joined.add(name);}
+        },session,Map.of("/","Editor".getBytes(StandardCharsets.UTF_8)));
+        server.open();try{
+            int port=new URL(server.url()).getPort();String scanned=session.invitation();
+            LocalHttp.Answer in=LocalHttp.postJson("127.0.0.1",port,"/api/pair","","{\"invitation\":\""+scanned+"\"}");
+            assertEquals(in.body,200,in.status);JSONObject reply=new JSONObject(in.body);
+            assertEquals("approved",reply.getString("status"));assertEquals("no code to compare","",reply.getString("code"));
+            assertEquals("the TV is told",1,joined.size());assertEquals("and is not asked to allow",0,prompts.get());
+            assertTrue(session.authorized(reply.getString("token"),false));assertNotEquals(scanned,session.invitation());
+            time.addAndGet(PhoneEditorSession.REQUEST_GAP+1);
+            LocalHttp.Answer old=LocalHttp.postJson("127.0.0.1",port,"/api/pair","","{\"invitation\":\""+scanned+"\"}");
+            assertNotEquals("the code that was used is refused",200,old.status);assertEquals(1,joined.size());
+            // An address typed by hand has no invitation: it still waits for a person on the TV.
+            LocalHttp.Answer typed=LocalHttp.postJson("127.0.0.1",port,"/api/pair","","{}");
+            assertEquals("pending",new JSONObject(typed.body).getString("status"));assertEquals(1,prompts.get());
+        }finally{server.stop();}
+    }
     private String get(String url)throws Exception {
         try(BufferedReader reader=new BufferedReader(new InputStreamReader(new URL(url).openStream(),StandardCharsets.UTF_8))){return reader.lines().collect(java.util.stream.Collectors.joining("\n"));}
     }

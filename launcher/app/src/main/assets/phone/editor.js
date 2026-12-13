@@ -563,9 +563,12 @@
   }
   async function connect(){
     sessionEnded=false;message('');const response=await api('pair',{invitation,tvId:shortcutTV});invitation='';token=response.token;
-    const root=$('editor');for(const dispose of disposers)dispose?.();disposers=[];
-    root.replaceChildren(el('h1',t('waiting',{tv:response.tv||tvName()})),el('p',response.code,'pair-code'),el('p',t('match',{code:response.code})),el('p',t('network'),'muted'));
-    $('actions').replaceChildren();poll();
+    if(response.status!=='approved'){   // scanning the code connects at once; only an address typed by hand waits for the TV
+      const root=$('editor');for(const dispose of disposers)dispose?.();disposers=[];
+      root.replaceChildren(el('h1',t('waiting',{tv:response.tv||tvName()})),el('p',response.code,'pair-code'),el('p',t('match',{code:response.code})),el('p',t('network'),'muted'));
+      $('actions').replaceChildren();
+    }
+    poll();
   }
   async function approved(next){
     if(shortcutTV&&shortcutTV!==next.tvId){token='';throw new Error(t('shortcutWrongTV'));}

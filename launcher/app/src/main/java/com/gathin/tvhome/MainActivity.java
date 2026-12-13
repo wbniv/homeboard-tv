@@ -1438,6 +1438,8 @@ public class MainActivity extends NativeDashboardActivity {
         refreshPhoneQr();
     }
     private PhoneQrTileView phoneQr;
+    /** "Pixel connected": a phone scanned the code and is in. */
+    void phoneJoined(String name) { android.widget.Toast.makeText(this, getString(R.string.hb_phone_joined, name), android.widget.Toast.LENGTH_LONG).show(); }
     /** The tile shows whatever link the phone editor has now: its code, or a placeholder while it is not running. */
     void phoneQrChanged() { refreshPhoneQr(); }
     private void refreshPhoneQr() { if (phoneQr != null) phoneQr.setLink(phoneEditor != null ? phoneEditor.link() : null); }

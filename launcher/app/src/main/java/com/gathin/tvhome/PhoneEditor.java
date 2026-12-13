@@ -79,6 +79,11 @@ final class PhoneEditor implements PhoneEditorServer.Host {
     /** Devices waiting to be allowed, asked one at a time so a second request never replaces the first dialog. */
     private final ArrayDeque<String> waiting=new ArrayDeque<>();
     private boolean asking;
+    /** A phone scanned the code and is in: say so on the TV, close the dialog it was scanned from, and show the new code. */
+    @Override public void joined(String name){activity.runOnUiThread(()->{
+        if(server==null)return;
+        activity.phoneConnectionChanged(session.clientCount()>0);if(activity.trelloPairingVisible())activity.phoneDismiss();activity.phoneJoined(name);activity.phoneQrChanged();
+    });}
     @Override public void pairing(String request,String code){activity.runOnUiThread(()->{
         if(server==null||!session.pending(request))return;
         if(!activity.phoneCanPair()){session.approve(request,false);return;}
