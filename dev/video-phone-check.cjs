@@ -58,16 +58,17 @@ for(const [engine,device,label]of (CHROME?[[chromium,devices['Pixel 7'],'chromiu
   const field=(p,label,value,edit,type,limits)=>{const wrap=el('label'),input=el('input');wrap.append(el('span',label),input);input.type=type;input.value=value;Object.assign(input,limits);input.setAttribute('aria-label',label);input.oninput=()=>edit(input.value);p.append(wrap);return input;};
   const api=async(path,body)=>{const r=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Homeboard-Session':token},body:JSON.stringify(body)});const j=await r.json();if(!r.ok){const e=new Error(j.error||'');e.field=j.field;e.status=r.status;throw e;}return j;};
   window.draw=()=>{disposers.forEach(f=>f());disposers=[];const box=document.querySelector('#editor');box.replaceChildren();
-   PhoneVideos.render(box,{state:{tvId:'living',tv:'Living room TV',appId:window.appId},el,button,note:(p,s)=>p.append(el('p',s,'muted')),field,t,api,announce:s=>announced.push(s),disposers,session:()=>token});};
+   PhoneVideos.render(box,{state:{tvId:'living',tv:window.targetName||'Living room TV',appId:window.appId},el,button,note:(p,s)=>p.append(el('p',s,'muted')),field,t,api,announce:s=>announced.push(s),disposers,session:()=>token});};
   draw();
  });
  const text=()=>page.locator('#editor').innerText();
- await page.getByText('Up to 2.1 GB fits on this TV right now',{exact:false}).waitFor();
+ await page.getByText('Up to 2.1 GB fits on this device right now',{exact:false}).waitFor();
 
  // Stream a video from this phone (the app serves it): the card appears only when the TV reports its app, and its intent link names that
  // package, so no other app can receive the session it carries.
  assert.equal(await page.locator('.video-stream').count(),0,'no app known: no stream card');
- await page.evaluate(()=>{window.appId='net.biohack.homeboard.debug';draw();});
+ if(label==='webkit'){await page.evaluate(()=>{window.appId='net.biohack.homeboard.debug';draw();});assert.equal(await page.locator('.video-stream').count(),0,'non-Android browsers do not offer the Android app');}
+ await page.evaluate(()=>{Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (Linux; Android 14)',configurable:true});window.appId='net.biohack.homeboard.debug';draw();});
  await page.getByRole('heading',{name:'Stream a video from this phone'}).waitFor();
  const link=await page.locator('.video-stream').getAttribute('data-link');
  assert(link.startsWith('intent://stream?tv=http%3A%2F%2F'),link);assert(link.includes('&token='+encodeURIComponent('fixture'))||/&token=[^&]+&/.test(link),link);assert(link.endsWith(';package=net.biohack.homeboard.debug;end'),link);
@@ -82,7 +83,7 @@ for(const [engine,device,label]of (CHROME?[[chromium,devices['Pixel 7'],'chromiu
  await page.getByRole('heading',{name:'Playing on Living room TV'}).waitFor();assert.match(await text(),/0:12 of 1:00/);
  await page.getByRole('button',{name:'Pause'}).click();await page.getByRole('heading',{name:'Paused on Living room TV'}).waitFor();assert.equal(tv.now.playing,false);
  await page.getByRole('button',{name:'Play',exact:true}).click();await page.getByRole('heading',{name:'Playing on Living room TV'}).waitFor();
- assert(await page.getByRole('button',{name:'Choose a video'}).isVisible(),'sending stays available while the TV plays');
+ assert(await page.getByRole('button',{name:'Choose a video',exact:true}).isVisible(),'sending stays available while the TV plays');
  await page.screenshot({path:out+'/'+label+'-link-playing.png',fullPage:true});
 
  // A new session; a file goes in 8 MiB slices, one drops, Continue sending picks up where the TV is.
@@ -90,14 +91,14 @@ for(const [engine,device,label]of (CHROME?[[chromium,devices['Pixel 7'],'chromiu
  await page.getByText('Up to 2.1 GB',{exact:false}).waitFor();
  await page.screenshot({path:out+'/'+label+'-empty.png',fullPage:true});
  await page.locator('input[type=file]').setInputFiles({name:'holiday-krabi-2026.mp4',mimeType:'video/mp4',buffer:file});
- await page.getByText('Fits on the TV',{exact:false}).waitFor();await page.screenshot({path:out+'/'+label+'-chosen.png',fullPage:true});
+ await page.getByText('Fits on this device',{exact:false}).waitFor();await page.screenshot({path:out+'/'+label+'-chosen.png',fullPage:true});
  tv.puts=0;tv.dropAt=2;
  await page.getByRole('button',{name:'Send and play'}).click();
  await page.getByRole('button',{name:'Continue sending'}).waitFor();tv.dropAt=0;
- assert.match(await text(),/Sending paused/);assert.match(await text(),/Nothing is lost/);
+ assert.match(await text(),/Sending paused/);assert.match(await text(),/received part is kept/);
  await page.screenshot({path:out+'/'+label+'-paused.png',fullPage:true});
  await page.getByRole('button',{name:'Continue sending'}).click();
- await page.getByText('Sent holiday-krabi-2026.mp4. The TV keeps it for 24 hours',{exact:false}).waitFor();
+ await page.getByText('Sent holiday-krabi-2026.mp4. This device keeps it for 24 hours',{exact:false}).waitFor();
  await page.getByRole('heading',{name:'Playing on Living room TV'}).waitFor();
  const sent=tv.played.at(-1);assert.equal(sent.name,'holiday-krabi-2026.mp4');assert(Buffer.compare(sent.data,file)===0,'the TV has exactly the file');
  assert(await page.evaluate(()=>announced.some(a=>/100 percent sent|75 percent sent|50 percent sent/.test(a))),'progress announced in steps');
@@ -117,22 +118,31 @@ for(const [engine,device,label]of (CHROME?[[chromium,devices['Pixel 7'],'chromiu
  await page.locator('input[type=file]').setInputFiles({name:'clip.mp4',mimeType:'video/mp4',buffer:file});
  tv.puts=0;tv.expireAt=2;
  await page.getByRole('button',{name:'Send and play'}).click();
- await page.getByText('The TV stopped this connection').waitFor();
+ await page.getByRole('heading',{name:'Connection ended'}).waitFor();
  await page.evaluate(()=>{token='';draw();});
- assert(await page.getByRole('button',{name:'Continue sending (waiting for the TV)'}).isDisabled());
+ assert(await page.getByRole('button',{name:'Continue sending (waiting for device)'}).isDisabled());
  await page.screenshot({path:out+'/'+label+'-closed.png',fullPage:true});
  tv.expired=false;tv.expireAt=0;await page.evaluate(()=>{token='token';draw();});
  await page.getByRole('button',{name:'Continue sending'}).click();
  await page.getByText('Sent clip.mp4.',{exact:false}).waitFor();assert(Buffer.compare(tv.played.at(-1).data,file)===0);
- await page.getByRole('button',{name:'Stop on the TV'}).click();await page.getByRole('heading',{name:/on Living room TV/}).waitFor({state:'hidden'});assert.equal(tv.now,null);
+ await page.getByRole('button',{name:'Stop playback'}).click();await page.getByRole('heading',{name:/on Living room TV/}).waitFor({state:'hidden'});assert.equal(tv.now,null);
 
+ // The tablet uses the same three entry points and names the selected destination.
+ await page.evaluate(()=>{window.targetName='Kitchen tablet';window.appId='net.biohack.homeboard.debug';PhoneVideos.jobs.clear();draw();});
+ await page.getByRole('heading',{name:'Stream a video from this phone'}).waitFor();
+ assert((await page.locator('.video-stream').getAttribute('data-link')).includes('Kitchen%20tablet'));
+ await page.getByLabel('Video address').fill('https://example.invalid/tablet.mkv');
+ await page.getByRole('button',{name:'Play link'}).click();
+ await page.getByRole('heading',{name:'Playing on Kitchen tablet'}).waitFor();
+ assert(await page.getByRole('button',{name:'Choose a video',exact:true}).isVisible());
+ await page.evaluate(()=>{window.targetName='Living room TV';window.appId=undefined;});
  // Thai and 320 px.
  await page.evaluate(()=>{lang='th';token='token';PhoneVideos.jobs.clear();draw();});
  await page.getByText('ส่งวิดีโอจากโทรศัพท์เครื่องนี้').waitFor();
  await page.screenshot({path:out+'/'+label+'-th.png',fullPage:true});
  await page.setViewportSize({width:320,height:640});await page.evaluate(()=>{lang='en';draw();});
  await page.locator('input[type=file]').setInputFiles({name:'holiday-krabi-2026-family-edit-final-final.mp4',mimeType:'video/mp4',buffer:file.subarray(0,1024)});
- await page.getByText('Fits on the TV',{exact:false}).waitFor();
+ await page.getByText('Fits on this device',{exact:false}).waitFor();
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow at 320 px');
  await page.screenshot({path:out+'/'+label+'-320.png',fullPage:true});
  assert.deepEqual(errors,[]);await browser.close();

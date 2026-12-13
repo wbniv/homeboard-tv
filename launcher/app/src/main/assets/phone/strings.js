@@ -415,3 +415,23 @@ Object.assign(window.PhoneStrings.th,{addToPage:'เพิ่มวิดเจ�
 // Stream a video from this phone: the Homeboard app serves the file, the phone can sleep.
 Object.assign(window.PhoneStrings.en,{pvStreamTitle:'Stream a video from this phone',pvStreamHint:'Plays at once and seeks, with nothing sent to the TV first. Your phone can sleep while it plays.',pvStreamOpen:'Open Homeboard to choose a video',pvStreamNeed:'Needs the Homeboard app on this phone. Without it, use Send a video below, which copies the file to the TV first.'});
 Object.assign(window.PhoneStrings.th,{pvStreamTitle:'สตรีมวิดีโอจากโทรศัพท์เครื่องนี้',pvStreamHint:'เล่นทันทีและเลื่อนดูได้ โดยไม่ต้องส่งไฟล์ไปที่ทีวีก่อน โทรศัพท์พักหน้าจอได้ระหว่างเล่น',pvStreamOpen:'เปิด Homeboard เพื่อเลือกวิดีโอ',pvStreamNeed:'ต้องมีแอป Homeboard บนโทรศัพท์เครื่องนี้ หากไม่มี ให้ใช้ ส่งวิดีโอ ด้านล่าง ซึ่งคัดลอกไฟล์ไปที่ทีวีก่อน'});
+
+// The same video page controls a paired TV or tablet.
+Object.assign(window.PhoneStrings.en,{
+ pvTitle:'Play on this device',pvStopTv:'Stop playback',
+ pvSentKept:'Sent {name}. This device keeps it for 24 hours so you can carry on later.',
+ pvDisconnected:'Disconnected from {tv}. Reconnect from its Home screen to continue.',
+ pvFits:'Up to {size} fits on this device right now. The file is copied here, then plays.',pvFitsUnknown:'The file is copied to this device, then plays.',pvFitsOk:'✓ Fits on this device ({size} free)',
+ pvKeepOpen:'Keep this page open until the video arrives. If the phone sleeps, sending pauses and you can continue.',
+ pvPlaysWhenArrived:'Playback starts when the whole file arrives.',pvPaused:'Connection lost at {percent}%. The received part is kept.',pvCancelDelete:'Cancel and delete the partial file',pvKeepsPart:'The received part is kept for 1 hour.',pvClosedTitle:'Connection ended',
+ pvClosed:'The connection ended. {name} is {percent}% sent.',pvClosedStep1:'On the destination device, open its phone connection.',pvClosedStep2:'Scan the code and reconnect.',pvClosedStep3:'Return here and choose Continue sending.',pvWaitingTv:'Continue sending (waiting for device)',pvBusy:'This device is receiving another video. Wait for it, or cancel it on that phone.',pvGone:'This device no longer has the video. Send it again.',
+ pvStreamHint:'Plays at once and seeks, without copying the file first. Your phone can sleep while it plays.',pvStreamNeed:'Needs the Homeboard app on this phone. Without it, use Send a video below, which copies the file first.'
+});
+Object.assign(window.PhoneStrings.th,{
+ pvTitle:'เล่นบนอุปกรณ์นี้',pvStopTv:'หยุดเล่น',
+ pvSentKept:'ส่ง {name} แล้ว อุปกรณ์นี้จะเก็บไว้ 24 ชั่วโมงเพื่อให้ดูต่อได้',pvDisconnected:'ตัดการเชื่อมต่อจาก {tv} แล้ว เชื่อมต่อใหม่จากหน้าหลักของอุปกรณ์',
+ pvFits:'ขณะนี้อุปกรณ์นี้มีที่ว่าง {size} ไฟล์จะถูกคัดลอกก่อนเล่น',pvFitsUnknown:'ไฟล์จะถูกคัดลอกไปยังอุปกรณ์นี้ก่อนเล่น',pvFitsOk:'✓ มีที่ว่างพอ (ว่าง {size})',
+ pvKeepOpen:'เปิดหน้านี้ไว้จนกว่าวิดีโอจะมาถึง หากโทรศัพท์พักหน้าจอ การส่งจะหยุดชั่วคราวและส่งต่อได้',pvPlaysWhenArrived:'เล่นเมื่อได้รับไฟล์ครบ',pvPaused:'ขาดการเชื่อมต่อที่ {percent}% ส่วนที่ได้รับแล้วยังอยู่',pvCancelDelete:'ยกเลิกและลบส่วนที่ส่งแล้ว',pvKeepsPart:'ส่วนที่ได้รับแล้วจะเก็บไว้ 1 ชั่วโมง',pvClosedTitle:'การเชื่อมต่อสิ้นสุดแล้ว',
+ pvClosed:'การเชื่อมต่อสิ้นสุดแล้ว ส่ง {name} ไปแล้ว {percent}%',pvClosedStep1:'เปิดการเชื่อมต่อโทรศัพท์บนอุปกรณ์ปลายทาง',pvClosedStep2:'สแกนรหัสและเชื่อมต่อใหม่',pvClosedStep3:'กลับมาที่นี่แล้วเลือก ส่งต่อ',pvWaitingTv:'ส่งต่อ (รออุปกรณ์)',pvBusy:'อุปกรณ์นี้กำลังรับวิดีโออื่น รอให้เสร็จหรือยกเลิกจากโทรศัพท์เครื่องนั้น',pvGone:'อุปกรณ์นี้ไม่มีวิดีโอนี้แล้ว กรุณาส่งอีกครั้ง',
+ pvStreamHint:'เล่นและเลื่อนได้ทันทีโดยไม่ต้องคัดลอกไฟล์ก่อน โทรศัพท์พักหน้าจอได้ระหว่างเล่น',pvStreamNeed:'ต้องมีแอป Homeboard บนโทรศัพท์เครื่องนี้ หากไม่มี ให้ใช้ ส่งวิดีโอ ด้านล่างเพื่อคัดลอกไฟล์ก่อน'
+});
