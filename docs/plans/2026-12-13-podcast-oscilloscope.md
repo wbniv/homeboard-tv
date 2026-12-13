@@ -16,7 +16,7 @@ Today's screen, at the same scale, for comparison:
 
 1. **Scope:** new, mono (left and right mixed into one lane), drawn by the dashboard widget's own renderer. It is flat when paused or between sounds, and about 150 dp tall.
 2. **Now playing is one card:** show, episode, scope, progress and transport together, in place of two text lines and four stacked bars.
-3. **Transport in one row:** back 15, pause (largest, focused on opening), forward 30, and the speed as a chip that cycles 1–2× when pressed. Today's full‑width speed bar goes away. A progress bar with time elapsed and remaining is new.
+3. **Transport in one row:** back 15, pause (largest, focused on opening), forward 30, and the speed as a chip. Today it is a plain button that steps 1.0, 1.25, 1.5, 1.75, 2.0× and wraps, with only the words "cycle 1–2×" as a hint. The chip keeps that behaviour (OK steps to the next speed) and adds a visual hint: a "Speed" label and five notches with the current one lit, plus, when focused, a caption of what the next press gives ("OK → 1.25×"). Not a slider or a menu: Left and Right already move focus along the transport row. Today's full‑width speed bar goes away. A progress bar with time elapsed and remaining is new.
 4. **The rarely used buttons move to the title row:** Add podcast, Up next and Podcast options, so they stop taking a full row of the page.
 5. **Shows are chips and episodes get the whole right side:** six episodes are visible without scrolling, where today one or two are.
 6. **The focused episode shows its action inline** (Play, or Resume with the position). The big Refresh episodes and Unsubscribe buttons go: both are already items in Podcast options, which also holds Add by feed address (checked in `PodcastExpanded`).

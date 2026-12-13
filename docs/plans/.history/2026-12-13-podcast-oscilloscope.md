@@ -1,8 +1,14 @@
 | Date | Change |
 |------|--------|
+| [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/a53de44) | Plan: episodes on a timeline as a variant, and feeds that refresh themselves instead of a Refresh button |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/3fcbd71) | Plan: a mono oscilloscope on the Podcasts full screen, with the layout refined around it |
 
 <!--history-meta v1
+a53de44	author	Will Norris
+a53de44	added	15
+a53de44	deleted	1
+a53de44	files	1
+a53de44	body	Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 3fcbd71	author	Will Norris
 3fcbd71	added	63
 3fcbd71	deleted	0
