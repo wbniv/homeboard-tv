@@ -125,20 +125,38 @@ sequenceDiagram
 2. A player screen that is comfortable by touch. The player has on‑screen buttons, but it was built for a remote control and has not been tried on the tablet.
 3. A way to **find and pair targets from the Pixel app**. Today the web page hands over one TV. For several, the app should keep its own list and add a target by scanning that device's code with the camera.
 
+## Will's answers (2026‑12‑13)
+
+- **Targets:** "any homeboard platform that can support this", and "ideally nest hub, yes!". So Chromecasts, the tablet and phones that run Homeboard, **and** the Nest Hubs.
+- Not yet answered: one film in several rooms or different films, how many at once, and whether Cast2 and the tablet may be used for the measurement afternoon.
+
+## What the Nest Hub changes
+
+A Nest Hub runs no apps, so it can never take our link. The only way in is the Google Cast sender protocol, so Cast stops being a last, optional step and becomes the second target type.
+
+| | Homeboard target (Cast1, tablet, phone) | Cast target (Nest Hub, Nest Hub Max, stock Chromecast) |
+| --- | --- | --- |
+| How the phone drives it | Our own link (`video-play`, `video-status`, `video-control`) | The Cast sender API from the phone app (Google Play services), then play, pause and seek on the receiver |
+| Who fetches the file | The target, from the phone's file server | The same: the receiver fetches an HTTP address on the phone. **Not tested** that a Hub accepts a plain `http://` address on the LAN, though Google lists progressive download as supported |
+| Containers and codecs | Whatever libvlc plays, so .mkv works | [Google's media page](https://developers.google.com/cast/docs/media): MP4, WebM, MP3, WAV, OGG, MP2T. **No Matroska** |
+| Video limits | Cast1: up to the hardware | **Nest Hub: H.264 High to level 4.1 at 720p/60, VP9 to 4.0 at 720p/60. Nest Hub Max: the same at 720p/30** |
+| Features | VTR, scrubber, player options, subtitles, audio tracks | Play, pause, seek and stop, plus whatever the default receiver offers. Our overlays and options sheets are not available |
+| Sync | The correction loop above | Position is readable and a seek is exact, but no speed nudge is known to be available: **unverified** |
+
+Two things follow:
+
+- **The two Hubs are 720p screens.** A 480p x264 episode like the Survivor file is within their limits. A 1080p file is not, and would need a smaller copy.
+- **.mkv needs a conversion step for Cast targets.** Most x264 .mkv files with AAC or AC‑3 audio can be re‑wrapped into MP4 without re‑encoding, which is quick. **How to do that on the phone is the open question**: Android's own muxer writes finished files, not a stream a Hub can start playing at once. Options are re‑wrapping the whole file first (a wait and phone storage), or a bundled library that re‑wraps on the fly (size, licence, battery). I have not tried either. Files already in MP4 go straight through.
+
+The design consequence is good for the work already planned: a `Target` interface in the service with two implementations (a Homeboard one over `LocalHttp`, a Cast one over the sender API), so the notification remote, the scrubber and the Stop button drive either kind, one row per device.
+
 ## Recommendation
 
-1. **Measure first, one afternoon.** With Cast1 and the Pixel: the phone's sustained uplink, its heat and battery over 30 minutes of one and then two streams, and the control channel's round‑trip time and jitter. Those three numbers decide how many targets and how tight a sync are realistic. Cast2 and the tablet were not used because they are shared or personal, so a second target needs Will's go‑ahead.
-2. **Stage 1, fan‑out to Homeboard devices with independent playback.** An allowed list of addresses (or one token per target) on the file server. A list of targets in the service, each with its own state, idle rule, keep‑alive and Stop. A "Stream to" picker with a row per device, each with its own VTR, plus group Play, Pause and Stop. Adding a target by scanning its code with the camera. Tablet and phone as targets as a second step, behind the setting above.
-3. **Stage 2, sync, only if the measurements allow it:** the leader, followers and speed‑nudge loop above, with a tolerance shown to the user, and "Same room" and "Different rooms" as honest labels.
-4. **Cast sender last, and only if** a Cast‑only device (a Nest Hub) becomes a target Will cares about, accepting MP4 sources only until a conversion step exists.
-5. **Relay later,** if three or more devices at once becomes a real need, since it moves the load off the phone.
-
-## Decisions for Will
-
-- Is it **one film in several places** (sync matters), **different films** (it does not), or both?
-- Which targets matter: only Chromecasts with Homeboard, or tablets and phones too? What about a Nest Hub?
-- How many at once is realistic in this home? Two is easy. Five is a network question.
-- OK to use Cast2 and the tablet for the measurement afternoon?
+1. **Measure first, one afternoon.** With Cast1 and the Pixel: the phone's sustained uplink, its heat and battery over 30 minutes of one and then two streams, and the control channel's round‑trip time and jitter. A **Nest Hub test in the same afternoon**: does it accept a plain `http://` address from the phone, and does a re‑wrapped MP4 of the Survivor file play and seek on it. That is the cheapest way to find out whether the Cast path is real.
+2. **Stage 1, fan‑out to Homeboard devices with independent playback.** An allowed list of addresses (or one token per target) on the file server. A list of targets in the service, each with its own state, idle rule, keep‑alive and Stop. A "Stream to" picker with a row per device, each with its own VTR, plus group Play, Pause and Stop. Adding a target by scanning its code with the camera. Tablet and phone as targets as a second step, behind a "receive videos" setting.
+3. **Stage 2, Cast targets,** brought forward because Will wants the Hubs: the `Target` interface, a Cast sender implementation for play, pause, seek and stop, discovery of Cast devices in the picker, and the MP4 re‑wrap decision from the measurement.
+4. **Stage 3, sync, only if the measurements allow it:** the leader, followers and speed‑nudge loop above (Homeboard targets only), with a tolerance shown to the user, and "Same room" and "Different rooms" as honest labels. A Hub in the group would follow by seeks only.
+5. **Relay later,** if three or more devices at once becomes a real need, since it moves the load off the phone. Multicast, per the section above, is worth a spike only if sync is the hard part.
 
 ## What I could not check
 
@@ -146,6 +164,8 @@ sequenceDiagram
 - Sync accuracy between two players: nothing was run, because Cast1 was in use for Will's own pause test and the other devices are shared.
 - Whether multi‑device **video** works through Cast groups at all.
 - The tablet as a target.
+- A real Nest Hub: whether it accepts a plain `http://` address from the phone, and how well a seek behaves on it.
+- How to re‑wrap .mkv to MP4 on the phone.
 
 ## Sources
 

@@ -1,8 +1,14 @@
 | Date | Change |
 |------|--------|
+| [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/2c0f62b) | Investigation: could multicast fix the phone's uplink? (it moved to managed networks; the access point's conversion is the useful part) |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/5078dff) | Investigation: streaming from the Pixel to more than one device |
 
 <!--history-meta v1
+2c0f62b	author	Will Norris
+2c0f62b	added	14
+2c0f62b	deleted	0
+2c0f62b	files	1
+2c0f62b	body	Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 5078dff	author	Will Norris
 5078dff	added	142
 5078dff	deleted	0
