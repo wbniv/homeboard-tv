@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/5c8867f) | TV player: a pause from the phone shows a small corner mark, not the overlay and menu; plan for the player's options on the phone |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/d263263) | Plan: the scrubber keeps its target until the TV arrives, and big VTR skip marks over the video |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/1145d94) | Deploy: quick checks, install, the feature's e2e, then the full suite in the background |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/dcbbb77) | Top row: the QR tile is the real pairing code, and the phone link starts when Home is on screen |
@@ -88,6 +89,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+5c8867f	author	Will Norris
+5c8867f	added	1
+5c8867f	deleted	0
+5c8867f	files	1
+5c8867f	body	Will: 'pause on pixel brings up whole overlay and menu on tv. shouldn't i have the same options available on the pixel itself?'\nA pause the phone asked for (while the video was playing) leaves the picture alone with a small pause mark in the corner; a pause from\nthe remote opens the overlay as before. The plan covers the Player section on the phone (audio, subtitles, speed, picture, delay, chapters).\nThe stream e2e checks the corner mark and that no overlay opens.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 d263263	author	Will Norris
 d263263	added	1
 d263263	deleted	0

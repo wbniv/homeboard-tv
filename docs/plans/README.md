@@ -157,3 +157,4 @@ missing rows on commit.*
 | 2026‑12‑13 | [A fast deploy gate: device check first, full suite after](2026-12-13-fast-deploy-gate.md) | Quick checks, install, the feature's e2e on the device, then the full suite in the background | built |
 | 2026‑12‑13 | [The scrubber keeps its target until the TV arrives](2026-12-13-scrubber-pending-target.md) | A ring that stays and a flowing line until the TV is there, and big ▶▶ ◀◀ skip marks over the video | plan |
 | 2026‑12‑13 | [The TV player's menu on the phone](2026-12-13-phone-player-options.md) | Audio, subtitles, speed, picture, delay and chapters from the Pixel, and a pause that stays out of the picture | plan |
+| [Show where a video jump lands](2026-12-13-tv-jump-orientation.md) | Adds a TV jump timeline and phone scrubber fixes; device acceptance remains open. | [`3b24f8a`](https://github.com/wbniv/homeboard-tv/commit/3b24f8a) | Feature |
