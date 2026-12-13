@@ -280,7 +280,8 @@ Not seen on a device: the history rows' wording and length on a 1080p TV, and th
 | Every change blanked the TV widgets for a frame (the timers card flashed) | the old screen stays until the new one has drawn; the new one is built invisible and swapped in one frame (stacked, the translucent cards showed doubled borders) |
 | After a change, the PM2.5 card flashed "Updating…" | a running air card keeps its schedule when the screen is redrawn |
 | Rain at 48 h shows a text summary, not the bars | not a sync bug: `RainWidgetView.drawHourlyRibbon` needs four rows of 12 bars and the card is one row tall; the same happens when 48 h is set on the TV |
-| Undo and Redo made a podcast card's borders flash on page 2 | **open** — cause not seen (frames are 2.4 s apart); probably the same class as the two above |
+| Undo and Redo made a podcast card's borders flash on page 2 | the focus border is moved at the swap, not before it: steady on Cast1 (Will, 2026‑12‑13: "border is steady") |
+| The podcast card's contents flickered when a temperature widget changed on page 2 | the card keeps the last text it showed and skips the empty first update of a rebuilt card (`PodcastWidgetView`): verified on Cast1, Will 2026‑12‑13: "podcast widget contents no longer flickering when updating temperature widget" |
 
 **Follow-up (T4):** every change still rebuilds every widget on the TV, and each widget that fetches or focuses when it is created shows it. The proper fix is to redraw only the widgets a change touches, using the same set `phoneResets` already computes for Air and Rain.
 

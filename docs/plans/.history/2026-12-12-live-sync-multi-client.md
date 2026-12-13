@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/b42c822) | Live sync: a held request no longer answers snapshot for a change one append away |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/bb36c13) | Plan: what Will's own Pixel showed on Cast1 |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/ab47d60) | Live sync Phase 5: fixes found running on Cast1, and the verification record |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/00c5335) | Live sync Phase 4: TV Undo history shows who and offers Redo; TV edits reach phones at once |
@@ -9,6 +10,11 @@
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/f92b755) | Plan: live sync, shared undo and several devices on one TV (Will's request) |
 
 <!--history-meta v1
+b42c822	author	Will Norris
+b42c822	added	6
+b42c822	deleted	0
+b42c822	files	1
+b42c822	body	The TV moves its revision, then appends the event. A long poll re-armed between the two saw the TV ahead with nothing newer in the log\nand told the phone to reload everything (12 of 20000 in a barrier stress test, no delays). A device that holds the newest event now keeps\nwaiting, and the append wakes it. An empty log still answers snapshot at once. PhoneChangeLogStressTest guards it.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 bb36c13	author	Will Norris
 bb36c13	added	14
 bb36c13	deleted	0
