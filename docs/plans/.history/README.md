@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/dcbbb77) | Top row: the QR tile is the real pairing code, and the phone link starts when Home is on screen |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/81a2f06) | Plan: the phone page redesigned, with a Play page, VTR and scrubber |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/3fcbd71) | Plan: a mono oscilloscope on the Podcasts full screen, with the layout refined around it |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/4cb598b) | Plan: stream from the phone with the app serving the file, so the phone can sleep (Will: the page version is not what he wants) |
@@ -85,6 +86,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+dcbbb77	author	Will Norris
+dcbbb77	added	1
+dcbbb77	deleted	0
+dcbbb77	files	1
+dcbbb77	body	PhoneQrTileView draws the code from its matrix with whole-pixel modules (a test draws it at 120 px and 90 px and decodes the pixels\nback to the link). PhoneEditor.start(false) brings the link up with no dialog on resume, link() gives the address and invitation, and\nOK on the tile opens the same dialog as before, whose last button is now 'Disconnect phones - new code'.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 81a2f06	author	Will Norris
 81a2f06	added	1
 81a2f06	deleted	0

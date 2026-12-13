@@ -40,7 +40,20 @@ tasks:
     desc: Advance the Android APK version code and displayed subversion
     cmds: ['dev/container.sh run ./gradlew --no-daemon :app:bumpVersion']
   deploy:
-    desc: Bump, check, build and deploy one frozen APK to the test fleet (VARIANT=debug/release/tester)
+    desc: "Bump, quick-check, build and deploy one frozen APK; then the feature's device check (E2E=name) and the full suite in the background (VARIANT=debug/release/tester)"
+    preconditions:
+      - sh: 'test "{{.VARIANT | default "debug"}}" = debug || test "{{.VARIANT | default "debug"}}" = release || test "{{.VARIANT | default "debug"}}" = tester'
+        msg: 'VARIANT must be debug, release or tester'
+    cmds:
+      - task: bump
+      - task: check:fast
+      - task: '{{if eq (.VARIANT | default "debug") "release"}}release{{else}}build{{end}}'
+        vars: {MODULE: '{{if eq (.VARIANT | default "debug") "tester"}}tester{{else}}app{{end}}'}
+      - 'python3 dev/deploy.py --variant "{{.VARIANT | default "debug"}}" --device "{{.DEVICE | default "chromecast-test-01,phone-pixel-8-pro,tablet-lenovo-tab-p11-pro-19a57145"}}" --recipe "{{.RECIPE | default "dev/device/install-only.json"}}"'
+      - '{{if .E2E}}task e2e FEATURE={{.E2E}}{{else}}echo "no E2E named: the release went out on the quick checks alone"{{end}}'
+      - task: check:background
+  deploy:full:
+    desc: The old deploy, for a release that must pass every check before it is installed (VARIANT=debug/release/tester)
     preconditions:
       - sh: 'test "{{.VARIANT | default "debug"}}" = debug || test "{{.VARIANT | default "debug"}}" = release || test "{{.VARIANT | default "debug"}}" = tester'
         msg: 'VARIANT must be debug, release or tester'
@@ -51,6 +64,25 @@ tasks:
       - task: '{{if eq (.VARIANT | default "debug") "release"}}release{{else}}build{{end}}'
         vars: {MODULE: '{{if eq (.VARIANT | default "debug") "tester"}}tester{{else}}app{{end}}'}
       - 'python3 dev/deploy.py --variant "{{.VARIANT | default "debug"}}" --device "{{.DEVICE | default "chromecast-test-01,phone-pixel-8-pro,tablet-lenovo-tab-p11-pro-19a57145"}}" --recipe "{{.RECIPE | default "dev/device/install-only.json"}}"'
+  e2e:
+    desc: "Drive the installed app on a device and judge what it shows (FEATURE=top-row runs dev/top-row-e2e.cjs; DEVICE=chromecast-test-01)"
+    preconditions:
+      - sh: 'test -f dev/{{.FEATURE}}-e2e.cjs'
+        msg: 'FEATURE must name a dev/<feature>-e2e.cjs script'
+    cmds:
+      - 'DEVICE={{.DEVICE | default "chromecast-test-01"}} node dev/{{.FEATURE}}-e2e.cjs'
+  check:fast:
+    desc: The checks that take seconds, run before every deploy (calendar, cleanup, deploy script)
+    cmds:
+      - task: calendar:check
+      - task: cleanup:check
+      - 'dev/container.sh run python3 /workspace/dev/test_deploy.py'
+  check:background:
+    desc: Start the full unit-test and lint suite detached, in shards, and print where the results go
+    cmds: ['dev/background-check.sh start']
+  check:status:
+    desc: The latest background check, running, passed or failed
+    cmds: ['dev/background-check.sh status']
   signing:init:
     desc: Create the private release signing key and a separate local backup once
     cmds: ['bash dev/init-signing.sh']
