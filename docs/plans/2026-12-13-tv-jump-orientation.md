@@ -35,7 +35,7 @@ the viewer requests a seek or skip, forward or backward. It contains:
   position and a ring at the requested destination. A moving dashed connector
   travels toward the ring; the two endpoints remain distinct. Reduced-motion
   settings retain a static, distinguishable connector.
-- **Time and direction:** for example, `20:43 → 12:40` and `Back 8:03`. Use
+- **Time and direction:** for example, `20:43 → 12:40` and `-8:03` (or `+8:03` forward). Show the destination in larger type above its timeline marker, clamped inside the overlay at the ends. While pending, it is the requested time; after arrival it is the actual confirmed time. After failure show the last confirmed position, not a successful destination. Use
   `H:MM:SS` when needed. Show only times and direction known at that moment.
 - While the seek is **pending**, label the destination as requested; do not
   pretend the player has already arrived. Once the player reports the new
@@ -116,3 +116,17 @@ Disposition: **conditional** until the mockup and real-device checks are reviewe
 picture the bar covers need viewing review. The exact pending-to-confirmed event
 must follow the player's real seek reporting; where it cannot be established,
 show a truthful requested state and record the limitation.
+
+## Viewer refinement · 13 December
+
+Will asked for signed jump distances (`-mm:ss` / `+mm:ss`) and the new time in larger type above the circle. Applied the [shared design filter](/home/will/docs/howtos/alan-cooper-design-filter.md): preserve immediate orientation at viewing distance, distinguish pending from confirmed and failed seeks, keep the time on screen at either end of the timeline, and retain descriptive spoken direction for accessibility. The updated mockup illustrates the target; real TV legibility, boundary positions and failure behavior need device acceptance.
+
+The signed-distance and enlarged marker-time implementation passed the focused
+`SkipMarkTest`, `JumpStateTest` and `NowPlayingPlayerTest` suite. The pending and
+failed mockup states were checked in Chromium. Frozen build 0.1.307 contains the
+change; coordinator install jobs succeeded on Cast1 and the tablet. The Pixel
+install was refused while Homeboard was foreground; the retry after the owned
+Home action was also refused because cleanup restored Homeboard. Physical review
+of the TV label and the Pixel install remain outstanding.
+Container `task check`, `task build` and `task bundle` passed for this iteration;
+TV on-screen legibility still needs the viewer's physical review.

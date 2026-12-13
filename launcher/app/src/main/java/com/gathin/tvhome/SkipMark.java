@@ -19,7 +19,7 @@ final class SkipMark extends View {
     private final Runnable update = new Runnable() { @Override public void run() {
         JumpState.Phase before = state.phase();
         state.tick(SystemClock.uptimeMillis());
-        if (state.phase() != before && state.phase() != JumpState.Phase.HIDDEN) setContentDescription(description());
+        if (state.phase() != before && state.phase() != JumpState.Phase.HIDDEN) setContentDescription(description(true));
         if (state.phase() == JumpState.Phase.HIDDEN) { setVisibility(GONE); return; }
         invalidate(); postDelayed(this, 200);
     } };
@@ -36,7 +36,7 @@ final class SkipMark extends View {
         position = current; playing = isPlaying;
         state.request(current, target, duration, SystemClock.uptimeMillis());
         setVisibility(VISIBLE);
-        setContentDescription(description());
+        setContentDescription(description(true));
         removeCallbacks(update); post(update); invalidate();
     }
     long relativeTarget(long current, long delta) { return state.relativeTarget(current, delta); }
@@ -44,16 +44,18 @@ final class SkipMark extends View {
         position = current; playing = isPlaying;
         JumpState.Phase before = state.phase();
         state.report(current, isPlaying, SystemClock.uptimeMillis());
-        if (state.phase() != before) setContentDescription(description());
+        if (state.phase() != before) setContentDescription(description(true));
         invalidate();
     }
     long shownMs() { return state.phase() == JumpState.Phase.HIDDEN ? 0 : state.distance(); }
     JumpState.Phase phase() { return state.phase(); }
 
-    private String description() {
-        if (state.phase() == JumpState.Phase.FAILED) return getContext().getString(R.string.hb_jump_failed);
-        String direction = getContext().getString(state.distance() < 0 ? R.string.hb_jump_back : R.string.hb_jump_forward,
-                VideoText.time(Math.abs(state.distance())));
+    String description(boolean spoken) {
+        if (state.phase() == JumpState.Phase.FAILED) return getContext().getString(R.string.hb_jump_failed)
+                + (spoken ? " · " + VideoText.time(state.confirmed()) : "");
+        String distance = VideoText.time(Math.abs(state.distance()));
+        String direction = spoken ? getContext().getString(state.distance() < 0 ? R.string.hb_jump_back : R.string.hb_jump_forward, distance)
+                : (state.distance() < 0 ? "-" : "+") + distance;
         if (state.phase() == JumpState.Phase.ARRIVED)
             return getContext().getString(R.string.hb_jump_arrived, VideoText.time(state.confirmed()), direction);
         return getContext().getString(R.string.hb_jump_pending, VideoText.time(state.origin()), VideoText.time(state.target()), direction);
@@ -65,12 +67,19 @@ final class SkipMark extends View {
         paint.setStyle(Paint.Style.FILL); paint.setColor(0xE609151C);
         c.drawRoundRect(0, 0, w, h, 14*d, 14*d, paint);
         paint.setTypeface(Typeface.DEFAULT_BOLD); paint.setTextSize(20*d); paint.setTextAlign(Paint.Align.LEFT); paint.setColor(0xFFFFFFFF);
-        String text = description();
+        String text = description(false);
         c.drawText(text, 24*d, 34*d, paint);
-        if (state.length() <= 0) return;
         float left = 28*d, right = w - 28*d, y = h - 35*d;
-        float current = left + (right-left) * Math.min(1f, state.confirmed() / (float) state.length());
-        float target = left + (right-left) * Math.min(1f, state.target() / (float) state.length());
+        float current = state.length() <= 0 ? w/2 : left + (right-left) * Math.min(1f, state.confirmed() / (float) state.length());
+        float target = state.length() <= 0 ? w/2 : left + (right-left) * Math.min(1f, state.target() / (float) state.length());
+        boolean requested = state.phase() == JumpState.Phase.PENDING;
+        String time = VideoText.time(requested ? state.target() : state.confirmed());
+        paint.setTextSize(30*d); paint.setTextAlign(Paint.Align.CENTER); paint.setColor(0xFFFFFFFF);
+        float available = Math.max(1, w - 24*d), textWidth = paint.measureText(time);
+        if (textWidth > available) { paint.setTextSize(30*d * available / textWidth); textWidth = paint.measureText(time); }
+        float timeX = labelX(w, textWidth, 12*d, requested ? target : current);
+        c.drawText(time, timeX, y - 22*d, paint);
+        if (state.length() <= 0) return;
         paint.setStrokeCap(Paint.Cap.ROUND); paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(6*d);
         paint.setColor(0xFF45606B); c.drawLine(left, y, right, y, paint);
         paint.setColor(0xFF9DE9D3); c.drawLine(left, y, current, y, paint);
@@ -84,6 +93,9 @@ final class SkipMark extends View {
         }
         paint.setStyle(Paint.Style.FILL); paint.setColor(0xFF9DE9D3); c.drawCircle(current, y, 7*d, paint);
         if (state.phase() == JumpState.Phase.PENDING && ValueAnimator.areAnimatorsEnabled()) postInvalidateOnAnimation();
+    }
+    static float labelX(float width, float textWidth, float inset, float marker) {
+        return Math.max(textWidth/2 + inset, Math.min(width - textWidth/2 - inset, marker));
     }
     @Override protected void onDetachedFromWindow() { removeCallbacks(update); super.onDetachedFromWindow(); }
 }

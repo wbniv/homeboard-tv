@@ -1009,7 +1009,7 @@ public class VideoPlayerActivity extends Activity {
         panelScroll.addView(panel);
         root.addView(panelScroll, new FrameLayout.LayoutParams(dp(PANEL_DP), -1, Gravity.END));
         skipMark = new SkipMark(this);
-        FrameLayout.LayoutParams markParams = new FrameLayout.LayoutParams(-1, dp(100), Gravity.BOTTOM);
+        FrameLayout.LayoutParams markParams = new FrameLayout.LayoutParams(-1, dp(140), Gravity.BOTTOM);
         markParams.setMargins(dp(72), 0, dp(72), dp(80));
         root.addView(skipMark, markParams);
         pauseBadge = new TextView(this);
