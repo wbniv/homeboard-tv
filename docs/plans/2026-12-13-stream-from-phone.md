@@ -1,6 +1,6 @@
 # Stream a video from the phone to the TV: the app serves it, the phone can sleep
 
-**Status: plan for review, 2026‑12‑13. Nothing is built.** Builds on [play from a phone](2026-12-11-play-from-phone.md): layer 1 (send, then play) exists; this is its layer 2, made the main path for Android. The player is the [video player](2026-12-10-video-player.md).
+**Status: implementation and device acceptance in progress, 2026‑12‑13.** Builds on [play from a phone](2026-12-11-play-from-phone.md): layer 1 (send, then play) exists; this is its layer 2, made the main path for Android. The player is the [video player](2026-12-10-video-player.md).
 
 **Future Cast conversion, 13 December:** The single-TV streaming scope below is
 unchanged. The [multi-device casting investigation](../investigations/2026-12-13-casting-to-multiple-devices.md)
@@ -18,6 +18,13 @@ on different devices, and combinations of groups and independent viewers. The
 tracks session ownership, controls, capability limits and the measurements needed
 to determine practical capacity. There is no assumed device count or unverified
 sync promise. This remains future work beyond the single-TV scope below.
+
+**Measurement update:** a short synthetic test confirmed concurrent Pixel
+transfers to Cast1 and the tablet for 60.913 s, at approximately 113.67 Mbit/s
+combined. This establishes network behavior under that workload, not video
+playback or 30-minute battery and thermal performance. Real-video playback,
+endurance, control latency and the Nest HTTP playback and seek check remain open;
+see the [measurement evidence](../investigations/2026-12-13-casting-to-multiple-devices.md#recent-measurements-and-open-checks).
 
 ## Why
 
@@ -115,7 +122,7 @@ Will, looking at the notification on his Pixel during a long pause test: "can we
 
 [![The media card on the Pixel with back, forward, stop and pause, 0.1.299](2026-12-13-stream-from-phone/stream-notification-pixel-0.1.299.png)](2026-12-13-stream-from-phone/stream-notification-pixel-0.1.299.png)
 
-**Confirmed on the Pixel (0.1.299, 2026‑12‑13 18:15):** the card shows ◀◀ back, ▶▶ forward, ■ stop and a large ❚❚ pause around a wavy seek bar. **Will, 2026‑12‑13 (18:2x): "the buttons work"**, so the keys act on the TV. Not yet confirmed: dragging the seek bar from the card, and the lock-screen card with all four keys.
+**Confirmed on the Pixel (0.1.299, 2026‑12‑13 18:15):** the card shows ◀◀ back, ▶▶ forward, ■ stop and a large ❚❚ pause around a wavy seek bar. **Will, 2026‑12‑13 (18:2x): "the buttons work"**, so the keys act on the TV. The lock-screen card shows the same four keys (screenshot 18:19). The card's bar fell back to the old position after a drag, because the card was refreshed only on the next poll; since 0.1.302 a seek or skip refreshes it at once and the card shows the target as buffering until the TV arrives. **Will, 2026‑12‑13 (20:0x): "fixed"**, and the in-app stop key, now a plain square (a red one read as record), "good too". The card's bar stays the system's wavy style while playing and flat while paused, which the app cannot change.
 
 **How:** `StreamService` publishes a `MediaSession` (a title, the length, a playback state with the TV's real position and whether it is playing, buffering while a seek is on its way) and a media‑style notification over it. The session's callbacks (play, pause, seek, rewind, fast‑forward, stop) call the same functions as the screen's keys, so the notification, the lock screen, a headset button and the screen all drive one thing, and the scrubber's pending ring shows the same targets. A small plain‑Java class maps the TV's state to the session's state and allowed actions, and is unit tested.
 
