@@ -27,7 +27,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.Inet4Address;
 import java.net.InetAddress;
-import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -91,7 +90,8 @@ public final class StreamService extends Service {
             holdLocks();
             String address = started.url(mine.getHostAddress());
             JSONObject body = new JSONObject().put("url", address);
-            post(tv + "/api/video-play", token, body);
+            int code = LocalHttp.postJson(tvUrl.getHost(), tvUrl.getPort(), "/api/video-play", token, body.toString());
+            if (code / 100 != 2) throw new IOException("The TV answered " + code + (code == 403 ? " (the session has ended: pair again)" : ""));
             state = "serving"; detail = tvName;
             Log.i(TAG, "serving " + size + " bytes at port " + started.port() + " to " + tvAddress.getHostAddress());
             handler.post(this::watch);
@@ -150,18 +150,6 @@ public final class StreamService extends Service {
         LinkProperties props = active == null ? null : cm.getLinkProperties(active);
         if (props != null) for (LinkAddress a : props.getLinkAddresses()) if (a.getAddress() instanceof Inet4Address && a.getAddress().isSiteLocalAddress()) return a.getAddress();
         return null;
-    }
-
-    private static void post(String url, String token, JSONObject body) throws IOException {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        try {
-            c.setRequestMethod("POST"); c.setConnectTimeout(5000); c.setReadTimeout(15000); c.setDoOutput(true);
-            c.setRequestProperty("Content-Type", "application/json"); c.setRequestProperty("X-Homeboard-Session", token);
-            byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
-            try (OutputStream out = c.getOutputStream()) { out.write(bytes); }
-            int code = c.getResponseCode();
-            if (code / 100 != 2) throw new IOException("The TV answered " + code + (code == 403 ? " (the session has ended: pair again)" : ""));
-        } finally { c.disconnect(); }
     }
 
     private Notification notification(String name, String text) {
