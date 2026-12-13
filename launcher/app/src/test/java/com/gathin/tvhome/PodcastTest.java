@@ -85,4 +85,29 @@ public class PodcastTest {
         assertFalse(store.refresh(new PodcastFeed.Feed(url,"Show",List.of(b))));assertTrue(store.shows().isEmpty());
         store.subscribe(new PodcastFeed.Feed(url,"Show",List.of()));assertEquals("b",store.episodes(url).get(0).id());assertEquals(42000,store.position("a"));
     }
+    @Test public void rssAndAtomCarryDatesAndDurationsIntoTheStore()throws Exception{
+        var rss=parse("<rss xmlns:itunes='http://www.itunes.com/dtds/podcast-1.0.dtd'><channel><title>T</title><pubDate>Mon, 01 Jan 2024 00:00:00 GMT</pubDate><item><guid>a</guid><title>A</title><pubDate>Sat, 12 Dec 2026 21:00:00 GMT</pubDate><itunes:duration>5:04</itunes:duration><enclosure url='https://example.com/a.mp3'/></item><item><guid>b</guid><title>B</title><enclosure url='https://example.com/b.mp3'/></item></channel></rss>");
+        var a=rss.episodes().get(0);assertEquals(java.time.Instant.parse("2026-12-12T21:00:00Z").toEpochMilli(),a.published());assertEquals(304_000,a.duration());
+        assertEquals("no date in the feed",0,rss.episodes().get(1).published());
+        var atom=parse("<feed xmlns='http://www.w3.org/2005/Atom'><title>T</title><updated>2020-01-01T00:00:00Z</updated><entry><title>One</title><updated>2026-12-12T22:00:00Z</updated><published>2026-12-12T21:00:00Z</published><link rel='enclosure' href='https://example.com/one.mp3'/></entry></feed>");
+        assertEquals("published wins over updated",java.time.Instant.parse("2026-12-12T21:00:00Z").toEpochMilli(),atom.episodes().get(0).published());
+        store.subscribe(rss);var stored=store.episodes(rss.url()).get(0);assertEquals(a.published(),stored.published());assertEquals(304_000,stored.duration());assertEquals(a,store.episode(a.id()));
+        store.played(a.id());store.position(rss.episodes().get(1).id(),5000);var progress=store.progress(rss.url());
+        assertTrue(progress.get(a.id()).played());assertEquals(5000,progress.get(rss.episodes().get(1).id()).position());assertFalse(progress.get(rss.episodes().get(1).id()).played());
+        assertEquals(0,store.fetched(rss.url()));store.fetched(rss.url(),1234);assertEquals(1234,store.fetched(rss.url()));
+    }
+    /** Installs from before 13 Dec 2026 hold a version 1 database; opening it must keep shows and progress and add the new columns. */
+    @Test public void versionOneDatabaseUpgradesInPlace(){
+        store.close();var c=RuntimeEnvironment.getApplication();c.deleteDatabase("podcasts.db");
+        try(var d=android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(c.getDatabasePath("podcasts.db"),null)){
+            d.execSQL("CREATE TABLE shows(url TEXT PRIMARY KEY,title TEXT NOT NULL)");
+            d.execSQL("CREATE TABLE episodes(id TEXT PRIMARY KEY,feed TEXT,title TEXT,url TEXT,description TEXT,ordinal INTEGER DEFAULT 0,position INTEGER DEFAULT 0)");
+            d.execSQL("CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT)");d.execSQL("CREATE TABLE queue(id TEXT PRIMARY KEY,ordinal INTEGER)");
+            d.execSQL("INSERT INTO shows VALUES('https://example.com/f','Show')");d.execSQL("INSERT INTO episodes(id,feed,title,url,description,position) VALUES('a','https://example.com/f','A','https://example.com/a','',42000)");
+            d.setVersion(1);
+        }
+        store=new PodcastStore(c);
+        assertEquals("Show",store.shows().get("https://example.com/f"));assertEquals(42000,store.position("a"));
+        var e=store.episodes("https://example.com/f").get(0);assertEquals(0,e.published());assertEquals(0,e.duration());assertFalse(store.progress("https://example.com/f").get("a").played());
+    }
 }
