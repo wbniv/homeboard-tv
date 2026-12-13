@@ -15,7 +15,11 @@
     <string name="hb_stream_stopped">"การสตรีมสิ้นสุดแล้ว โทรศัพท์หยุดส่งวิดีโอ"</string>
     <string name="hb_stream_failed">"เริ่มไม่ได้: %1$s"</string>
     <string name="hb_stream_wifi">"เชื่อมต่อ Wi‑Fi เดียวกับทีวีก่อน"</string>
-    <string name="hb_stream_stop_button">"หยุดสตรีม"</string>
+    <string name="hb_stream_vtr_back">"ถอยหลัง 10 วินาที"</string>
+    <string name="hb_stream_vtr_forward">"ไปข้างหน้า 30 วินาที"</string>
+    <string name="hb_stream_vtr_play">"เล่น"</string>
+    <string name="hb_stream_vtr_pause">"หยุดชั่วคราว"</string>
+    <string name="hb_stream_scrubber">"ตำแหน่งในวิดีโอ"</string>
     <string name="hb_stream_again">"สตรีมอีกครั้ง"</string>
     <string name="hb_stream_keep">"ปิดหน้าจอหรือใช้แอปอื่นได้ วิดีโอเล่นจากโทรศัพท์เครื่องนี้ จึงควรอยู่ใน Wi‑Fi เดียวกัน"</string>
     <string name="hb_stream_session_ended">"ทีวีไม่รู้จักโทรศัพท์เครื่องนี้แล้ว กลับไปที่หน้าเว็บบนโทรศัพท์แล้วแตะ เปิด Homeboard อีกครั้ง"</string>

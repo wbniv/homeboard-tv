@@ -34,6 +34,8 @@ final class PhoneVideos {
         void receiving(String name, int percent);
         /** What the TV is playing after {@code action} (pause, play, stop; null only reads), as {@link NowPlaying#apply}. */
         JSONObject nowPlaying(String action) throws Exception;
+        /** As above, with the position (seek) or the step (skip) in milliseconds. */
+        default JSONObject nowPlaying(String action, long value) throws Exception { return nowPlaying(action); }
     }
 
     private final SentVideoStore store;
@@ -91,7 +93,12 @@ final class PhoneVideos {
             case "/api/video-control": {
                 String action = body.optString("action");
                 if (!NowPlaying.ACTIONS.contains(action)) throw new PhoneConfiguration.Invalid("action", "Unknown action");
-                return screen.nowPlaying(action);
+                long value = 0;
+                if (action.equals("seek")) value = body.optLong("positionMs", -1);
+                else if (action.equals("skip")) value = body.optLong("deltaMs", 0);
+                if (action.equals("seek") && (value < 0 || value > 48L * 3_600_000)) throw new PhoneConfiguration.Invalid("positionMs", "A position in milliseconds");
+                if (action.equals("skip") && (value == 0 || Math.abs(value) > 3_600_000)) throw new PhoneConfiguration.Invalid("deltaMs", "A step of up to an hour, in milliseconds");
+                return screen.nowPlaying(action, value);
             }
             case "/api/video-upload/space":
                 return new JSONObject().put("maxBytes", store.maxBytes());
@@ -170,8 +177,9 @@ final class PhoneVideos {
                 activity.runOnUiThread(() -> activity.startActivity(intent));
             }
             public void receiving(String name, int percent) { activity.runOnUiThread(() -> activity.phoneReceiving(name, percent)); }
-            public JSONObject nowPlaying(String action) throws Exception {
-                java.util.concurrent.FutureTask<JSONObject> task = new java.util.concurrent.FutureTask<>(() -> NowPlaying.apply(action));
+            public JSONObject nowPlaying(String action) throws Exception { return nowPlaying(action, 0); }
+            @Override public JSONObject nowPlaying(String action, long value) throws Exception {
+                java.util.concurrent.FutureTask<JSONObject> task = new java.util.concurrent.FutureTask<>(() -> NowPlaying.apply(action, value));
                 activity.runOnUiThread(task);
                 return task.get(4, java.util.concurrent.TimeUnit.SECONDS);
             }

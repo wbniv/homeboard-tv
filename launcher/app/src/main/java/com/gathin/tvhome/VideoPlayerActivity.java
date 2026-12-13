@@ -871,6 +871,8 @@ public class VideoPlayerActivity extends Activity {
         public void play() { if (playback != null) playback.play(); }
         public void pause() { if (playback != null) playback.pause(); }
         public void stop() { close("stopped from the phone"); }
+        public void seekTo(long ms) { if (playback != null && playback.seekable()) playback.seekTo(lengthMs > 0 ? Math.max(0, Math.min(ms, lengthMs - 1_000)) : Math.max(0, ms)); }
+        public void skipBy(long deltaMs) { if (playback != null) seekBy(deltaMs); }
     };
 
     private void saveNow() {

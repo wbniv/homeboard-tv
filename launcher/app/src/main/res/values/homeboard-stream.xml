@@ -16,7 +16,11 @@
     <string name="hb_stream_stopped">"The stream ended. The phone stopped serving the video."</string>
     <string name="hb_stream_failed">"Could not start: %1$s"</string>
     <string name="hb_stream_wifi">"Connect to the same Wi‑Fi as the TV first."</string>
-    <string name="hb_stream_stop_button">"Stop streaming"</string>
+    <string name="hb_stream_vtr_back">"Back 10 seconds"</string>
+    <string name="hb_stream_vtr_forward">"Forward 30 seconds"</string>
+    <string name="hb_stream_vtr_play">"Play"</string>
+    <string name="hb_stream_vtr_pause">"Pause"</string>
+    <string name="hb_stream_scrubber">"Position in the video"</string>
     <string name="hb_stream_again">"Stream again"</string>
     <string name="hb_stream_keep">"You can turn the screen off or use other apps. The video plays from this phone, so keep it on this Wi‑Fi."</string>
     <string name="hb_stream_session_ended">"The TV no longer knows this phone. Go back to the page on this phone and tap Open Homeboard again."</string>

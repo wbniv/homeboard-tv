@@ -10,7 +10,7 @@ import org.json.JSONObject;
  * only, like the player it describes.
  */
 final class NowPlaying {
-    static final Set<String> ACTIONS = Set.of("pause", "play", "stop");
+    static final Set<String> ACTIONS = Set.of("pause", "play", "stop", "seek", "skip");
 
     /** The open player. */
     interface Player {
@@ -22,6 +22,10 @@ final class NowPlaying {
         void pause();
         /** Closes the player screen. */
         void stop();
+        /** Jumps to {@code ms} from the start (the player keeps it inside the video). */
+        void seekTo(long ms);
+        /** Jumps {@code deltaMs} from where it is, forward or back. */
+        void skipBy(long deltaMs);
     }
 
     private static Player current;
@@ -33,13 +37,18 @@ final class NowPlaying {
     static void detach(Player player) { if (current == player) current = null; }
 
     /** Applies {@code action} (null: just read) and answers the state after it. */
-    static JSONObject apply(String action) throws JSONException {
+    static JSONObject apply(String action) throws JSONException { return apply(action, 0); }
+
+    /** As {@link #apply(String)}; {@code value} is the position for {@code seek} and the step for {@code skip}, in milliseconds. */
+    static JSONObject apply(String action, long value) throws JSONException {
         Player p = current;
         if (action != null && p != null) {
             switch (action) {
                 case "pause": p.pause(); break;
                 case "play": p.play(); break;
                 case "stop": p.stop(); detach(p); p = null; break;
+                case "seek": p.seekTo(Math.max(0, value)); break;
+                case "skip": p.skipBy(value); break;
                 default: throw new IllegalArgumentException("Unknown action");
             }
         }

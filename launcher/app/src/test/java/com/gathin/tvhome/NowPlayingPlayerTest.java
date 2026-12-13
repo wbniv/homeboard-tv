@@ -53,6 +53,30 @@ public class NowPlayingPlayerTest {
         assertFalse(NowPlaying.apply(null).getBoolean("active"));
     }
 
+    @Test public void thePhoneCanSeekAndSkipTheOpenPlayer() throws Exception {
+        ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class,
+            new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/films/clip.mp4")));
+        controller.create().start().resume().visible();
+        fake.listener.onPlaying(); fake.listener.onLength(600_000); fake.listener.onTime(120_000);
+        assertEquals(600_000, NowPlaying.apply(null).getLong("lengthMs"));
+        NowPlaying.apply("seek", 300_000);
+        assertEquals("seek goes to the position", 300_000, fake.time);
+        fake.listener.onTime(300_000);
+        NowPlaying.apply("skip", -10_000);
+        assertEquals("skip steps back from where it is", 290_000, fake.time);
+        fake.listener.onTime(290_000);
+        NowPlaying.apply("skip", 30_000);
+        assertEquals(320_000, fake.time);
+        NowPlaying.apply("seek", 9_999_999);
+        assertEquals("a position past the end stops one second short", 599_000, fake.time);
+        NowPlaying.apply("seek", -50);
+        assertEquals("a negative position is the start", 0, fake.time);
+        fake.seekable = false; fake.time = 77;
+        NowPlaying.apply("seek", 5_000);
+        assertEquals("a stream that cannot seek is left alone", 77, fake.time);
+        controller.pause().stop().destroy();
+    }
+
     @Test public void aClosedPlayerIsNoLongerReported() throws Exception {
         ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class,
             new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/films/clip.mp4")));
