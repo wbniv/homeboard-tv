@@ -158,3 +158,5 @@ missing rows on commit.*
 | 2026‑12‑13 | [The scrubber keeps its target until the TV arrives](2026-12-13-scrubber-pending-target.md) | A ring that stays and a flowing line until the TV is there, and big ▶▶ ◀◀ skip marks over the video | plan |
 | 2026‑12‑13 | [The TV player's menu on the phone](2026-12-13-phone-player-options.md) | Audio, subtitles, speed, picture, delay and chapters from the Pixel, and a pause that stays out of the picture | plan |
 | [Show where a video jump lands](2026-12-13-tv-jump-orientation.md) | Adds a TV jump timeline and phone scrubber fixes; device acceptance remains open. | [`3b24f8a`](https://github.com/wbniv/homeboard-tv/commit/3b24f8a) | Feature |
+
+| [Stream to a tablet](2026-12-13-stream-to-tablet.md) | Uses the paired tablet receiver for phone video sources; physical playback acceptance remains open. | [`d1c233d`](https://github.com/wbniv/homeboard-tv/commit/d1c233d) | Feature |

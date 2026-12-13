@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/e025b92) | Index TV jump orientation plan |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/5c8867f) | TV player: a pause from the phone shows a small corner mark, not the overlay and menu; plan for the player's options on the phone |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/d263263) | Plan: the scrubber keeps its target until the TV arrives, and big VTR skip marks over the video |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/1145d94) | Deploy: quick checks, install, the feature's e2e, then the full suite in the background |
@@ -89,6 +90,10 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+e025b92	author	Will Norris
+e025b92	added	1
+e025b92	deleted	0
+e025b92	files	1
 5c8867f	author	Will Norris
 5c8867f	added	1
 5c8867f	deleted	0
