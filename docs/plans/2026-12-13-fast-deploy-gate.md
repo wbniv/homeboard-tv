@@ -40,9 +40,9 @@ flowchart LR
 ### Checklist
 
 - [x] `task --list` shows the new tasks, and `dev/background-check.sh --help` prints its usage
-- [ ] `task check:background` runs all shards and lint to a result in `artifacts/background-check/latest.json`
+- [x] `task check:background` runs all shards and lint to a result in `artifacts/background-check/latest.json` — first run: version 292, commit `b42c822`, 8 shards and lint, **passed** with no failures, while two other container runs (my targeted tests and a deploy build) took their turns between shards
 - [ ] A `task deploy E2E=top-row` runs install, the e2e script and the background start, in that order
 - [ ] A deploy started while the background suite runs waits one shard, not the whole suite
 - [ ] Docs updated (`AGENTS.md` still says deploy runs every check: it is uncommitted by others, so left alone and noted here)
 
-**Not verified:** the last two lines, and the wait‑one‑shard claim. Result of the first background run is added below when it lands.
+**Not verified:** a deploy started through `task deploy E2E=…` end to end, and the wait‑one‑shard claim as a measurement (the first run interleaved with other runs without blocking them for more than a shard, but its timing was not recorded).
