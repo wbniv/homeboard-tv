@@ -23,6 +23,12 @@ public class StreamTransportTest {
         assertEquals(0f, StreamTransport.speed(PlaybackState.STATE_BUFFERING), 0);
     }
 
+    @Test public void backAndForwardAreCustomKeysOnlyOnceASeekIsPossible() {
+        assertTrue(StreamTransport.skipKeys(true, 3_885_000));
+        assertFalse("no TV yet", StreamTransport.skipKeys(false, 3_885_000));
+        assertFalse("no length yet", StreamTransport.skipKeys(true, 0));
+    }
+
     @Test public void everyKeyOnceTheTvHasTheFileAndItsLengthAndOnlyStopBefore() {
         long all = StreamTransport.keys(true, 3_885_000);
         for (long key : new long[]{PlaybackState.ACTION_PLAY, PlaybackState.ACTION_PAUSE, PlaybackState.ACTION_STOP, PlaybackState.ACTION_REWIND, PlaybackState.ACTION_FAST_FORWARD, PlaybackState.ACTION_SEEK_TO})

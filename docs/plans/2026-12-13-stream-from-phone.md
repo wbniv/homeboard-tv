@@ -2,6 +2,23 @@
 
 **Status: plan for review, 2026‑12‑13. Nothing is built.** Builds on [play from a phone](2026-12-11-play-from-phone.md): layer 1 (send, then play) exists; this is its layer 2, made the main path for Android. The player is the [video player](2026-12-10-video-player.md).
 
+**Future Cast conversion, 13 December:** The single-TV streaming scope below is
+unchanged. The [multi-device casting investigation](../investigations/2026-12-13-casting-to-multiple-devices.md)
+considers remuxing and transcoding for Cast targets such as Nest Hubs. FFmpegKit's
+official source-only successor, FFmpegKitNext, exists, so Will does not want a new
+replacement wrapper project. When conversion is explored, compare it with libvlc
+and Media3 and measure the actual phone and receiver behavior before selecting a
+dependency. The [FFmpegKit research](../investigations/2026-12-13-ffmpegkit-retirement-and-successors.md)
+records the retirement, successor, distribution requirements and proposed checks.
+
+**Future multiple-device scope, 13 December:** Will wants all viewing arrangements
+that prove feasible and enjoyable: the same film in several rooms, different films
+on different devices, and combinations of groups and independent viewers. The
+[casting investigation](../investigations/2026-12-13-casting-to-multiple-devices.md#what-that-means-for-the-design)
+tracks session ownership, controls, capability limits and the measurements needed
+to determine practical capacity. There is no assumed device count or unverified
+sync promise. This remains future work beyond the single-TV scope below.
+
 ## Why
 
 Will, 2026‑12‑13: "i'd like to be able to STREAM a file from my phone to the dashboard", then "i don't want to 'send and play'", and about a first draft that needed the phone page open with its screen on: "not what i'm looking for... what can we do about that?". Today the page copies the whole file to the TV first. A web page cannot do better: a browser suspends a page's scripts and network when the screen locks, and a wake lock only keeps the screen on, never off. So the sender has to be the app.
@@ -94,7 +111,7 @@ Will, looking at the notification on his Pixel during a long pause test: "can we
 
 1. **Expanded:** the file name, "Streaming to Bedroom TV · 8c39", a **seek bar** with the elapsed and remaining time (Android draws it from the media session, on Android 13 and later), and four round keys: ■ stop (small, set apart, red), ◀◀ back 10 s, ❚❚ or ▶, and ▶▶ forward 30 s.
 2. **Collapsed:** the same three playback keys where there is room.
-3. **On the lock screen:** Android shows media controls there for an app that publishes a media session, and the buttons work while the phone is locked. **Whether they show is the user's own system setting** (media on the lock screen, and the notification's lock‑screen setting); the app never overrides either. The notification is marked **private**, with a public version that has only "Streaming to Bedroom TV" and the keys, so the file name is not on a locked screen unless the user's setting shows full content.
+3. **On the lock screen:** Android shows media controls there for an app that publishes a media session, and the buttons work while the phone is locked. **Whether they show is the user's own system setting** (media on the lock screen, and the notification's lock‑screen setting); the app never overrides either. **Seen on the Pixel (Android 17, 2026‑12‑13):** the system draws this as its **media card**, above the notifications and on the lock screen, and the card shows the session's title (the file name) whatever the notification's visibility is, as every media app's does. So the file name is visible on a locked screen wherever the user's own media-on-lock-screen setting allows media, and that setting is the control. The notification keeps a private visibility with a public version for the case where the card is not shown. **The card draws its buttons from the media session, not from the notification:** with rewind, fast-forward and a notification Stop it showed only pause, so back 10 s, forward 30 s and stop are now custom actions on the session.
 
 **How:** `StreamService` publishes a `MediaSession` (a title, the length, a playback state with the TV's real position and whether it is playing, buffering while a seek is on its way) and a media‑style notification over it. The session's callbacks (play, pause, seek, rewind, fast‑forward, stop) call the same functions as the screen's keys, so the notification, the lock screen, a headset button and the screen all drive one thing, and the scrubber's pending ring shows the same targets. A small plain‑Java class maps the TV's state to the session's state and allowed actions, and is unit tested.
 

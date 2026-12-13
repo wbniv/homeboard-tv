@@ -301,6 +301,9 @@ public final class StreamService extends Service {
             @Override public void onSeekTo(long positionMs) { seek(positionMs); }
             @Override public void onRewind() { skip(-10_000); }
             @Override public void onFastForward() { skip(30_000); }
+            @Override public void onCustomAction(String action, android.os.Bundle extras) {   // the media card's back, forward and stop keys
+                if (ACTION_BACK.equals(action)) skip(-10_000); else if (ACTION_FORWARD.equals(action)) skip(30_000); else if (ACTION_STOP.equals(action)) endStream(true);
+            }
         }, handler);
         mediaSession.setActive(true);
     }
@@ -313,8 +316,14 @@ public final class StreamService extends Service {
             .putString(MediaMetadata.METADATA_KEY_TITLE, currentName)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, getString(R.string.hb_stream_to_tv, tvName))
             .putLong(MediaMetadata.METADATA_KEY_DURATION, tvLengthMs > 0 ? tvLengthMs : -1).build());
-        mediaSession.setPlaybackState(new PlaybackState.Builder().setActions(StreamTransport.keys(tvActive, tvLengthMs))
-            .setState(state, tvPositionMs, StreamTransport.speed(state), SystemClock.elapsedRealtime()).build());
+        PlaybackState.Builder playback = new PlaybackState.Builder().setActions(StreamTransport.keys(tvActive, tvLengthMs))
+            .setState(state, tvPositionMs, StreamTransport.speed(state), SystemClock.elapsedRealtime());
+        if (StreamTransport.skipKeys(tvActive, tvLengthMs)) {
+            playback.addCustomAction(ACTION_BACK, getString(R.string.hb_stream_vtr_back), R.drawable.ic_vtr_back);
+            playback.addCustomAction(ACTION_FORWARD, getString(R.string.hb_stream_vtr_forward), R.drawable.ic_vtr_forward);
+        }
+        playback.addCustomAction(ACTION_STOP, getString(R.string.hb_stream_stop), R.drawable.ic_vtr_stop);
+        mediaSession.setPlaybackState(playback.build());
         if (state == PlaybackState.STATE_PLAYING != (shownState == PlaybackState.STATE_PLAYING) || shownState < 0) { shownState = state; update(currentName, getString(R.string.hb_stream_to_tv, tvName)); }
         shownState = state;
     }

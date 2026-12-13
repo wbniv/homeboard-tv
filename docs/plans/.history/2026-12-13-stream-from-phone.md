@@ -1,10 +1,16 @@
 | Date | Change |
 |------|--------|
+| [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/1869331) | Plan: the stream notification as a remote, with a seek bar and lock-screen controls that follow the system settings |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/32d8bd3) | Stream screen: icons, a Now streaming card, Choose another video that works, no 'Stream again' |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/4cb598b) | Plan: stream from the phone with the app serving the file, so the phone can sleep (Will: the page version is not what he wants) |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/d5ff4f2) | Plan: stream a video from the phone to the TV with no upload first (Will's request) |
 
 <!--history-meta v1
+1869331	author	Will Norris
+1869331	added	12
+1869331	deleted	0
+1869331	files	1
+1869331	body	Will: 'can we add (some?) vtr controls there? instead of just Stop word' and 'can they be exposed on the lock screen (optionally, based on system settings, ofc)'.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 32d8bd3	author	Will Norris
 32d8bd3	added	16
 32d8bd3	deleted	5

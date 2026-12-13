@@ -22,6 +22,12 @@ final class StreamTransport {
     /** Position advances only while playing. */
     static float speed(int state) { return state == PlaybackState.STATE_PLAYING ? 1f : 0f; }
 
+    /**
+     * Back, forward and stop as the media session's custom actions: Android 13 and later draw the media card's buttons from the session, not from the
+     * notification, and show only skip, play or pause and custom actions. Stop is always offered, back and forward once a seek is possible.
+     */
+    static boolean skipKeys(boolean tvShowsFile, long lengthMs) { return tvShowsFile && lengthMs > 0; }
+
     /** Only Stop is on offer until the TV has the file and its length, because the others would act on nothing. */
     static long keys(boolean tvShowsFile, long lengthMs) { return tvShowsFile && lengthMs > 0 ? ALL_KEYS : PlaybackState.ACTION_STOP; }
 }
