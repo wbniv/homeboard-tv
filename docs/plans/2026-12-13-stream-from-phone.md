@@ -86,6 +86,18 @@ From Will's use of the first build on his Pixel: "'Stream again' is weird phrasi
 3. **Choosing another video is apart from the current one:** below the card, past a divider, under the heading "Play something else". It was shown dimmed and dead while streaming; now it works, and picking a video switches the stream at once (the old stream's file server and poller go, the new one starts, and the TV plays the new address).
 4. **"Stream again" is gone.** The button always reads "Stream to Bedroom TV", with a cast icon; the status line above it says what happened ("Stopped. The TV closed the video."). Both Choose buttons carry a video‑library icon.
 
+## The stream notification as a remote (2026‑12‑13)
+
+Will, looking at the notification on his Pixel during a long pause test: "can we add (some?) vtr controls there? instead of just Stop word", then "can they be exposed on the lock screen (optionally, based on system settings, ofc)". Today the notification is a title, a sentence and the word **Stop**. The phone is usually locked or in a pocket while a film plays, so the notification is the remote.
+
+[![The notification today, the proposed one, and the lock screen](2026-12-13-stream-from-phone/stream-notification.png)](2026-12-13-stream-from-phone/stream-notification.html)
+
+1. **Expanded:** the file name, "Streaming to Bedroom TV · 8c39", a **seek bar** with the elapsed and remaining time (Android draws it from the media session, on Android 13 and later), and four round keys: ■ stop (small, set apart, red), ◀◀ back 10 s, ❚❚ or ▶, and ▶▶ forward 30 s.
+2. **Collapsed:** the same three playback keys where there is room.
+3. **On the lock screen:** Android shows media controls there for an app that publishes a media session, and the buttons work while the phone is locked. **Whether they show is the user's own system setting** (media on the lock screen, and the notification's lock‑screen setting); the app never overrides either. The notification is marked **private**, with a public version that has only "Streaming to Bedroom TV" and the keys, so the file name is not on a locked screen unless the user's setting shows full content.
+
+**How:** `StreamService` publishes a `MediaSession` (a title, the length, a playback state with the TV's real position and whether it is playing, buffering while a seek is on its way) and a media‑style notification over it. The session's callbacks (play, pause, seek, rewind, fast‑forward, stop) call the same functions as the screen's keys, so the notification, the lock screen, a headset button and the screen all drive one thing, and the scrubber's pending ring shows the same targets. A small plain‑Java class maps the TV's state to the session's state and allowed actions, and is unit tested.
+
 ## Build plan
 
 | Phase | What | Tier | Checks |
