@@ -31,9 +31,9 @@ My recommendation is in the last section: fan‑out to Homeboard devices first, 
 | Device | What it is | As a target |
 | --- | --- | --- |
 | ▭ Cast1 | Chromecast HD, Android 14, Homeboard installed | Works today (it is the test target for everything so far). |
-| ▭ Cast2 | Chromecast, Android 14, in the coordinator's pool as personal use | Would work once Homeboard is installed on it. Not installed. |
+| ▭ Cast2 | Chromecast, Android 14, in the test fleet; the coordinator gates when it is free | Would work once Homeboard is installed on it. Not installed. |
 | ▯ Pixel 8 Pro | Android 17 | The sender. |
-| ▢ Lenovo Tab P11 Pro | Android 11, in the default deploy list so Homeboard is installed | Plays video through the same player screen, which has on‑screen buttons. **Not tried**, and a tablet is personal per the coordinator rules, so it was not touched for this report. Needs the "receive videos" setting. |
+| ▢ Lenovo Tab P11 Pro | Android 11, in the test fleet (the tablet of "one of each device type") and in the default deploy list | Plays video through the same player screen, which has on‑screen buttons. **Not tried as a target.** The coordinator showed it borrowed by another job when this was written, so the coordinator decides when it is free. Needs the "receive videos" setting. |
 | Nest Hub Max | Cast only (no apps) | Cast protocol only. |
 
 ## Why the phone's network is the limit
@@ -128,7 +128,7 @@ sequenceDiagram
 ## Will's answers (2026‑12‑13)
 
 - **Targets:** "any homeboard platform that can support this", and "ideally nest hub, yes!". So Chromecasts, the tablet and phones that run Homeboard, **and** the Nest Hubs.
-- Not yet answered: one film in several rooms or different films, how many at once, and whether Cast2 and the tablet may be used for the measurement afternoon.
+- Not yet answered: one film in several rooms or different films, and how many at once. Which devices the measurement afternoon uses is the coordinator's call (availability), not a question for Will.
 
 ## What the Nest Hub changes
 
@@ -155,8 +155,13 @@ Ways to do it, all **unverified here**:
 | Option | Why | Open question |
 | --- | --- | --- |
 | libvlc on the phone | Already in the app for the TV player; can convert and serve a stream over HTTP | Whether the phone's build ships it for the Pixel's CPU |
-| Android Media3 | Has a fragmented-MP4 writer (the streamable kind) and uses the hardware encoder | Recalled, not re-checked; how it behaves on a live source |
-| A bundled ffmpeg | Most capable | I recall the popular Android wrapper was retired in 2025; check before depending on it |
+| Android Media3 | Transformer uses MediaCodec and supports fragmented MP4; its [muxer documentation](https://developer.android.com/reference/androidx/media3/transformer/InAppFragmentedMp4Muxer.Factory) describes pipe output | Live input, receiver playback, speed and the APIs available in our Media3 version need testing |
+| A bundled FFmpeg | Broad container and codec support | FFmpegKit was retired, but its official source-only successor and community builds exist; see the [research note](2026-12-13-ffmpegkit-retirement-and-successors.md) |
+
+FFmpegKitNext exists, so Will does not want a replacement-wrapper project. The
+[research note](2026-12-13-ffmpegkit-retirement-and-successors.md) records the
+retirement, successor, licensing and comparison checks. No conversion option has
+yet been validated for this casting workflow.
 
 Costs that follow whichever is chosen:
 
@@ -202,7 +207,7 @@ The design consequence is good for the work already planned: a `Target` interfac
 ## What I could not check
 
 - Real throughput, heat and battery with several streams.
-- Sync accuracy between two players: nothing was run, because Cast1 was in use for Will's own pause test and the other devices are shared.
+- Sync accuracy between two players: nothing was run, because Cast1 was in use for Will's own pause test and the tablet was borrowed by another coordinator job.
 - Whether multi‑device **video** works through Cast groups at all.
 - The tablet as a target.
 - A real Nest Hub: whether it accepts a plain `http://` address from the phone, and how well a seek behaves on it.

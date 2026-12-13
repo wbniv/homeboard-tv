@@ -1,11 +1,17 @@
 | Date | Change |
 |------|--------|
+| [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/37c2e88) | Investigation: controls driven by each target's capabilities, so a conversion's seek limit shows in the UI |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/698f3bc) | Investigation: real-time re-wrapping and transcoding on the phone for Cast targets |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/54a8112) | Investigation: Will wants every Homeboard platform and the Nest Hub as targets; what the Hub's limits and the Cast protocol change |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/2c0f62b) | Investigation: could multicast fix the phone's uplink? (it moved to managed networks; the access point's conversion is the useful part) |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/5078dff) | Investigation: streaming from the Pixel to more than one device |
 
 <!--history-meta v1
+37c2e88	author	Will Norris
+37c2e88	added	21
+37c2e88	deleted	1
+37c2e88	files	1
+37c2e88	body	Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 698f3bc	author	Will Norris
 698f3bc	added	21
 698f3bc	deleted	0
