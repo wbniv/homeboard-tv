@@ -1,6 +1,6 @@
 # The scrubber keeps its target until the TV arrives, and skips show a big VTR mark on the TV
 
-**Status: plan for review, 2026‑12‑13.** The phone screen's layout pass is built; the target behaviour and the overlay are next.
+**Status: built, awaiting the device check, 2026‑12‑13.** Unit tests and lint pass; `dev/stream-vtr-e2e.cjs` covers the TV side on Cast1, and the phone screen's animation needs Will's eyes on the Pixel.
 
 ## Why
 
@@ -57,6 +57,7 @@ stateDiagram-v2
 - [ ] The overlay's amount adds up across rapid skips and resets after it fades (unit test on the pure summing logic)
 - [ ] On the Pixel and Cast1: the ring stays and the line flows from release until the TV arrives, and never snaps back
 - [ ] On Cast1: ▶▶ and ◀◀ appear large over the picture on a phone skip and on a remote key
+- [ ] `dev/stream-vtr-e2e.cjs` passes on Cast1: a host plays a served test video as a fake phone (connecting by the top‑row code with no Allow), the TV reports position and length, a forward skip shows the big mark on the right and the TV reaches the target, a back skip shows it on the left, and stop returns Home
 - [ ] Tests run; baseline failures listed
 - [ ] Evidence recorded in this plan (frames from Cast1, a screenshot from the Pixel)
 - [ ] Docs and TODO updated; cleanup done
