@@ -9,6 +9,11 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.graphics.drawable.Icon;
+import android.media.MediaMetadata;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
+import android.os.SystemClock;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.LinkAddress;
@@ -45,6 +50,8 @@ import java.util.concurrent.TimeUnit;
 public final class StreamService extends Service {
     static final String TAG = "HB_STREAM";
     static final String ACTION_STOP = "com.gathin.tvhome.STREAM_STOP";
+    /** The notification's keys, handled by this service while it streams. */
+    static final String ACTION_BACK = "com.gathin.tvhome.STREAM_BACK", ACTION_FORWARD = "com.gathin.tvhome.STREAM_FORWARD", ACTION_PLAY_PAUSE = "com.gathin.tvhome.STREAM_PLAY_PAUSE";
     static final String EXTRA_TV = "tv", EXTRA_TOKEN = "token", EXTRA_TV_NAME = "tvName", EXTRA_NAME = "name";
     private static final String CHANNEL = "stream";
     private static final int NOTIFICATION = 7301;
@@ -79,15 +86,25 @@ public final class StreamService extends Service {
     private boolean asked, seen;
     private int notOurs, unreachable;
     private ScheduledExecutorService poller;
+    /** Android's media controls for this stream: the notification, the lock screen and a headset button all call back into the same functions as the screen. */
+    private MediaSession mediaSession;
+    private int shownState = -1;
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && ACTION_STOP.equals(intent.getAction())) { endStream(true); return START_NOT_STICKY; }
+        String action = intent == null ? null : intent.getAction();
+        if (ACTION_STOP.equals(action)) { endStream(true); return START_NOT_STICKY; }
+        if (ACTION_BACK.equals(action) || ACTION_FORWARD.equals(action) || ACTION_PLAY_PAUSE.equals(action)) {   // a key on the notification
+            if (server == null) { stopSelf(); return START_NOT_STICKY; }   // a stale notification: nothing is streaming
+            if (ACTION_BACK.equals(action)) skip(-10_000); else if (ACTION_FORWARD.equals(action)) skip(30_000); else control(tvPlaying ? "pause" : "play", 0);
+            return START_NOT_STICKY;
+        }
         if (intent == null || intent.getData() == null) { stopSelf(); return START_NOT_STICKY; }
         if (server != null) replaceStream();   // one stream at a time: a new one replaces the old, and the service stays up
         tvName = intent.getStringExtra(EXTRA_TV_NAME) == null ? "TV" : intent.getStringExtra(EXTRA_TV_NAME);
         String name = intent.getStringExtra(EXTRA_NAME) == null ? "video" : intent.getStringExtra(EXTRA_NAME);
+        startSession();
         Notification first = notification(name, getString(R.string.hb_stream_starting));
         if (android.os.Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC); else startForeground(NOTIFICATION, first);
         state = "starting"; detail = ""; bytesSent = 0; asked = false; seen = false; notOurs = 0; tvActive = false; tvPlaying = false; tvPositionMs = 0; tvLengthMs = 0;
@@ -158,7 +175,9 @@ public final class StreamService extends Service {
             if (answer.status == 403 && answer.body.contains("Approval expired")) { sessionEnded = true; handler.post(() -> finish("failed", getString(R.string.hb_stream_session_ended))); return; }
             if (answer.status / 100 != 2) return;
             unreachable = 0;
-            if (applyStatus(new JSONObject(answer.body))) { seen = true; notOurs = 0; }
+            boolean ours = applyStatus(new JSONObject(answer.body));
+            handler.post(this::refreshTransport);
+            if (ours) { seen = true; notOurs = 0; }
             else if (seen && ++notOurs >= 2) handler.post(() -> finish("ended", ""));
         } catch (Exception transientFailure) {
             Log.w(TAG, "status poll failed: " + transientFailure.getMessage());
@@ -231,6 +250,7 @@ public final class StreamService extends Service {
 
     private void finish(String endState, String why) {
         if (poller != null) { poller.shutdownNow(); poller = null; }
+        if (mediaSession != null) { mediaSession.setActive(false); mediaSession.release(); mediaSession = null; }
         tvActive = false; tvPlaying = false; ctlHost = ""; SEEK.clear();   // controls end with the stream
         handler.removeCallbacksAndMessages(null);
         StreamFileServer s = server; server = null;
@@ -245,6 +265,7 @@ public final class StreamService extends Service {
         StreamFileServer s = server; server = null;
         if (s != null) s.close();
         releaseLocks();
+        if (mediaSession != null) { mediaSession.release(); mediaSession = null; }
         super.onDestroy();
     }
 
@@ -270,15 +291,64 @@ public final class StreamService extends Service {
         return null;
     }
 
+    private void startSession() {
+        if (mediaSession != null) return;
+        mediaSession = new MediaSession(this, "HomeboardStream");
+        mediaSession.setCallback(new MediaSession.Callback() {
+            @Override public void onPlay() { control("play", 0); }
+            @Override public void onPause() { control("pause", 0); }
+            @Override public void onStop() { endStream(true); }
+            @Override public void onSeekTo(long positionMs) { seek(positionMs); }
+            @Override public void onRewind() { skip(-10_000); }
+            @Override public void onFastForward() { skip(30_000); }
+        }, handler);
+        mediaSession.setActive(true);
+    }
+
+    /** The TV's real state, for Android's media controls; the notification is re-posted only when its keys change (play and pause swap). */
+    private void refreshTransport() {
+        if (mediaSession == null || server == null) return;
+        int state = StreamTransport.state(tvActive, tvPlaying, SEEK.pending());
+        mediaSession.setMetadata(new MediaMetadata.Builder()
+            .putString(MediaMetadata.METADATA_KEY_TITLE, currentName)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, getString(R.string.hb_stream_to_tv, tvName))
+            .putLong(MediaMetadata.METADATA_KEY_DURATION, tvLengthMs > 0 ? tvLengthMs : -1).build());
+        mediaSession.setPlaybackState(new PlaybackState.Builder().setActions(StreamTransport.keys(tvActive, tvLengthMs))
+            .setState(state, tvPositionMs, StreamTransport.speed(state), SystemClock.elapsedRealtime()).build());
+        if (state == PlaybackState.STATE_PLAYING != (shownState == PlaybackState.STATE_PLAYING) || shownState < 0) { shownState = state; update(currentName, getString(R.string.hb_stream_to_tv, tvName)); }
+        shownState = state;
+    }
+
+    private Notification.Action key(int icon, int title, String action, int code) {
+        PendingIntent pending = PendingIntent.getService(this, code, new Intent(this, StreamService.class).setAction(action), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        return new Notification.Action.Builder(Icon.createWithResource(this, icon), getString(title), pending).build();
+    }
+
+    /**
+     * A media-style notification over the media session: back 10 s, play or pause, forward 30 s, and stop (the first three show when it is
+     * collapsed). It is private on the lock screen, with a public version that names only the TV, so the file name shows only where the user's own
+     * lock-screen setting allows it; the channel's setting in system settings still decides whether it shows at all.
+     */
     private Notification notification(String name, String text) {
         NotificationManager nm = getSystemService(NotificationManager.class);
-        if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(new NotificationChannel(CHANNEL, getString(R.string.hb_stream_channel), NotificationManager.IMPORTANCE_LOW));
-        Intent stop = new Intent(this, StreamService.class).setAction(ACTION_STOP);
-        PendingIntent stopIntent = PendingIntent.getService(this, 0, stop, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        if (nm.getNotificationChannel(CHANNEL) == null) {
+            NotificationChannel channel = new NotificationChannel(CHANNEL, getString(R.string.hb_stream_channel), NotificationManager.IMPORTANCE_LOW);
+            channel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);   // the default; the user's own setting for the channel wins
+            nm.createNotificationChannel(channel);
+        }
         Intent open = new Intent(this, StreamActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent openIntent = PendingIntent.getActivity(this, 1, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification publicVersion = new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle(getString(R.string.hb_stream_to_tv, tvName)).build();
+        Notification.MediaStyle style = new Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2);
+        if (mediaSession != null) style.setMediaSession(mediaSession.getSessionToken());
+        boolean playing = tvPlaying;
         return new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle(name).setContentText(text)
-                .setContentIntent(openIntent).setOngoing(true).addAction(new Notification.Action.Builder(0, getString(R.string.hb_stream_stop), stopIntent).build()).build();
+                .setContentIntent(openIntent).setOngoing(true).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicVersion).setStyle(style)
+                .addAction(key(R.drawable.ic_vtr_back, R.string.hb_stream_vtr_back, ACTION_BACK, 2))
+                .addAction(key(playing ? R.drawable.ic_vtr_pause : R.drawable.ic_vtr_play, playing ? R.string.hb_stream_vtr_pause : R.string.hb_stream_vtr_play, ACTION_PLAY_PAUSE, 3))
+                .addAction(key(R.drawable.ic_vtr_forward, R.string.hb_stream_vtr_forward, ACTION_FORWARD, 4))
+                .addAction(key(R.drawable.ic_vtr_stop, R.string.hb_stream_stop, ACTION_STOP, 0))
+                .build();
     }
 
     private void update(String name, String text) { getSystemService(NotificationManager.class).notify(NOTIFICATION, notification(name, text)); }
