@@ -60,6 +60,43 @@ Not changed: the scope widget, the spectrum widget, the capture source choice. T
 
 Risk to watch: `PodcastExpanded` is 114 dense lines and `PodcastUiTest` covers it. The layout change is the larger half of the work; the scope itself is small.
 
+## Follow-up: finding earlier episodes
+
+Asked for after Variant B was chosen: "add search for earlier episodes?" and "and/or browse by date?". These are a second step, built after the page above lands, and not part of the agent's current build.
+
+### What the feed allows
+
+A feed fetch keeps up to 200 episodes per show (`PodcastFeed`, the `episodes.size()<200` check), and the store keeps what was fetched. "Earlier", browse by date and search therefore reach as far back as the feed lists, up to 200 episodes. A show whose feed lists only its latest few cannot be searched further back than that.
+
+### Browse by date
+
+[![Browse by date](2026-12-13-podcast-oscilloscope/podcast-browse.png)](2026-12-13-podcast-oscilloscope/podcast-browse.html)
+
+8. **The strip becomes a date picker.** Focus the strip and press Left or Right to move the highlighted day. The list below jumps to that day. A label on the band says how many episodes it holds. The arrows at the strip's ends scroll the axis by a week.
+9. **An Earlier row ends the list:** one press shows the previous week, with a count (for example "Nov 30 – Dec 6 · 4 episodes"). No typing, so it works with the D‑pad alone.
+
+### Search
+
+[![Search across the whole feed](2026-12-13-podcast-oscilloscope/podcast-search.png)](2026-12-13-podcast-oscilloscope/podcast-search.html)
+
+10. **Find episode filters by title and date text** (the TV keyboard, or typed on the phone if the phone editor's podcast page can take it; not yet checked). While a search is active the strip zooms out to the whole feed and only matching episodes keep a bright tick, so you see when a topic ran. Down moves into the list, Up returns to the search, and ✕ clears it.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Week
+  Week: Last 7 days<br/>strip and rail
+  Day: One day picked<br/>list jumps to it
+  Search: Search active<br/>whole feed, matches lit
+  Week --> Day: Left or Right on the strip
+  Day --> Week: Back
+  Week --> Week: Earlier row, previous week
+  Week --> Search: Up from the list, type
+  Day --> Search: Up, type
+  Search --> Week: Clear
+```
+
+Not changed by this step: Variant B's rows, the scope, or the transport row.
+
 ## Verification
 
 ### Checklist
@@ -69,6 +106,7 @@ Risk to watch: `PodcastExpanded` is 114 dense lines and `PodcastUiTest` covers i
 - [ ] `PodcastUiTest` passes, and a new case covers the two‑column TV layout
 - [ ] On Cast1, the Podcasts full screen shows the trace moving while an episode plays, and a flat line when paused
 - [ ] On Cast1, six episodes are visible without scrolling, and Up, Down, Left and Right reach every control
+- [ ] Earlier, browse by date and search each reach an episode older than 7 days on a feed that has one
 - [ ] Opening the screen refreshes a feed older than 30 minutes and leaves a fresh one alone; "Updated" shows the stored time
 - [ ] Tests run; baseline failures listed
 - [ ] Evidence recorded in this plan (frames from Cast1)
