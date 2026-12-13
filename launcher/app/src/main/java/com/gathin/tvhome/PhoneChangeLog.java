@@ -42,6 +42,9 @@ final class PhoneChangeLog {
         notifyAll();
     }
 
+    /** The device is at the newest logged event and the TV's revision is ahead of it. Caller holds the lock. */
+    private boolean appendOnItsWay(long revision,long now){return now>revision&&!events.isEmpty()&&events.peekLast().revision==revision;}
+
     /** Wakes every waiting request now (the phone link is closing) so none outlives the session. */
     synchronized void closeAll(){closedAt=System.nanoTime();notifyAll();}
 
@@ -53,7 +56,11 @@ final class PhoneChangeLog {
     synchronized Reply since(long revision,java.util.function.LongSupplier current,long waitMillis)throws InterruptedException {
         long deadline=System.nanoTime()+waitMillis*1_000_000L;
         long now=current.getAsLong();
-        while(now<=revision&&closedAt<0){
+        // The TV moves its revision first and appends the event a moment later, so "the TV is ahead and the log has nothing newer than
+        // this device" can mean the append is on its way. The device holds the newest event, so keep waiting: the append wakes this.
+        // (An empty log is different: after a restart the TV is ahead for good, and the answer is a snapshot at once.) A change that
+        // is never logged is still caught, as a snapshot when the hold ends or when the next event shows the gap.
+        while((now<=revision||appendOnItsWay(revision,now))&&closedAt<0){
             long left=(deadline-System.nanoTime())/1_000_000L;
             if(left<=0)break;
             wait(left);now=current.getAsLong();

@@ -429,3 +429,9 @@ PASS for what was run: each edit saved in 0.9–1.9 s on the TV (its widgets rel
 ## Proposed TODO lines
 
 - [T4] **Phone editor: live sync, shared undo, several devices** — Will, 2026‑12‑12: "changes from editor and/or tv should be sync'ed to all others live. get rid of 'update tv' button. we need live updates with undo system instead. allow more than 1 phone/tablet/whatever to connect to same tv for simultaneous use". See [plan](docs/plans/2026-12-12-live-sync-multi-client.md).
+
+## Follow-up 2026‑12‑13: a held request could be told to reload for a change one append away
+
+A podcast agent's full test run failed `PhoneLiveSyncTest.aHeldRequestIsAnsweredTheMomentAChangeIsAppended` once and passed on the next run. It was reported as "probably a timing flake". It was a race in `PhoneChangeLog.since()`: the TV moves its stored revision first and appends the event a moment later, and a long poll that re‑armed between the two saw "the TV is ahead and the log has nothing newer" and answered `snapshot`, which makes a phone reload its whole state (a visible flash) for a change that was one event away.
+
+**Reproduced** by `PhoneChangeLogStressTest`: each iteration starts the held request and the producer together on a barrier (no delays anywhere). Before the fix, 12 of 20 000 held requests were answered with a needless snapshot (the first at iteration 87), and the 8‑phone variant failed too. **Fixed** in `since()`: a device that already holds the log's newest event keeps waiting while the TV is ahead, because the append is on its way and wakes it. An empty log still answers snapshot at once (the restart case), and a change that is never logged is caught as a snapshot when the hold ends or when the next event shows the gap. After the fix: 0 of 20 000, and 0 across 500 rounds of 8 phones. The original test now models a phone that is up to date, which is the situation it describes.

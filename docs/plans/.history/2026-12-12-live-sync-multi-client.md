@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/bb36c13) | Plan: what Will's own Pixel showed on Cast1 |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/ab47d60) | Live sync Phase 5: fixes found running on Cast1, and the verification record |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/00c5335) | Live sync Phase 4: TV Undo history shows who and offers Redo; TV edits reach phones at once |
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/7ed151e) | Live sync Phase 3: the phone page saves as you go, follows every device and the TV, with Undo and History |
@@ -8,6 +9,10 @@
 | [2026-12-12](https://github.com/wbniv/homeboard-tv/commit/f92b755) | Plan: live sync, shared undo and several devices on one TV (Will's request) |
 
 <!--history-meta v1
+bb36c13	author	Will Norris
+bb36c13	added	14
+bb36c13	deleted	0
+bb36c13	files	1
 ab47d60	author	Will Norris
 ab47d60	added	134
 ab47d60	deleted	0

@@ -138,7 +138,7 @@ public class PhoneLiveSyncTest {
     private static PhoneChangeLog.Event event(long rev){return new PhoneChangeLog.Event(rev,"ops","Pixel","Change grid","op"+rev,new JSONArray(),rev);}
 
     @Test public void aHeldRequestIsAnsweredTheMomentAChangeIsAppended()throws Exception {
-        PhoneChangeLog log=new PhoneChangeLog();AtomicLong revision=new AtomicLong(40);
+        PhoneChangeLog log=new PhoneChangeLog();log.append(event(40));AtomicLong revision=new AtomicLong(40);   // this phone is up to date: it holds the newest event
         ExecutorService pool=Executors.newSingleThreadExecutor();
         try{
             CountDownLatch waiting=new CountDownLatch(1);
