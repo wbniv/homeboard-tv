@@ -1,6 +1,6 @@
 # The phone page, redesigned: navigation, a Play page with a VTR and scrubber, drag and drop
 
-**Status: plan for review, 2026‑12‑13. Nothing is built.** Needs Will's go‑ahead on the direction and the stage order.
+**Status: plan for review, 2026‑12‑13.** The native app's half of stage 1 is built (below); the web page's redesign needs Will's go‑ahead on the direction and the stage order.
 
 ## Why
 
@@ -24,16 +24,38 @@ Left to right: the dashboard overview, Play on the TV, Arrange dashboard, and a 
 
 [![The proposed phone page: Dashboard, Play with a VTR, a widget](2026-12-13-phone-page-redesign/phone-redesign.png)](2026-12-13-phone-page-redesign/phone-redesign.html)
 
-On every screen: one **app bar** (the TV's name, a connection dot, "Saved just now", and Undo, Redo and History as icons) replaces the heading, the "Connected" line and the bottom bar, so nothing covers the content. One **tab bar** at the bottom: Dashboard, Play, Add, More (apps, favorites, shortcuts, history, devices).
+On every screen: one **app bar** (the TV's name, a connection dot, and Undo, Redo and History as icons) replaces the heading, the "Connected" line and the bottom bar, so nothing covers the content. The app bar says "Saved" only while saving, and says what is wrong when the TV cannot be reached, because a permanent "Saved just now" is noise (see the review below). One **tab bar** at the bottom with three tabs: Dashboard, Play and Devices. Apps, favorites and shortcuts are a row at the foot of the Dashboard, and adding a widget is the "+ Add" beside each page's title, since an action is not a place.
 
 1. **The TV's top bar is a chip,** not a section of its own.
 2. **Dashboard is a page carousel with a live map.** Swipe between TV pages. Drag a card to move it, drop it on another card to swap, or on the page dots to send it to another page. "+ Add" sits beside the page title and adds to that page.
 3. **Play shows what the TV is playing,** with the title and where it comes from (for a stream: "from this phone · 115 MB sent · screen can be off").
 4. **A scrubber.** Drag to seek: the target time shows while dragging and is applied on release. Elapsed and remaining time beside it.
 5. **A VTR row:** ■ stop (ends the TV's playback and the stream), ◀◀ back 10 s, ▶ or ❚❚ in the largest button, ▶▶ forward 30 s. Stop uses the VTR stop square.
-6. **Widget settings** are titled with the widget's name only. Few‑choice settings are segmented buttons, numbers are steppers, sub‑pages are rows with a chevron, and the one dangerous action (Remove) comes last. The Saved state moves into the app bar.
+6. **Widget settings** are titled with the widget's name only. Few‑choice settings are segmented buttons, numbers are steppers, sub‑pages are rows with a chevron, and the one dangerous action (Remove) comes last.
+
+The states that do not show in the first mockup:
+
+[![Stopped with Resume, a removed card with Undo, and the TV unreachable](2026-12-13-phone-page-redesign/phone-states.png)](2026-12-13-phone-page-redesign/phone-states.html)
+
+7. **Stop is reversible.** After Stop, the card says "Stopped at 12:04 of 45:25" with **Resume from 12:04** and Start over, so an accidental Stop costs one tap. Stop is smaller than the playback keys and set apart from them.
+8. **Removing a card does not ask.** It goes at once and a toast offers **Undo** for a few seconds (the Undo and Redo icons in the app bar keep working after).
+9. **When the TV cannot be reached,** the app bar turns amber and says so, a banner says changes are kept on the phone and will be sent, the controls dim, and **Try again now** is the one button.
 
 The native app's stream screen gets the same VTR and scrubber, because it is where you land after choosing a video.
+
+## Review against Alan Cooper's principles
+
+Asked for by Will on 2026‑12‑13 ("what does alan cooper think?"). This is my reading of his published ideas (mainly *About Face* and goal‑directed design), not anything he said about this plan. It changed the plan in seven places:
+
+| Principle | What it changed |
+| --- | --- |
+| Design for the situation: a remote control is picked up, pressed and put down | The page opens on **Play** when the TV is playing, and otherwise on the last tab and page used. |
+| Navigation is overhead | Four tabs became three. "Add" (an action) and "More" (a junk drawer) went. |
+| Keep dangerous controls away from common ones, and make them reversible | Stop is smaller, set apart, and followed by **Resume** (mockup state 7). |
+| Report exceptions, not normal conditions | "Saved" shows only while saving or when something is wrong (state 9). |
+| Don't ask, undo | Removing a card has no confirmation and a few seconds of Undo (state 8). |
+| Direct manipulation needs a non‑drag route | "Move to another page" stays as a row next to drag and drop. |
+| Design for a named person | If someone else in the household casts a video, Play and its Stream button are all they need to find. |
 
 ## How
 
@@ -63,7 +85,7 @@ sequenceDiagram
 
 ## Stages
 
-1. **Shell and Play:** app bar, tab bar, the Play page with now‑playing, scrubber and VTR, the TV's seek and skip, the Stop fix, and the native app's VTR. Built first: it is what was asked for and it removes the overlap.
+1. **Shell and Play:** app bar, tab bar, the Play page with now‑playing, scrubber and VTR, opening on Play when the TV is playing, the TV's seek and skip, the Stop fix, and the native app's VTR. Built first: it is what was asked for and it removes the overlap. **Done so far (2026‑12‑13):** the TV's `seek` and `skip`, the Stop that closes the TV's player, and the native stream screen's VTR and scrubber. The web page's shell and Play tab are still to do.
 2. **Dashboard:** the page carousel and drag and drop (the earlier agreement).
 3. **Widget settings:** the segmented, stepper and row pattern across every widget.
 4. **Add and More:** apps, favorites, shortcuts, history and devices on the new shell.

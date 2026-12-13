@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Phone page, states: stopped, removed with Undo, TV unreachable</title><style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;--bg:#0f1720;--card:#16222d;--card2:#1c2b38;--line:#2b3a47;--text:#e8f0f4;--muted:#9fb2bf;--acc:#8fe3c7;--accd:#06241a;--warn:#ff9d8f}
+*{box-sizing:border-box}html,body{margin:0;background:#080d12;color:var(--text);width:1440px;height:900px;overflow:hidden}
+.cap{height:56px;padding:14px 30px 0;font-size:19px;color:var(--muted)}.cap b{color:var(--text);font-size:22px;margin-right:12px}
+.row{display:flex;gap:34px;padding:0 60px;height:844px;align-items:flex-start}
+.phone{width:390px;height:830px;border-radius:30px;background:var(--bg);border:2px solid var(--line);position:relative;overflow:hidden;flex:none}
+.sb{height:26px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;padding:8px 20px 0}
+.bar{height:58px;display:flex;align-items:center;gap:10px;padding:0 14px 0 18px;border-bottom:1px solid #1d2a35}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--acc)}.bar .t{flex:1;line-height:1.15}.bar .t b{font-size:17px;display:block}.bar .t small{color:var(--muted);font-size:12px}
+.ib{width:38px;height:38px;border-radius:19px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--text)}.ib.off{opacity:.4}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:68px;background:#0b121a;border-top:1px solid var(--line);display:flex}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--muted)}.tab i{font-style:normal;font-size:20px}.tab.on{color:var(--acc)}.tab.on i{background:#8fe3c726;border-radius:14px;padding:2px 16px}
+.body{padding:14px 16px;display:flex;flex-direction:column;gap:12px;height:calc(100% - 26px - 58px - 68px);overflow:hidden}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.h{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:2px 2px -4px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:20px;background:var(--card2);border:1px solid var(--line);font-size:14px}
+.btn{height:50px;border-radius:14px;background:var(--acc);color:var(--accd);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line);font-weight:600}
+.seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:3px;gap:3px}.seg span{flex:1;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--muted)}.seg span.on{background:var(--acc);color:var(--accd);font-weight:700}
+.rowi{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line)}.rowi .ic{width:38px;height:38px;border-radius:11px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:18px}.rowi .x{flex:1;line-height:1.25}.rowi .x small{display:block;color:var(--muted);font-size:13px}.rowi .go{color:var(--muted);font-size:20px}
+.map{position:relative;height:250px;border-radius:14px;background:#0b141c;border:1px solid var(--line);padding:6px}.map .c{position:absolute;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff}
+.vtr{display:flex;align-items:center;justify-content:space-between;margin-top:6px}.vb{width:62px;height:62px;border-radius:50%;background:var(--card2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:11px;color:var(--muted)}.vb.big{width:76px;height:76px;background:var(--acc);border:none}
+.vb svg{width:26px;height:26px;fill:var(--text)}.vb.big svg{fill:var(--accd);width:32px;height:32px}.vb.stop svg{fill:var(--warn);width:20px;height:20px}.vb.stop{width:50px;height:50px;border-color:#5a3a3a;font-size:10px}.vsep{width:1px;height:46px;background:var(--line)}
+.scrub{margin-top:14px}.track{height:6px;border-radius:3px;background:#2b3a47;position:relative}.track i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--acc)}.track b{position:absolute;top:-8px;width:22px;height:22px;border-radius:50%;background:var(--acc);border:3px solid var(--bg);margin-left:-11px}
+.times{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:10px;font-variant-numeric:tabular-nums}
+.n{position:absolute;width:30px;height:30px;border-radius:50%;background:#ffd166;color:#241a00;font:800 16px system-ui;font-style:normal;display:flex;align-items:center;justify-content:center;border:2px solid #241a00;z-index:6}
+.danger{color:var(--warn);text-align:center;padding:12px;font-weight:600}
+.card,.scrub,.vtr{position:relative}.warnb{background:#2a1f1b;border-left:3px solid var(--warn);border-radius:0 12px 12px 0;padding:10px 12px;font-size:13px;color:#ffd9d2;line-height:1.35}.toast{position:absolute;left:14px;right:14px;bottom:80px;background:#e8f0f4;color:#0f1720;border-radius:14px;padding:14px 16px;display:flex;align-items:center;font-size:15px;box-shadow:0 8px 24px #000a}.toast b{margin-left:auto;color:#0a6b4c}.dis{opacity:.4}.dotw{background:var(--warn)}</style></head><body><div class="cap"><b>Phone page, states: stopped, removed with Undo, TV unreachable</b>Numbers 7, 8 and 9 in the plan.</div><div class="row"><div class="phone"><div class="sb"><span>10:09</span><span>Wi‑Fi ▮▮▮</span></div><div class="bar"><span class="dot "></span><div class="t"><b>Living room TV</b><small>ab12</small></div><div class="ib off">↶</div><div class="ib off">↷</div><div class="ib">⌚</div></div><div class="body">
+ <div class="card"><i class="n" style="right:-6px;top:-8px">7</i><div style="font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.05em">STOPPED</div>
+  <div style="font-size:19px;font-weight:700;line-height:1.25;margin:6px 0 2px;color:#c5d2da">The Traitors US S05E09 Playing Chess 1080p…</div>
+  <div style="color:var(--muted);font-size:13px">Stopped at 12:04 of 45:25 · the TV closed the video</div>
+  <div class="scrub"><div class="track"><i style="width:27%;background:#5b6b76"></i><b style="left:27%;background:#5b6b76"></b></div><div class="times"><span>12:04</span><span>45:25</span></div></div>
+  <div class="btn" style="margin-top:14px">▶ &nbsp;Resume from 12:04</div><div class="btn ghost" style="margin-top:10px">Start over</div></div>
+ <div class="h">Play something else</div><div class="btn ghost">Stream a different video</div>
+ <div class="rowi"><div class="ic">🔗</div><div class="x">Play a link<small>http, https, rtsp, ftp</small></div><span class="go">›</span></div>
+</div><div class="tabs"><div class="tab"><i>▦</i>Dashboard</div><div class="tab on"><i>▶</i>Play</div><div class="tab"><i>⇄</i>Devices</div></div></div><div class="phone"><div class="sb"><span>10:09</span><span>Wi‑Fi ▮▮▮</span></div><div class="bar"><span class="dot "></span><div class="t"><b>Living room TV</b><small>ab12</small></div><div class="ib off">↶</div><div class="ib off">↷</div><div class="ib">⌚</div></div><div class="body">
+ <div style="display:flex;gap:8px;align-items:center"><span class="chip">🕒 World clock · 5 places</span></div>
+ <div style="display:flex;align-items:center;gap:8px"><b style="font-size:18px;flex:1">Page 1 of 3</b><span class="chip" style="padding:7px 12px">＋ Add</span></div>
+ <div class="map" style="height:230px"><div class="c" style="left:6px;top:6px;right:6px;height:52px;background:#225066">☂ Rain</div>
+  <div class="c" style="left:6px;top:64px;width:62%;height:100px;border:2px dashed #3d5260;color:#6f8594">empty</div>
+  <div class="c" style="right:6px;top:64px;width:34%;height:100px;background:#2f5139">∿ Air quality</div>
+  <div class="c" style="left:6px;bottom:6px;right:6px;height:54px;background:#574b2a">★ Favorites</div></div>
+ <div class="h">On this page</div>
+ <div class="rowi"><div class="ic">☂</div><div class="x">Rain<small>Next 24 hours · 6 following days</small></div><span class="go">›</span></div>
+ <div class="rowi"><div class="ic">∿</div><div class="x">Air quality<small>Bangkok</small></div><span class="go">›</span></div>
+</div><div class="toast"><i class="n" style="left:-8px;top:-12px">8</i>Calendar removed<b>Undo</b></div><div class="tabs"><div class="tab on"><i>▦</i>Dashboard</div><div class="tab"><i>▶</i>Play</div><div class="tab"><i>⇄</i>Devices</div></div></div><div class="phone"><div class="sb"><span>10:09</span><span>Wi‑Fi ▮▮▮</span></div><div class="bar"><span class="dot dotw"></span><div class="t"><b>Living room TV</b><small>Can’t reach the TV · retrying</small></div><div class="ib off">↶</div><div class="ib off">↷</div><div class="ib">⌚</div></div><div class="body"><i class="n" style="right:-8px;top:2px">9</i>
+ <div class="warnb">Your changes are kept on this phone and are sent when the TV is back. Nothing is lost.</div>
+ <div class="card"><div style="font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.05em">LAST KNOWN</div>
+  <div style="font-size:19px;font-weight:700;line-height:1.25;margin:6px 0 2px;color:#c5d2da">The Traitors US S05E09 Playing Chess 1080p…</div>
+  <div class="scrub dis"><div class="track"><i style="width:27%"></i><b style="left:27%"></b></div><div class="times"><span>12:04</span><span>−33:21</span></div></div>
+  <div class="vtr dis"><div class="vb stop"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></div><span class="vsep"></span><div class="vb"><svg viewBox="0 0 24 24"><path d="M11 18V6l-8.5 6zM21 18V6l-8.5 6z"/></svg>10 s</div><div class="vb big"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div><div class="vb"><svg viewBox="0 0 24 24"><path d="M13 6v12l8.5-6zM3 6v12l8.5-6z"/></svg>30 s</div></div></div>
+ <div class="btn ghost">Try again now</div></div><div class="tabs"><div class="tab"><i>▦</i>Dashboard</div><div class="tab on"><i>▶</i>Play</div><div class="tab"><i>⇄</i>Devices</div></div></div></div></body></html>
