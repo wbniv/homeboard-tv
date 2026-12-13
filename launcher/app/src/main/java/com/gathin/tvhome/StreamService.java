@@ -51,6 +51,8 @@ public final class StreamService extends Service {
     static volatile String state = "";   // "", "starting", "serving", "ended", "failed"
     static volatile String detail = "";
     static volatile long bytesSent;
+    /** The TV refused the session this stream was started with (403): the screen must forget it and ask to be opened from the page again. */
+    static volatile boolean sessionEnded;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private StreamFileServer server;
@@ -91,7 +93,7 @@ public final class StreamService extends Service {
             String address = started.url(mine.getHostAddress());
             JSONObject body = new JSONObject().put("url", address);
             int code = LocalHttp.postJson(tvUrl.getHost(), tvUrl.getPort(), "/api/video-play", token, body.toString());
-            if (code == 403) throw new IOException(getString(R.string.hb_stream_session_ended));
+            if (code == 403) { sessionEnded = true; throw new IOException(getString(R.string.hb_stream_session_ended)); }
             if (code / 100 != 2) throw new IOException("The TV answered " + code);
             state = "serving"; detail = tvName;
             Log.i(TAG, "serving " + size + " bytes at port " + started.port() + " to " + tvAddress.getHostAddress());

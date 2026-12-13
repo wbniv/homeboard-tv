@@ -91,6 +91,7 @@ public final class StreamActivity extends Activity {
     }
 
     private void show() {
+        if (StreamService.sessionEnded) { token = ""; StreamService.sessionEnded = false; }   // the TV no longer knows this session: only the page can give a new one
         boolean linked = !tv.isEmpty() && !token.isEmpty();
         String name = tvName.isEmpty() ? "TV" : tvName;
         target.setText(linked ? getString(R.string.hb_stream_to_tv, name) : getString(R.string.hb_stream_no_tv));
