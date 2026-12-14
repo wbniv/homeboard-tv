@@ -108,6 +108,10 @@ public class StreamFileServerTest {
             assertEquals(1_000, s.lastRequestAt());
             now.set(50_000);body(open(s, "bytes=0-9", "GET"));
             assertEquals(50_000, s.lastRequestAt());
+            // The client can finish reading before the server thread records the write.
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (s.activeRequests() > 0 && System.nanoTime() < deadline) Thread.sleep(10);
+            assertEquals("the response finished", 0, s.activeRequests());
             assertEquals(10, s.bytesSent());
         }
     }

@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/727cae8) | Record multi-device playback measurements and Nest test plan |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/360fab2) | Investigation: the tablet and Cast2 are in the test fleet, gated by the coordinator, not personal and not Will's to approve |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/37c2e88) | Investigation: controls driven by each target's capabilities, so a conversion's seek limit shows in the UI |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/698f3bc) | Investigation: real-time re-wrapping and transcoding on the phone for Cast targets |
@@ -8,6 +9,10 @@
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/5078dff) | Investigation: streaming from the Pixel to more than one device |
 
 <!--history-meta v1
+727cae8	author	Will Norris
+727cae8	added	324
+727cae8	deleted	4
+727cae8	files	1
 360fab2	author	Will Norris
 360fab2	added	11
 360fab2	deleted	6

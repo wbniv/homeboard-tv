@@ -1,6 +1,6 @@
 # Test phone-hosted video on the Nest Hub Max
 
-14 December 2026 · Homeboard TV · planned experiment; not yet run
+14 December 2026 · Homeboard TV · basic MP4 experiment passed; MKV follow-up open
 
 ## Goal
 
@@ -99,16 +99,74 @@ sequenceDiagram
 
 ## Acceptance and outcomes
 
-- [ ] A Nest-owned session loads a Pixel-hosted **HTTP** MP4 and reports playing
+- [x] A Nest-owned session loads a Pixel-hosted **HTTP** MP4 and reports playing
   with an advancing position; record the observed startup behavior.
-- [ ] Pause and resume are applied and reflected in status.
-- [ ] A seek is applied and its observed landing point and resume delay are
+- [x] Pause and resume are applied and reflected in status.
+- [x] A seek is applied and its observed landing point and resume delay are
   recorded. A seek command accepted without subsequent status is inconclusive.
-- [ ] Record visual picture and audible sound as confirmed, failed or unverified
+- [x] Record visual picture and audible sound as confirmed, failed or unverified
   based on actual observation; retain the evidence for the distinction.
-- [ ] Both jobs finish, receipts and cleanup are verified, and private evidence
+- [x] Both jobs finish, receipts and cleanup are verified, and private evidence
   is retained. No receiver APK, household credentials or direct device-control
   fallback is introduced.
+
+### Prerequisite check · 14 December
+
+Coordinator 0.1.406 reported Cast status and media as ready on the enrolled Nest.
+Read-only status job `J‑2e4f504a2d1e` completed with Backdrop active and no media;
+its evidence is under `artifacts/nest-phone-stream-2026-12-14/status/`. The local
+debug fixture is H.264 320×240 with AAC audio, 2,400.064 seconds and 54,046,006
+bytes (180,148 bit/s); its SHA-256 is
+`0b4b8af9fee595feb8797321277b0dc84974abe4f1dad4e65b714dbf88d8fff5`.
+The frozen 0.1.313 debug APK contains that fixture.
+
+### Pixel-to-Nest playback · 14 December
+
+Pixel sender `J‑46dd8233274c` and Nest session `J‑f12ed058567f` completed.
+The default receiver reported PLAYING at 24.296 and 37.180 seconds. Pause
+reported PAUSED at 54.197 seconds and a subsequent status still showed 54.197;
+play returned PLAYING. A seek to 300 seconds reported PLAYING at 300, and a
+later status reported PLAYING at 311.326. The coordinator returned the seek
+result with the receiver playing; the later controlled run below measures an
+upper bound for resume. Will confirmed both picture and
+sound on the Nest. This does not establish that he observed the timecode.
+
+Both jobs completed with health ready and no surviving owned processes. The Nest
+receipt verifies the owned session was absent after cleanup; a separate status
+job `J‑38c236306ea5` reported Backdrop and the original 50% unmuted volume. The
+Pixel receipt records its temporary screen settings restored. Private receipts,
+QR and session evidence remain under `artifacts/nest-phone-stream-2026-12-14/`;
+the QR contains an expired bearer URL and must not be published. The test uses
+one low-bitrate generated MP4; MKV conversion, sustained high-bitrate playback
+and multi-target synchronization remain untested.
+
+Container `task check` passed after fixing a test race in the streaming-server
+byte counter assertion: 1,141 JVM tests passed, together with Android lint and
+the calendar, cleanup and deployment checks. The earlier full run had failed
+that assertion because the client finished reading just before the server
+recorded the write; the test now waits for the response thread to finish.
+
+**Timed repeat:** Pixel `J‑48bdf199da7f` and Nest `J‑cf2fd7b799c4` both
+completed with health ready and no surviving owned processes. A seek to 300 s
+returned PLAYING at 300 after 11.692 s of end-to-end client time; a status
+response 19.595 s after dispatch reported BUFFERING at 300. A further status
+was still BUFFERING, then the receiver reported no media. The sender process
+remained stable at the subsequent sample. Resume was not observed, so neither
+the first successful seek nor the repeat establishes reliable seeking or a
+resume delay. The cause is unconfirmed; private evidence is in `nest-repeat/`
+and `phone-repeat/` under the artifact directory above. The repeat was sent
+immediately after session admission, without first establishing sustained
+playback, which is a possible confounder for the controlled retry below.
+
+**Seek after established playback:** Pixel `J‑b6eb69bbc993` and Nest
+`J‑537eed53ad76` both completed with health ready and no surviving owned
+processes. Status first showed PLAYING at 15.813 and then 22.599 seconds. A seek
+to 300 seconds returned PLAYING at 300 after 3.381 seconds of client time; the
+next status showed PLAYING at 303.415 after 7.170 seconds total. The observed
+resume time is therefore at most 7.170 seconds after the command was dispatched,
+including coordinator and CLI overhead, not a precise player-only latency.
+Private receipts are in `phone-established/` and `nest-established/`. This
+successful established-playback seek does not resolve the immediate-seek failure.
 
 Report refused connections, unsupported media, buffering, and coordinator or
 cleanup failures separately. If the Pixel server has left the foreground, an

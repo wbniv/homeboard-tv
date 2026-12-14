@@ -530,7 +530,7 @@ simultaneous aggregate or a video test. Private evidence is in
 - Sync accuracy between two players: nothing was run, because Cast1 was in use for Will's own pause test and the tablet was borrowed by another coordinator job.
 - Whether multi‑device **video** works through Cast groups at all.
 - The tablet as a target.
-- A real Nest Hub: whether it accepts a plain `http://` address from the phone, and how well a seek behaves on it.
+- Nest Hub: a Pixel-hosted HTTP MP4 played with picture and sound, and pause, resume and one five-minute seek worked. An immediate-seek repeat buffered and lost media; diagnose that result, measure the seek resume delay and test a representative MKV-derived file. See the [Nest playback record](../plans/2026-12-14-nest-hub-max-phone-stream-test.md#pixel-to-nest-playback--14-december).
 - How to re‑wrap .mkv to MP4 on the phone.
 
 ## Sources
