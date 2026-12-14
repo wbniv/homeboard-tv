@@ -16,21 +16,27 @@ import org.robolectric.annotation.Config;
 public class HomeboardBroadcastReceiverTest {
     private static final class Tv implements HomeboardBroadcastReceiver.Transport {
         volatile String active = "";
+        volatile String id = "tv", approval = "approved";
         volatile String acceptedUrl = "";
         volatile long positionMs, lengthMs = 90_000;
         volatile int volume = 50, beforeMute = 50;
-        volatile boolean busy, playing = true, raceOnLoad, failStop;
+        volatile boolean busy, playing = true, raceOnLoad, raceIdentityOnLoad, failStop, revoked;
         final CountDownLatch seekEntered = new CountDownLatch(1), seekDone = new CountDownLatch(1);
         CountDownLatch blockSeek;
         final AtomicInteger loads = new AtomicInteger(), stops = new AtomicInteger();
+        final AtomicInteger playerStatusRequests = new AtomicInteger();
 
         @Override public LocalHttp.Answer post(String path, String body) throws IOException {
             try {
                 JSONObject request = new JSONObject(body);
-                if (path.equals("/api/video-status")) return ok(new JSONObject().put("active", busy || !active.isEmpty())
+                if (path.equals("/api/status")) return ok(new JSONObject().put("tvId", id).put("status", approval));
+                if (revoked) return new LocalHttp.Answer(403, "{}");
+                if (path.equals("/api/video-status")) { playerStatusRequests.incrementAndGet(); return ok(new JSONObject().put("active", busy || !active.isEmpty())
                     .put("instanceId", busy ? "other" : active).put("ready", true).put("playing", playing)
-                    .put("positionMs", positionMs).put("lengthMs", lengthMs));
+                    .put("positionMs", positionMs).put("lengthMs", lengthMs)); }
                 if (path.equals("/api/video-play-conditional")) {
+                    if (raceIdentityOnLoad) id = "new-device";
+                    if (!request.optString("tvId").equals(id)) return new LocalHttp.Answer(412, "{}");
                     if (raceOnLoad) active = "other";
                     if (!request.optString("expectedInstanceId").equals(busy ? "other" : active)) return new LocalHttp.Answer(409, "{}");
                     loads.incrementAndGet(); acceptedUrl = request.optString("url"); active = "ours"; return ok(new JSONObject().put("instanceId", active));
@@ -60,8 +66,8 @@ public class HomeboardBroadcastReceiverTest {
     @Test public void busyScreenIsNotLoadedWithoutApproval() throws Exception {
         Tv tv = new Tv(); tv.busy = true;
         CountDownLatch failed = new CountDownLatch(1), released = new CountDownLatch(1);
-        HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver(tv, "http://127.0.0.1/video", false, released::countDown);
-        receiver.start((state, detail) -> { if (state == StreamBroadcast.State.FAILED) failed.countDown(); });
+        HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver(tv, "tv", "http://127.0.0.1/video", false, released::countDown);
+        receiver.start((state, detail) -> { if (state == StreamBroadcast.State.BUSY) failed.countDown(); });
         assertTrue(failed.await(3, TimeUnit.SECONDS));
         assertTrue(released.await(3, TimeUnit.SECONDS));
         assertEquals(0, tv.loads.get());
@@ -71,8 +77,8 @@ public class HomeboardBroadcastReceiverTest {
     @Test public void takeoverBetweenStatusAndLoadIsNotReplaced() throws Exception {
         Tv tv = new Tv(); tv.raceOnLoad = true;
         CountDownLatch failed = new CountDownLatch(1), released = new CountDownLatch(1);
-        HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver(tv, "http://127.0.0.1/video", false, released::countDown);
-        receiver.start((state, detail) -> { if (state == StreamBroadcast.State.FAILED) failed.countDown(); });
+        HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver(tv, "tv", "http://127.0.0.1/video", false, released::countDown);
+        receiver.start((state, detail) -> { if (state == StreamBroadcast.State.TAKEN_OVER) failed.countDown(); });
         assertTrue(failed.await(3, TimeUnit.SECONDS));
         assertTrue(released.await(3, TimeUnit.SECONDS));
         assertEquals("other", tv.active);
@@ -80,11 +86,100 @@ public class HomeboardBroadcastReceiverTest {
         assertEquals(0, tv.stops.get());
     }
 
+    @Test public void changedIdentityCannotReceiveTheFileOrPlaybackCommand() throws Exception {
+        Tv tv = new Tv(); tv.id = "different-screen";
+        CountDownLatch changed = new CountDownLatch(1), released = new CountDownLatch(1);
+        HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver(tv, "expected-screen", "http://127.0.0.1/video", false, released::countDown);
+        receiver.start((state, detail) -> { if (state == StreamBroadcast.State.IDENTITY_CHANGED) changed.countDown(); });
+        assertTrue(changed.await(3, TimeUnit.SECONDS)); assertTrue(released.await(3, TimeUnit.SECONDS));
+        assertEquals(0, tv.playerStatusRequests.get()); assertEquals(0, tv.loads.get()); assertEquals(0, tv.stops.get());
+    }
+
+    @Test public void identityProbeRunsBeforeAnyAuthenticatedRequest() throws Exception {
+        AtomicInteger authenticated = new AtomicInteger();
+        HomeboardBroadcastReceiver.Transport transport = new HomeboardBroadcastReceiver.Transport() {
+            public LocalHttp.Answer probe() { return new LocalHttp.Answer(200, "{\"tvId\":\"different\"}"); }
+            public LocalHttp.Answer post(String path, String body) { authenticated.incrementAndGet(); return new LocalHttp.Answer(200, "{}"); }
+        };
+        CountDownLatch changed = new CountDownLatch(1), released = new CountDownLatch(1);
+        HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver(transport, "expected", "http://127.0.0.1/video", false, released::countDown);
+        receiver.start((state, detail) -> { if (state == StreamBroadcast.State.IDENTITY_CHANGED) changed.countDown(); });
+        assertTrue(changed.await(3, TimeUnit.SECONDS)); assertTrue(released.await(3, TimeUnit.SECONDS));
+        assertEquals(0, authenticated.get());
+    }
+
+    @Test public void expiredPhoneServiceIsReportedBeforeAuthenticatedRequests() throws Exception {
+        AtomicInteger authenticated = new AtomicInteger();
+        HomeboardBroadcastReceiver.Transport transport = new HomeboardBroadcastReceiver.Transport() {
+            public LocalHttp.Answer probe() { return new LocalHttp.Answer(403, "{}"); }
+            public LocalHttp.Answer post(String path, String body) { authenticated.incrementAndGet(); return new LocalHttp.Answer(200, "{}"); }
+        };
+        CountDownLatch expired = new CountDownLatch(1), released = new CountDownLatch(1);
+        HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver(transport, "expected", "http://127.0.0.1/video", false, released::countDown);
+        receiver.start((state, detail) -> { if (state == StreamBroadcast.State.APPROVAL_EXPIRED) expired.countDown(); });
+        assertTrue(expired.await(3, TimeUnit.SECONDS)); assertTrue(released.await(3, TimeUnit.SECONDS));
+        assertEquals(0, authenticated.get());
+    }
+
+    @Test public void networkIdentityProbeDoesNotSendTheApprovalToken() throws Exception {
+        java.util.concurrent.atomic.AtomicReference<String> sessionHeader = new java.util.concurrent.atomic.AtomicReference<>();
+        CountDownLatch changed = new CountDownLatch(1), released = new CountDownLatch(1);
+        try (java.net.ServerSocket server = new java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1"))) {
+            Thread peer = new Thread(() -> {
+                try (java.net.Socket socket = server.accept()) {
+                    java.io.BufferedReader input = new java.io.BufferedReader(new java.io.InputStreamReader(socket.getInputStream(), java.nio.charset.StandardCharsets.ISO_8859_1));
+                    for (String line; (line = input.readLine()) != null && !line.isEmpty();) {
+                        if (line.toLowerCase(java.util.Locale.ROOT).startsWith("x-homeboard-session:")) sessionHeader.set(line.substring(line.indexOf(':') + 1).trim());
+                    }
+                    byte[] body = "{\"tvId\":\"different\",\"status\":\"expired\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    socket.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Length: " + body.length + "\r\nConnection: close\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                    socket.getOutputStream().write(body); socket.getOutputStream().flush();
+                } catch (IOException ignored) { }
+            });
+            peer.setDaemon(true); peer.start();
+            HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver("127.0.0.1", server.getLocalPort(), "private-token", "expected",
+                "http://127.0.0.1/video", false, released::countDown, () -> { });
+            receiver.start((state, detail) -> { if (state == StreamBroadcast.State.IDENTITY_CHANGED) changed.countDown(); });
+            assertTrue(changed.await(3, TimeUnit.SECONDS)); assertTrue(released.await(3, TimeUnit.SECONDS));
+            peer.join(3_000); assertEquals("", sessionHeader.get());
+        }
+    }
+
+    @Test public void expiredApprovalCannotReceiveTheFileOrPlaybackCommand() throws Exception {
+        Tv tv = new Tv(); tv.approval = "expired";
+        CountDownLatch expired = new CountDownLatch(1), released = new CountDownLatch(1);
+        HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver(tv, "tv", "http://127.0.0.1/video", false, released::countDown);
+        receiver.start((state, detail) -> { if (state == StreamBroadcast.State.APPROVAL_EXPIRED) expired.countDown(); });
+        assertTrue(expired.await(3, TimeUnit.SECONDS)); assertTrue(released.await(3, TimeUnit.SECONDS));
+        assertEquals(0, tv.playerStatusRequests.get()); assertEquals(0, tv.loads.get()); assertEquals(0, tv.stops.get());
+    }
+
+    @Test public void identityChangeBetweenCheckAndLoadIsRejected() throws Exception {
+        Tv tv = new Tv(); tv.raceIdentityOnLoad = true;
+        CountDownLatch changed = new CountDownLatch(1), released = new CountDownLatch(1);
+        HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver(tv, "tv", "http://127.0.0.1/video", false, released::countDown);
+        receiver.start((state, detail) -> { if (state == StreamBroadcast.State.IDENTITY_CHANGED) changed.countDown(); });
+        assertTrue(changed.await(3, TimeUnit.SECONDS)); assertTrue(released.await(3, TimeUnit.SECONDS));
+        assertEquals(0, tv.loads.get()); assertEquals(0, tv.stops.get());
+    }
+
+    @Test public void approvalRevokedDuringPlaybackReportsExpiry() throws Exception {
+        Tv tv = new Tv();
+        CountDownLatch playing = new CountDownLatch(1), expired = new CountDownLatch(1), released = new CountDownLatch(1);
+        HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver(tv, "tv", "http://127.0.0.1/video", false, released::countDown);
+        receiver.start((state, detail) -> {
+            if (state == StreamBroadcast.State.PLAYING) playing.countDown();
+            if (state == StreamBroadcast.State.APPROVAL_EXPIRED) expired.countDown();
+        });
+        assertTrue(playing.await(3, TimeUnit.SECONDS)); tv.revoked = true;
+        assertTrue(expired.await(4, TimeUnit.SECONDS)); assertTrue(released.await(4, TimeUnit.SECONDS));
+    }
+
     @Test public void rejectedConditionalStopIsReportedAsUnconfirmed() throws Exception {
         Tv tv = new Tv(); tv.failStop = true;
         CountDownLatch playing = new CountDownLatch(1), released = new CountDownLatch(1);
         AtomicInteger unconfirmed = new AtomicInteger();
-        HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver(tv, "http://127.0.0.1/video", false, released::countDown, unconfirmed::incrementAndGet);
+        HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver(tv, "tv", "http://127.0.0.1/video", false, released::countDown, unconfirmed::incrementAndGet);
         receiver.start((state, detail) -> { if (state == StreamBroadcast.State.PLAYING) playing.countDown(); });
         assertTrue(playing.await(3, TimeUnit.SECONDS));
         receiver.stop(); assertTrue(released.await(3, TimeUnit.SECONDS));
@@ -94,8 +189,8 @@ public class HomeboardBroadcastReceiverTest {
     @Test public void slowScreenDoesNotBlockTheOtherAndStopIsConditional() throws Exception {
         Tv slow = new Tv(), fast = new Tv(); slow.blockSeek = new CountDownLatch(1);
         CountDownLatch released = new CountDownLatch(2);
-        HomeboardBroadcastReceiver a = new HomeboardBroadcastReceiver(slow, "http://127.0.0.1/a", false, released::countDown);
-        HomeboardBroadcastReceiver b = new HomeboardBroadcastReceiver(fast, "http://127.0.0.1/b", false, released::countDown);
+        HomeboardBroadcastReceiver a = new HomeboardBroadcastReceiver(slow, "tv", "http://127.0.0.1/a", false, released::countDown);
+        HomeboardBroadcastReceiver b = new HomeboardBroadcastReceiver(fast, "tv", "http://127.0.0.1/b", false, released::countDown);
         StreamBroadcast group = new StreamBroadcast();
         group.add("slow", "Slow", a); group.add("fast", "Fast", b);
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
@@ -112,7 +207,7 @@ public class HomeboardBroadcastReceiverTest {
     }
 
     @Test public void runtimeLoadsSeparatePlayableEndpointsAndRemovesOnlyOneScreen() throws Exception {
-        Tv one = new Tv(), two = new Tv();
+        Tv one = new Tv(), two = new Tv(); one.id = "one"; two.id = "two";
         AtomicInteger closes = new AtomicInteger();
         java.net.InetAddress loopback = java.net.InetAddress.getByName("127.0.0.1");
         StreamBroadcastRuntime.Sources sources = () -> new StreamFileServer.Source() {
@@ -126,9 +221,9 @@ public class HomeboardBroadcastReceiverTest {
             public void close() { closes.incrementAndGet(); }
         };
         try (StreamBroadcastRuntime runtime = new StreamBroadcastRuntime(sources, loopback, "video.mp4", System::currentTimeMillis,
-            (target, url, release) -> new HomeboardBroadcastReceiver(target.id.equals("one") ? one : two, url, false, release))) {
-            runtime.add(new StreamBroadcastRuntime.Target("one", "One", loopback, 1, "one approval", false));
-            runtime.add(new StreamBroadcastRuntime.Target("two", "Two", loopback, 1, "two approval", false));
+            (target, url, release) -> new HomeboardBroadcastReceiver(target.id.equals("one") ? one : two, target.deviceId, url, false, release))) {
+            runtime.add(new StreamBroadcastRuntime.Target("one", "one", "One", loopback, 1, "one-approval", false));
+            runtime.add(new StreamBroadcastRuntime.Target("two", "two", "Two", loopback, 1, "two-approval", false));
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
             while (runtime.statuses().stream().anyMatch(s -> s.state != StreamBroadcast.State.PLAYING) && System.nanoTime() < deadline) Thread.sleep(10);
             assertTrue(runtime.statuses().stream().allMatch(s -> s.state == StreamBroadcast.State.PLAYING));

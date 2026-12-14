@@ -18,15 +18,17 @@ final class StreamBroadcastRuntime implements AutoCloseable {
     interface Receivers { StreamBroadcast.Receiver create(Target target, String url, Release release); }
 
     static final class Target {
-        final String id, name, token;
+        final String id, deviceId, name, token;
         final InetAddress peer;
         final int port;
         final boolean replaceApproved;
-        Target(String id, String name, InetAddress peer, int port, String token, boolean replaceApproved) {
-            if (id == null || id.isEmpty() || name == null || name.isEmpty() || peer == null || port < 1 || port > 65535 || token == null || token.isEmpty())
+        Target(String id, String deviceId, String name, InetAddress peer, int port, String token, boolean replaceApproved) {
+            if (id == null || id.isEmpty() || deviceId == null || deviceId.isEmpty() || name == null || name.isEmpty() || peer == null || port < 1 || port > 65535 || token == null || token.isEmpty())
                 throw new IllegalArgumentException("Incomplete screen approval");
+            if (id.length() > 256 || deviceId.length() > 128 || name.length() > 128 || !token.matches("[A-Za-z0-9_-]{1,200}"))
+                throw new IllegalArgumentException("Invalid screen approval");
             if (!peer.isSiteLocalAddress() && !peer.isLoopbackAddress()) throw new IllegalArgumentException("Screen is not on the local network");
-            this.id = id; this.name = name; this.peer = peer; this.port = port; this.token = token; this.replaceApproved = replaceApproved;
+            this.id = id; this.deviceId = deviceId; this.name = name; this.peer = peer; this.port = port; this.token = token; this.replaceApproved = replaceApproved;
         }
     }
 
@@ -47,7 +49,7 @@ final class StreamBroadcastRuntime implements AutoCloseable {
 
     StreamBroadcastRuntime(Sources sources, InetAddress bind, String name, LongSupplier clock) {
         this(sources, bind, name, clock, (target, url, release) -> new HomeboardBroadcastReceiver(
-            target.peer.getHostAddress(), target.port, target.token, url, target.replaceApproved, release, release::unconfirmed));
+            target.peer.getHostAddress(), target.port, target.token, target.deviceId, url, target.replaceApproved, release, release::unconfirmed));
     }
 
     StreamBroadcastRuntime(Sources sources, InetAddress bind, String name, LongSupplier clock, Receivers receivers) {

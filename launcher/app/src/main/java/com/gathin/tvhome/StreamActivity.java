@@ -33,7 +33,13 @@ import android.widget.Button;
  */
 public final class StreamActivity extends Activity {
     private static final int PICK = 41, NOTIFICATIONS = 42, PICK_FOLDER = 43;
+    private static final BroadcastApprovals BROADCAST_APPROVALS = new BroadcastApprovals(SystemClock::elapsedRealtime);
     private String tv = "", token = "", tvName = "";
+    private String tvId = "";
+    private static final class ScreenLink {
+        final String tv, token, name, id;
+        ScreenLink(String tv, String token, String name, String id) { this.tv = tv; this.token = token; this.name = name; this.id = id; }
+    }
     private boolean castSelected;
     private String castName = "", castDeviceId = "";
     private long castSelectedAt;
@@ -68,6 +74,10 @@ public final class StreamActivity extends Activity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        Object retained = getLastNonConfigurationInstance();
+        if (retained instanceof ScreenLink) {
+            ScreenLink link = (ScreenLink) retained; tv = link.tv; token = link.token; tvName = link.name; tvId = link.id;
+        }
         readLink(getIntent());
         if (saved != null) {
             castSelected = saved.getBoolean("castSelected"); castName = saved.getString("castName", ""); castDeviceId = saved.getString("castDeviceId", ""); castSelectedAt = saved.getLong("castSelectedAt");
@@ -130,6 +140,7 @@ public final class StreamActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out); out.putBoolean("castSelected", castSelected); out.putString("castName", castName); out.putString("castDeviceId", castDeviceId); out.putLong("castSelectedAt", castSelectedAt); out.putParcelable("selectedVideo", video); out.putParcelable("videoFolder", videoFolder);
     }
+    @Override public Object onRetainNonConfigurationInstance() { return new ScreenLink(tv, token, tvName, tvId); }
     @Override protected void onResume() { super.onResume(); handler.post(refresh); }
     @Override protected void onPause() { handler.removeCallbacks(refresh); super.onPause(); }
     @Override protected void onDestroy() { selectionRevision++; volumeExecutor.shutdownNow(); super.onDestroy(); }
@@ -139,9 +150,19 @@ public final class StreamActivity extends Activity {
         Uri data = intent == null ? null : intent.getData();
         if (data == null || !"homeboard".equals(data.getScheme())) return;
         String link = data.getQueryParameter("tv");
-        if (link != null && link.matches("http://[0-9.]{7,15}:[0-9]{4,5}")) tv = link;   // the TV's address on the LAN, as the page saw it
-        String t = data.getQueryParameter("token"); if (t != null && t.length() <= 200) token = t;
+        String t = data.getQueryParameter("token");
+        intent.setData(null); // the credential stays in memory, not in the activity's retained intent
+        castSelected = false; castName = ""; castDeviceId = "";
+        if (link == null || !link.matches("http://[0-9.]{7,15}:[0-9]{4,5}") || t == null || !t.matches("[A-Za-z0-9_-]{1,200}")) {
+            tv = ""; token = ""; tvName = ""; tvId = ""; return;
+        }
+        tv = link; token = t;
         String n = data.getQueryParameter("name"); tvName = n == null ? "" : n.length() > 60 ? n.substring(0, 60) : n;
+        String id = data.getQueryParameter("tvId"); tvId = id == null || id.length() > 128 ? "" : id;
+        if (link != null && t != null && id != null) {
+            try { BROADCAST_APPROVALS.offer(id, tvName.isEmpty() ? "TV" : tvName, link, t); }
+            catch (IllegalArgumentException | IllegalStateException invalid) { /* an unverified link is not a screen approval */ }
+        }
     }
 
     private void pick() {
@@ -251,7 +272,7 @@ public final class StreamActivity extends Activity {
     }
 
     private void show() {
-        if (StreamService.sessionEnded) { token = ""; StreamService.sessionEnded = false; }   // the TV no longer knows this session: only the page can give a new one
+        if (StreamService.sessionEnded) { token = ""; BROADCAST_APPROVALS.remove(tvId); StreamService.sessionEnded = false; }   // the TV no longer knows this session: only the page can give a new one
         com.google.android.gms.cast.framework.CastSession cast = castSelected ? CastDestinations.session(this) : null;
         boolean linked = castSelected ? cast != null && cast.isConnected() && cast.getCastDevice() != null
                 && castDeviceId.equals(cast.getCastDevice().getDeviceId()) : !tv.isEmpty() && !token.isEmpty();

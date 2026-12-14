@@ -32,7 +32,7 @@ public class StreamBroadcastServiceTest {
             public void stop() { release[0] = done; stopped.countDown(); }
         });
         try {
-            runtime.add(new StreamBroadcastRuntime.Target("one", "One", address, 1, "approval", false));
+            runtime.add(new StreamBroadcastRuntime.Target("one", "one", "One", address, 1, "approval", false));
             assertTrue(ready.await(5, TimeUnit.SECONDS));
             ReflectionHelpers.setField(service, "broadcast", runtime); StreamService.state = "starting";
             service.onStartCommand(new Intent(service, StreamService.class).setAction(StreamService.ACTION_STOP), 0, 1);
@@ -59,7 +59,7 @@ public class StreamBroadcastServiceTest {
             public void control(String action, long position) { }
             public void stop() { done.run(); stopped.countDown(); }
         });
-        runtime.add(new StreamBroadcastRuntime.Target("one", "One", address, 1, "approval", false));
+        runtime.add(new StreamBroadcastRuntime.Target("one", "one", "One", address, 1, "approval", false));
         assertTrue(ready.await(5, TimeUnit.SECONDS));
         ReflectionHelpers.setField(service, "broadcast", runtime);
         try {
@@ -87,7 +87,7 @@ public class StreamBroadcastServiceTest {
             public void stop() { release[0] = done; stopped.countDown(); }
         });
         try {
-            runtime.add(new StreamBroadcastRuntime.Target("one", "One", address, 1, "approval", false));
+            runtime.add(new StreamBroadcastRuntime.Target("one", "one", "One", address, 1, "approval", false));
             assertTrue(ready.await(5, TimeUnit.SECONDS));
             ReflectionHelpers.setField(service, "broadcast", runtime); StreamService.state = "starting";
             service.onStartCommand(new Intent(service, StreamService.class).setAction(StreamService.ACTION_STOP), 0, 1);

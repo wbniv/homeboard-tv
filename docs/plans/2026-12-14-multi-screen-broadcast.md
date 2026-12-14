@@ -33,6 +33,8 @@ Scenarios: select video and several screens; add Kitchen during playback; remove
 
 **Review limits:** The mockup now includes busy-screen confirmation, expired approval, adding while paused, queued and failed seeks, the unavailable-position decision, all-screen failure, lost file access and network loss. These are illustrative states and remain to be reviewed with Will, particularly the reference label, partial-result wording and recovery actions. They are not evidence of implementation, playback or usability. The mockup's state switcher demonstrates examples rather than simulating real device sessions.
 
+**Approval acquisition review:** Applying the same [Alan Cooper filter](/home/will/docs/howtos/alan-cooper-design-filter.md), Will needs a clear way to connect a Homeboard screen that is not already in the chooser. The mockup now shows instructions for opening that screen's paired phone page, a checking state, and an identity-change recovery state. The screen is not selectable until its own approval and identity are checked. The chosen file and other screens should survive the round trip where their grants and sessions remain valid; if they do not, explain the loss and let Will choose again. Acceptance must exercise returning from each screen's phone page, two separate approvals, expiry and identity change, rotation, process death and accessible wording. This is a design example, not evidence that the phone workflow is implemented or usable.
+
 **Disposition: conditional.** The mockup and workflow below are suitable for implementation review, but multi-Cast connection feasibility, per-screen ownership, secure pairing and physical acceptance remain open. Large text, TalkBack, English/Thai, rotation and phone lock are acceptance checks, not assumed outcomes.
 
 ## Interaction
@@ -67,6 +69,11 @@ flowchart LR
 ```mermaid
 flowchart TD
     A[Choose a video] --> B[Choose one or more named screens]
+    B -->|Connect Homeboard screen| H[Open its paired phone page and approve]
+    H --> V[Check that screen's identity and approval]
+    V -->|Available| B
+    V -->|Expired or changed| E1[Explain how to reconnect]
+    E1 --> B
     B --> C{Screen already playing something?}
     C -->|Yes| Q[Choose whether to replace it]
     C -->|No| P[Play on selected screens]
@@ -166,6 +173,32 @@ coordinator readd J‑679996df2286 recovered it and retry J‑c89cb60e5f3a compl
 installation of the identical APK. Original and retry receipts are under
 `artifacts/deployments/0.1.327/`. Simulated volume and seek tests are not physical
 acceptance, and no group chooser or independent Cast adapter is enabled.
+
+**Approval and identity work in progress:** the paired phone page passes its stable
+TV ID with the existing app link. The phone collects separately verified approvals
+in process memory, never in the activity's saved state; the activity clears its
+retained link and retains the current approval only in memory across rotation.
+Read-only status checks verify each ID and approval and refresh expiry without
+extending it. A group receiver repeats the check before playback, and its
+conditional load carries the ID for the receiving TV to check at request time.
+Busy, expired approval, changed identity and takeover now have distinct internal
+states for the future chooser and recovery UI. The underlying local HTTP channel
+does not authenticate the network cryptographically; this check detects identity
+changes but is not protection against an impersonator on the local network. The
+multi-screen chooser and physical acceptance remain open.
+
+**0.1.328 approval rollout:** The full container check passed, followed by a
+focused approval, identity, phone API and rotation rerun with lint after the final
+expired-service case; the release bundle and debug APK built. Container-based
+structural checks passed for the phone link and new mockup states. The full
+Chromium/WebKit phone test did not run: extracting its Playwright image failed with
+`no space left on device`. Cast1 J‑ba04917f36c4 and tablet J‑a248249432f4
+completed installation of APK SHA-256
+`10b4614979caa18499d5c6275050922116146dfeb6856b67e9b7382478b0cd21`.
+Pixel J‑b2be4bd94dc9 verified that installed hash, but its overall job failed
+`device-locked` during launcher verification, so the fleet command reported
+failure. Receipts are under `artifacts/deployments/0.1.328/`. No physical group
+playback, browser visual acceptance or chooser implementation is claimed.
 
 **0.1.325 runtime rollout:** Container `task check`, the focused runtime and paired
 receiver tests, and release bundle packaging passed. The independent adapter test

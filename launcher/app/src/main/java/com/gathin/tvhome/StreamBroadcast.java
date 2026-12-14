@@ -8,7 +8,7 @@ import java.util.function.LongSupplier;
 
 /** Owns independent receiver operations; receiver callbacks describe observed, not requested, state. */
 final class StreamBroadcast implements AutoCloseable {
-    enum State { CONNECTING, BUFFERING, PLAYING, PAUSED, FAILED, ENDED }
+    enum State { CONNECTING, BUFFERING, PLAYING, PAUSED, FAILED, ENDED, BUSY, APPROVAL_EXPIRED, TAKEN_OVER, IDENTITY_CHANGED }
     enum SeekState { NONE, QUEUED, DISPATCHED, ARRIVED, UNCONFIRMED, EXPIRED, FAILED }
     static final int MAX_SCREENS = 8;
     static final long STARTUP_SEEK_TIMEOUT_MS = 30_000;
@@ -187,7 +187,8 @@ final class StreamBroadcast implements AutoCloseable {
         entry.state = state; entry.detail = detail == null ? "" : detail;
         expireSeek(entry);
         if (state == State.PLAYING || state == State.PAUSED) flush(entry);
-        else if (state == State.FAILED || state == State.ENDED) {
+        else if (state == State.FAILED || state == State.ENDED || state == State.BUSY || state == State.APPROVAL_EXPIRED
+                || state == State.TAKEN_OVER || state == State.IDENTITY_CHANGED) {
             entry.queuedPlayback = "";
             entry.volumeAvailable = false; entry.volumePending = 0;
             if (entry.seekState == SeekState.QUEUED || entry.seekState == SeekState.DISPATCHED) entry.seekState = SeekState.FAILED;

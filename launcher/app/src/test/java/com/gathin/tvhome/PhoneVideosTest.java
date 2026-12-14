@@ -97,6 +97,7 @@ public class PhoneVideosTest {
             public JSONObject command(String path, JSONObject body, String credential) throws Exception { return videos.command(path, body, server::afterResponse, () -> session.authorized(credential, false)); }
             public JSONObject upload(String id, String range, long length, InputStream in, String credential) throws Exception { return videos.upload(id, range, length, in); }
             public void pairing(String request, String code) { }
+            public String id() { return "test-tv"; }
         }, session, Map.of("/", "Editor".getBytes(StandardCharsets.UTF_8)));
         server.open();
         token = session.request("");
@@ -325,12 +326,20 @@ public class PhoneVideosTest {
         attachOnPlay = true;
         CountDownLatch playing = new CountDownLatch(1), released = new CountDownLatch(1);
         HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver("127.0.0.1", server.getListeningPort(), token,
-            "http://127.0.0.1:9999/test.mp4", false, released::countDown);
+            "test-tv", "http://127.0.0.1:9999/test.mp4", false, released::countDown, () -> { });
         receiver.start((state, detail) -> { if (state == StreamBroadcast.State.PLAYING) playing.countDown(); });
         assertTrue(playing.await(5, TimeUnit.SECONDS));
         receiver.stop();
         assertTrue(released.await(5, TimeUnit.SECONDS));
         assertTrue("the conditional stop reaches the player", player.stopped);
+    }
+
+    @Test public void conditionalBroadcastLoadRequiresMatchingTvIdentity() throws Exception {
+        JSONObject request = new JSONObject().put("url", "http://127.0.0.1:9999/test.mp4").put("expectedInstanceId", "");
+        assertEquals(412, post("/api/video-play-conditional", request).status);
+        request.put("tvId", "other-tv");
+        assertEquals(412, post("/api/video-play-conditional", request).status);
+        assertTrue(played.isEmpty());
     }
 
     @Test public void deferredConditionalLoadCannotReplaceANewerPlayer() throws Exception {

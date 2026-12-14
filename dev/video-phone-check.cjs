@@ -71,7 +71,7 @@ for(const [engine,device,label]of (CHROME?[[chromium,devices['Pixel 7'],'chromiu
  await page.evaluate(()=>{Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 (Linux; Android 14)',configurable:true});window.appId='net.biohack.homeboard.debug';draw();});
  await page.getByRole('heading',{name:'Stream a video from this phone'}).waitFor();
  const link=await page.locator('.video-stream').getAttribute('data-link');
- assert(link.startsWith('intent://stream?tv=http%3A%2F%2F'),link);assert(link.includes('&token='+encodeURIComponent('fixture'))||/&token=[^&]+&/.test(link),link);assert(link.endsWith(';package=net.biohack.homeboard.debug;end'),link);
+ assert(link.startsWith('intent://stream?tv=http%3A%2F%2F'),link);assert(link.includes('&token='+encodeURIComponent('fixture'))||/&token=[^&]+&/.test(link),link);assert(link.includes('&tvId=living'),link);assert(link.endsWith(';package=net.biohack.homeboard.debug;end'),link);
  await page.getByRole('button',{name:'Open Homeboard to choose a video'}).waitFor();
  await page.evaluate(()=>{window.appId=undefined;draw();});
  // A link that is not a video says why; a good one hands off to the TV.

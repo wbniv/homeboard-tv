@@ -25,7 +25,7 @@ window.PhoneVideos={SLICE:8*1024*1024,jobs:new Map(),render(parent,c){
     and this page's session in an explicit-package intent, so no other app can receive the session. The app serves the file; the phone can sleep. */
  function streamCard(){
   if(!/Android/i.test(navigator.userAgent)||!state.appId||!session())return;
-  const link='intent://stream?tv='+encodeURIComponent(location.origin)+'&token='+encodeURIComponent(session())+'&name='+encodeURIComponent(state.tv)+'#Intent;scheme=homeboard;package='+String(state.appId).replace(/[^A-Za-z0-9_.]/g,'')+';end';
+  const link='intent://stream?tv='+encodeURIComponent(location.origin)+'&token='+encodeURIComponent(session())+'&name='+encodeURIComponent(state.tv)+'&tvId='+encodeURIComponent(state.tvId)+'#Intent;scheme=homeboard;package='+String(state.appId).replace(/[^A-Za-z0-9_.]/g,'')+';end';
   const box=el('section','', 'video-stream');box.dataset.link=link;box.append(el('h3',t('pvStreamTitle')),el('p',t('pvStreamHint'),'muted'),button(t('pvStreamOpen'),()=>{location.href=link;},'primary'),el('p',t('pvStreamNeed'),'muted'));parent.append(box);
  }
  // What the TV plays, read every 2 s while this page is open; reading does not count as activity on the TV.

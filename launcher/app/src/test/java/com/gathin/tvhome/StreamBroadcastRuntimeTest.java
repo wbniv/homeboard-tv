@@ -27,7 +27,7 @@ public class StreamBroadcastRuntimeTest {
         public void close() { closes.incrementAndGet(); }
     }
     private static StreamBroadcastRuntime.Target target(String id) throws Exception {
-        return new StreamBroadcastRuntime.Target(id, id, InetAddress.getByName("127.0.0.1"), 1234, "approval", false);
+        return new StreamBroadcastRuntime.Target(id, id, id, InetAddress.getByName("127.0.0.1"), 1234, "approval", false);
     }
     private static void await(CountDownLatch latch) throws Exception { assertTrue(latch.await(5, TimeUnit.SECONDS)); }
     private static String read(String url) throws Exception {
