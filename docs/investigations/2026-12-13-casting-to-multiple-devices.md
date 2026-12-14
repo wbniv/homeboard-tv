@@ -2,6 +2,8 @@
 
 13 December 2026 · Homeboard TV · research, nothing built · follows from [stream a video from the phone](../plans/2026-12-13-stream-from-phone.md)
 
+The next Nest Hub Max experiment is specified in the [phone-hosted Cast test plan](../plans/2026-12-14-nest-hub-max-phone-stream-test.md).
+
 Will, 2026‑12‑13: "what about casting from pixel to multiple devices? (multiple chromecasts and/or tablets and/or phone, etc)".
 
 ## Short answer
@@ -128,7 +130,15 @@ sequenceDiagram
 ## Will's answers (2026‑12‑13)
 
 - **Targets:** "any homeboard platform that can support this", and "ideally nest hub, yes!". So Chromecasts, the tablet and phones that run Homeboard, **and** the Nest Hubs.
-- Not yet answered: one film in several rooms or different films, and how many at once. Which devices the measurement afternoon uses is the coordinator's call (availability), not a question for Will.
+- **Viewing and count:** "all the things that are possible/feasible/enjoyable to use". Support one film in several rooms, different films on different devices, and combinations of groups and independent viewers where practical. Do not pick an arbitrary fixed number of viewers as the product goal: establish supported combinations and limits from measurements, and explain limits when they are reached. Synchronization, concurrent Cast sessions and conversion capacity remain unverified, not promises.
+- Which devices a measurement uses is the coordinator's call (availability), not a question for Will.
+
+### What that means for the design
+
+- A playback session owns a source, its targets and their playback state; multiple sessions can exist at once. A device has one active playback session at a time, and moving it to another session is explicit. A session may group several viewers of the same source, while other devices watch different sources independently.
+- Give each device its own status and controls, and offer group controls for the same-source session. Independent playback and synchronized playback are distinct choices; a group may only claim synchronization to the accuracy actually measured. Mixed Homeboard and Cast targets expose their available capabilities and limitations.
+- Separate files or incompatible output profiles can require separate conversion pipelines. Even one source shared by several targets can need multiple outputs or restarts if they need different formats or seek independently. A shared conversion helps only when the source, output requirements and timing are compatible.
+- Measure a useful range of source bitrates, resolutions, device counts and simultaneous conversions. Include mixed viewing, adding and removing targets, independent controls, failure of one device, screen-off operation, long playback, heat, battery and network contention. Report the tested envelope; warn or decline additional work with a clear reason when resources are insufficient. No fixed concurrent-device limit or synchronization quality is established yet.
 
 ## What the Nest Hub changes
 
@@ -166,7 +176,7 @@ yet been validated for this casting workflow.
 Costs that follow whichever is chosen:
 
 - **A converted live stream is not a file.** Seeking means restarting the conversion at the new point, so the scrubber waits a moment. Cutting the output into on-demand segments (HLS) fixes it at the price of more to build.
-- **One conversion can feed every Cast target,** so the cost does not multiply with the number of Hubs. The phone's heat and battery do not go away.
+- **One conversion may feed several Cast targets** when their output format and playback timing are compatible. Independent seeks, different files or different receiver requirements can require separate outputs or conversions; their cost is unmeasured.
 - **Homeboard targets never need this:** libvlc plays .mkv as it is.
 
 #### The controls must show the limit (Will: "UI controls should reflect this limitation (until HLS implemented, if it's implemented)")
@@ -198,13 +208,323 @@ The design consequence is good for the work already planned: a `Target` interfac
 
 ## Recommendation
 
+### Measurement start — 13 December, 14:50–14:55 Bangkok
+
+This is a baseline, **not** the requested streaming measurement. Coordinator
+0.1.395 completed an owned Pixel connection check (`J‑a353b62d2d2a`), inspection
+(`J‑3be9ec91b08c`) and battery sample (`J‑0bb8b886566e`). The battery sample at
+14:53:51 was **38%, discharging, 37.6 °C**. Its inspection reported a momentary
+Wi-Fi transmit link rate of 81 Mbit/s; this is a negotiated link rate, **not** a
+sustained application throughput measurement. The Pixel and Cast1 current-screen
+captures (`J‑de762b82d1fa`, `J‑3f4dc805084d`) showed their home screens, so no
+streaming workload can be attributed to these readings. The Pixel is returned to
+personal ownership between jobs; a disconnected inventory label then does not
+contradict its successful owned jobs.
+
+The Nest Hub Max completed an owned Cast status job (`J‑16ca2fdc2644`): it
+authenticated and reported Backdrop, with no media session. This supersedes the
+old assumption that the earlier certificate fence necessarily still blocks the
+device; it does **not** establish HTTP media playback or seeking. The tablet was
+owned by another coordinator job, and Cast2 had a personal-use hold. Raw receipts,
+inspection and captures are private under `docs/diagnostics/casting-measurement-2026-12-13/`.
+
+**Still to measure:** the one- and two-stream 30-minute workloads, actual bytes
+per second, stalls, thermal and battery change, control-channel round trips and
+jitter, and Nest HTTP playback and seek. The present `StreamFileServer` permits
+only one target address, and `StreamService` replaces the active stream, so a
+valid two-target run needs a bounded test sender or the multi-target implementation
+and coordinator-owned sessions on all involved devices. The Nest check additionally
+needs a receiver-reachable phone-hosted HTTP fixture and owned Cast session.
+Do not treat these baseline readings or a separate host-served URL as those tests.
+
+**Next playback experiment:** first run one actual MP4 from the Pixel through the
+existing `StreamFileServer` to Cast1's `VideoPlayerActivity`, then add the tablet
+with a separate, explicitly authorized server instance for the same fixture.
+The production service currently owns just one target, so the two-server setup
+is a measurement harness, not multi-target product support. Use a bounded,
+debug-only fixture with a visible advancing timecode and audio, retain each
+server's per-client address restriction and random URL, and obtain the URLs
+through an owned coordinator session. Capture both players at several points and
+record position advancement, errors and stalls as well as sender bytes and
+battery/temperature. Do not count two successful HTTP downloads as playback.
+After a short successful run, use an appropriately long fixture for separate
+one- and two-target 30-minute soaks; screen-off behavior requires its own
+coordinator-supported procedure and must not be inferred from an awake run.
+
+**Follow-up, 15:14–15:16:** debug-only synthetic TCP probe 0.1.297 transferred
+96,100,864 bytes from Pixel to Cast1 over 43.011 seconds (about 17.9 Mbit/s
+averaged over the interrupted connection). Cast1's `J‑33d937305a70` finished its
+job window before the intended 65-second read completed, so its log reports a
+socket failure; this is not a completed or sustained test and is not video
+playback. Phone sender `J‑1a77d86c0b13` completed with its keep-awake settings
+restored; the previous foreground pop-up was not exported, so the coordinator
+returned the phone to Home. At the end the sender logged 34% battery and 40.1 °C;
+this was not a continuous streaming soak and cannot be compared as one. A repeat
+`J‑2ff1c1cd27cc` was cancelled before grant when coordinator maintenance paused
+new jobs: its sender would have expired before Cast1 became available. The
+repeat needs both jobs coordinated again after maintenance. At 15:25 the
+coordinator still reported grants paused, with Cast1 in another job; no test
+job remains queued or running. Private evidence:
+`docs/diagnostics/casting-measurement-2026-12-13/network-one-attempt/`.
+
+The 0.1.297 install succeeded on Cast1 and the tablet. The Pixel install job
+`J‑e3e5c70422ed` reported `install-foreground-changed` after verifying the APK;
+its deployment result is failed and its foreground was preserved. A subsequent
+coordinator check reused the installed APK. The debug probe is bounded, sends only
+generated bytes, requires a temporary token and admits only the selected peer;
+two connections to the same Cast1 do not establish two-device capacity.
+
+**Resume the synthetic probe:** the debug-only
+`StreamNetworkProbeActivity` is present in the frozen 0.1.297 APK. Check device
+addresses and the coordinator queue again. Create private recipes with a fresh
+32-hex-digit secret: sender mode on the Pixel with Cast1's address as `peer`,
+receiver mode on Cast1 with the Pixel's address as `peer`, the same port and
+secret, and 65 measurement seconds. A phone recipe must omit `input_script`
+(the coordinator rejects that TV-only helper for phones); use a Cast1 capture
+event and collect its `logcat.txt` as the byte-count oracle. Give the receiver
+at least 180 seconds, including its possible 90-second sender wait, and start the
+sender as the receiver is admitted. A completed 65-second result requires
+`RECEIVER_END` with `failures=0`, its elapsed time and byte count; a successful
+coordinator receipt alone does not prove this. Repeat with `connections=2` only
+while the same owned sender remains active. Check actual timings and the sender
+deadline; if coordination or another job breaks the window, discard that run.
+The temporary recipes from this attempt are under `/tmp/homeboard-stream-network-probe/`;
+they include an expired token and must not be committed or reused as credentials.
+These maximum-rate generated-byte tests are a short network-capacity probe, not
+a 30-minute screen-off video soak, independent receivers, control RTT or a Nest
+playback test. Those still need their own measurements.
+
+**Repeat, 15:37–15:42:** two completed 65-second synthetic transfers, both to
+Cast1, used the same Pixel sender on 0.1.297. With one connection,
+`J‑7e19ca0052e1` received 191,486,416 bytes in 65.034 s (**23.56 Mbit/s**).
+With two concurrent connections, `J‑f388d203f354` received 209,779,000 bytes in
+65.066 s (**25.79 Mbit/s combined**; 101,959,472 and 107,819,528 bytes per
+connection). Both logs report `failures=0`. These are separate runs at maximum
+load, with one receiver device, not the capacity of two TVs or a guarantee about
+video playback. Sender `J‑39736cac4d4d` was stopped by its owner after both
+receivers finished; the coordinator restored and read back its temporary phone
+settings. Receipts and logs are in private `network-rerun-one/`,
+`network-rerun-two/` and `network-rerun-sender/` directories alongside the
+earlier evidence.
+
+**Tablet follow-up:** debug build 0.1.298 supports two explicitly allowed peers.
+The tablet's owned check `J‑6cb01bf03922` received **941,207,240 bytes in
+65.005 s**, approximately **115.84 Mbit/s**, with one connection and zero probe
+failures. The tablet was plugged in (100%; reported battery temperature 35.7 °C
+at start and 35.6 °C at end). This is a maximum-rate synthetic transfer, not a
+video test or a battery-drain measurement. Evidence is private under
+`network-two-devices-tablet/`.
+
+The intended simultaneous Cast1 + tablet run did **not** complete: Cast1 check
+`J‑fc9a94b7c2d2` and Pixel sender job `J‑f4a7ce107d9b` ended `worker-crash`
+during coordinator work. The Pixel's automatic recovery `J‑acc920990ad7`
+completed and verified restoration of its temporary screen settings. Cast1's
+first automatic recovery `J‑287487f2b7e6` reported `cleanup-unverified`: the
+previous foreground was not restored; a later retry also reported `worker-crash`.
+Cast1 remains fenced pending coordinator recovery. At the same time the host's
+root filesystem reported 100% used, with roughly 219–495 MiB available; an I/O
+error was observed, but its cause is not established. Do not infer simultaneous
+throughput from the tablet result. Receipts and recovery evidence are private
+under `network-two-devices-*/`. After approval, 585 MiB of regenerable
+`launcher/app/build/intermediates` were removed; frozen APKs and evidence were
+retained. Available host space rose to about 2.9 GiB, including other concurrent
+changes, but Cast1 remained fenced at 16:05 with another automatic recovery
+scheduled. Wait for the coordinator to finish recovery before repeating the
+two-device test.
+
+**Retry requested at 16:06:** coordinator checks `J‑305b8391800b` (Cast1),
+`J‑09408cc422ae` (tablet) and `J‑4db62694688a` (Pixel sender) were accepted and
+queued. Cast1 awaited its automatic readd; the other two were held by shared
+transport recovery. After another unsuccessful recovery and a 14-minute backoff,
+all three were cancelled by their owner **before grant**, because independently
+admitted jobs could otherwise miss their shared measurement window. They produced
+no new measurement. The failed
+restore attempted to start the former `VideoPlayerActivity` with a component but
+without an intent URI; the activity's source immediately finishes when its URI is
+missing. This is a concrete likely explanation for the persistent foreground
+recovery failure, not proof that the earlier disk I/O error had the same cause.
+The saved video and its playback position were not restored. Preserve the fence;
+do not drive the devices outside the coordinator to force it clear.
+
 1. **Measure first, one afternoon.** With Cast1 and the Pixel: the phone's sustained uplink, its heat and battery over 30 minutes of one and then two streams, and the control channel's round‑trip time and jitter. A **Nest Hub test in the same afternoon**: does it accept a plain `http://` address from the phone, and does a re‑wrapped MP4 of the Survivor file play and seek on it. That is the cheapest way to find out whether the Cast path is real.
-2. **Stage 1, fan‑out to Homeboard devices with independent playback.** An allowed list of addresses (or one token per target) on the file server. A list of targets in the service, each with its own state, idle rule, keep‑alive and Stop. A "Stream to" picker with a row per device, each with its own VTR, plus group Play, Pause and Stop. Adding a target by scanning its code with the camera. Tablet and phone as targets as a second step, behind a "receive videos" setting.
+2. **Stage 1, Homeboard devices with independent playback.** Support several sessions and files, plus fan-out of one file: authorized target access and per-session/per-target state, idle rules, keep-alive and Stop. A "Stream to" picker shows each device and its VTR; same-source groups get Play, Pause and Stop. Add targets by scanning a code. Tablet and phone as targets are a second step, behind a "receive videos" setting. Stage delivery can be incremental, but different films and mixed sessions remain in scope.
 3. **Stage 2, Cast targets,** brought forward because Will wants the Hubs: the `Target` interface **with its capabilities report, so the controls show each target's limits**, a Cast sender implementation for play, pause, seek and stop, discovery of Cast devices in the picker, and the MP4 re‑wrap decision from the measurement.
 4. **Stage 3, sync, only if the measurements allow it:** the leader, followers and speed‑nudge loop above (Homeboard targets only), with a tolerance shown to the user, and "Same room" and "Different rooms" as honest labels. A Hub in the group would follow by seeks only.
 5. **Relay later,** if three or more devices at once becomes a real need, since it moves the load off the phone. Multicast, per the section above, is worth a spike only if sync is the hard part.
 
-## What I could not check
+## Recent measurements and open checks
+
+**Two-receiver 30-minute baseline, 0.1.308 (14 December):** Pixel sender
+`J‑be7cc8da7210`, Cast1 `J‑da610a7d3f18` and tablet `J‑f028692017c0` played
+the same 40-minute, 320×240 H.264/AAC fixture (about 0.18 Mbit/s) using two
+peer-restricted debug servers. Cast1's first and last captured video frames
+span **1,819 seconds**, from 00:47:32 to 01:17:51; tablet video captures span
+1,864 seconds, from 00:46:56 to 01:18:00. Periodic captures show video on both
+throughout the shared interval, with the expected ten-minute counter resets.
+They cannot rule out short stalls or establish sync accuracy or audio quality.
+
+The phone reported 34%, discharging, at 35.6 °C near the beginning and 48%,
+charging, at 38.4 °C near the end. Will says he plugged it in near the end.
+Because power status changed, these do not
+measure battery drain. By the final sender sample, both servers had each sent
+approximately 54.6 MB, and neither had an active request: the receivers had
+read ahead to the end of the roughly 54 MB file. Thus this is not 30 minutes
+of sustained network throughput or a representative high-bitrate film test.
+The tablet refused scoped log reads; its captured frames were used instead.
+After the captures spanned 30 minutes, the sampling loop was stopped deliberately
+before its scheduled final iteration; its `result.txt` says incomplete for that
+reason. The three coordinator jobs completed, and phone/tablet screen settings
+were restored. Private evidence is under `soak-308-two-{sender,cast,tablet}/`
+and `soak-308-two-retry-live/`; the initial frames are in the diagnostics
+directory as `soak-308-{cast-two-retry-start,tablet-retry-start}.png`.
+
+**One-receiver 30-minute baseline, 0.1.308 (14 December):** Pixel sender
+`J‑f7ebe2ebbde3` and Cast1 `J‑556421f251fe` completed a 30-minute observation of
+a 40-minute 320×240 H.264/AAC fixture (about 0.18 Mbit/s). Seventeen receiver
+frames span 1,875 seconds; the visible video counter advanced through the test,
+with its expected ten-minute resets. All 16 scheduled paired process samples
+and frames succeeded. The phone displayed 37% and 36.1 °C early, and 36% and
+36.2 °C around 16 minutes; the final battery reading was not preserved, so this
+is not a full-run battery delta. The player buffers ahead, so sender byte counts
+are not a measurement of sustained Wi-Fi capacity. Periodic frames cannot exclude
+short stalls or verify audio. Coordinator cleanup restored the phone's screen
+settings. The first two-receiver attempt was stopped at setup when the tablet refused
+a scoped log read; the retry used frames as described above. Private evidence is
+under `soak-308-one-{sender,cast,live}/` and `soak-308-two-live/`.
+
+**Paired playback captures, 0.1.307:** Pixel sender `J‑e27db13618a1`, Cast1
+`J‑4c584e0f3d14` and tablet `J‑5001656c9b98` ran the same two-minute MP4 through
+two peer-restricted debug servers. Two pairs of captures, taken on the common
+coordinator host clock 15–16 seconds apart, show both players advancing: Cast1
+from about 54 to 70 seconds and tablet from about 42 to 58 seconds. The two
+captures within each pair were taken about 0.9 and 1.4 seconds apart respectively.
+This establishes playback on both receivers during the same short interval;
+two snapshots per device do not rule out intermittent stalls, measure sync, or
+establish sustained throughput. All jobs completed and the coordinator restored
+the phone and tablet settings. Private receipts, frames and capture timestamps
+are under `overlap-307-{sender,cast,tablet}/`.
+
+**Real-video retry, 0.1.307:** Pixel sender `J‑94b076b5fe7b` served the
+120-second MP4 using two peer-restricted `StreamFileServer` instances. Cast1
+`J‑7b5b410e5136` showed advancing burned-in timecodes of approximately 11, 14
+and 19 seconds; tablet `J‑483af2e2e477` showed approximately 29 and 40 seconds.
+The device jobs overlapped, and all three coordinator sessions completed with
+the phone and tablet settings restored. This demonstrates actual playback on
+both receivers in one sender session; these separated screenshots alone do not
+establish continuous simultaneous playback, sync accuracy, audio, stalls or
+endurance. It is a debug harness, not multi-target product support. Evidence is
+private under `playback-307b-{sender,cast,tablet}/`.
+
+An earlier 0.1.307 attempt displayed error screens on both receivers; Cast1's
+log recorded a refused connection. The sender had left the foreground and its
+debug activity closes its servers on stop. Receipts are under `playback-307-*`.
+
+**QR handoff and short playback retry, 0.1.305:** Pixel sender `J‑8c4a99b03d64`
+displayed a QR code that decoded to both exact per-peer URLs. Cast1
+`J‑a08c1a82b729` and tablet `J‑ba214fc10ec2` both ended with
+`target-left-foreground` before captures; an early-capture Cast1 retry
+`J‑d0148c4dd2fa` had the same result. The bundled fixture was only three seconds
+long, which could explain the early exit but does not establish its cause or prove
+playback. The sender completed and its temporary settings were restored. Private
+evidence is in `playback-305-{sender,cast,tablet,cast-early}/`. A previously
+generated 120-second MP4 has replaced the debug fixture, and the shared 0.1.307
+APK contains those exact bytes. The tablet install succeeded, but the Pixel's
+install and retry (`J‑526d6236218f`, `J‑bfa29dd77f17`) were refused because
+Homeboard remained foreground; the coordinator-owned Home action restored the
+previous foreground on cleanup. Cast1's installation is queued behind another
+owner's job. Playback on the longer fixture is still pending.
+
+**QR handoff preparation, 0.1.305:** the debug-only sender now displays a QR
+code containing its two temporary receiver URLs, to avoid transcription errors.
+The debug build and fast deployment checks passed. The identical APK was installed
+on the Pixel (`J‑96b27a581e60`), tablet (`J‑385d3127bbb4`) and Cast1 (retry
+`J‑26d272cc250a`); Cast1's initial install was refused because Homeboard was in
+the foreground. The Pixel fixture session `J‑01751c491410` failed `device-locked`
+before a frame could be captured; the coordinator restored its temporary screen
+settings. Thus neither QR decoding nor playback has yet been verified. Private
+receipts are in `qr-305-locked/` and `install-305-cast1/` under the diagnostics
+directory. Retry when the phone is unlocked, and preserve the URLs as private
+credentials while the fixture is running.
+
+**First real-video harness attempt, 0.1.303:** the Pixel hosted a short MP4
+using two instances of `StreamFileServer`, each restricted to one receiver.
+Cast1 `J‑5e433a2e15d6` and tablet `J‑dcc317449d6c` both displayed the player
+error screen. Cast1's log shows HTTP 404: the case-sensitive random URL was
+copied from a screenshot using OCR, which confused token characters. A tablet
+retry `J‑aae231e3ed62` also displayed an error; its record evidence did not
+include the player log, so its precise cause is unconfirmed. Cast1's retry was
+cancelled while queued behind another device job, before the sender's limited
+session could expire. The sender and tablet sessions completed with their
+temporary device settings restored. This is **not** a playback result: the
+fixture URLs must be transferred exactly, without OCR, before repeating.
+Private evidence: `docs/diagnostics/casting-measurement-2026-12-13/playback-303-{cast,tablet-first,tablet-retry}/`.
+
+**URL handoff retry, 0.1.304:** the debug sender was changed to repeat its
+temporary URLs in its private process log. Four coordinator live samples during
+sender job `J‑a8e49fdb9a42` did not capture those lines, so no receiver jobs
+were launched on this attempt. The sender job completed and its test-session
+settings were restored. The URL handoff remains unresolved; a live process
+sample cannot be assumed to include an earlier or periodic log message.
+
+**Verified concurrent synthetic transfers, 0.1.302:** Pixel sender
+`J‑ab629f9edeca` recorded two active writers for 60.913 s and approximately
+865,468,416 bytes during that interval, or **113.67 Mbit/s aggregate**. The
+overlap byte count is approximate because writes can cross its boundaries.
+Cast1 `J‑c09d2bda4f26` received 68,840,896 bytes in 65.125 s (8.46 Mbit/s);
+tablet `J‑b9fc044c8814` received 872,884,808 bytes in 65.005 s (107.42 Mbit/s).
+Both receivers reported zero failures. These individual rates cover their full
+transfer windows, not exactly the overlap interval, and cannot simply be added
+as an exact concurrent measurement. The sender's connection-reset messages
+occurred as the receivers closed their completed transfers. The coordinator
+completed all three jobs and restored the phone and tablet session settings.
+The sender screenshot and log both preserved the overlap result. This establishes
+short synthetic two-receiver unicast throughput, not real-video playback,
+30-minute thermal or battery behavior, or control-channel latency. Private
+evidence: `docs/diagnostics/casting-measurement-2026-12-13/network-302-{cast,tablet,sender}/`.
+
+**Retry with retained overlap display, 0.1.301:** the probe now retains its
+overlap duration and approximate byte count on its final screen, so the
+coordinator screenshot can preserve the measurement even when logcat omits the
+marker. The build was installed on Cast1, the Pixel and the tablet. Cast1 check
+`J‑94e90818890e` was queued behind another owner's screensaver test and cancelled
+before admission; the required overlap was therefore not measured. Tablet check
+`J‑da3058c5ace1` completed one 65.006-second transfer of 1,083,561,568 bytes
+(133.35 Mbit/s), with zero receiver failures. Pixel sender `J‑c085e4ca1715`
+was cancelled after the tablet finished, and the coordinator verified restoration
+of its temporary settings. The tablet's settings were also restored. These are
+synthetic single-receiver results, not video playback or a validated overlap
+display. Private evidence is under `docs/diagnostics/casting-measurement-2026-12-13/network-301-{tablet,sender}/`.
+Repeat the three-device test when all three devices can be admitted together.
+
+**Three-device retry after Cast1 became available:** all three coordinator checks
+completed on 0.1.300. Cast1 `J‑dda0c1948fd3` received 54,624,352 bytes in
+65.035 s (6.72 Mbit/s), and tablet `J‑0103b1ea1d51` received 877,961,496 bytes
+in 65.003 s (108.05 Mbit/s); each reported zero probe failures. The Pixel sender
+`J‑dcf86c7c7329` completed and restored its temporary settings. However, the
+exported sender log did not contain its overlap markers, so overlapping transfer
+and a combined rate are **not verified**. Private receipts and logs are under
+`docs/diagnostics/casting-measurement-2026-12-13/network-300b-{cast,tablet,sender}/`.
+The test harness needs to retain and export the sender's overlap result reliably
+before a rerun can establish it.
+
+**Overlap-instrumented retry, 0.1.300:** tablet check `J‑c89d1d0a24ea`
+received 1,059,017,968 synthetic bytes in 65.006 s (130.33 Mbit/s), with zero
+ probe failures. Cast1 check `J‑fc13b41e4e8f` waited on device recovery and was
+cancelled before admission after the sender finished. Pixel sender
+`J‑bba2b6820225` completed and the coordinator restored its temporary settings.
+Its captured log has no overlap marker; the tablet result alone does not show
+two-device overlap.
+Private evidence: `docs/diagnostics/casting-measurement-2026-12-13/network-300-tablet/`.
+
+**Later retry, 0.1.299:** Cast1 `J‑f4c94e972001` received 101,125,424 bytes
+in 65.145 s (12.42 Mbit/s); tablet `J‑e7dad33c9620` received 971,914,976
+bytes in 65.007 s (119.61 Mbit/s). Both report zero probe failures. Both used
+the same Pixel sender `J‑58b2d9c70bfa`, stopped by its owner after the receiver
+checks; the coordinator verified restoration of the phone's temporary settings.
+The tablet and Cast1 log clocks differ, and their actual transfer-window overlap
+was not established. These are synthetic per-receiver results, not a verified
+simultaneous aggregate or a video test. Private evidence is in
+`docs/diagnostics/casting-measurement-2026-12-13/network-299-{cast,tablet,sender}/`.
 
 - Real throughput, heat and battery with several streams.
 - Sync accuracy between two players: nothing was run, because Cast1 was in use for Will's own pause test and the tablet was borrowed by another coordinator job.

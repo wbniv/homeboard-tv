@@ -11,6 +11,7 @@
 artifacts/
 evidence/
 docs/diagnostics/
+launcher/app/src/debug/assets/stream-probe/fixture.mp4
 __pycache__/
 
 # Local checkouts, deployment-tool cache and private session exports.
