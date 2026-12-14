@@ -52,6 +52,52 @@ flowchart TD
 
 ## Architecture and implementation stages
 
+### Broadcast design review (14 December)
+
+The primary user is Will, who wants to start one phone video on several named
+household screens and see which ones actually play. He can choose screens before
+starting, add or remove a screen later, and pause, seek or stop the group. A screen
+that disconnects, refuses the video or is replaced by another sender must show its
+own failure without ending the other screens. Keep the video selected for a retry.
+The [visual mockups](2026-12-14-phone-to-nest/index.html) show selection, playback,
+partial failure and removal; the workflow above and below show the decisions. This
+applies the shared Alan Cooper filter to the group flow. Do not claim timing or
+synchronization until measured on the devices.
+
+```mermaid
+flowchart TD
+  V[Select video] --> D[Select one or more named screens]
+  D --> P[Play on selected screens]
+  P --> I[Start independent receiver and restricted file endpoint per screen]
+  I --> S[Show each screen's observed state]
+  S -->|Add screen| D
+  S -->|Remove screen| R[Stop and release only that screen]
+  R --> S
+  S -->|Group transport| C[Send to each ready screen]
+  C --> S
+  S -->|One screen fails| E[Explain failure; other screens continue]
+  E --> S
+  S -->|Stop all| X[Stop owned sessions and release endpoints]
+```
+
+Homeboard screens must each have an independently approved, current phone session;
+one deep link is not authority for another TV. The current Google Cast framework
+owns a single selected route and session. A group of Cast screens needs an
+independent connection strategy that preserves receiver ownership and can be
+verified with a fake receiver before it is connected to this UI. Until that
+adapter and the per-screen phone flow are implemented, the production streamer
+remains single-screen.
+
+Local implementation work: `StreamBroadcast` models separate screen states and
+group operations; `StreamBroadcastServers` gives each screen its own restricted
+file endpoint and source. Their JVM harness uses two loopback peers, including a
+generated H.264/AAC fixture when present, and exercises concurrent downloads,
+range requests, failure, removal and stale callbacks. It does not simulate Cast
+protocols, decode the video or prove behavior on physical receivers. Neither
+component is yet connected to the production phone activity or service; the
+independent Homeboard and Cast adapters, pairing selection, group UI, foreground
+service integration and real-device acceptance remain open.
+
 1. **Spike discovery and lifecycle.** Evaluate the official [Google Cast Android sender framework](https://developers.google.com/cast/docs/android_sender/integrate), its standard route picker, MediaRouter and Default Media Receiver. Pin a compatible dependency only after a container build and a Pixel test; Google Play services availability and behavior on other Android devices must be checked. Use the platform Cast session rather than the developer coordinator as the end-user transport. The coordinator remains the owner of test sessions only. Define a small receiver adapter and fake it in tests; keep the existing Homeboard adapter independent. Do not require a custom receiver or publish a receiver site for this stage.
 2. **Serve and load one compatible file.** Adapt `StreamFileServer` to the chosen Cast receiver's actual network address, preserving its random, short-lived, peer-restricted URL, Range handling and scoped file permissions. Prove how the sender gets the receiver address from the selected route; do not weaken the peer restriction or put the bearer URL in logs. Validate network isolation, source MIME and receiver support. Load a compatible H.264/AAC MP4 with its real filename and check receiver status before reporting playback. Investigate early seeking and gate controls on actual readiness, including failure and timeout.
 3. **One chooser and controls.** Add the picker and state model, retaining the paired Homeboard path and current shared scrubber. Bridge Cast position, duration, pause, resume, seek, stop and errors through the same UI contract. Handle repeated seeks, route disconnect, service restart, network loss, phone sleep, an existing receiver session and explicit destination switching. Follow Android foreground-service, discovery permission and notification requirements for the actual target SDK; verify before choosing exact declarations.

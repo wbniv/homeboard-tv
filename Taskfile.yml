@@ -2,6 +2,13 @@ version: '3'
 includes:
   chromecast: Taskfile.chromecast.yml
 tasks:
+  broadcast:check:
+    desc: Exercise separate broadcast receivers and the generated local H.264/AAC video fixture
+    preconditions:
+      - sh: 'test -f artifacts/video-fixtures/serve/mp4_h264_aac.mp4'
+        msg: 'Generate the video fixtures with dev/video-fixtures.sh first'
+    cmds:
+      - 'dev/container.sh run ./gradlew --no-daemon :app:testDebugUnitTest --rerun --tests com.gathin.tvhome.StreamBroadcastTest --tests com.gathin.tvhome.StreamBroadcastServersTest --tests com.gathin.tvhome.StreamBroadcastVideoHarnessTest'
   trello:phone-check:
     desc: Verify Trello phone enrollment and document browser transport limits in the container
     cmds:
