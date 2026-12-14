@@ -160,3 +160,4 @@ missing rows on commit.*
 | [Show where a video jump lands](2026-12-13-tv-jump-orientation.md) | Adds a TV jump timeline and phone scrubber fixes; device acceptance remains open. | [`3b24f8a`](https://github.com/wbniv/homeboard-tv/commit/3b24f8a) | Feature |
 
 | [Stream to a tablet](2026-12-13-stream-to-tablet.md) | Uses the paired tablet receiver for phone video sources; physical playback acceptance remains open. | [`d1c233d`](https://github.com/wbniv/homeboard-tv/commit/d1c233d) | Feature |
+| [Test phone-hosted video on the Nest Hub Max](2026-12-14-nest-hub-max-phone-stream-test.md) | Plans a coordinator-owned Cast playback and seek experiment with a Pixel-hosted MP4 and explicit evidence limits. | [`727cae8`](https://github.com/wbniv/homeboard-tv/commit/727cae8) | Investigation |
