@@ -18,6 +18,7 @@ final class NowPlaying {
         long positionMs();
         long lengthMs();
         boolean playing();
+        default boolean ready() { return true; }
         void play();
         void pause();
         /** Closes the player screen. */
@@ -35,14 +36,34 @@ final class NowPlaying {
 
     private static Player current;
     private static String instanceId = "";
+    private static String reservedId = "";
+    private static long reservedUntil;
+    private static java.util.function.BooleanSupplier reservationAuthorized;
 
     private NowPlaying() { }
 
     static void attach(Player player) { attach(player, java.util.UUID.randomUUID().toString()); }
 
-    static void attach(Player player, String id) { current = player; instanceId = id; }
+    static void attach(Player player, String id) { current = player; instanceId = id; clearReservation(); }
 
-    static void detach(Player player) { if (current == player) { current = null; instanceId = ""; } }
+    static void detach(Player player) { if (current == player) { current = null; instanceId = ""; clearReservation(); } }
+
+    /** Reserve a conditional load on the player thread; another load invalidates the reservation. */
+    static boolean reserve(String expectedId, String newId, java.util.function.BooleanSupplier authorized) {
+        if (!reservationLive()) clearReservation();
+        if (authorized == null || !authorized.getAsBoolean() || !reservedId.isEmpty() || !(current == null ? expectedId.isEmpty() : instanceId.equals(expectedId))) return false;
+        reservedId = newId; reservedUntil = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(15); reservationAuthorized = authorized;
+        return true;
+    }
+
+    static boolean hasReservation(String id) { return reservationLive() && reservedId.equals(id); }
+    static boolean claimReservation(String id) {
+        if (!hasReservation(id)) return false;
+        clearReservation(); return true;
+    }
+    static void cancelReservation(String id) { if (reservedId.equals(id)) clearReservation(); }
+    private static boolean reservationLive() { return !reservedId.isEmpty() && System.nanoTime() < reservedUntil && reservationAuthorized != null && reservationAuthorized.getAsBoolean(); }
+    private static void clearReservation() { reservedId = ""; reservedUntil = 0; reservationAuthorized = null; }
 
     /** Volume is scoped to the open player, avoiding full-volume HDMI system output. */
     static JSONObject volume(String action, int level) throws JSONException {
@@ -75,6 +96,10 @@ final class NowPlaying {
     /** The check and action both run on the player thread, so replacement cannot race a control. */
     static JSONObject apply(String action, long value, long shownStep, String expectedId) throws JSONException {
         Player p = current;
+        if ("stop".equals(action) && expectedId != null && hasReservation(expectedId)) {
+            clearReservation();
+            return new JSONObject().put("active", false).put("reservationCancelled", true);
+        }
         if (expectedId != null && (p == null || !expectedId.equals(instanceId)))
             return new JSONObject().put("ownershipLost", true);
         if (action != null && p != null) {
@@ -89,6 +114,6 @@ final class NowPlaying {
         }
         if (p == null) return new JSONObject().put("active", false);
         return new JSONObject().put("active", true).put("instanceId", instanceId).put("title", p.title() == null ? "" : p.title())
-            .put("positionMs", Math.max(0, p.positionMs())).put("lengthMs", Math.max(0, p.lengthMs())).put("playing", p.playing());
+            .put("positionMs", Math.max(0, p.positionMs())).put("lengthMs", Math.max(0, p.lengthMs())).put("ready", p.ready()).put("playing", p.playing());
     }
 }

@@ -335,7 +335,7 @@ public final class StreamActivity extends Activity {
                 org.json.JSONObject body = new org.json.JSONObject().put("action", action);
                 if (!instance.isEmpty()) body.put("instanceId", instance);
                 if (level >= 0) body.put("level", level);
-                LocalHttp.Answer answer = LocalHttp.postJson(url.getHost(), url.getPort(), "/api/video-volume", credential, body.toString());
+                LocalHttp.Answer answer = LocalHttp.postJson(url.getHost(), url.getPort(), instance.isEmpty() ? "/api/video-volume" : "/api/video-volume-conditional", credential, body.toString());
                 if (answer.status / 100 == 2) response = new org.json.JSONObject(answer.body);
             } catch (Exception ignored) { }
             final org.json.JSONObject result = response;

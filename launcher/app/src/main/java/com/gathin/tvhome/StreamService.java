@@ -352,7 +352,7 @@ public final class StreamService extends Service {
             try {
                 JSONObject body = new JSONObject().put("action", action).put("instanceId", instance);
                 if (action.equals("seek")) { body.put("positionMs", value); if (shownStepMs != 0) body.put("skipMs", shownStepMs); }
-                LocalHttp.Answer answer = LocalHttp.postJson(host, port, "/api/video-control", token, body.toString());
+                LocalHttp.Answer answer = LocalHttp.postJson(host, port, "/api/video-control-conditional", token, body.toString());
                 if (answer.status / 100 == 2 && instance.equals(ctlInstance)) applyStatus(new JSONObject(answer.body));
             } catch (Exception failed) { Log.w(TAG, action + " failed: " + failed.getMessage()); }
         });
@@ -380,7 +380,7 @@ public final class StreamService extends Service {
             if (stopTv && !host.isEmpty() && !instance.isEmpty()) {
                 try {
                     JSONObject command = new JSONObject().put("action", "stop").put("instanceId", instance);
-                    LocalHttp.postJson(host, port, "/api/video-control", token, command.toString());
+                    LocalHttp.postJson(host, port, "/api/video-control-conditional", token, command.toString());
                 } catch (Exception unreachable) { Log.w(TAG, "could not stop the TV's player: " + unreachable.getMessage()); }
             }
             handler.post(() -> { if (generation.get() == request) finish("ended", ""); });

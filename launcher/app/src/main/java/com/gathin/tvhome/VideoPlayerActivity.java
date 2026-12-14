@@ -47,6 +47,7 @@ public class VideoPlayerActivity extends Activity {
      *  checks pass it, because otherwise each run resumes wherever the previous one left (docs/plans/2026-12-11-player-closes-early.md). */
     static final String EXTRA_FROM_START = "from_start";
     static final String EXTRA_PLAYBACK_INSTANCE = "playback_instance";
+    static final String EXTRA_RESERVED_PLAYBACK = "reserved_playback";
     /** Logcat tag for the screen's open, end, error and close decisions, so a failed device job's log says why it closed. */
     static final String TAG = "HB_PLAYER";
 
@@ -119,6 +120,7 @@ public class VideoPlayerActivity extends Activity {
         // full-screen one, "bare" builds no controls, "late" opens the file after the first layout.
         if (getIntent().getBooleanExtra("plain", false)) setTheme(android.R.style.Theme_DeviceDefault_NoActionBar);
         super.onCreate(saved);
+        if (!claimReservedIntent(getIntent())) { finish(); return; }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         uri = getIntent().getData();
         if (uri == null) { finish(); return; }
@@ -185,6 +187,7 @@ public class VideoPlayerActivity extends Activity {
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if (intent.getData() == null) return;
+        if (!claimReservedIntent(intent)) return;
         setIntent(intent);
         attachNowPlaying(intent);
         if (hasDiagnosticExtras(intent)) { recreate(); return; }
@@ -206,6 +209,13 @@ public class VideoPlayerActivity extends Activity {
     private void attachNowPlaying(Intent intent) {
         String id = intent.getStringExtra(EXTRA_PLAYBACK_INSTANCE);
         NowPlaying.attach(nowPlaying, id == null || id.isEmpty() ? java.util.UUID.randomUUID().toString() : id);
+    }
+
+    private boolean claimReservedIntent(Intent intent) {
+        if (!intent.getBooleanExtra(EXTRA_RESERVED_PLAYBACK, false)) return true;
+        if (!NowPlaying.claimReservation(intent.getStringExtra(EXTRA_PLAYBACK_INSTANCE))) return false;
+        intent.removeExtra(EXTRA_RESERVED_PLAYBACK);
+        return true;
     }
 
     // ---- engine events -------------------------------------------------------------------------------------
@@ -918,6 +928,7 @@ public class VideoPlayerActivity extends Activity {
         public long positionMs() { return timeMs; }
         public long lengthMs() { return lengthMs; }
         public boolean playing() { return playback != null && playback.isPlaying(); }
+        public boolean ready() { return started && !ended && !errorShown; }
         public void play() { if (playback != null) playback.play(); }
         public void pause() { if (playback != null) { pausedFromPhone = playback.isPlaying(); playback.pause(); } }   // only a pause that will really happen leaves the mark behind
         public void stop() { close("stopped from the phone"); }

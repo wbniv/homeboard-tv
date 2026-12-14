@@ -1,10 +1,15 @@
 | Date | Change |
 |------|--------|
+| [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/a2c06f1) | Protect paired playback ownership |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/99f2f7d) | Control Cast playback volume when supported |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/13d3c51) | Control Homeboard video playback volume |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/9d5fde9) | Add phone volume controls and document Cast2 limitation |
 
 <!--history-meta v1
+a2c06f1	author	Will Norris
+a2c06f1	added	10
+a2c06f1	deleted	2
+a2c06f1	files	1
 99f2f7d	author	Will Norris
 99f2f7d	added	10
 99f2f7d	deleted	0

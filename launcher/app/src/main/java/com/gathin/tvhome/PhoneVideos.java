@@ -30,6 +30,8 @@ final class PhoneVideos {
     /** What the TV does with an accepted request; the Android implementation starts the player and shows progress. */
     interface Screen {
         void play(Uri uri, String instanceId);
+        boolean reserve(String expectedId, String instanceId, java.util.function.BooleanSupplier authorized) throws Exception;
+        void playReserved(Uri uri, String instanceId);
         /** {@code percent} of {@code name} received, or {@code name == null} when nothing is arriving. */
         void receiving(String name, int percent);
         /** What the TV is playing after {@code action} (pause, play, stop; null only reads), as {@link NowPlaying#apply}. */
@@ -82,7 +84,7 @@ final class PhoneVideos {
      * One JSON request. {@code after} runs a step once the answer has been sent (the player start), because starting it
      * pauses Home and that stops the server.
      */
-    JSONObject command(String path, JSONObject body, Consumer<Runnable> after) throws Exception {
+    JSONObject command(String path, JSONObject body, Consumer<Runnable> after, java.util.function.BooleanSupplier authorized) throws Exception {
         switch (path) {
             case "/api/video-upload/start": {
                 long size = body.optLong("size", -1);
@@ -95,18 +97,21 @@ final class PhoneVideos {
             }
             case "/api/video-status":
                 return screen.nowPlaying(null);
-            case "/api/video-volume": {
+            case "/api/video-volume":
+            case "/api/video-volume-conditional": {
                 String action = body.optString("action", "get");
                 if (!Set.of("get", "set", "mute", "unmute").contains(action)) throw new PhoneConfiguration.Invalid("action", "Unknown volume action");
                 int level = body.optInt("level", -1);
                 if (action.equals("set") && (level < 0 || level > 100)) throw new PhoneConfiguration.Invalid("level", "Volume must be between 0 and 100");
                 String expected = body.has("instanceId") ? PhoneConfiguration.bounded(body, "instanceId", 64) : null;
+                if (path.equals("/api/video-volume-conditional") && expected == null) throw new PhoneConfiguration.Invalid("instanceId", "Playback identifier required");
                 if (expected != null && expected.isEmpty()) throw new PhoneConfiguration.Invalid("instanceId", "Playback identifier required");
                 JSONObject result = screen.volume(action, level, expected);
                 if (result.optBoolean("ownershipLost")) throw new PhoneEditorServer.Rejected(409, "playbackChanged", "Playback has changed", null);
                 return result;
             }
-            case "/api/video-control": {
+            case "/api/video-control":
+            case "/api/video-control-conditional": {
                 String action = body.optString("action");
                 if (!NowPlaying.ACTIONS.contains(action)) throw new PhoneConfiguration.Invalid("action", "Unknown action");
                 long value = 0;
@@ -117,6 +122,7 @@ final class PhoneVideos {
                 long shown = action.equals("seek") ? body.optLong("skipMs", 0) : 0;
                 if (Math.abs(shown) > 3_600_000) throw new PhoneConfiguration.Invalid("skipMs", "A step of up to an hour, in milliseconds");
                 String expected = body.has("instanceId") ? PhoneConfiguration.bounded(body, "instanceId", 64) : null;
+                if (path.equals("/api/video-control-conditional") && expected == null) throw new PhoneConfiguration.Invalid("instanceId", "Playback identifier required");
                 if (expected != null && expected.isEmpty()) throw new PhoneConfiguration.Invalid("instanceId", "Playback identifier required");
                 JSONObject result = screen.nowPlaying(action, value, shown, expected);
                 if (result.optBoolean("ownershipLost")) throw new PhoneEditorServer.Rejected(409, "playbackChanged", "Playback has changed", null);
@@ -130,7 +136,8 @@ final class PhoneVideos {
                 try { store.cancel(body.optString("uploadId")); } catch (SentVideoStore.Unknown gone) { /* already gone */ }
                 screen.receiving(null, 0);
                 return new JSONObject().put("ok", true);
-            case "/api/video-play": {
+            case "/api/video-play":
+            case "/api/video-play-conditional": {
                 Uri uri;
                 if (body.has("uploadId")) {
                     File file;
@@ -142,7 +149,11 @@ final class PhoneVideos {
                 }
                 screen.receiving(null, 0);
                 String instanceId = java.util.UUID.randomUUID().toString();
-                after.accept(() -> screen.play(uri, instanceId));
+                if (path.equals("/api/video-play-conditional")) {
+                    String expected = PhoneConfiguration.bounded(body, "expectedInstanceId", 64);
+                    if (!screen.reserve(expected, instanceId, authorized)) throw new PhoneEditorServer.Rejected(409, "playbackChanged", "Playback has changed", null);
+                    after.accept(() -> screen.playReserved(uri, instanceId));
+                } else after.accept(() -> screen.play(uri, instanceId));
                 return new JSONObject().put("ok", true).put("instanceId", instanceId);
             }
             default: throw new IllegalArgumentException("Unknown action");
@@ -199,6 +210,25 @@ final class PhoneVideos {
                 Intent intent = new Intent(Intent.ACTION_VIEW, uri).setClass(activity, VideoPlayerActivity.class)
                     .putExtra(VideoPlayerActivity.EXTRA_PLAYBACK_INSTANCE, instanceId);
                 activity.runOnUiThread(() -> activity.startActivity(intent));
+            }
+            public boolean reserve(String expectedId, String instanceId, java.util.function.BooleanSupplier authorized) throws Exception {
+                java.util.concurrent.FutureTask<Boolean> task = new java.util.concurrent.FutureTask<>(() -> NowPlaying.reserve(expectedId, instanceId, authorized));
+                activity.runOnUiThread(task);
+                try {
+                    boolean reserved = task.get(4, java.util.concurrent.TimeUnit.SECONDS);
+                    if (reserved) new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> NowPlaying.cancelReservation(instanceId), 15_000);
+                    return reserved;
+                }
+                catch (java.util.concurrent.TimeoutException timeout) { task.cancel(false); throw timeout; }
+            }
+            public void playReserved(Uri uri, String instanceId) {
+                Intent intent = new Intent(Intent.ACTION_VIEW, uri).setClass(activity, VideoPlayerActivity.class)
+                    .putExtra(VideoPlayerActivity.EXTRA_PLAYBACK_INSTANCE, instanceId).putExtra(VideoPlayerActivity.EXTRA_RESERVED_PLAYBACK, true);
+                activity.runOnUiThread(() -> {
+                    if (!NowPlaying.hasReservation(instanceId)) return;
+                    try { activity.startActivity(intent); }
+                    catch (RuntimeException failure) { NowPlaying.cancelReservation(instanceId); }
+                });
             }
             public void receiving(String name, int percent) { activity.runOnUiThread(() -> activity.phoneReceiving(name, percent)); }
             @Override public JSONObject volume(String action, int level) throws Exception {

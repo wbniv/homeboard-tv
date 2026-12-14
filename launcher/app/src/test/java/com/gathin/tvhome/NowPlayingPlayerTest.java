@@ -92,6 +92,32 @@ public class NowPlayingPlayerTest {
         controller.pause().stop().destroy();
     }
 
+    @Test public void reservedLoadCannotReplaceAUserTakeoverOrSurviveStop() throws Exception {
+        Uri uri = Uri.parse("https://example.org/films/clip.mp4");
+        ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class,
+            new Intent(Intent.ACTION_VIEW, uri).putExtra(VideoPlayerActivity.EXTRA_PLAYBACK_INSTANCE, "old"));
+        VideoPlayerActivity activity = controller.create().start().resume().visible().get();
+        assertTrue(NowPlaying.reserve("old", "reserved", () -> true));
+        assertFalse("only one conditional load can reserve the same player", NowPlaying.reserve("old", "competitor", () -> true));
+        activity.onNewIntent(new Intent(Intent.ACTION_VIEW, uri).putExtra(VideoPlayerActivity.EXTRA_PLAYBACK_INSTANCE, "user"));
+        activity.onNewIntent(new Intent(Intent.ACTION_VIEW, uri).putExtra(VideoPlayerActivity.EXTRA_PLAYBACK_INSTANCE, "reserved")
+            .putExtra(VideoPlayerActivity.EXTRA_RESERVED_PLAYBACK, true));
+        assertEquals("user", NowPlaying.apply(null).getString("instanceId"));
+        assertTrue(NowPlaying.reserve("user", "next", () -> true));
+        assertTrue(NowPlaying.apply("stop", 0, 0, "next").getBoolean("reservationCancelled"));
+        activity.onNewIntent(new Intent(Intent.ACTION_VIEW, uri).putExtra(VideoPlayerActivity.EXTRA_PLAYBACK_INSTANCE, "next")
+            .putExtra(VideoPlayerActivity.EXTRA_RESERVED_PLAYBACK, true));
+        assertEquals("user", NowPlaying.apply(null).getString("instanceId"));
+        assertFalse(activity.isFinishing());
+        java.util.concurrent.atomic.AtomicBoolean approved = new java.util.concurrent.atomic.AtomicBoolean(true);
+        assertTrue(NowPlaying.reserve("user", "revoked", approved::get));
+        approved.set(false);
+        activity.onNewIntent(new Intent(Intent.ACTION_VIEW, uri).putExtra(VideoPlayerActivity.EXTRA_PLAYBACK_INSTANCE, "revoked")
+            .putExtra(VideoPlayerActivity.EXTRA_RESERVED_PLAYBACK, true));
+        assertEquals("user", NowPlaying.apply(null).getString("instanceId"));
+        controller.pause().stop().destroy();
+    }
+
     @Test public void aSkipFromThePhoneOrTheRemoteShowsTheBigMarkAndTapsAddUp() throws Exception {
         ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class,
             new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/films/clip.mp4")));

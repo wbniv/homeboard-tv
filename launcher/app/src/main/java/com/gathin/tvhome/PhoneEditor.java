@@ -131,7 +131,9 @@ final class PhoneEditor implements PhoneEditorServer.Host {
         if(path.startsWith("/api/video-")){
             PhoneEditorServer listener=server;
             if(!running()||videos==null||!session.authorized(credential,false)||!activity.phoneVisible())throw new IllegalStateException("Session stopped");
-            return videos.command(path,body,listener::afterResponse);
+            return videos.command(path,body,step -> listener.afterResponse(() -> {
+                if (running() && session.authorized(credential,false) && activity.phoneVisible()) step.run();
+            }), () -> running() && session.authorized(credential,false));
         }
         if(path.equals("/api/events")){
             // Held open until something changes: answered on this server thread, never on the UI thread, and it does not touch the idle clock.
