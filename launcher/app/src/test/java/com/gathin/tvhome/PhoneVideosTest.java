@@ -42,6 +42,8 @@ public class PhoneVideosTest {
     private Runnable afterPlay = () -> { };
     private final AtomicLong sessionClock = new AtomicLong();
     private final FakePlayer player = new FakePlayer();
+    private int volumeLevel = 50;
+    private boolean volumeMuted;
 
     /** A stand-in for the open player screen. */
     private static final class FakePlayer implements NowPlaying.Player {
@@ -72,6 +74,12 @@ public class PhoneVideosTest {
             public JSONObject nowPlaying(String action) throws Exception { return NowPlaying.apply(action); }
             public JSONObject nowPlaying(String action, long value) throws Exception { return NowPlaying.apply(action, value); }
             public JSONObject nowPlaying(String action, long value, long shownStep) throws Exception { return NowPlaying.apply(action, value, shownStep); }
+            public JSONObject volume(String action, int level) throws Exception {
+                if (action.equals("set")) volumeLevel = level;
+                if (action.equals("mute")) volumeMuted = true;
+                if (action.equals("unmute")) volumeMuted = false;
+                return new JSONObject().put("available", true).put("level", volumeLevel).put("muted", volumeMuted);
+            }
         });
         session = new PhoneEditorSession(sessionClock::get);
         server = new PhoneEditorServer("127.0.0.1", 0, new PhoneEditorServer.Host() {
@@ -85,6 +93,18 @@ public class PhoneVideosTest {
     }
 
     @After public void tearDown() { server.stop(); NowPlaying.detach(player); }
+
+    @Test public void volumeRequiresApprovalAndRejectsInvalidCommands() throws Exception {
+        assertEquals(50, post("/api/video-volume", new JSONObject().put("action", "get")).body.getInt("level"));
+        assertEquals(25, post("/api/video-volume", new JSONObject().put("action", "set").put("level", 25)).body.getInt("level"));
+        assertTrue(post("/api/video-volume", new JSONObject().put("action", "mute")).body.getBoolean("muted"));
+        assertFalse(post("/api/video-volume", new JSONObject().put("action", "unmute")).body.getBoolean("muted"));
+        assertEquals(422, post("/api/video-volume", new JSONObject().put("action", "set").put("level", 101)).status);
+        assertEquals(422, post("/api/video-volume", new JSONObject().put("action", "other")).status);
+        token = "wrong";
+        assertEquals(403, post("/api/video-volume", new JSONObject().put("action", "set").put("level", 100)).status);
+        assertEquals(25, volumeLevel);
+    }
 
     /** Status line and body of one request, read to the end of the connection as a browser would. */
     private static final class Reply {

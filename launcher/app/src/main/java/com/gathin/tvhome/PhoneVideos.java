@@ -38,6 +38,7 @@ final class PhoneVideos {
         default JSONObject nowPlaying(String action, long value) throws Exception { return nowPlaying(action); }
         /** A seek that stands for a skip of {@code shownStep} milliseconds (0 for none), so the player can show its mark. */
         default JSONObject nowPlaying(String action, long value, long shownStep) throws Exception { return nowPlaying(action, value); }
+        default JSONObject volume(String action, int level) throws Exception { return new JSONObject().put("available", false); }
     }
 
     private final SentVideoStore store;
@@ -92,6 +93,13 @@ final class PhoneVideos {
             }
             case "/api/video-status":
                 return screen.nowPlaying(null);
+            case "/api/video-volume": {
+                String action = body.optString("action", "get");
+                if (!Set.of("get", "set", "mute", "unmute").contains(action)) throw new PhoneConfiguration.Invalid("action", "Unknown volume action");
+                int level = body.optInt("level", -1);
+                if (action.equals("set") && (level < 0 || level > 100)) throw new PhoneConfiguration.Invalid("level", "Volume must be between 0 and 100");
+                return screen.volume(action, level);
+            }
             case "/api/video-control": {
                 String action = body.optString("action");
                 if (!NowPlaying.ACTIONS.contains(action)) throw new PhoneConfiguration.Invalid("action", "Unknown action");
@@ -181,6 +189,17 @@ final class PhoneVideos {
                 activity.runOnUiThread(() -> activity.startActivity(intent));
             }
             public void receiving(String name, int percent) { activity.runOnUiThread(() -> activity.phoneReceiving(name, percent)); }
+            @Override public JSONObject volume(String action, int level) throws Exception {
+                android.media.AudioManager audio = activity.getSystemService(android.media.AudioManager.class);
+                if (audio == null || audio.isVolumeFixed()) return new JSONObject().put("available", false);
+                int stream = android.media.AudioManager.STREAM_MUSIC;
+                int max = audio.getStreamMaxVolume(stream);
+                if (max <= 0) return new JSONObject().put("available", false);
+                if (action.equals("set")) audio.setStreamVolume(stream, Math.round(level * max / 100f), 0);
+                else if (action.equals("mute")) audio.adjustStreamVolume(stream, android.media.AudioManager.ADJUST_MUTE, 0);
+                else if (action.equals("unmute")) audio.adjustStreamVolume(stream, android.media.AudioManager.ADJUST_UNMUTE, 0);
+                return new JSONObject().put("available", true).put("level", Math.round(audio.getStreamVolume(stream) * 100f / max)).put("muted", audio.isStreamMute(stream));
+            }
             public JSONObject nowPlaying(String action) throws Exception { return nowPlaying(action, 0); }
             @Override public JSONObject nowPlaying(String action, long value) throws Exception { return nowPlaying(action, value, 0); }
             @Override public JSONObject nowPlaying(String action, long value, long shownStep) throws Exception {

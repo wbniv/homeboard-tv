@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/ec840c8) | Add folder video browsing and initial MKV preparation |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/91a4bd8) | Plan phone casting to Nest and Chromecast |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/199694c) | Index magnet sharing plan |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/8cc302d) | Index Nest Hub playback test plan |
@@ -94,6 +95,10 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+ec840c8	author	Will Norris
+ec840c8	added	1
+ec840c8	deleted	0
+ec840c8	files	1
 91a4bd8	author	Will Norris
 91a4bd8	added	2
 91a4bd8	deleted	1

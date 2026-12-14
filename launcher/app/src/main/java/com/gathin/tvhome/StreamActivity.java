@@ -22,7 +22,9 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Button;
 
 /**
  * The phone's screen for streaming a video to the TV (docs/plans/2026-12-13-stream-from-phone.md). The paired page opens it with an
@@ -44,6 +46,13 @@ public final class StreamActivity extends Activity {
     /** The chosen video and what acts on it live in one card; choosing a different video is a separate section below it. */
     private LinearLayout nowCard; private TextView cardHeader, sectionHeader; private View divider;
     private View hint;
+    private LinearLayout volumePanel; private TextView volumeLabel, volumeMessage; private SeekBar volumeSeek; private Button volumeMute;
+    private boolean volumeDragging;
+    private final java.util.concurrent.ExecutorService volumeExecutor = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private boolean homeVolumeAvailable, homeVolumeMuted, homeVolumePolling;
+    private int homeVolumeLevel;
+    private long homeVolumeCheckedAt;
+    private String homeVolumeTarget = "", homeVolumeCredential = "";
     private static final int MUTED = 0xFFB5C6CD, ACCENT = 0xFF8FE3C7, ACCENT_DARK = 0xFF06241A, TEXT = 0xFFEDF5F7, DISC = 0xFF1C2B38, LINE = 0xFF2B3A47;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable refresh = new Runnable() { @Override public void run() { show(); handler.postDelayed(this, StreamService.SEEK.pending() ? 250 : 1000); } };   // quicker while a seek is on its way
@@ -83,6 +92,7 @@ public final class StreamActivity extends Activity {
             if (StreamService.state.equals("preparing")) startService(new Intent(this, StreamService.class).setAction(StreamService.ACTION_STOP)); else begin();
         });
         status = text("", 15, false);
+        buildVolume();
         hint = card(text(getString(R.string.hb_stream_keep), 14, false));
         cardHeader = text("", 12, true); cardHeader.setTextColor(MUTED); cardHeader.setAllCaps(true); cardHeader.setLetterSpacing(0.06f);
         nowCard = new LinearLayout(this); nowCard.setOrientation(LinearLayout.VERTICAL); nowCard.setPadding(dp(16), dp(8), dp(16), dp(16));
@@ -95,7 +105,7 @@ public final class StreamActivity extends Activity {
         }
         divider = new View(this); divider.setBackgroundColor(LINE);
         sectionHeader = text(getString(R.string.hb_stream_something_else), 12, true); sectionHeader.setTextColor(MUTED); sectionHeader.setAllCaps(true); sectionHeader.setLetterSpacing(0.06f);
-        for (View v : new View[]{title, target, destination, choose, nowCard, status, divider, sectionHeader, chooseAnother}) {
+        for (View v : new View[]{title, target, destination, choose, nowCard, volumePanel, status, divider, sectionHeader, chooseAnother}) {
             LinearLayout.LayoutParams lp = v == divider ? new LinearLayout.LayoutParams(-1, 1) : new LinearLayout.LayoutParams(-1, -2);
             if (v == choose || v == nowCard || v == chooseAnother) lp.topMargin = dp(12);
             if (v == divider) lp.topMargin = dp(24);
@@ -119,7 +129,7 @@ public final class StreamActivity extends Activity {
     }
     @Override protected void onResume() { super.onResume(); handler.post(refresh); }
     @Override protected void onPause() { handler.removeCallbacks(refresh); super.onPause(); }
-    @Override protected void onDestroy() { selectionRevision++; super.onDestroy(); }
+    @Override protected void onDestroy() { selectionRevision++; volumeExecutor.shutdownNow(); super.onDestroy(); }
 
     /** {@code homeboard://stream?tv=http://IP:PORT&token=...&name=Bedroom TV}, sent by the paired page to this app only. */
     private void readLink(Intent intent) {
@@ -243,6 +253,7 @@ public final class StreamActivity extends Activity {
         boolean linked = castSelected ? cast != null && cast.isConnected() && cast.getCastDevice() != null
                 && castDeviceId.equals(cast.getCastDevice().getDeviceId()) : !tv.isEmpty() && !token.isEmpty();
         String name = castSelected ? castName : tvName.isEmpty() ? "TV" : tvName;
+        showVolume(cast, linked, name);
         String state = StreamService.state;
         boolean running = running();
         destination.setLabel(getString(linked || castSelected ? R.string.hb_stream_change_destination : R.string.hb_stream_destination));
@@ -271,6 +282,104 @@ public final class StreamActivity extends Activity {
             default: status.setText(inputError != 0 ? getString(inputError) : selectionAssessment != 0 ? getString(selectionAssessment) : "");
         }
         status.setVisibility(status.getText().length() == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    private void buildVolume() {
+        volumePanel = new LinearLayout(this); volumePanel.setOrientation(LinearLayout.VERTICAL);
+        volumeLabel = text("", 15, true); volumeMessage = text("", 14, false);
+        volumeSeek = new SeekBar(this); volumeSeek.setMax(100);
+        volumeMute = new Button(this);
+        volumeMute.setCompoundDrawableTintList(volumeMute.getTextColors());
+        volumeMute.setCompoundDrawablePadding(dp(8));
+        volumePanel.addView(volumeLabel); volumePanel.addView(volumeSeek); volumePanel.addView(volumeMute); volumePanel.addView(volumeMessage);
+        volumeSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar bar, int value, boolean fromUser) { if (fromUser && !volumeDragging) setScreenVolume(value, null); }
+            public void onStartTrackingTouch(SeekBar bar) { volumeDragging = true; }
+            public void onStopTrackingTouch(SeekBar bar) { volumeDragging = false; setScreenVolume(bar.getProgress(), null); }
+        });
+        volumeMute.setOnClickListener(v -> {
+            if (!castSelected) { setScreenVolume(null, !homeVolumeMuted); return; }
+            com.google.android.gms.cast.framework.CastSession current = CastDestinations.session(this);
+            try { if (current != null && current.isConnected()) setScreenVolume(null, !current.isMute()); }
+            catch (RuntimeException failure) { volumeMessage.setText(R.string.hb_stream_volume_failed); }
+        });
+    }
+
+    private void setScreenVolume(Integer level, Boolean mute) {
+        if (castSelected) { setCastVolume(level == null ? null : level / 100.0, mute); return; }
+        if (!homeVolumeAvailable || !tv.equals(homeVolumeTarget) || !token.equals(homeVolumeCredential)
+                || SystemClock.elapsedRealtime() - homeVolumeCheckedAt >= 8000) return;
+        requestHomeVolume(level != null ? "set" : Boolean.TRUE.equals(mute) ? "mute" : "unmute", level == null ? -1 : level);
+    }
+
+    private void requestHomeVolume(String action, int level) {
+        if (tv.isEmpty() || token.isEmpty() || castSelected || isDestroyed()) return;
+        if (action.equals("get")) {
+            if (homeVolumePolling || SystemClock.elapsedRealtime() - homeVolumeCheckedAt < 3000) return;
+            homeVolumePolling = true; homeVolumeCheckedAt = SystemClock.elapsedRealtime();
+        }
+        final String target = tv, credential = token;
+        volumeExecutor.execute(() -> {
+            org.json.JSONObject response = null;
+            try {
+                java.net.URL url = new java.net.URL(target);
+                org.json.JSONObject body = new org.json.JSONObject().put("action", action);
+                if (level >= 0) body.put("level", level);
+                LocalHttp.Answer answer = LocalHttp.postJson(url.getHost(), url.getPort(), "/api/video-volume", credential, body.toString());
+                if (answer.status / 100 == 2) response = new org.json.JSONObject(answer.body);
+            } catch (Exception ignored) { }
+            final org.json.JSONObject result = response;
+            handler.post(() -> {
+                if (isDestroyed()) return;
+                if (action.equals("get")) homeVolumePolling = false;
+                if (castSelected || !target.equals(tv) || !credential.equals(token)) return;
+                homeVolumeTarget = target; homeVolumeCredential = credential; homeVolumeAvailable = result != null && result.optBoolean("available", false);
+                if (homeVolumeAvailable) { homeVolumeLevel = result.optInt("level", 0); homeVolumeMuted = result.optBoolean("muted", false); if (!action.equals("get")) volumeMessage.setText(""); }
+                else if (!action.equals("get")) volumeMessage.setText(R.string.hb_stream_volume_failed);
+                show();
+            });
+        });
+    }
+
+    private void setCastVolume(Double volume, Boolean mute) {
+        com.google.android.gms.cast.framework.CastSession current = CastDestinations.session(this);
+        try {
+            if (current == null || !current.isConnected() || current.getCastDevice() == null
+                    || !castDeviceId.equals(current.getCastDevice().getDeviceId())) throw new IllegalStateException();
+            if (volume != null) current.setVolume(volume);
+            if (mute != null) current.setMute(mute);
+            current.requestStatus(); volumeMessage.setText("");
+        } catch (java.io.IOException | RuntimeException failure) { volumeMessage.setText(R.string.hb_stream_volume_failed); }
+    }
+
+    private void showVolume(com.google.android.gms.cast.framework.CastSession current, boolean linked, String name) {
+        if (!castSelected && linked) requestHomeVolume("get", -1);
+        boolean homeAvailable = !castSelected && linked && homeVolumeAvailable && tv.equals(homeVolumeTarget) && token.equals(homeVolumeCredential)
+                && SystemClock.elapsedRealtime() - homeVolumeCheckedAt < 8000;
+        boolean visible = castSelected ? linked && current != null : homeAvailable;
+        if (!visible) { volumePanel.setVisibility(View.GONE); return; }
+        volumeLabel.setText(getString(R.string.hb_stream_volume, name));
+        boolean available = visible;
+        if (available && castSelected) {
+            try {
+                int level = (int) Math.round(current.getVolume() * 100);
+                volumeLabel.setText(getString(R.string.hb_stream_volume_value, name, level));
+                volumeSeek.setContentDescription(getString(R.string.hb_stream_volume, name));
+                if (!volumeDragging) volumeSeek.setProgress(level);
+                volumeMute.setText(current.isMute() ? R.string.hb_stream_unmute : R.string.hb_stream_mute);
+                volumeMute.setCompoundDrawablesRelativeWithIntrinsicBounds(current.isMute() ? R.drawable.ic_stream_volume_off : R.drawable.ic_stream_volume_on, 0, 0, 0);
+            } catch (RuntimeException unavailable) { available = false; }
+        } else if (homeAvailable) {
+            volumeLabel.setText(getString(R.string.hb_stream_volume_value, name, homeVolumeLevel));
+            volumeSeek.setContentDescription(getString(R.string.hb_stream_volume, name));
+            if (!volumeDragging) volumeSeek.setProgress(homeVolumeLevel);
+            volumeMute.setText(homeVolumeMuted ? R.string.hb_stream_unmute : R.string.hb_stream_mute);
+            volumeMute.setCompoundDrawablesRelativeWithIntrinsicBounds(homeVolumeMuted ? R.drawable.ic_stream_volume_off : R.drawable.ic_stream_volume_on, 0, 0, 0);
+        }
+        volumePanel.setVisibility(available ? View.VISIBLE : View.GONE);
+        volumeSeek.setEnabled(available); volumeMute.setEnabled(available);
+        if (!available) { volumeMute.setText(R.string.hb_stream_mute); volumeMessage.setText(R.string.hb_stream_volume_unavailable); }
+        else if (volumeMessage.getText().toString().equals(getString(R.string.hb_stream_volume_unavailable))) volumeMessage.setText("");
     }
 
     private static boolean running() { return StreamService.state.equals("starting") || StreamService.state.equals("preparing") || StreamService.state.equals("buffering") || StreamService.state.equals("serving"); }
