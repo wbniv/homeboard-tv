@@ -16,6 +16,7 @@ import org.robolectric.annotation.Config;
 public class HomeboardBroadcastReceiverTest {
     private static final class Tv implements HomeboardBroadcastReceiver.Transport {
         volatile String active = "";
+        volatile String acceptedUrl = "";
         volatile boolean busy, playing = true, raceOnLoad;
         final CountDownLatch seekEntered = new CountDownLatch(1), seekDone = new CountDownLatch(1);
         CountDownLatch blockSeek;
@@ -29,7 +30,7 @@ public class HomeboardBroadcastReceiverTest {
                 if (path.equals("/api/video-play-conditional")) {
                     if (raceOnLoad) active = "other";
                     if (!request.optString("expectedInstanceId").equals(busy ? "other" : active)) return new LocalHttp.Answer(409, "{}");
-                    loads.incrementAndGet(); active = "ours"; return ok(new JSONObject().put("instanceId", active));
+                    loads.incrementAndGet(); acceptedUrl = request.optString("url"); active = "ours"; return ok(new JSONObject().put("instanceId", active));
                 }
                 if (!request.optString("instanceId").equals(active)) return new LocalHttp.Answer(409, "{}");
                 String action = request.optString("action");
@@ -85,5 +86,41 @@ public class HomeboardBroadcastReceiverTest {
         assertTrue(released.await(5, TimeUnit.SECONDS));
         assertEquals(1, slow.stops.get());
         assertEquals("replacement is not stopped", 0, fast.stops.get());
+    }
+
+    @Test public void runtimeLoadsSeparatePlayableEndpointsAndRemovesOnlyOneScreen() throws Exception {
+        Tv one = new Tv(), two = new Tv();
+        AtomicInteger closes = new AtomicInteger();
+        java.net.InetAddress loopback = java.net.InetAddress.getByName("127.0.0.1");
+        StreamBroadcastRuntime.Sources sources = () -> new StreamFileServer.Source() {
+            public long size() { return 3; }
+            public String mime() { return "video/mp4"; }
+            public int read(long position, byte[] buffer, int offset, int length) {
+                byte[] data = { 1, 2, 3 }; int n = (int) Math.min(length, data.length - position);
+                if (n <= 0) return -1;
+                System.arraycopy(data, (int) position, buffer, offset, n); return n;
+            }
+            public void close() { closes.incrementAndGet(); }
+        };
+        try (StreamBroadcastRuntime runtime = new StreamBroadcastRuntime(sources, loopback, "video.mp4", System::currentTimeMillis,
+            (target, url, release) -> new HomeboardBroadcastReceiver(target.id.equals("one") ? one : two, url, false, release))) {
+            runtime.add(new StreamBroadcastRuntime.Target("one", "One", loopback, 1, "one approval", false));
+            runtime.add(new StreamBroadcastRuntime.Target("two", "Two", loopback, 1, "two approval", false));
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (runtime.statuses().stream().anyMatch(s -> s.state != StreamBroadcast.State.PLAYING) && System.nanoTime() < deadline) Thread.sleep(10);
+            assertTrue(runtime.statuses().stream().allMatch(s -> s.state == StreamBroadcast.State.PLAYING));
+            assertNotEquals(one.acceptedUrl, two.acceptedUrl);
+            try (java.io.InputStream input = new java.net.URL(one.acceptedUrl).openStream()) { assertArrayEquals(new byte[] {1, 2, 3}, input.readAllBytes()); }
+            try (java.io.InputStream input = new java.net.URL(two.acceptedUrl).openStream()) { assertArrayEquals(new byte[] {1, 2, 3}, input.readAllBytes()); }
+            runtime.remove("one");
+            deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (one.stops.get() == 0 && System.nanoTime() < deadline) Thread.sleep(10);
+            assertEquals(1, one.stops.get()); assertEquals("ours", two.active);
+            runtime.control("seek", 10_000);
+            assertTrue(two.seekDone.await(3, TimeUnit.SECONDS));
+        }
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (closes.get() < 2 && System.nanoTime() < deadline) Thread.sleep(10);
+        assertEquals(2, closes.get()); assertEquals(1, two.stops.get());
     }
 }

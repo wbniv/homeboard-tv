@@ -135,6 +135,24 @@ At chromiacast revision [`65a398c7fe1b0b65c5fe9e3455f047eae5b50631`](https://git
 
 ## Build order
 
+**Runtime work in progress:** `StreamBroadcastRuntime` prepares each paired screen's
+restricted endpoint on a separate worker, bounds queued preparation, and releases each
+source independently after that receiver stops. Removing a screen during preparation
+does not cancel the others. It connects the existing group controller to the paired
+Homeboard receiver adapter; it is not yet owned by `StreamService` or exposed by the
+phone workflow. Independent Cast transport, group UI and physical acceptance remain
+open. The runtime's loopback tests are simulations, not evidence of device playback.
+
+**0.1.325 runtime rollout:** Container `task check`, the focused runtime and paired
+receiver tests, and release bundle packaging passed. The independent adapter test
+loads two separate local endpoints, removes one receiver and verifies that the other
+still accepts a seek. Cast1 J‑5deffd3963d1, Pixel J‑448d083003c1 and tablet
+J‑d2d44d2bc152 completed installation of the same APK (SHA-256
+`c568c38db04033aab20e4c8449a4c25db003a37db43352b189855487a664a862`).
+The tablet connection recovered via coordinator readd J‑b58989b1a396 before its
+install. Receipts are under `artifacts/deployments/0.1.325/`. The runtime is not
+connected to the service or UI, and no physical group playback was tested.
+
 1. **Prove receiver connections and ownership.** In a bounded spike, compare the documented Cast options and any candidate adapter; test two independent Cast devices, isolation and receiver replacement. In parallel with implementation sequencing, specify and test Homeboard's per-player ownership ID and conditional controls. Do not commit private URLs, tokens or media.
 2. **Independent runtime.** Implement the controller, receiver adapters and per-target endpoint ownership; reuse and extend the existing broadcast classes where appropriate. Provide explicit per-screen states, bounded retry/timeout, partial failure, stale-callback rejection, URI and lifecycle cleanup. Integrate it into `StreamService` behind the existing one-screen route first; verify no regression before enabling group UI.
 3. **Group phone workflow.** Update `StreamActivity`, device approval/selection, accessible per-screen list and group transport based on the mockup. Support add/remove, reference timeline, queued startup seek, retry, partial failure, busy-screen confirmation and Stop all. Update notification, English and Thai together. Do not store transient authorization in ordinary saved UI state.
