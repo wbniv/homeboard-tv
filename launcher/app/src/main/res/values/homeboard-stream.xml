@@ -57,6 +57,8 @@
     <string name="hb_stream_choose">"Choose a video"</string>
     <string name="hb_stream_start">"Stream to %1$s"</string>
     <string name="hb_stream_stopped">"The stream ended. The phone stopped serving the video."</string>
+    <string name="hb_broadcast_stop_unconfirmed">"Some screens may not have stopped. Check each screen."</string>
+    <string name="hb_broadcast_screens">"screens"</string>
     <string name="hb_stream_failed">"Could not start: %1$s"</string>
     <string name="hb_stream_wifi">"Connect to the same Wi‑Fi as the receiving device first."</string>
     <string name="hb_stream_vtr_back">"Back 10 seconds"</string>

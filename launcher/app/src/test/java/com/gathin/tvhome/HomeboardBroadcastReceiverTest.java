@@ -17,7 +17,7 @@ public class HomeboardBroadcastReceiverTest {
     private static final class Tv implements HomeboardBroadcastReceiver.Transport {
         volatile String active = "";
         volatile String acceptedUrl = "";
-        volatile boolean busy, playing = true, raceOnLoad;
+        volatile boolean busy, playing = true, raceOnLoad, failStop;
         final CountDownLatch seekEntered = new CountDownLatch(1), seekDone = new CountDownLatch(1);
         CountDownLatch blockSeek;
         final AtomicInteger loads = new AtomicInteger(), stops = new AtomicInteger();
@@ -38,7 +38,10 @@ public class HomeboardBroadcastReceiverTest {
                     seekEntered.countDown();
                     if (blockSeek != null && !blockSeek.await(5, TimeUnit.SECONDS)) throw new IOException("seek timed out");
                     seekDone.countDown();
-                } else if (action.equals("stop")) { stops.incrementAndGet(); active = ""; }
+                } else if (action.equals("stop")) {
+                    if (failStop) return new LocalHttp.Answer(503, "{}");
+                    stops.incrementAndGet(); active = "";
+                }
                 return ok(new JSONObject());
             } catch (Exception failure) { throw new IOException(failure); }
         }
@@ -66,6 +69,17 @@ public class HomeboardBroadcastReceiverTest {
         assertEquals("other", tv.active);
         assertEquals(0, tv.loads.get());
         assertEquals(0, tv.stops.get());
+    }
+
+    @Test public void rejectedConditionalStopIsReportedAsUnconfirmed() throws Exception {
+        Tv tv = new Tv(); tv.failStop = true;
+        CountDownLatch playing = new CountDownLatch(1), released = new CountDownLatch(1);
+        AtomicInteger unconfirmed = new AtomicInteger();
+        HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver(tv, "http://127.0.0.1/video", false, released::countDown, unconfirmed::incrementAndGet);
+        receiver.start((state, detail) -> { if (state == StreamBroadcast.State.PLAYING) playing.countDown(); });
+        assertTrue(playing.await(3, TimeUnit.SECONDS));
+        receiver.stop(); assertTrue(released.await(3, TimeUnit.SECONDS));
+        assertEquals(1, unconfirmed.get()); assertEquals("ours", tv.active);
     }
 
     @Test public void slowScreenDoesNotBlockTheOtherAndStopIsConditional() throws Exception {

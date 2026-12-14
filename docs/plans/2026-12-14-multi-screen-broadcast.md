@@ -138,10 +138,13 @@ At chromiacast revision [`65a398c7fe1b0b65c5fe9e3455f047eae5b50631`](https://git
 **Runtime work in progress:** `StreamBroadcastRuntime` prepares each paired screen's
 restricted endpoint on a separate worker, bounds queued preparation, and releases each
 source independently after that receiver stops. Removing a screen during preparation
-does not cancel the others. It connects the existing group controller to the paired
-Homeboard receiver adapter; it is not yet owned by `StreamService` or exposed by the
-phone workflow. Independent Cast transport, group UI and physical acceptance remain
-open. The runtime's loopback tests are simulations, not evidence of device playback.
+does not cancel the others. `StreamService` can now own this runtime through a
+non-exported, in-process binder: a foreground session holds the selected URI grant
+and resources until its receiver cleanup completes, with a bounded stop timeout.
+Failed conditional stops and ambiguous loads are reported as unconfirmed. The phone
+workflow does not use this interface yet. Independent Cast transport, group UI,
+timeline and per-screen volume, and physical acceptance remain open. The runtime's
+loopback tests are simulations, not evidence of device playback.
 
 **0.1.325 runtime rollout:** Container `task check`, the focused runtime and paired
 receiver tests, and release bundle packaging passed. The independent adapter test
@@ -151,7 +154,19 @@ J‑d2d44d2bc152 completed installation of the same APK (SHA-256
 `c568c38db04033aab20e4c8449a4c25db003a37db43352b189855487a664a862`).
 The tablet connection recovered via coordinator readd J‑b58989b1a396 before its
 install. Receipts are under `artifacts/deployments/0.1.325/`. The runtime is not
-connected to the service or UI, and no physical group playback was tested.
+connected to the service or UI in that build, and no physical group playback was tested.
+
+**0.1.326 service ownership:** Full container `task check`, focused receiver and
+service lifecycle tests, debug assembly and release bundle passed. The tests cover
+pending source preparation, delayed and unconfirmed stops, a stop deadline, late
+cleanup and service destruction; they do not establish physical group playback.
+Cast1 J‑4c80931370ff, Pixel J‑7e34bc1fc34f and tablet J‑36ca51f6ccce completed
+installation of APK SHA-256
+`d2adf2d0497afbbfff6d8a9a99c51c7b5f69ea5321f91064f14304dff97f4102`.
+The tablet connection recovered through coordinator readd J‑b2e4624db9ca. Receipts
+are under `artifacts/deployments/0.1.326/`. The previous 0.1.325 background check
+reported a Java/resource mismatch after it read the next build's files mid-edit;
+the clean full check above ran after those edits and passed.
 
 1. **Prove receiver connections and ownership.** In a bounded spike, compare the documented Cast options and any candidate adapter; test two independent Cast devices, isolation and receiver replacement. In parallel with implementation sequencing, specify and test Homeboard's per-player ownership ID and conditional controls. Do not commit private URLs, tokens or media.
 2. **Independent runtime.** Implement the controller, receiver adapters and per-target endpoint ownership; reuse and extend the existing broadcast classes where appropriate. Provide explicit per-screen states, bounded retry/timeout, partial failure, stale-callback rejection, URI and lifecycle cleanup. Integrate it into `StreamService` behind the existing one-screen route first; verify no regression before enabling group UI.

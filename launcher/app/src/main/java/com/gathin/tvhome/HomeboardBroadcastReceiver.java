@@ -12,14 +12,19 @@ import org.json.JSONObject;
  */
 final class HomeboardBroadcastReceiver implements StreamBroadcast.Receiver {
     interface Transport { LocalHttp.Answer post(String path, String body) throws IOException; }
+    private static final class Refused extends IOException {
+        final int status;
+        Refused(int status) { super("Screen refused the request"); this.status = status; }
+    }
     private static final long POLL_MS = 1000, START_TIMEOUT_MS = 30_000;
     private final Transport transport;
     private final String sourceUrl;
     private final boolean replaceApproved;
     private final Runnable release;
+    private final Runnable unconfirmed;
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor();
     private StreamBroadcast.Observer observer;
-    private boolean started, stopping, released, drainScheduled, seen, everReady;
+    private boolean started, stopping, released, drainScheduled, seen, everReady, loading;
     private String instance = "", desiredPlayback;
     private Long desiredSeek;
     private long startTime;
@@ -28,9 +33,17 @@ final class HomeboardBroadcastReceiver implements StreamBroadcast.Receiver {
         this((path, body) -> LocalHttp.postJson(host, port, path, token, body), sourceUrl, replaceApproved, release);
     }
 
+    HomeboardBroadcastReceiver(String host, int port, String token, String sourceUrl, boolean replaceApproved, Runnable release, Runnable unconfirmed) {
+        this((path, body) -> LocalHttp.postJson(host, port, path, token, body), sourceUrl, replaceApproved, release, unconfirmed);
+    }
+
     HomeboardBroadcastReceiver(Transport transport, String sourceUrl, boolean replaceApproved, Runnable release) {
-        if (transport == null || sourceUrl == null || sourceUrl.isEmpty() || release == null) throw new IllegalArgumentException("Missing receiver input");
-        this.transport = transport; this.sourceUrl = sourceUrl; this.replaceApproved = replaceApproved; this.release = release;
+        this(transport, sourceUrl, replaceApproved, release, () -> { });
+    }
+
+    HomeboardBroadcastReceiver(Transport transport, String sourceUrl, boolean replaceApproved, Runnable release, Runnable unconfirmed) {
+        if (transport == null || sourceUrl == null || sourceUrl.isEmpty() || release == null || unconfirmed == null) throw new IllegalArgumentException("Missing receiver input");
+        this.transport = transport; this.sourceUrl = sourceUrl; this.replaceApproved = replaceApproved; this.release = release; this.unconfirmed = unconfirmed;
     }
 
     @Override public synchronized void start(StreamBroadcast.Observer observer) {
@@ -46,12 +59,17 @@ final class HomeboardBroadcastReceiver implements StreamBroadcast.Receiver {
             if (current.optBoolean("active") && !replaceApproved) { fail("Screen is already playing"); return; }
             String expected = current.optBoolean("active") ? current.optString("instanceId", "") : "";
             if (current.optBoolean("active") && expected.isEmpty()) throw new IOException("Screen did not identify existing playback");
+            loading = true;
             JSONObject result = request("/api/video-play-conditional", new JSONObject().put("url", sourceUrl).put("expectedInstanceId", expected));
             instance = result.optString("instanceId", "");
             if (instance.isEmpty()) throw new IOException("Screen did not identify the playback");
+            loading = false;
             if (isStopping()) { stopOwned(); cleanup(); return; }
             poll();
-        } catch (Exception failure) { if (isStopping()) cleanup(); else fail("Unable to start playback"); }
+        } catch (Exception failure) {
+            if (loading && (!(failure instanceof Refused) || ((Refused) failure).status >= 500)) unconfirmed.run();
+            if (isStopping()) cleanup(); else fail("Unable to start playback");
+        }
     }
 
     private void poll() {
@@ -106,7 +124,7 @@ final class HomeboardBroadcastReceiver implements StreamBroadcast.Receiver {
 
     private JSONObject request(String path, JSONObject body) throws Exception {
         LocalHttp.Answer answer = transport.post(path, body.toString());
-        if (answer.status / 100 != 2) throw new IOException("Screen refused the request");
+        if (answer.status / 100 != 2) throw new Refused(answer.status);
         return new JSONObject(answer.body);
     }
 
@@ -118,7 +136,9 @@ final class HomeboardBroadcastReceiver implements StreamBroadcast.Receiver {
 
     private void stopOwned() {
         if (instance.isEmpty()) return;
-        try { command("stop", 0); } catch (Exception ignored) { /* replacement or disconnect: never send an unguarded stop */ }
+        try { command("stop", 0); }
+        catch (Refused refused) { if (refused.status != 409) unconfirmed.run(); }
+        catch (Exception ignored) { unconfirmed.run(); /* never send an unguarded stop */ }
         instance = "";
     }
 

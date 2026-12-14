@@ -22,6 +22,7 @@ import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.Binder;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.PowerManager;
@@ -41,6 +42,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Streams a video from this phone to the TV (docs/plans/2026-12-13-stream-from-phone.md). A foreground service serves the
@@ -51,6 +54,8 @@ import java.util.concurrent.TimeUnit;
 public final class StreamService extends Service {
     static final String TAG = "HB_STREAM";
     static final String ACTION_STOP = "com.gathin.tvhome.STREAM_STOP";
+    static final String ACTION_BROADCAST_PREPARE = "com.gathin.tvhome.BROADCAST_PREPARE";
+    private static final long BROADCAST_STOP_TIMEOUT_MS = 30_000;
     /** The notification's keys, handled by this service while it streams. */
     static final String ACTION_BACK = "com.gathin.tvhome.STREAM_BACK", ACTION_FORWARD = "com.gathin.tvhome.STREAM_FORWARD", ACTION_PLAY_PAUSE = "com.gathin.tvhome.STREAM_PLAY_PAUSE";
     static final String EXTRA_TV = "tv", EXTRA_TOKEN = "token", EXTRA_TV_NAME = "tvName", EXTRA_NAME = "name", EXTRA_CAST = "cast", EXTRA_CAST_ID = "castId";
@@ -103,6 +108,9 @@ public final class StreamService extends Service {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private volatile StreamFileServer server;
+    private StreamBroadcastRuntime broadcast;
+    private boolean broadcastStopping, singleActive;
+    private final BroadcastBinder broadcastBinder = new BroadcastBinder();
     private final java.util.concurrent.atomic.AtomicInteger generation = new java.util.concurrent.atomic.AtomicInteger();
     private final Object lifecycleLock = new Object();
     private WifiManager.WifiLock wifi;
@@ -120,17 +128,42 @@ public final class StreamService extends Service {
 
     @Override public void onCreate() { super.onCreate(); MkvPreparation.clearAbandoned(this); }
 
-    @Override public IBinder onBind(Intent intent) { return null; }
+    /** In-process only: screen approvals never travel in service intents or saved state. */
+    final class BroadcastBinder extends Binder {
+        void add(StreamBroadcastRuntime.Target target) { activeBroadcast().add(target); }
+        void remove(String id) { activeBroadcast().remove(id); }
+        void control(String action, long positionMs) { activeBroadcast().control(action, positionMs); }
+        List<StreamBroadcast.Status> statuses() { checkThread(); return broadcast == null ? Collections.emptyList() : broadcast.statuses(); }
+        private StreamBroadcastRuntime activeBroadcast() {
+            checkThread();
+            if (broadcast == null || broadcastStopping) throw new IllegalStateException("Broadcast is unavailable");
+            return broadcast;
+        }
+        private void checkThread() {
+            if (Looper.myLooper() != Looper.getMainLooper()) throw new IllegalStateException("Broadcast must be controlled on the main thread");
+        }
+    }
+
+    @Override public IBinder onBind(Intent intent) { return broadcastBinder; }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? null : intent.getAction();
-        if (ACTION_STOP.equals(action)) { endStream(true); return START_NOT_STICKY; }
+        if (ACTION_STOP.equals(action)) {
+            if (broadcast != null) stopBroadcast(); else endStream(true);
+            return START_NOT_STICKY;
+        }
+        if (ACTION_BROADCAST_PREPARE.equals(action)) {
+            prepareBroadcast(intent);
+            return START_NOT_STICKY;
+        }
         if (ACTION_BACK.equals(action) || ACTION_FORWARD.equals(action) || ACTION_PLAY_PAUSE.equals(action)) {   // a key on the notification
             if (server == null) return START_NOT_STICKY;   // preparation has no playback controls yet
             if (ACTION_BACK.equals(action)) skip(-10_000); else if (ACTION_FORWARD.equals(action)) skip(30_000); else control(tvPlaying ? "pause" : "play", 0);
             return START_NOT_STICKY;
         }
+        if (broadcast != null) return START_NOT_STICKY;
         if (intent == null || intent.getData() == null) { stopSelf(); return START_NOT_STICKY; }
+        singleActive = true;
         int request;
         synchronized (lifecycleLock) { request = generation.incrementAndGet(); }
         if (server != null || state.equals("starting") || state.equals("preparing") || state.equals("buffering")) replaceStream();
@@ -155,6 +188,42 @@ public final class StreamService extends Service {
         InetAddress castAddress = selected == null ? null : selected.getCastDevice().getInetAddress();
         new Thread(() -> begin(uri, tv, token, name, cast, castAddress, request), "stream-start").start();
         return START_NOT_STICKY;
+    }
+
+    /** Starts a foreground owner for a URI grant; approved screens are supplied through the local binder. */
+    private void prepareBroadcast(Intent intent) {
+        if (broadcast != null || server != null || singleActive) return;
+        if (intent == null || intent.getData() == null) { stopSelf(); return; }
+        Uri uri = intent.getData();
+        String name = intent.getStringExtra(EXTRA_NAME);
+        if (name == null || name.isEmpty()) name = "video";
+        InetAddress mine = wifiAddress();
+        if (mine == null) { finish("failed", getString(R.string.hb_stream_wifi)); return; }
+        currentName = name; currentSize = 0; tvName = getString(R.string.hb_broadcast_screens);
+        state = "starting"; detail = "";
+        broadcastStopping = false;
+        broadcast = new StreamBroadcastRuntime(() -> new ContentSource(getContentResolver(), uri), mine, name, SystemClock::elapsedRealtime);
+        Notification first = notification(name, getString(R.string.hb_stream_starting));
+        if (android.os.Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC); else startForeground(NOTIFICATION, first);
+        holdLocks();
+    }
+
+    private void stopBroadcast() {
+        if (broadcast == null || broadcastStopping) return;
+        broadcastStopping = true;
+        StreamBroadcastRuntime stopping = broadcast;
+        Runnable timeout = () -> finishBroadcast(stopping, true);
+        handler.postDelayed(timeout, BROADCAST_STOP_TIMEOUT_MS);
+        stopping.close(() -> handler.post(() -> {
+            handler.removeCallbacks(timeout);
+            finishBroadcast(stopping, stopping.stopUnconfirmed());
+        }));
+    }
+
+    private void finishBroadcast(StreamBroadcastRuntime stopping, boolean timedOut) {
+        if (broadcast != stopping) return;
+        broadcast = null; broadcastStopping = false;
+        finish(timedOut ? "failed" : "ended", timedOut ? getString(R.string.hb_broadcast_stop_unconfirmed) : "");
     }
 
     private void begin(Uri uri, String tv, String token, String name, com.google.android.gms.cast.framework.CastSession cast, InetAddress castAddress, int request) {
@@ -398,6 +467,7 @@ public final class StreamService extends Service {
     }
 
     private void finish(String endState, String why) {
+        singleActive = false;
         if (poller != null) { poller.shutdownNow(); poller = null; }
         transportHook = null;
         if (mediaSession != null) { mediaSession.setActive(false); mediaSession.release(); mediaSession = null; }
@@ -414,6 +484,13 @@ public final class StreamService extends Service {
 
     @Override public void onDestroy() {
         synchronized (lifecycleLock) { generation.incrementAndGet(); }
+        singleActive = false;
+        StreamBroadcastRuntime runningBroadcast = broadcast; broadcast = null; broadcastStopping = false;
+        if (runningBroadcast != null) {
+            runningBroadcast.close();
+            state = "failed"; detail = getString(R.string.hb_broadcast_stop_unconfirmed);
+        }
+        handler.removeCallbacksAndMessages(null);
         StreamFileServer s = server; server = null;
         if (s != null) s.close();
         releaseLocks();

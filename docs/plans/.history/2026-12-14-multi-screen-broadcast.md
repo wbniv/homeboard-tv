@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/f2ac1c5) | Prepare independent broadcast receiver endpoints |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/b47a902) | Queue broadcast controls while screens start |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/da05bd4) | Prepare independent Cast connection probe |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/b889c57) | Add paired broadcast receiver foundation |
@@ -9,6 +10,10 @@
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/9d5fde9) | Add phone volume controls and document Cast2 limitation |
 
 <!--history-meta v1
+f2ac1c5	author	Will Norris
+f2ac1c5	added	18
+f2ac1c5	deleted	0
+f2ac1c5	files	1
 b47a902	author	Will Norris
 b47a902	added	4
 b47a902	deleted	0

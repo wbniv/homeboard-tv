@@ -56,6 +56,8 @@
     <string name="hb_stream_choose">"เลือกวิดีโอ"</string>
     <string name="hb_stream_start">"สตรีมไปยัง %1$s"</string>
     <string name="hb_stream_stopped">"การสตรีมสิ้นสุดแล้ว โทรศัพท์หยุดส่งวิดีโอ"</string>
+    <string name="hb_broadcast_stop_unconfirmed">"บางหน้าจออาจยังไม่หยุด โปรดตรวจสอบแต่ละหน้าจอ"</string>
+    <string name="hb_broadcast_screens">"หน้าจอ"</string>
     <string name="hb_stream_failed">"เริ่มไม่ได้: %1$s"</string>
     <string name="hb_stream_wifi">"เชื่อมต่อ Wi‑Fi เดียวกับอุปกรณ์ปลายทางก่อน"</string>
     <string name="hb_stream_vtr_back">"ถอยหลัง 10 วินาที"</string>

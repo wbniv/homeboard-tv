@@ -119,4 +119,34 @@ public class StreamBroadcastRuntimeTest {
         }
         awaitCloses(closes, 2);
     }
+
+    @Test public void shutdownWaitsForCancelledPreparationAndAsynchronousReceiverCleanup() throws Exception {
+        AtomicInteger opens = new AtomicInteger(), closes = new AtomicInteger();
+        CountDownLatch opening = new CountDownLatch(1), finishOpen = new CountDownLatch(1);
+        CountDownLatch receiverReady = new CountDownLatch(1), stopCalled = new CountDownLatch(1), drained = new CountDownLatch(1);
+        Runnable[] finishStop = new Runnable[1];
+        StreamBroadcastRuntime runtime = new StreamBroadcastRuntime(() -> {
+            if (opens.incrementAndGet() == 1) {
+                opening.countDown();
+                try { if (!finishOpen.await(5, TimeUnit.SECONDS)) throw new IOException("timed out"); }
+                catch (InterruptedException e) { throw new IOException(e); }
+            }
+            return new Source(closes);
+        }, InetAddress.getByName("127.0.0.1"), "video", System::currentTimeMillis,
+            (screen, url, release) -> new StreamBroadcast.Receiver() {
+                public void start(StreamBroadcast.Observer observer) { receiverReady.countDown(); }
+                public void control(String action, long position) { }
+                public void stop() { finishStop[0] = release; stopCalled.countDown(); }
+            });
+        try {
+            runtime.add(target("slow")); await(opening);
+            runtime.add(target("ready")); await(receiverReady);
+            runtime.close(drained::countDown); await(stopCalled);
+            assertEquals(1, drained.getCount());
+            finishOpen.countDown(); awaitCloses(closes, 1);
+            assertEquals(1, drained.getCount());
+            finishStop[0].run(); await(drained);
+            assertEquals(2, closes.get());
+        } finally { finishOpen.countDown(); if (finishStop[0] != null) finishStop[0].run(); runtime.close(); }
+    }
 }
