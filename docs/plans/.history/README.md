@@ -1,5 +1,7 @@
 | Date | Change |
 |------|--------|
+| [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/654ff47) | Plan phone casting to Nest and Chromecast |
+| [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/199694c) | Index magnet sharing plan |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/8cc302d) | Index Nest Hub playback test plan |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/40382bf) | Index tablet streaming plan |
 | [2026-12-13](https://github.com/wbniv/homeboard-tv/commit/e025b92) | Index TV jump orientation plan |
@@ -92,6 +94,14 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+654ff47	author	Will Norris
+654ff47	added	2
+654ff47	deleted	1
+654ff47	files	1
+199694c	author	Will Norris
+199694c	added	1
+199694c	deleted	0
+199694c	files	1
 8cc302d	author	Will Norris
 8cc302d	added	1
 8cc302d	deleted	0
