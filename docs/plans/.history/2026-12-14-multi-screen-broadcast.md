@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/a62a38a) | Verify independent broadcast screen approvals |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/70960a0) | Track broadcast timelines and per-screen volume |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/5ed725c) | Give broadcast runtime a foreground service owner |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/f2ac1c5) | Prepare independent broadcast receiver endpoints |
@@ -12,6 +13,10 @@
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/9d5fde9) | Add phone volume controls and document Cast2 limitation |
 
 <!--history-meta v1
+a62a38a	author	Will Norris
+a62a38a	added	33
+a62a38a	deleted	0
+a62a38a	files	1
 70960a0	author	Will Norris
 70960a0	added	22
 70960a0	deleted	1

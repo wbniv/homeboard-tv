@@ -16,6 +16,47 @@ import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 34)
 public class StreamBroadcastServiceTest {
+    @Test public void stagingKeepsTargetsInsideServiceAndRejectsDuplicateScreens() throws Exception {
+        StreamService service = Robolectric.buildService(StreamService.class).create().get();
+        StreamService.BroadcastBinder binder = (StreamService.BroadcastBinder) service.onBind(new Intent());
+        InetAddress address = InetAddress.getByName("127.0.0.1");
+        StreamBroadcastRuntime.Target target = new StreamBroadcastRuntime.Target("homeboard:one", "one", "One", address, 1, "approval", false);
+        try {
+            assertTrue(binder.canStart());
+            assertThrows(IllegalArgumentException.class, () -> binder.stage(java.util.List.of(target, target)));
+            binder.stage(java.util.List.of(target));
+            assertFalse(binder.canStart());
+            assertThrows(IllegalStateException.class, () -> binder.stage(java.util.List.of(target)));
+            binder.unstage(); assertTrue(binder.canStart());
+        } finally { service.onDestroy(); }
+    }
+
+    @Test public void notificationControlsSendCommandsToTheOwnedGroup() throws Exception {
+        StreamService service = Robolectric.buildService(StreamService.class).create().get();
+        InetAddress address = InetAddress.getByName("127.0.0.1"); CountDownLatch ready = new CountDownLatch(1);
+        java.util.concurrent.CopyOnWriteArrayList<String> commands = new java.util.concurrent.CopyOnWriteArrayList<>();
+        StreamBroadcastRuntime runtime = new StreamBroadcastRuntime(() -> new StreamFileServer.Source() {
+            public long size() { return 1; } public String mime() { return "video/mp4"; }
+            public int read(long position, byte[] buffer, int offset, int length) { return -1; } public void close() { }
+        }, address, "video", android.os.SystemClock::elapsedRealtime, (target, url, release) -> new StreamBroadcast.Receiver() {
+            public void start(StreamBroadcast.Observer observer) { observer.update(StreamBroadcast.State.PLAYING, ""); observer.position(20_000, 90_000); ready.countDown(); }
+            public void control(String action, long position) { commands.add(action + ":" + position); }
+            public void stop() { release.run(); }
+        });
+        try {
+            runtime.add(new StreamBroadcastRuntime.Target("one", "one", "One", address, 1, "approval", false));
+            assertTrue(ready.await(5, TimeUnit.SECONDS));
+            ReflectionHelpers.setField(service, "broadcast", runtime); StreamService.currentName = "video";
+            ReflectionHelpers.callInstanceMethod(service, "startBroadcastSession");
+            android.app.Notification notification = ReflectionHelpers.callInstanceMethod(service, "notification",
+                org.robolectric.util.ReflectionHelpers.ClassParameter.from(String.class, "video"),
+                org.robolectric.util.ReflectionHelpers.ClassParameter.from(String.class, "Streaming"));
+            assertEquals(4, notification.actions.length);
+            service.onStartCommand(new Intent(service, StreamService.class).setAction(StreamService.ACTION_PLAY_PAUSE), 0, 1);
+            service.onStartCommand(new Intent(service, StreamService.class).setAction(StreamService.ACTION_FORWARD), 0, 2);
+            assertTrue(commands.contains("pause:0")); assertTrue(commands.contains("seek:50000"));
+        } finally { service.onDestroy(); StreamService.state = ""; StreamService.detail = ""; }
+    }
     @Test public void stopTimeoutReportsUnconfirmedAndIgnoresLateCleanup() throws Exception {
         StreamService service = Robolectric.buildService(StreamService.class).create().get();
         CountDownLatch ready = new CountDownLatch(1), stopped = new CountDownLatch(1);

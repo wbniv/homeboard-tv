@@ -69,6 +69,11 @@ final class StreamBroadcastRuntime implements AutoCloseable {
         if (target == null) throw new IllegalArgumentException("Missing screen");
         group.addAtReference(target.id, target.name, new EndpointReceiver(target));
     }
+    synchronized void retry(Target target, boolean atReference) {
+        if (closed) throw new IllegalStateException("Broadcast is closed");
+        if (target == null) throw new IllegalArgumentException("Missing screen");
+        group.retry(target.id, target.name, new EndpointReceiver(target), atReference);
+    }
 
     synchronized void remove(String id) { if (!closed) group.remove(id); }
     synchronized void control(String action, long positionMs) { if (!closed) group.control(action, positionMs); }

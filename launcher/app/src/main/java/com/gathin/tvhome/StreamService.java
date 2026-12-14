@@ -66,6 +66,7 @@ public final class StreamService extends Service {
 
     /** What the app screen shows; set from this service's thread, read on the main thread. */
     static volatile String state = "";   // "", "starting", "serving", "ended", "failed"
+    static volatile boolean broadcasting;
     static volatile String detail = "";
     static volatile long bytesSent;
     /** The TV refused the session this stream was started with (403): the screen must forget it and ask to be opened from the page again. */
@@ -109,6 +110,7 @@ public final class StreamService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private volatile StreamFileServer server;
     private StreamBroadcastRuntime broadcast;
+    private List<StreamBroadcastRuntime.Target> stagedBroadcast;
     private boolean broadcastStopping, singleActive;
     private final BroadcastBinder broadcastBinder = new BroadcastBinder();
     private final java.util.concurrent.atomic.AtomicInteger generation = new java.util.concurrent.atomic.AtomicInteger();
@@ -124,17 +126,33 @@ public final class StreamService extends Service {
     /** Lets the static seek and skip paths refresh the media card at once, on this service's thread; set while the session exists. */
     private static volatile Runnable transportHook;
     private int shownState = -1;
+    private boolean broadcastShownReady, broadcastShownPlaying, broadcastShownReference;
+    private int broadcastShownSummary = -1;
     private long castStartedAt;
 
     @Override public void onCreate() { super.onCreate(); MkvPreparation.clearAbandoned(this); }
 
     /** In-process only: screen approvals never travel in service intents or saved state. */
     final class BroadcastBinder extends Binder {
+        boolean isBroadcast() { checkThread(); return broadcast != null; }
+        boolean isStopping() { checkThread(); return broadcastStopping; }
+        boolean canStart() { checkThread(); return broadcast == null && !singleActive && server == null && stagedBroadcast == null; }
+        void stage(List<StreamBroadcastRuntime.Target> targets) {
+            checkThread();
+            if (!canStart()) throw new IllegalStateException("A stream is already active");
+            if (targets == null || targets.isEmpty() || targets.size() > StreamBroadcast.MAX_SCREENS) throw new IllegalArgumentException("Choose screens");
+            java.util.HashSet<String> ids = new java.util.HashSet<>();
+            for (StreamBroadcastRuntime.Target target : targets) if (target == null || !ids.add(target.id)) throw new IllegalArgumentException("Duplicate screen");
+            stagedBroadcast = new java.util.ArrayList<>(targets);
+        }
+        void unstage() { checkThread(); stagedBroadcast = null; }
         void add(StreamBroadcastRuntime.Target target) { activeBroadcast().add(target); }
         void addAtReference(StreamBroadcastRuntime.Target target) { activeBroadcast().addAtReference(target); }
+        void retry(StreamBroadcastRuntime.Target target, boolean atReference) { activeBroadcast().retry(target, atReference); }
         void remove(String id) { activeBroadcast().remove(id); }
         void control(String action, long positionMs) { activeBroadcast().control(action, positionMs); }
         void volume(String id, String action, int level) { activeBroadcast().volume(id, action, level); }
+        void stop() { checkThread(); if (broadcast != null) stopBroadcast(); }
         List<StreamBroadcast.Status> statuses() { checkThread(); return broadcast == null ? Collections.emptyList() : broadcast.statuses(); }
         StreamBroadcast.Reference reference() { checkThread(); return broadcast == null ? null : broadcast.reference(); }
         private StreamBroadcastRuntime activeBroadcast() {
@@ -160,11 +178,18 @@ public final class StreamService extends Service {
             return START_NOT_STICKY;
         }
         if (ACTION_BACK.equals(action) || ACTION_FORWARD.equals(action) || ACTION_PLAY_PAUSE.equals(action)) {   // a key on the notification
+            if (broadcast != null) {
+                if (!broadcastStopping) {
+                    if (ACTION_PLAY_PAUSE.equals(action)) broadcastControl(anyBroadcastPlaying() ? "pause" : "play", 0);
+                    else broadcastSkip(ACTION_BACK.equals(action) ? -10_000 : 30_000);
+                }
+                return START_NOT_STICKY;
+            }
             if (server == null) return START_NOT_STICKY;   // preparation has no playback controls yet
             if (ACTION_BACK.equals(action)) skip(-10_000); else if (ACTION_FORWARD.equals(action)) skip(30_000); else control(tvPlaying ? "pause" : "play", 0);
             return START_NOT_STICKY;
         }
-        if (broadcast != null) return START_NOT_STICKY;
+        if (broadcast != null || stagedBroadcast != null) return START_NOT_STICKY;
         if (intent == null || intent.getData() == null) { stopSelf(); return START_NOT_STICKY; }
         singleActive = true;
         int request;
@@ -196,7 +221,8 @@ public final class StreamService extends Service {
     /** Starts a foreground owner for a URI grant; approved screens are supplied through the local binder. */
     private void prepareBroadcast(Intent intent) {
         if (broadcast != null || server != null || singleActive) return;
-        if (intent == null || intent.getData() == null) { stopSelf(); return; }
+        if (intent == null || intent.getData() == null || stagedBroadcast == null) { stagedBroadcast = null; stopSelf(); return; }
+        List<StreamBroadcastRuntime.Target> targets = stagedBroadcast; stagedBroadcast = null;
         Uri uri = intent.getData();
         String name = intent.getStringExtra(EXTRA_NAME);
         if (name == null || name.isEmpty()) name = "video";
@@ -206,14 +232,19 @@ public final class StreamService extends Service {
         state = "starting"; detail = "";
         broadcastStopping = false;
         broadcast = new StreamBroadcastRuntime(() -> new ContentSource(getContentResolver(), uri), mine, name, SystemClock::elapsedRealtime);
+        broadcasting = true;
         Notification first = notification(name, getString(R.string.hb_stream_starting));
         if (android.os.Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC); else startForeground(NOTIFICATION, first);
         holdLocks();
+        startBroadcastSession();
+        for (StreamBroadcastRuntime.Target target : targets) broadcast.add(target);
+        handler.post(broadcastMonitor);
     }
 
     private void stopBroadcast() {
         if (broadcast == null || broadcastStopping) return;
         broadcastStopping = true;
+        update(currentName, getString(R.string.hb_group_stopping));
         StreamBroadcastRuntime stopping = broadcast;
         Runnable timeout = () -> finishBroadcast(stopping, true);
         handler.postDelayed(timeout, BROADCAST_STOP_TIMEOUT_MS);
@@ -225,7 +256,7 @@ public final class StreamService extends Service {
 
     private void finishBroadcast(StreamBroadcastRuntime stopping, boolean timedOut) {
         if (broadcast != stopping) return;
-        broadcast = null; broadcastStopping = false;
+        broadcast = null; broadcastStopping = false; broadcasting = false;
         finish(timedOut ? "failed" : "ended", timedOut ? getString(R.string.hb_broadcast_stop_unconfirmed) : "");
     }
 
@@ -488,7 +519,7 @@ public final class StreamService extends Service {
     @Override public void onDestroy() {
         synchronized (lifecycleLock) { generation.incrementAndGet(); }
         singleActive = false;
-        StreamBroadcastRuntime runningBroadcast = broadcast; broadcast = null; broadcastStopping = false;
+        StreamBroadcastRuntime runningBroadcast = broadcast; broadcast = null; broadcastStopping = false; broadcasting = false; stagedBroadcast = null;
         if (runningBroadcast != null) {
             runningBroadcast.close();
             state = "failed"; detail = getString(R.string.hb_broadcast_stop_unconfirmed);
@@ -543,6 +574,67 @@ public final class StreamService extends Service {
         transportHook = () -> handler.post(this::refreshTransport);
     }
 
+    private void startBroadcastSession() {
+        if (mediaSession != null) { mediaSession.release(); mediaSession = null; }
+        mediaSession = new MediaSession(this, "HomeboardBroadcast");
+        mediaSession.setCallback(new MediaSession.Callback() {
+            @Override public void onPlay() { broadcastControl("play", 0); }
+            @Override public void onPause() { broadcastControl("pause", 0); }
+            @Override public void onStop() { stopBroadcast(); }
+            @Override public void onSeekTo(long positionMs) { broadcastControl("seek", Math.max(0, positionMs)); }
+            @Override public void onRewind() { broadcastSkip(-10_000); }
+            @Override public void onFastForward() { broadcastSkip(30_000); }
+            @Override public void onCustomAction(String action, android.os.Bundle extras) {
+                if (ACTION_BACK.equals(action)) broadcastSkip(-10_000); else if (ACTION_FORWARD.equals(action)) broadcastSkip(30_000); else if (ACTION_STOP.equals(action)) stopBroadcast();
+            }
+        }, handler);
+        mediaSession.setActive(true);
+        broadcastShownReady = false; broadcastShownPlaying = false; broadcastShownReference = false; broadcastShownSummary = -1;
+    }
+
+    private boolean anyBroadcastPlaying() {
+        if (broadcast == null) return false;
+        for (StreamBroadcast.Status item : broadcast.statuses()) if (item.state == StreamBroadcast.State.PLAYING) return true;
+        return false;
+    }
+    private boolean anyBroadcastReady() {
+        if (broadcast == null) return false;
+        for (StreamBroadcast.Status item : broadcast.statuses()) if (item.state == StreamBroadcast.State.PLAYING || item.state == StreamBroadcast.State.PAUSED) return true;
+        return false;
+    }
+    private void broadcastControl(String action, long position) {
+        if (broadcast == null || broadcastStopping) return;
+        broadcast.control(action, position);
+    }
+    private void broadcastSkip(long delta) {
+        if (broadcast == null || broadcastStopping) return;
+        StreamBroadcast.Reference ref = broadcast.reference();
+        if (ref != null) broadcastControl("seek", Math.max(0, Math.min(Math.max(0, ref.lengthMs - 1_000), ref.positionMs + delta)));
+    }
+
+    private final Runnable broadcastMonitor = new Runnable() {
+        @Override public void run() {
+            if (broadcast == null || broadcastStopping || mediaSession == null) return;
+            boolean ready = anyBroadcastReady(), playing = anyBroadcastPlaying();
+            boolean pending = false;
+            for (StreamBroadcast.Status item : broadcast.statuses()) pending |= item.state == StreamBroadcast.State.CONNECTING || item.state == StreamBroadcast.State.BUFFERING;
+            StreamBroadcast.Reference ref = broadcast.reference();
+            long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP;
+            if (ref != null) actions |= PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_REWIND | PlaybackState.ACTION_FAST_FORWARD;
+            int observed = !ready ? (pending ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_ERROR) : playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
+            mediaSession.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, currentName)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, getString(R.string.hb_stream_to_tv, tvName))
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, ref == null ? -1 : ref.lengthMs).build());
+            mediaSession.setPlaybackState(new PlaybackState.Builder().setActions(actions)
+                .setState(observed, ref == null ? PlaybackState.PLAYBACK_POSITION_UNKNOWN : ref.positionMs, playing ? 1f : 0f, SystemClock.elapsedRealtime()).build());
+            if (ready != broadcastShownReady || playing != broadcastShownPlaying || (ref != null) != broadcastShownReference || observed != broadcastShownSummary) {
+                broadcastShownReady = ready; broadcastShownPlaying = playing; broadcastShownReference = ref != null; broadcastShownSummary = observed;
+                update(currentName, getString(ready ? R.string.hb_group_active : pending ? R.string.hb_stream_starting : R.string.hb_group_failed));
+            }
+            handler.postDelayed(this, 1000);
+        }
+    };
+
     /** The TV's real state, for Android's media controls; the notification is re-posted only when its keys change (play and pause swap). */
     private void refreshTransport() {
         if (mediaSession == null || server == null) return;
@@ -586,11 +678,22 @@ public final class StreamService extends Service {
             channel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);   // the default; the user's own setting for the channel wins
             nm.createNotificationChannel(channel);
         }
-        Intent open = new Intent(this, StreamActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+        Intent open = new Intent(this, broadcast != null ? BroadcastActivity.class : StreamActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent openIntent = PendingIntent.getActivity(this, 1, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification publicVersion = new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle(getString(R.string.hb_stream_to_tv, tvName)).build();
         Notification.Builder builder = new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle(name).setContentText(text)
                 .setContentIntent(openIntent).setOngoing(true).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicVersion);
+        if (broadcast != null && broadcastStopping) return builder.build();
+        if (broadcast != null && !broadcastStopping && anyBroadcastReady()) {
+            boolean playing = anyBroadcastPlaying(), canSeek = broadcast.reference() != null;
+            Notification.MediaStyle groupStyle = new Notification.MediaStyle().setShowActionsInCompactView(canSeek ? new int[]{0, 1, 2} : new int[]{0, 1});
+            if (mediaSession != null) groupStyle.setMediaSession(mediaSession.getSessionToken());
+            builder.setStyle(groupStyle);
+            if (canSeek) builder.addAction(key(R.drawable.ic_vtr_back, R.string.hb_stream_vtr_back, ACTION_BACK, 2));
+            builder.addAction(key(playing ? R.drawable.ic_vtr_pause : R.drawable.ic_vtr_play, playing ? R.string.hb_stream_vtr_pause : R.string.hb_stream_vtr_play, ACTION_PLAY_PAUSE, 3));
+            if (canSeek) builder.addAction(key(R.drawable.ic_vtr_forward, R.string.hb_stream_vtr_forward, ACTION_FORWARD, 4));
+            return builder.addAction(key(R.drawable.ic_vtr_stop, R.string.hb_group_stop, ACTION_STOP, 0)).build();
+        }
         if (server == null || state.equals("preparing"))
             return builder.addAction(key(R.drawable.ic_vtr_stop, R.string.hb_stream_stop, ACTION_STOP, 0)).build();
         Notification.MediaStyle style = new Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2);

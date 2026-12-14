@@ -12,7 +12,7 @@ const document = {getElementById: () => box, querySelector: () => controls, quer
   addEventListener: (type, handler) => { handlers[type] = handler; }};
 const context = vm.createContext({document});
 vm.runInContext(script, context);
-for (const state of ['choose', 'pair', 'checking', 'identity', 'busy', 'approval', 'seekfail']) {
+for (const state of ['choose', 'pair', 'checking', 'identity', 'pairedchoose', 'pairedplaying', 'busy', 'approval', 'seekfail']) {
   vm.runInContext(`show(${JSON.stringify(state)})`, context);
   assert.ok(box.innerHTML.includes('class="title"'), state);
 }

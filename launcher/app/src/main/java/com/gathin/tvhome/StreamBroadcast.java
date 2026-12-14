@@ -37,15 +37,18 @@ final class StreamBroadcast implements AutoCloseable {
         final long positionMs, lengthMs, positionObservedAt;
         final boolean volumeAvailable, volumeMuted, volumePending, volumeFailed;
         final int volumeLevel;
+        final String volumeAction;
+        final int volumeTarget;
         final String queuedPlayback;
         Status(String id, String name, State state, String detail, SeekState seekState, long seekTargetMs, String queuedPlayback,
                long positionMs, long lengthMs, long positionObservedAt, boolean volumeAvailable, int volumeLevel,
-               boolean volumeMuted, boolean volumePending, boolean volumeFailed) {
+               boolean volumeMuted, boolean volumePending, boolean volumeFailed, String volumeAction, int volumeTarget) {
             this.id = id; this.name = name; this.state = state; this.detail = detail;
             this.seekState = seekState; this.seekTargetMs = seekTargetMs; this.queuedPlayback = queuedPlayback;
             this.positionMs = positionMs; this.lengthMs = lengthMs; this.positionObservedAt = positionObservedAt;
             this.volumeAvailable = volumeAvailable; this.volumeLevel = volumeLevel; this.volumeMuted = volumeMuted;
             this.volumePending = volumePending; this.volumeFailed = volumeFailed;
+            this.volumeAction = volumeAction; this.volumeTarget = volumeTarget;
         }
     }
     static final class Reference {
@@ -67,6 +70,8 @@ final class StreamBroadcast implements AutoCloseable {
         boolean seekAcknowledged;
         boolean volumeAvailable, volumeMuted, volumeFailed;
         int volumeLevel;
+        String volumeAction = "";
+        int volumeTarget;
         long volumeGeneration, volumePending, volumeDeadline;
         final SeekTarget seek = new SeekTarget();
         String queuedPlayback = "";
@@ -92,6 +97,15 @@ final class StreamBroadcast implements AutoCloseable {
         add(id, name, receiver, reference.positionMs);
     }
 
+    /** Keep the failed row if a reference is no longer available. */
+    synchronized void retry(String id, String name, Receiver receiver, boolean atReference) {
+        if (!entries.containsKey(id)) throw new IllegalArgumentException("Unknown screen");
+        Reference reference = atReference ? reference() : null;
+        if (atReference && reference == null) throw new IllegalStateException("Reference position unavailable");
+        remove(id);
+        add(id, name, receiver, reference == null ? null : reference.positionMs);
+    }
+
     private void add(String id, String name, Receiver receiver, Long initialPosition) {
         if (closed) throw new IllegalStateException("Broadcast is closed");
         if (id == null || id.isEmpty() || name == null || receiver == null) throw new IllegalArgumentException("Missing screen");
@@ -99,6 +113,8 @@ final class StreamBroadcast implements AutoCloseable {
         if (entries.size() >= MAX_SCREENS) throw new IllegalStateException("Too many screens");
         Entry entry = new Entry(id, name, receiver); entry.queuedPlayback = playbackIntent;
         if (initialPosition != null) {
+            Entry reference = entries.get(referenceId);
+            if (entry.queuedPlayback.isEmpty() && reference != null && reference.state == State.PAUSED) entry.queuedPlayback = "pause";
             entry.seekState = SeekState.QUEUED; entry.seekTargetMs = initialPosition;
             entry.seekDeadlineMs = clock.getAsLong() + STARTUP_SEEK_TIMEOUT_MS;
         }
@@ -137,6 +153,7 @@ final class StreamBroadcast implements AutoCloseable {
             throw new IllegalStateException("Screen volume unavailable");
         long generation = ++entry.volumeGeneration;
         entry.volumePending = generation; entry.volumeDeadline = clock.getAsLong() + VOLUME_TIMEOUT_MS; entry.volumeFailed = false;
+        entry.volumeAction = action; entry.volumeTarget = level;
         try { entry.receiver.volume(action, level, generation); }
         catch (RuntimeException failure) { entry.volumePending = 0; entry.volumeFailed = true; }
     }
@@ -204,7 +221,7 @@ final class StreamBroadcast implements AutoCloseable {
             result.add(new Status(entry.id, entry.name, entry.state, entry.detail, entry.seekState, entry.seekTargetMs, entry.queuedPlayback,
                 entry.positionMs, entry.lengthMs, entry.positionObservedAt,
                 entry.volumeAvailable && (entry.state == State.PLAYING || entry.state == State.PAUSED), entry.volumeLevel,
-                entry.volumeMuted, entry.volumePending != 0, entry.volumeFailed));
+                entry.volumeMuted, entry.volumePending != 0, entry.volumeFailed, entry.volumeAction, entry.volumeTarget));
         }
         return result;
     }

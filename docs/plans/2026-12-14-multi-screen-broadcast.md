@@ -35,6 +35,8 @@ Scenarios: select video and several screens; add Kitchen during playback; remove
 
 **Approval acquisition review:** Applying the same [Alan Cooper filter](/home/will/docs/howtos/alan-cooper-design-filter.md), Will needs a clear way to connect a Homeboard screen that is not already in the chooser. The mockup now shows instructions for opening that screen's paired phone page, a checking state, and an identity-change recovery state. The screen is not selectable until its own approval and identity are checked. The chosen file and other screens should survive the round trip where their grants and sessions remain valid; if they do not, explain the loss and let Will choose again. Acceptance must exercise returning from each screen's phone page, two separate approvals, expiry and identity change, rotation, process death and accessible wording. This is a design example, not evidence that the phone workflow is implemented or usable.
 
+**Paired-screen rollout review:** While independent multi-Cast is being proven, the mockup also shows a clearly named Homeboard-only group chooser and playback state. Applying the same filter, it must not imply that the Nest is selectable there, and the existing single-screen Cast choice stays available. Will can connect each Homeboard screen from its phone page, select approved screens, start one video, see individual state and available volume, and control or remove screens without affecting the rest. The complete mixed Cast/Homeboard goal and its physical checks remain open; this incremental route must not be described as completing that goal.
+
 **Disposition: conditional.** The mockup and workflow below are suitable for implementation review, but multi-Cast connection feasibility, per-screen ownership, secure pairing and physical acceptance remain open. Large text, TalkBack, English/Thai, rotation and phone lock are acceptance checks, not assumed outcomes.
 
 ## Interaction
@@ -199,6 +201,18 @@ Pixel J‑b2be4bd94dc9 verified that installed hash, but its overall job failed
 `device-locked` during launcher verification, so the fleet command reported
 failure. Receipts are under `artifacts/deployments/0.1.328/`. No physical group
 playback, browser visual acceptance or chooser implementation is claimed.
+
+**0.1.329 paired-screen implementation:** The phone can select independently
+approved Homeboard screens and a video, start and stop a group, control playback,
+and add, remove or retry individual screens. Available receiver volume and mute
+are per screen. The service owns the group while the phone UI is away. Focused
+controller, service and phone UI tests passed in the build container; the mockup
+structural check passed. Physical group acceptance, browser visual review, and
+independent Cast and mixed-screen broadcasting remain open. Cast1 J‑14ace8c32800,
+Pixel J‑2192f58b1724 and tablet J‑2a3b1c9c9754 installed the same APK
+(`4bdcd8ea058b766712b07faf6203137e91d0b4e6f4127ba635eaf123e6383a82`);
+receipts are under `artifacts/deployments/0.1.329/`. The full suite is running
+in the background; the release bundle was interrupted to prioritize deployment.
 
 **0.1.325 runtime rollout:** Container `task check`, the focused runtime and paired
 receiver tests, and release bundle packaging passed. The independent adapter test

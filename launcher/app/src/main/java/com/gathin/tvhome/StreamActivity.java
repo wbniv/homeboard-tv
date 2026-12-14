@@ -34,6 +34,7 @@ import android.widget.Button;
 public final class StreamActivity extends Activity {
     private static final int PICK = 41, NOTIFICATIONS = 42, PICK_FOLDER = 43;
     private static final BroadcastApprovals BROADCAST_APPROVALS = new BroadcastApprovals(SystemClock::elapsedRealtime);
+    static BroadcastApprovals broadcastApprovals() { return BROADCAST_APPROVALS; }
     private String tv = "", token = "", tvName = "";
     private String tvId = "";
     private static final class ScreenLink {
@@ -48,7 +49,7 @@ public final class StreamActivity extends Activity {
     private int selectionRevision, selectionAssessment;
     private boolean checkingSelection, replaceWhenChecked;
     private TextView target, fileName, fileMeta, status;
-    private ActionButton choose, chooseAnother, start, destination;
+    private ActionButton choose, chooseAnother, start, destination, groupOpen;
     /** The chosen video and what acts on it live in one card; choosing a different video is a separate section below it. */
     private LinearLayout nowCard; private TextView cardHeader, sectionHeader; private View divider;
     private View hint;
@@ -96,6 +97,12 @@ public final class StreamActivity extends Activity {
         target = text("", 15, false); target.setTextColor(MUTED);
         destination = new ActionButton(R.drawable.ic_stream_cast, false); destination.setLabel(getString(R.string.hb_stream_change_destination));
         destination.setOnClickListener(v -> chooseDestination());
+        groupOpen = new ActionButton(R.drawable.ic_stream_cast, false);
+        groupOpen.setOnClickListener(v -> {
+            Intent intent = new Intent(this, BroadcastActivity.class).putExtra(StreamService.EXTRA_NAME, videoName);
+            if (video != null) intent.setData(video).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(intent);
+        });
         choose = new ActionButton(R.drawable.ic_stream_choose, false); choose.setLabel(getString(R.string.hb_stream_choose)); choose.setOnClickListener(v -> pick());
         chooseAnother = new ActionButton(R.drawable.ic_stream_choose, false); chooseAnother.setLabel(getString(R.string.hb_stream_choose_another)); chooseAnother.setOnClickListener(v -> pick());   // works while streaming: the new video replaces the old
         fileName = text("", 18, true); fileName.setMaxLines(2); fileName.setEllipsize(TextUtils.TruncateAt.MIDDLE);   // a long name keeps its start and its extension
@@ -118,7 +125,7 @@ public final class StreamActivity extends Activity {
         }
         divider = new View(this); divider.setBackgroundColor(LINE);
         sectionHeader = text(getString(R.string.hb_stream_something_else), 12, true); sectionHeader.setTextColor(MUTED); sectionHeader.setAllCaps(true); sectionHeader.setLetterSpacing(0.06f);
-        for (View v : new View[]{title, target, destination, choose, nowCard, volumePanel, status, divider, sectionHeader, chooseAnother}) {
+        for (View v : new View[]{title, target, destination, groupOpen, choose, nowCard, volumePanel, status, divider, sectionHeader, chooseAnother}) {
             LinearLayout.LayoutParams lp = v == divider ? new LinearLayout.LayoutParams(-1, 1) : new LinearLayout.LayoutParams(-1, -2);
             if (v == choose || v == nowCard || v == chooseAnother) lp.topMargin = dp(12);
             if (v == divider) lp.topMargin = dp(24);
@@ -273,6 +280,14 @@ public final class StreamActivity extends Activity {
 
     private void show() {
         if (StreamService.sessionEnded) { token = ""; BROADCAST_APPROVALS.remove(tvId); StreamService.sessionEnded = false; }   // the TV no longer knows this session: only the page can give a new one
+        if (StreamService.broadcasting) {
+            target.setText(R.string.hb_group_active); destination.setVisibility(View.GONE); choose.setVisibility(View.GONE);
+            nowCard.setVisibility(View.GONE); volumePanel.setVisibility(View.GONE); status.setVisibility(View.GONE);
+            divider.setVisibility(View.GONE); sectionHeader.setVisibility(View.GONE); chooseAnother.setVisibility(View.GONE);
+            groupOpen.setVisibility(View.VISIBLE); groupOpen.setEnabled(true); groupOpen.setLabel(getString(R.string.hb_group_open));
+            return;
+        }
+        destination.setVisibility(View.VISIBLE);
         com.google.android.gms.cast.framework.CastSession cast = castSelected ? CastDestinations.session(this) : null;
         boolean linked = castSelected ? cast != null && cast.isConnected() && cast.getCastDevice() != null
                 && castDeviceId.equals(cast.getCastDevice().getDeviceId()) : !tv.isEmpty() && !token.isEmpty();
@@ -284,6 +299,8 @@ public final class StreamActivity extends Activity {
         target.setText(linked ? getString(state.equals("preparing") ? R.string.hb_stream_preparing_to : running ? R.string.hb_stream_to_tv : R.string.hb_stream_ready, name) : castSelected ? getString(castSelectedAt > 0 && SystemClock.elapsedRealtime() - castSelectedAt > 30_000 ? R.string.hb_stream_cast_connection_failed : R.string.hb_stream_cast_connecting, name) : getString(R.string.hb_stream_no_tv));
         // What is shown comes from the service while it streams, so the screen is right after it is left and reopened.
         boolean haveVideo = video != null || running;
+        groupOpen.setVisibility(!running ? View.VISIBLE : View.GONE);
+        groupOpen.setLabel(getString(R.string.hb_group_choose));
         String shownName = running && !StreamService.currentName.isEmpty() ? StreamService.currentName : videoName;
         long shownSize = running && StreamService.currentSize > 0 ? StreamService.currentSize : videoSize;
         choose.setVisibility(haveVideo ? View.GONE : View.VISIBLE); choose.setEnabled(true);

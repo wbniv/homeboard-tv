@@ -230,4 +230,29 @@ public class StreamBroadcastTest {
             assertThrows(IllegalStateException.class, () -> group.volume("b", "mute", 0));
         }
     }
+
+    @Test public void retryKeepsFailedRowWhenReferenceDisappears() {
+        AtomicLong clock = new AtomicLong(); Screen playing = new Screen(), failed = new Screen(), retry = new Screen();
+        try (StreamBroadcast group = new StreamBroadcast(clock::get)) {
+            group.add("playing", "Kitchen", playing); group.add("failed", "Bedroom", failed);
+            playing.report(StreamBroadcast.State.PLAYING); playing.observer.position(10_000, 90_000);
+            failed.report(StreamBroadcast.State.BUSY);
+            assertNotNull(group.reference());
+            clock.addAndGet(StreamBroadcast.POSITION_FRESH_MS + 1);
+            assertThrows(IllegalStateException.class, () -> group.retry("failed", "Bedroom", retry, true));
+            assertEquals(StreamBroadcast.State.BUSY, group.statuses().get(1).state);
+            assertEquals(0, retry.starts);
+        }
+    }
+
+    @Test public void joiningAnExternallyPausedReferenceAlsoPausesTheNewScreen() {
+        Screen first = new Screen(), joined = new Screen();
+        try (StreamBroadcast group = new StreamBroadcast()) {
+            group.add("first", "Kitchen", first); first.report(StreamBroadcast.State.PAUSED);
+            first.observer.position(12_000, 90_000);
+            group.addAtReference("joined", "Bedroom", joined);
+            joined.report(StreamBroadcast.State.PLAYING);
+            assertEquals(List.of("seek:12000", "pause:0"), joined.commands);
+        }
+    }
 }
