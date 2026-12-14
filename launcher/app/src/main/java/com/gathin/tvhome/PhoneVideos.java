@@ -190,15 +190,9 @@ final class PhoneVideos {
             }
             public void receiving(String name, int percent) { activity.runOnUiThread(() -> activity.phoneReceiving(name, percent)); }
             @Override public JSONObject volume(String action, int level) throws Exception {
-                android.media.AudioManager audio = activity.getSystemService(android.media.AudioManager.class);
-                if (audio == null || audio.isVolumeFixed()) return new JSONObject().put("available", false);
-                int stream = android.media.AudioManager.STREAM_MUSIC;
-                int max = audio.getStreamMaxVolume(stream);
-                if (max <= 0) return new JSONObject().put("available", false);
-                if (action.equals("set")) audio.setStreamVolume(stream, Math.round(level * max / 100f), 0);
-                else if (action.equals("mute")) audio.adjustStreamVolume(stream, android.media.AudioManager.ADJUST_MUTE, 0);
-                else if (action.equals("unmute")) audio.adjustStreamVolume(stream, android.media.AudioManager.ADJUST_UNMUTE, 0);
-                return new JSONObject().put("available", true).put("level", Math.round(audio.getStreamVolume(stream) * 100f / max)).put("muted", audio.isStreamMute(stream));
+                java.util.concurrent.FutureTask<JSONObject> task = new java.util.concurrent.FutureTask<>(() -> NowPlaying.volume(action, level));
+                activity.runOnUiThread(task);
+                return task.get(4, java.util.concurrent.TimeUnit.SECONDS);
             }
             public JSONObject nowPlaying(String action) throws Exception { return nowPlaying(action, 0); }
             @Override public JSONObject nowPlaying(String action, long value) throws Exception { return nowPlaying(action, value, 0); }

@@ -49,7 +49,7 @@ public final class StreamActivity extends Activity {
     private LinearLayout volumePanel; private TextView volumeLabel, volumeMessage; private SeekBar volumeSeek; private Button volumeMute;
     private boolean volumeDragging;
     private final java.util.concurrent.ExecutorService volumeExecutor = java.util.concurrent.Executors.newSingleThreadExecutor();
-    private boolean homeVolumeAvailable, homeVolumeMuted, homeVolumePolling;
+    private boolean homeVolumeAvailable, homeVolumeMuted, homeVolumePolling, homeVolumeChanging, volumeError;
     private int homeVolumeLevel;
     private long homeVolumeCheckedAt;
     private String homeVolumeTarget = "", homeVolumeCredential = "";
@@ -281,6 +281,7 @@ public final class StreamActivity extends Activity {
             case "failed": status.setText(selectionAssessment != 0 ? getString(selectionAssessment) : getString(R.string.hb_stream_failed, StreamService.detail)); break;
             default: status.setText(inputError != 0 ? getString(inputError) : selectionAssessment != 0 ? getString(selectionAssessment) : "");
         }
+        if (volumeError) status.setText(R.string.hb_stream_volume_failed);
         status.setVisibility(status.getText().length() == 0 ? View.GONE : View.VISIBLE);
     }
 
@@ -315,9 +316,9 @@ public final class StreamActivity extends Activity {
     private void requestHomeVolume(String action, int level) {
         if (tv.isEmpty() || token.isEmpty() || castSelected || isDestroyed()) return;
         if (action.equals("get")) {
-            if (homeVolumePolling || SystemClock.elapsedRealtime() - homeVolumeCheckedAt < 3000) return;
+            if (homeVolumeChanging || homeVolumePolling || SystemClock.elapsedRealtime() - homeVolumeCheckedAt < 3000) return;
             homeVolumePolling = true; homeVolumeCheckedAt = SystemClock.elapsedRealtime();
-        }
+        } else { if (homeVolumeChanging) return; homeVolumeChanging = true; volumeError = false; volumeSeek.setEnabled(false); volumeMute.setEnabled(false); }
         final String target = tv, credential = token;
         volumeExecutor.execute(() -> {
             org.json.JSONObject response = null;
@@ -332,10 +333,12 @@ public final class StreamActivity extends Activity {
             handler.post(() -> {
                 if (isDestroyed()) return;
                 if (action.equals("get")) homeVolumePolling = false;
+                else homeVolumeChanging = false;
                 if (castSelected || !target.equals(tv) || !credential.equals(token)) return;
+                if (action.equals("get") && homeVolumeChanging) return;
                 homeVolumeTarget = target; homeVolumeCredential = credential; homeVolumeAvailable = result != null && result.optBoolean("available", false);
                 if (homeVolumeAvailable) { homeVolumeLevel = result.optInt("level", 0); homeVolumeMuted = result.optBoolean("muted", false); if (!action.equals("get")) volumeMessage.setText(""); }
-                else if (!action.equals("get")) volumeMessage.setText(R.string.hb_stream_volume_failed);
+                else if (!action.equals("get")) volumeError = true;
                 show();
             });
         });
@@ -370,14 +373,14 @@ public final class StreamActivity extends Activity {
                 volumeMute.setCompoundDrawablesRelativeWithIntrinsicBounds(current.isMute() ? R.drawable.ic_stream_volume_off : R.drawable.ic_stream_volume_on, 0, 0, 0);
             } catch (RuntimeException unavailable) { available = false; }
         } else if (homeAvailable) {
-            volumeLabel.setText(getString(R.string.hb_stream_volume_value, name, homeVolumeLevel));
-            volumeSeek.setContentDescription(getString(R.string.hb_stream_volume, name));
-            if (!volumeDragging) volumeSeek.setProgress(homeVolumeLevel);
+            volumeLabel.setText(getString(R.string.hb_stream_playback_volume_value, name, homeVolumeLevel));
+            volumeSeek.setContentDescription(getString(R.string.hb_stream_playback_volume, name));
+            if (!volumeDragging && !homeVolumeChanging) volumeSeek.setProgress(homeVolumeLevel);
             volumeMute.setText(homeVolumeMuted ? R.string.hb_stream_unmute : R.string.hb_stream_mute);
             volumeMute.setCompoundDrawablesRelativeWithIntrinsicBounds(homeVolumeMuted ? R.drawable.ic_stream_volume_off : R.drawable.ic_stream_volume_on, 0, 0, 0);
         }
         volumePanel.setVisibility(available ? View.VISIBLE : View.GONE);
-        volumeSeek.setEnabled(available); volumeMute.setEnabled(available);
+        volumeSeek.setEnabled(available && !homeVolumeChanging); volumeMute.setEnabled(available && !homeVolumeChanging);
         if (!available) { volumeMute.setText(R.string.hb_stream_mute); volumeMessage.setText(R.string.hb_stream_volume_unavailable); }
         else if (volumeMessage.getText().toString().equals(getString(R.string.hb_stream_volume_unavailable))) volumeMessage.setText("");
     }

@@ -170,6 +170,8 @@ final class VideoEngine implements VideoPlayback {
 
     @Override public void play() { player.play(); }
     @Override public void pause() { player.pause(); }
+    @Override public int volume() { return player.getVolume(); }
+    @Override public boolean setVolume(int level) { return player.setVolume(level) == 0; }
     @Override public boolean isPlaying() { return player.isPlaying(); }
     @Override public boolean seekable() { return player.isSeekable(); }
     @Override public long timeMs() { return player.getTime(); }

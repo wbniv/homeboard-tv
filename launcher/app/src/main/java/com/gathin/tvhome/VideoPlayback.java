@@ -36,6 +36,9 @@ interface VideoPlayback {
     void open(Uri uri, long startMs, String demux);
     void play();
     void pause();
+    /** Software playback volume, or -1 when unavailable. */
+    default int volume() { return -1; }
+    default boolean setVolume(int level) { return false; }
     boolean isPlaying();
     boolean seekable();
     long timeMs();

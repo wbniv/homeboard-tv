@@ -2,6 +2,8 @@
 <resources>
     <string name="hb_stream_volume">ระดับเสียง · %1$s</string>
     <string name="hb_stream_volume_value">ระดับเสียง · %1$s · %2$d%%</string>
+    <string name="hb_stream_playback_volume">ระดับเสียงวิดีโอ · %1$s</string>
+    <string name="hb_stream_playback_volume_value">ระดับเสียงวิดีโอ · %1$s · %2$d%%</string>
     <string name="hb_stream_mute">ปิดเสียง</string>
     <string name="hb_stream_unmute">เปิดเสียง</string>
     <string name="hb_stream_volume_failed">เปลี่ยนระดับเสียงไม่ได้ โปรดลองอีกครั้ง</string>

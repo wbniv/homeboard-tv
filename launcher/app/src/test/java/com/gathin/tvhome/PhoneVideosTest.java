@@ -49,6 +49,7 @@ public class PhoneVideosTest {
     private static final class FakePlayer implements NowPlaying.Player {
         boolean playing = true, stopped;
         long position = 12_000;
+        int volume = 70, savedVolume = 70;
         public String title() { return "holiday.mp4"; }
         public long positionMs() { return position; }
         public long lengthMs() { return 60_000; }
@@ -60,6 +61,9 @@ public class PhoneVideosTest {
         public void skipBy(long deltaMs) { position += deltaMs; }
         long shownStep;
         public void showSkip(long deltaMs) { shownStep = deltaMs; }
+        public int volume() { return volume; }
+        public boolean setVolume(int level) { if (volume > 0) savedVolume = volume; volume = level; return true; }
+        public int unmuteVolume() { return savedVolume; }
     }
 
     @Before public void setUp() throws Exception {
@@ -93,6 +97,15 @@ public class PhoneVideosTest {
     }
 
     @After public void tearDown() { server.stop(); NowPlaying.detach(player); }
+
+    @Test public void playerVolumeMutesAndRestoresItsPreviousLevel() throws Exception {
+        assertFalse(NowPlaying.volume("get", -1).getBoolean("available"));
+        NowPlaying.attach(player);
+        assertEquals(70, NowPlaying.volume("get", -1).getInt("level"));
+        assertEquals(35, NowPlaying.volume("set", 35).getInt("level"));
+        assertTrue(NowPlaying.volume("mute", -1).getBoolean("muted"));
+        assertEquals(35, NowPlaying.volume("unmute", -1).getInt("level"));
+    }
 
     @Test public void volumeRequiresApprovalAndRejectsInvalidCommands() throws Exception {
         assertEquals(50, post("/api/video-volume", new JSONObject().put("action", "get")).body.getInt("level"));

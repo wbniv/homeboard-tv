@@ -2,6 +2,8 @@
 <resources>
     <string name="hb_stream_volume">Volume · %1$s</string>
     <string name="hb_stream_volume_value">Volume · %1$s · %2$d%%</string>
+    <string name="hb_stream_playback_volume">Playback volume · %1$s</string>
+    <string name="hb_stream_playback_volume_value">Playback volume · %1$s · %2$d%%</string>
     <string name="hb_stream_mute">Mute</string>
     <string name="hb_stream_unmute">Unmute</string>
     <string name="hb_stream_volume_failed">Could not change volume. Try again.</string>

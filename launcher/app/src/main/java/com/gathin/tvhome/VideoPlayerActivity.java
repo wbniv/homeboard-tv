@@ -105,6 +105,7 @@ public class VideoPlayerActivity extends Activity {
     private SeekView audioSeek;
     private long lastKeyAt;
     private int driftStep;
+    private int lastAudibleVolume = 100;
     private final Runnable checkAudio = this::checkAudioOnly, drift = this::driftAndDim;
     private AudioManager audio;
     private AudioFocusRequest focusRequest;
@@ -916,6 +917,16 @@ public class VideoPlayerActivity extends Activity {
         public void seekTo(long ms) { jumpTo(ms); }
         public void skipBy(long deltaMs) { if (playback != null) seekBy(deltaMs); }
         public void showSkip(long deltaMs) { /* seekTo already displays the actual requested target. */ }
+        public int volume() { return playback == null ? -1 : playback.volume(); }
+        public int unmuteVolume() { return lastAudibleVolume; }
+        public boolean setVolume(int level) {
+            if (playback == null) return false;
+            int old = playback.volume();
+            if (old > 0) lastAudibleVolume = Math.min(100, old);
+            if (!playback.setVolume(level)) return false;
+            if (level > 0) lastAudibleVolume = level;
+            return true;
+        }
     };
 
     private void saveNow() {

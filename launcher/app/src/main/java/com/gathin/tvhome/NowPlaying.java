@@ -28,6 +28,9 @@ final class NowPlaying {
         void skipBy(long deltaMs);
         /** Shows the big skip mark for a step the phone took (a seek to an absolute target carries the step as a hint). */
         void showSkip(long deltaMs);
+        default int volume() { return -1; }
+        default boolean setVolume(int level) { return false; }
+        default int unmuteVolume() { return 100; }
     }
 
     private static Player current;
@@ -37,6 +40,17 @@ final class NowPlaying {
     static void attach(Player player) { current = player; }
 
     static void detach(Player player) { if (current == player) current = null; }
+
+    /** Volume is scoped to the open player, avoiding full-volume HDMI system output. */
+    static JSONObject volume(String action, int level) throws JSONException {
+        Player p = current;
+        if (p == null || p.volume() < 0) return new JSONObject().put("available", false);
+        int requested = action.equals("set") ? level : action.equals("mute") ? 0 : action.equals("unmute") ? p.unmuteVolume() : p.volume();
+        if (!action.equals("get") && !p.setVolume(requested)) throw new IllegalStateException("Playback volume unavailable");
+        int actual = p.volume();
+        if (actual < 0) return new JSONObject().put("available", false);
+        return new JSONObject().put("available", true).put("level", Math.min(100, actual)).put("muted", actual == 0);
+    }
 
     /** Applies {@code action} (null: just read) and answers the state after it. */
     static JSONObject apply(String action) throws JSONException { return apply(action, 0); }
