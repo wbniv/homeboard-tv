@@ -25,6 +25,5 @@
     <string name="hb_stream_now_streaming">"กำลังสตรีม"</string>
     <string name="hb_stream_selected">"วิดีโอที่เลือก"</string>
     <string name="hb_stream_something_else">"เล่นอย่างอื่น"</string>
-    <string name="hb_stream_jumping">"กำลังข้าม…"</string>
     <string name="hb_stream_jump_failed">"ข้ามไม่สำเร็จ"</string>
 </resources>

@@ -223,7 +223,7 @@ public final class StreamActivity extends Activity {
         if (scrubbing) return;
         boolean couldNot = SystemClock.uptimeMillis() < failedUntil;
         elapsed.setText(!live ? "" : target >= 0 ? clock(position) + " \u2192 " + clock(target) : clock(position));
-        remaining.setText(!live ? "" : target >= 0 ? getString(R.string.hb_stream_jumping) : couldNot ? getString(R.string.hb_stream_jump_failed) : length > 0 ? "\u2212" + clock(length - position) : "");
+        remaining.setText(!live ? "" : target >= 0 ? "" : couldNot ? getString(R.string.hb_stream_jump_failed) : length > 0 ? "\u2212" + clock(length - position) : "");
     }
 
     static String clock(long ms) {

@@ -130,3 +130,43 @@ Home action was also refused because cleanup restored Homeboard. Physical review
 of the TV label and the Pixel install remain outstanding.
 Container `task check`, `task build` and `task bundle` passed for this iteration;
 TV on-screen legibility still needs the viewer's physical review.
+
+## Viewer refinement · 14 December
+
+Will asks for one landing time, above the destination marker, no “Arrived” label, and solid VTR rewind / fast-forward triangles in place of minus / plus, including on the TV transport controls. The pending state keeps its progress cue; the failure state remains explicit and the marker time then shows the last confirmed position. Spoken accessibility descriptions retain backward/forward words and identify the requested and confirmed times. The updated mockup is the reference for this copy change.
+
+Applied the [shared design filter](/home/will/docs/howtos/alan-cooper-design-filter.md): the viewer gets one prominent destination and a familiar direction cue, without repeated text; pending and failed seeks remain distinguishable. Verify forward, backward, confirmed, failed, ends of the bar, long durations and spoken labels on real devices.
+
+### Video name on pause
+
+Chosen recommendation: show the recognizable video filename briefly when playback is paused from the phone, and show it again whenever player controls are open. A remote pause opens the existing controls and title for five seconds, then hides them if the viewer has not interacted; reopening controls keeps them available. Do not add a second title over the controls. A short unobtrusive title chip on the picture accompanies the phone pause indicator, then fades while the paused picture remains. Resume, opening controls, switching videos and leaving the player remove the chip. Use the existing source display name for content files and streamed file URLs; fall back to the existing title when no filename is available. Long names must fit without covering essential controls. The mockup illustrates pause and the workflow below includes both ways in.
+
+Applying the [shared design filter](/home/will/docs/howtos/alan-cooper-design-filter.md): a viewer wants to identify the current video without navigating away; a brief label removes extra work while leaving the paused picture visible. The player’s controls remain an explicit way to find the name again. Test phone and remote pause, resume, controls, changed source, long names, accessibility and network/file sources; actual TV readability remains to be observed.
+
+```mermaid
+flowchart LR
+  O[Open video] --> N[Brief filename]
+  N --> V
+  V[Video playing] --> P[Pause]
+  P -->|Phone and controls hidden| T[Brief filename and pause indicator]
+  P -->|TV remote| C[Controls and filename]
+  T --> W[Paused picture]
+  W -->|Open controls| C
+  C -->|Resume| V
+  T -->|Resume| V
+```
+
+On first playback of each opened file or stream, show its name for five seconds using the same unobtrusive title as phone pause; when controls are already visible, their existing title supplies the name. Put the jump direction and amount close below the scrub bar, aligned left for backward and right for forward, with the destination time above its marker. Keep the route dashed from the first pending frame and do not display “Jumping”. For fast seeks, animate the TV marker toward the confirmed position, then fold the target ring as on the phone. This is visual feedback after confirmation, not a delay to playback; reduced-motion settings show the confirmed position immediately. The shared design filter favors a visible, familiar progress cue without implying that playback is still waiting.
+
+14 December follow-up: reclaim the unused space above the scrubber by reducing the overlay height, keeping comfortable room above the destination time and preserving the bar and jump amount positions. Speed the confirmed marker movement up to 700 ms with a cubic acceleration toward the target, followed by a 250 ms ring fold; reduced motion remains immediate. The design filter favors an unobtrusive overlay that reveals more of the video and makes a quick seek easy to follow.
+
+Use the same scrubber rendering and seek animation on the phone and TV: colors, markers, dashes, direction, confirmation pull, ring fold, and failure appearance. The phone keeps its touch interaction and surrounding controls; the TV keeps its video overlay and labels. Preserve the origin until a pending seek is confirmed, then animate from it on both screens. Match reduced-motion behavior and allow a new seek to replace an ongoing animation. The shared design filter favors a consistent response to the same action while retaining controls suited to each device. Check pending, repeated seeks, both directions, confirmation, failure, dragging and reduced motion.
+
+The top-right pause indicator uses the same centered VTR pause artwork as the phone controls, in a compact badge; it remains visually balanced regardless of text font metrics. This follows the shared design filter by making the playback state recognizable at a glance without covering the picture.
+
+The 14 December refinement is implemented. Focused player/jump tests passed,
+including a phone-streamed filename on pause, five-second dismissal, reopening
+controls, remote pause and both directions. Build 0.1.309 installed with
+coordinator success on Cast1, Cast2, the Pixel and the tablet. The updated
+pause mockup was checked in Chromium; physical legibility and timing remain for
+Will to assess. The debug APK and release bundle built successfully.

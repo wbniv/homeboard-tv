@@ -37,6 +37,9 @@ final class JumpState {
     long origin() { return origin; }
     long target() { return target; }
     long confirmed() { return confirmed; }
+    /** Keep the route visible until the seek has actually been confirmed. */
+    long visualPosition() { return phase == Phase.PENDING ? origin : confirmed; }
     long length() { return length; }
+    long finished() { return finished; }
     long distance() { return target - origin; }
 }

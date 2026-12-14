@@ -21,8 +21,10 @@ public class JumpStateTest {
         assertEquals(JumpState.Phase.PENDING, state.phase());
         state.report(80_000, true, 200);
         assertEquals(JumpState.Phase.PENDING, state.phase());
+        assertEquals("the dashed route starts at the original position until arrival is confirmed", 120_000, state.visualPosition());
         state.report(80_200, true, 300);
         assertEquals(JumpState.Phase.ARRIVED, state.phase());
+        assertEquals(80_200, state.visualPosition());
         state.tick(3299);
         assertEquals(JumpState.Phase.ARRIVED, state.phase());
         state.tick(3300);

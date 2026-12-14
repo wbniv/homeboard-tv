@@ -109,6 +109,21 @@ public class ScrubberViewTest {
         }
     }
 
+    @Test public void reportedPositionKeepsTheOriginalRouteUntilConfirmationThenPullsIn() {
+        view.setPending(60_000);
+        view.setPlayback(60_000, 100_000, true);
+        long now = SystemClock.uptimeMillis();
+        assertEquals(20_000, view.visualPosition(now, true));
+        view.setPending(-1);
+        view.arrived();
+        assertEquals(20_000, view.visualPosition(now, true));
+        assertEquals("reduced motion goes straight to the confirmed position", 60_000, view.visualPosition(now, false));
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(350));
+        assertEquals(25_000, view.visualPosition(SystemClock.uptimeMillis(), true), 1);
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(350));
+        assertEquals(60_000, view.visualPosition(SystemClock.uptimeMillis(), true));
+    }
+
     @Test public void noTargetMeansNoLineBetweenTheDotAndNothing() {
         int[] pixels = between(draw(), 0.6f);
         assertEquals("only the dark track there", 0, pixels[0]);

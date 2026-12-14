@@ -129,6 +129,50 @@ public class NowPlayingPlayerTest {
         controller.pause().stop().destroy();
     }
 
+    @Test public void openingEachVideoShowsItsNameBriefly() {
+        ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class,
+            new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/My%20video.mp4")));
+        VideoPlayerActivity activity = controller.create().start().resume().visible().get();
+        fake.listener.onPlaying();
+        android.widget.TextView name = activity.findViewById(android.R.id.content).findViewWithTag("pause-title");
+        assertEquals("My video.mp4", name.getText().toString());
+        assertEquals(android.view.View.VISIBLE, name.getVisibility());
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(5500));
+        assertEquals(android.view.View.GONE, name.getVisibility());
+        activity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/Next.mp4")));
+        fake.listener.onPlaying();
+        assertEquals("Next.mp4", name.getText().toString());
+        assertEquals(android.view.View.VISIBLE, name.getVisibility());
+        controller.pause().stop().destroy();
+    }
+
+    @Test public void pauseShowsTheFileNameBrieflyAndControlsCanShowItAgain() throws Exception {
+        ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class,
+            new Intent(Intent.ACTION_VIEW, Uri.parse("http://192.168.1.2/token/My%20video.mp4")));
+        VideoPlayerActivity activity = controller.create().start().resume().visible().get();
+        fake.listener.onPlaying();
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(activity, "hideOverlay");
+        NowPlaying.apply("pause");
+        android.widget.TextView name = activity.findViewById(android.R.id.content).findViewWithTag("pause-title");
+        assertEquals("My video.mp4", name.getText().toString());
+        assertEquals(android.view.View.VISIBLE, name.getVisibility());
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(5500));
+        assertEquals(android.view.View.GONE, name.getVisibility());
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(activity,"showOverlay",org.robolectric.util.ReflectionHelpers.ClassParameter.from(boolean.class,false));
+        assertTrue(activity.overlayShown());
+        android.widget.TextView title = org.robolectric.util.ReflectionHelpers.getField(activity,"titleView");
+        assertEquals("My video.mp4",title.getText().toString());
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(6));
+        assertTrue("controls opened while paused remain available",activity.overlayShown());
+        NowPlaying.apply("play");
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(activity, "hideOverlay");
+        activity.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_DPAD_CENTER));
+        assertTrue(activity.overlayShown());
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(5500));
+        assertFalse("untouched controls fade after remote pause",activity.overlayShown());
+        controller.pause().stop().destroy();
+    }
+
     @Test public void aClosedPlayerIsNoLongerReported() throws Exception {
         ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class,
             new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/films/clip.mp4")));

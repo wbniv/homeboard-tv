@@ -49,7 +49,7 @@ public class VideoPlayerActivity extends Activity {
     /** Logcat tag for the screen's open, end, error and close decisions, so a failed device job's log says why it closed. */
     static final String TAG = "HB_PLAYER";
 
-    private static final long HIDE_MS = 4_000, SAVE_MS = 10_000, CHIP_MS = 5_000, TICK_MS = 2_000;
+    private static final long HIDE_MS = 4_000, PAUSE_NAME_MS = 5_000, SAVE_MS = 10_000, CHIP_MS = 5_000, TICK_MS = 2_000;
     /** Audio-only screen: look for a picture this long after playing starts; drift every minute; dim after 2 minutes idle. */
     static final long AUDIO_CHECK_MS = 1_000, DRIFT_MS = 60_000, DIM_AFTER_MS = 120_000;
     /** Panel width: 440 dp leaves more than half of Cast1's 960 dp picture visible while a value changes live. */
@@ -69,7 +69,8 @@ public class VideoPlayerActivity extends Activity {
     private SkipMark skipMark;
     /** A pause the phone asked for: the picture is left alone (a small corner mark), because the person is looking at the phone. A pause from the remote opens the overlay. */
     private boolean pausedFromPhone;
-    private TextView pauseBadge;
+    private android.widget.ImageView pauseBadge;
+    private TextView pauseTitle;
     private View video;
     private LinearLayout top, bottom, chip, banner, error, panel;
     private ScrollView panelScroll;
@@ -108,6 +109,8 @@ public class VideoPlayerActivity extends Activity {
     private AudioManager audio;
     private AudioFocusRequest focusRequest;
     private final Runnable hide = () -> { if (playback != null && playback.isPlaying()) hideOverlay(); }, hideChip = () -> chip.setVisibility(View.GONE), tick = this::sample;
+    private final Runnable hidePauseTitle = () -> { if (pauseTitle != null) pauseTitle.animate().alpha(0f).setDuration(250).withEndAction(() -> pauseTitle.setVisibility(View.GONE)).start(); };
+    private final Runnable hidePausedControls = () -> { if (playback != null && !playback.isPlaying() && !panelShown && banner.getVisibility() != View.VISIBLE) hideOverlay(); };
 
     @Override protected void onCreate(Bundle saved) {
         // Diagnostic extras (docs/diagnostics, first on-device test): "plain" uses the default theme instead of the manifest's
@@ -154,6 +157,7 @@ public class VideoPlayerActivity extends Activity {
      * ignores the saved place.
      */
     private void setSource(Uri next, boolean fromStart) {
+        dismissPauseTitle();
         uri = next;
         key = uri.toString();
         title = VideoText.displayName(this, uri);
@@ -209,6 +213,7 @@ public class VideoPlayerActivity extends Activity {
                 loadChapters();
                 handler.postDelayed(checkAudio, AUDIO_CHECK_MS);   // a picture can arrive a moment after the sound
                 opening.setVisibility(View.GONE);
+                if (!overlayVisible && !audioOnly) showPauseTitle();
                 requestAudioFocus();
                 if (startMs > 0) showChip();
                 handler.postDelayed(tick, TICK_MS);
@@ -217,7 +222,11 @@ public class VideoPlayerActivity extends Activity {
         }
         @Override public void onPaused() {
             updatePlayButton();
-            if (pausedFromPhone) { pausedFromPhone = false; showPauseBadge(true); } else showOverlay(false);
+            if (pausedFromPhone) {
+                pausedFromPhone = false; showPauseBadge(true);
+                if (!overlayVisible && !audioOnly) showPauseTitle();
+            } else showOverlay(false);
+            if (overlayVisible && !panelShown) { handler.removeCallbacks(hidePausedControls); handler.postDelayed(hidePausedControls, PAUSE_NAME_MS); }
             saveNow();
         }
         @Override public void onTime(long ms) {
@@ -317,7 +326,7 @@ public class VideoPlayerActivity extends Activity {
             return true;
         }
         if (VideoKeys.toggles(code) && (free || code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)) {
-            if (down && e.getRepeatCount() == 0) { togglePlayback(); showOverlay(true); }
+            if (down && e.getRepeatCount() == 0) { showOverlay(true); togglePlayback(); }
             return true;
         }
         if ((code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) && !overlayVisible) {
@@ -371,7 +380,17 @@ public class VideoPlayerActivity extends Activity {
 
     SkipMark skipMark() { return skipMark; }
 
-    private void showPauseBadge(boolean shown) { if (pauseBadge != null) pauseBadge.setVisibility(shown ? View.VISIBLE : View.GONE); }
+    private void showPauseBadge(boolean shown) {
+        boolean wasShown = pauseBadgeShown();
+        if (pauseBadge != null) pauseBadge.setVisibility(shown ? View.VISIBLE : View.GONE);
+        if (!shown) { if (wasShown) dismissPauseTitle(); handler.removeCallbacks(hidePausedControls); }
+    }
+    private void showPauseTitle() {
+        if (pauseTitle == null || title == null || title.isBlank()) return;
+        pauseTitle.animate().cancel(); pauseTitle.setAlpha(1f); pauseTitle.setText(title); pauseTitle.setVisibility(View.VISIBLE);
+        handler.removeCallbacks(hidePauseTitle); handler.postDelayed(hidePauseTitle, PAUSE_NAME_MS);
+    }
+    private void dismissPauseTitle() { handler.removeCallbacks(hidePauseTitle); if (pauseTitle != null) { pauseTitle.animate().cancel(); pauseTitle.setVisibility(View.GONE); } }
     boolean overlayShown() { return overlayVisible; }
     boolean pauseBadgeShown() { return pauseBadge != null && pauseBadge.getVisibility() == View.VISIBLE; }
 
@@ -379,6 +398,7 @@ public class VideoPlayerActivity extends Activity {
 
     private void showOverlay(boolean focusSeek) {
         if (errorShown) return;
+        handler.removeCallbacks(hidePausedControls); dismissPauseTitle();
         overlayVisible = true;
         top.setVisibility(View.VISIBLE);
         bottom.setVisibility(panelShown ? View.GONE : View.VISIBLE);   // a pause or a notice must not bring buttons back under a panel
@@ -388,7 +408,7 @@ public class VideoPlayerActivity extends Activity {
 
     /** Hides the controls now. The automatic hide only calls this while playing; Back always may. */
     private void hideOverlay() {
-        handler.removeCallbacks(hide);
+        handler.removeCallbacks(hide); handler.removeCallbacks(hidePausedControls);
         overlayVisible = false;
         top.setVisibility(View.GONE);
         bottom.setVisibility(View.GONE);
@@ -397,7 +417,7 @@ public class VideoPlayerActivity extends Activity {
     }
 
     private void scheduleHide() {
-        handler.removeCallbacks(hide);
+        handler.removeCallbacks(hide); handler.removeCallbacks(hidePausedControls);
         if (overlayVisible && !panelShown && playback != null && playback.isPlaying()) handler.postDelayed(hide, HIDE_MS);
     }
 
@@ -962,10 +982,10 @@ public class VideoPlayerActivity extends Activity {
         bottom.addView(seek, new LinearLayout.LayoutParams(-1, dp(36)));
         buttons = new ButtonRow(this);
         buttons.setGravity(Gravity.CENTER);
-        buttons.addView(iconButton(seekIcon("⏪", true), R.string.hb_video_back10, () -> seekBy(-10_000)));
+        buttons.addView(iconButton(seekIcon("◀◀", true), R.string.hb_video_back10, () -> seekBy(-10_000)));
         playPause = iconButton("▶", R.string.hb_video_play, this::togglePlayback);
         buttons.addView(playPause);
-        buttons.addView(iconButton(seekIcon("⏩", false), R.string.hb_video_forward10, () -> seekBy(10_000)));
+        buttons.addView(iconButton(seekIcon("▶▶", false), R.string.hb_video_forward10, () -> seekBy(10_000)));
         // Audio and Subtitles were two buttons for one panel (Will, 2026-12-11: merge them).
         buttons.addCollapsible(button(getString(R.string.hb_video_tracks), this::openPanel), "🎧");
         buttons.addCollapsible(button(getString(R.string.hb_video_more), this::openMore), "⋯");
@@ -1009,16 +1029,23 @@ public class VideoPlayerActivity extends Activity {
         panelScroll.addView(panel);
         root.addView(panelScroll, new FrameLayout.LayoutParams(dp(PANEL_DP), -1, Gravity.END));
         skipMark = new SkipMark(this);
-        FrameLayout.LayoutParams markParams = new FrameLayout.LayoutParams(-1, dp(140), Gravity.BOTTOM);
+        FrameLayout.LayoutParams markParams = new FrameLayout.LayoutParams(-1, dp(110), Gravity.BOTTOM);
         markParams.setMargins(dp(72), 0, dp(72), dp(80));
         root.addView(skipMark, markParams);
-        pauseBadge = new TextView(this);
-        pauseBadge.setText("\u275A\u275A"); pauseBadge.setTextColor(Color.WHITE); pauseBadge.setTextSize(22); pauseBadge.setGravity(Gravity.CENTER);
+        pauseBadge = new android.widget.ImageView(this);
+        pauseBadge.setImageResource(R.drawable.ic_vtr_pause); pauseBadge.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+        pauseBadge.setContentDescription(getString(R.string.hb_video_pause));
         GradientDrawable badgeShape = new GradientDrawable(); badgeShape.setCornerRadius(dp(10)); badgeShape.setColor(0x990A0F14);
-        pauseBadge.setBackground(badgeShape); pauseBadge.setPadding(dp(14), dp(8), dp(14), dp(8)); pauseBadge.setVisibility(View.GONE);
-        FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+        pauseBadge.setBackground(badgeShape); pauseBadge.setPadding(dp(14), dp(10), dp(14), dp(10)); pauseBadge.setVisibility(View.GONE);
+        FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(dp(52), dp(44), Gravity.TOP | Gravity.END);
         badgeParams.setMargins(0, dp(32), dp(32), 0);
         root.addView(pauseBadge, badgeParams);
+        pauseTitle = text("", 26); pauseTitle.setTag("pause-title"); pauseTitle.setMaxLines(2);
+        pauseTitle.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        pauseTitle.setBackground(rounded(0xE609151C, 0x00000000, 0)); pauseTitle.setPadding(dp(14),dp(8),dp(14),dp(8));
+        pauseTitle.setMaxWidth(Math.max(dp(120),getResources().getDisplayMetrics().widthPixels-dp(200))); pauseTitle.setVisibility(View.GONE);
+        FrameLayout.LayoutParams pauseTitleParams=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.START);
+        pauseTitleParams.setMargins(dp(32),dp(32),0,0);root.addView(pauseTitle,pauseTitleParams);
 
         focusLabel = text("", 18);
         focusLabel.setBackground(rounded(0xF0101A23, FOCUS, 1));
@@ -1165,7 +1192,7 @@ public class VideoPlayerActivity extends Activity {
         return b;
     }
 
-    /** ⏪ or ⏩ with a small 10 beside it. */
+    /** VTR triangles with a small 10 beside them. */
     private static CharSequence seekIcon(String arrow, boolean numberAfter) {
         String text = numberAfter ? arrow + "10" : "10" + arrow;
         android.text.SpannableString s = new android.text.SpannableString(text);

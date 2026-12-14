@@ -3,7 +3,6 @@ package com.gathin.tvhome;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.DashPathEffect;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.os.SystemClock;
@@ -55,9 +54,10 @@ final class SkipMark extends View {
                 + (spoken ? " · " + VideoText.time(state.confirmed()) : "");
         String distance = VideoText.time(Math.abs(state.distance()));
         String direction = spoken ? getContext().getString(state.distance() < 0 ? R.string.hb_jump_back : R.string.hb_jump_forward, distance)
-                : (state.distance() < 0 ? "-" : "+") + distance;
+                : (state.distance() < 0 ? "◀◀ " : "▶▶ ") + distance;
         if (state.phase() == JumpState.Phase.ARRIVED)
-            return getContext().getString(R.string.hb_jump_arrived, VideoText.time(state.confirmed()), direction);
+            return spoken ? VideoText.time(state.confirmed()) + " · " + direction : direction;
+        if (!spoken) return direction;
         return getContext().getString(R.string.hb_jump_pending, VideoText.time(state.origin()), VideoText.time(state.target()), direction);
     }
 
@@ -67,32 +67,32 @@ final class SkipMark extends View {
         paint.setStyle(Paint.Style.FILL); paint.setColor(0xE609151C);
         c.drawRoundRect(0, 0, w, h, 14*d, 14*d, paint);
         paint.setTypeface(Typeface.DEFAULT_BOLD); paint.setTextSize(20*d); paint.setTextAlign(Paint.Align.LEFT); paint.setColor(0xFFFFFFFF);
-        String text = description(false);
-        c.drawText(text, 24*d, 34*d, paint);
-        float left = 28*d, right = w - 28*d, y = h - 35*d;
-        float current = state.length() <= 0 ? w/2 : left + (right-left) * Math.min(1f, state.confirmed() / (float) state.length());
+        float left = 28*d, right = w - 28*d, y = h - 42*d;
+        boolean forward = state.distance() >= 0 && state.phase() != JumpState.Phase.FAILED;
+        paint.setTextAlign(forward ? Paint.Align.RIGHT : Paint.Align.LEFT);
+        c.drawText(description(false), forward ? right : left, y + 29*d, paint);
+        float current = state.length() <= 0 ? w/2 : left + (right-left) * Math.min(1f, state.visualPosition() / (float) state.length());
         float target = state.length() <= 0 ? w/2 : left + (right-left) * Math.min(1f, state.target() / (float) state.length());
+        boolean moving = ValueAnimator.areAnimatorsEnabled();
+        long elapsed = SystemClock.uptimeMillis() - state.finished();
+        boolean settling = moving && state.phase() == JumpState.Phase.ARRIVED && elapsed < SeekVisuals.PULL_MS + SeekVisuals.FOLD_MS;
+        if (settling && state.length() > 0) {
+            float origin = left + (right-left) * Math.min(1f, state.origin() / (float) state.length());
+            float progress = SeekVisuals.pullProgress(elapsed);
+            current = origin + (current - origin) * progress;
+        }
         boolean requested = state.phase() == JumpState.Phase.PENDING;
         String time = VideoText.time(requested ? state.target() : state.confirmed());
         paint.setTextSize(30*d); paint.setTextAlign(Paint.Align.CENTER); paint.setColor(0xFFFFFFFF);
         float available = Math.max(1, w - 24*d), textWidth = paint.measureText(time);
         if (textWidth > available) { paint.setTextSize(30*d * available / textWidth); textWidth = paint.measureText(time); }
-        float timeX = labelX(w, textWidth, 12*d, requested ? target : current);
+        float timeX = labelX(w, textWidth, 12*d, requested || settling ? target : current);
         c.drawText(time, timeX, y - 22*d, paint);
         if (state.length() <= 0) return;
-        paint.setStrokeCap(Paint.Cap.ROUND); paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(6*d);
-        paint.setColor(0xFF45606B); c.drawLine(left, y, right, y, paint);
-        paint.setColor(0xFF9DE9D3); c.drawLine(left, y, current, y, paint);
-        if (state.phase() != JumpState.Phase.ARRIVED) {
-            paint.setColor(0xFF14232A); paint.setStrokeWidth(8*d); c.drawLine(current, y, target, y, paint);
-            paint.setColor(state.phase() == JumpState.Phase.FAILED ? 0xFFFFD183 : 0xFF9DE9D3); paint.setStrokeWidth(3*d);
-            float offset = ValueAnimator.areAnimatorsEnabled() ? -(SystemClock.uptimeMillis() / 28f) % (18*d) : 0;
-            paint.setPathEffect(new DashPathEffect(new float[]{10*d, 8*d}, offset)); c.drawLine(current, y, target, y, paint); paint.setPathEffect(null);
-            paint.setStyle(Paint.Style.FILL); paint.setColor(0xFF09151C); c.drawCircle(target, y, 9*d, paint);
-            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(3*d); paint.setColor(0xFF9DE9D3); c.drawCircle(target, y, 9*d, paint);
-        }
-        paint.setStyle(Paint.Style.FILL); paint.setColor(0xFF9DE9D3); c.drawCircle(current, y, 7*d, paint);
-        if (state.phase() == JumpState.Phase.PENDING && ValueAnimator.areAnimatorsEnabled()) postInvalidateOnAnimation();
+        float ringScale = settling && elapsed > SeekVisuals.PULL_MS ? Math.max(0f, 1f - (elapsed - SeekVisuals.PULL_MS) / (float) SeekVisuals.FOLD_MS) : 1f;
+        SeekVisuals.draw(c, paint, left, right, y, d, current, target, state.phase() != JumpState.Phase.ARRIVED || settling,
+                state.phase() == JumpState.Phase.FAILED, ringScale, SystemClock.uptimeMillis(), moving, true);
+        if (moving && (state.phase() == JumpState.Phase.PENDING || settling)) postInvalidateOnAnimation();
     }
     static float labelX(float width, float textWidth, float inset, float marker) {
         return Math.max(textWidth/2 + inset, Math.min(width - textWidth/2 - inset, marker));
