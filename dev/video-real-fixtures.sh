@@ -13,7 +13,7 @@ mkdir -p "$OUT"
 ids=("$@"); [[ ${#ids[@]} -gt 0 ]] || ids=(TIk49kxEN4I)
 for id in "${ids[@]}"; do
   [[ -s "$OUT/real_$id.mp4" ]] && { echo "have $id"; continue; }
-  PYTHONPATH="$LIB" python3 -m yt_dlp --no-warnings --js-runtimes node --sleep-requests 1 \
+  PYTHONPATH="$LIB" python3 -m yt_dlp --no-warnings --write-info-json --js-runtimes node --sleep-requests 1 \
     -f "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]" --merge-output-format mp4 \
     -o "$OUT/real_%(id)s.%(ext)s" "https://www.youtube.com/watch?v=$id" || echo "FAILED $id" >&2
   sleep 2

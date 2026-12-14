@@ -211,6 +211,7 @@ echo "This is a text file, not a video." > "$A/broken_not_media.mp4"; mangled br
 if compgen -G "$OUT/real/*" >/dev/null; then
   for f in "$OUT"/real/*; do
     [[ -f "$f" ]] || continue
+    [[ "$f" == *.info.json ]] && continue
     n="$(basename "$f")"; cp "$f" "$A/$n"
     vc=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name -of csv=p=0 "$f" 2>/dev/null | head -1 || true)
     ac=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$f" 2>/dev/null | head -1 || true)

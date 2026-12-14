@@ -13,6 +13,9 @@ docs/plans/2026-11-15-project-foundation.md and docs/upstream/README.md first.
   Kotlin is a language, not a dashboard product. Do not embed household credentials.
 - Preserve upstream licenses and track changes against the pinned import.
 - No legacy compatibility layers without a concrete requirement.
+- User-facing sharing and listing flows support magnet links, not direct torrent-file
+  support. A source adapter may convert torrent metadata to a magnet. See
+  [the magnet sharing plan](docs/plans/2026-12-10-magnet-sharing.md).
 - All compilation, tests, lint and packaging run in containers. Follow
   [the build how-to](docs/how-to/build.md) and the workspace standard at
   `/home/will/docs/howtos/containerized-build-environment.md`.
