@@ -36,6 +36,10 @@ env:
   WF_CC_PACKAGE: '{{.PACKAGE | default ""}}'
   WF_CC_CONFIRM: '{{.CONFIRM | default ""}}'
   WF_CC_ASYNC: '{{.ASYNC | default ""}}'
+  WF_CC_INTERACTIVE: '{{.INTERACTIVE | default ""}}'
+  WF_CC_TOUCH: '{{.TOUCH | default ""}}'
+  WF_CC_RECORD: '{{.RECORD | default ""}}'
+  WF_CC_PANEL: '{{.PANEL | default ""}}'
   # remote-launch intent fields
   WF_CC_ACTION: '{{.ACTION | default ""}}'
   WF_CC_DATA: '{{.DATA | default ""}}'
