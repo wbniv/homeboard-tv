@@ -97,6 +97,7 @@ android {
 
 dependencies {
     implementation project(':projectivy-api')
+    implementation 'com.google.android.gms:play-services-cast-framework:21.2.0'
     implementation 'androidx.media3:media3-exoplayer:1.4.1'
     implementation 'androidx.media3:media3-session:1.4.1'
     // VLC's engine for the video player: widest format coverage (LGPL-2.1, dynamically linked).

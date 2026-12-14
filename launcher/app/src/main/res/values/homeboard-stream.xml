@@ -1,13 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="hb_stream_destination">"Choose a screen"</string>
+    <string name="hb_stream_change_destination">"Change screen"</string>
+    <string name="hb_stream_searching">"Looking for Cast devices…"</string>
+    <string name="hb_stream_cast_unavailable">"Cast is unavailable on this phone."</string>
+    <string name="hb_stream_cast_failed">"The screen could not play this video. Check its format or choose another video."</string>
+    <string name="hb_stream_cast_timeout">"The screen did not start playing. Check the connection and try again."</string>
+    <string name="hb_stream_cast_connection_failed">"Couldn’t connect to %1$s. Choose a screen to try again."</string>
+    <string name="hb_stream_cast_connecting">"Connecting to %1$s…"</string>
+    <string name="hb_stream_switch_title">"Change screens?"</string>
+    <string name="hb_stream_switch_message">"Playback on the current screen will stop. The selected video will stay on this phone."</string>
+    <string name="hb_stream_change">"Change"</string>
+    <string name="hb_stream_compatible">"Choose an MP4 or WebM video for this screen."</string>
+    <string name="hb_stream_file_unavailable">"This video is no longer available. Choose it again."</string>
     <!-- Stream a video from this phone to the TV (docs/plans/2026-12-13-stream-from-phone.md). -->
     <string name="hb_stream_channel">"Streaming to a device"</string>
     <string name="hb_stream_starting">"Starting…"</string>
+    <string name="hb_stream_buffering">"Buffering…"</string>
     <string name="hb_stream_serving">"Streaming to %1$s. It plays from this phone."</string>
     <string name="hb_stream_stop">"Stop"</string>
     <string name="hb_stream_title">"Stream to a device"</string>
     <string name="hb_stream_to_tv">"Streaming to %1$s"</string>
-    <string name="hb_stream_no_tv">"Open the paired device page, choose Play on this device, then Stream a video from this phone."</string>
+    <string name="hb_stream_no_tv">"Choose a Cast screen below. To use a paired Homeboard device, open its phone page first."</string>
     <string name="hb_stream_choose">"Choose a video"</string>
     <string name="hb_stream_start">"Stream to %1$s"</string>
     <string name="hb_stream_stopped">"The stream ended. The phone stopped serving the video."</string>

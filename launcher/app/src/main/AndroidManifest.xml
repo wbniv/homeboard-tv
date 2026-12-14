@@ -110,6 +110,8 @@
         android:theme="@style/Theme.TvHome"
         android:allowBackup="false"
         android:localeConfig="@xml/locales_config">
+        <meta-data android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="com.gathin.tvhome.HomeboardCastOptions" />
         <activity android:name=".ScopeCaptureConsent" android:exported="false" />
         <!-- Stream a video from this phone to the TV (docs/plans/2026-12-13-stream-from-phone.md). The paired page opens the activity
              with an explicit-package intent (homeboard://stream?...), so no other app can receive the session it carries. -->
@@ -120,6 +122,11 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="homeboard" android:host="stream" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
         <service android:name=".StreamService" android:exported="false" android:foregroundServiceType="dataSync" />

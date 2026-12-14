@@ -1,10 +1,12 @@
 # Play a phone video on a Nest or Chromecast
 
-14 December 2026 · Draft for Will's review · [Visual review and mockups](2026-12-14-phone-to-nest/index.html)
+14 December 2026 · Phase 1 implementation in progress · [Visual review and mockups](2026-12-14-phone-to-nest/index.html)
+
+The implementation can also be opened by sharing a video to Homeboard from an Android file app. Changing screens during playback currently confirms that playback will stop and then opens the chooser; selecting the next screen does not start playback automatically.
 
 ## Goal and evidence
 
-From Homeboard on the Pixel, choose a video, select a Nest Hub or Chromecast, and play, pause, seek and stop from the same familiar phone screen. Continue supporting the paired Homeboard TV and tablet. Phase 1 adds a Nest as a selectable destination; Phase 2 adds simultaneous broadcasting to multiple selected destinations, including mixed Nest and Homeboard devices. Preserve existing multi-device behavior throughout.
+From Homeboard on the Pixel, choose a video, select a Nest Hub or Chromecast, and play, pause, seek and stop from the same familiar phone screen. Continue supporting the paired Homeboard TV and tablet. Phase 1 adds a Nest as a selectable destination; Phase 2 adds simultaneous broadcasting to multiple selected destinations, including mixed Nest and Homeboard devices. The production phone streamer currently supports one target; preserve its existing paired-device behavior throughout.
 
 The 14 December [phone-to-Nest test](2026-12-14-nest-hub-max-phone-stream-test.md) proved that the kitchen Nest can fetch a Pixel-hosted HTTP MP4. Will confirmed picture and sound; pause and resume worked, and seeking after established playback advanced past 5:00 within 7.17 seconds end-to-end. A seek sent immediately after startup led to buffering and loss of the media session on one repeat. Do not claim reliable immediate seeking or broad format support on that evidence.
 
@@ -13,7 +15,7 @@ The 14 December [phone-to-Nest test](2026-12-14-nest-hub-max-phone-stream-test.m
 Apply the [shared design filter](/home/will/docs/howtos/alan-cooper-design-filter.md).
 
 - **Scope and baseline:** Android phone's existing StreamActivity and StreamService. Today the destination is a paired Homeboard device; the Nest experiment is coordinator-only and is not a product feature.
-- **Primary profile and goal:** Will, using a Pixel near his TV or kitchen Nest, wants to put a selected video on a named screen and control it without entering addresses or pairing a Nest with Homeboard. Observed: the Nest can play the generated MP4. Will says multi-device broadcasting is already supported; identify and preserve that existing behavior before changing it. The reviewed native `StreamService` currently holds one server and target, while the debug harness demonstrated concurrent receivers; reconcile the existing user-facing path and implementation before making assumptions.
+- **Primary profile and goal:** Will, using a Pixel near his TV or kitchen Nest, wants to put a selected video on a named screen and control it without entering addresses or pairing a Nest with Homeboard. Observed: the Nest can play the generated MP4. The 14 December review confirmed that concurrent playback was demonstrated by a debug harness, not implemented in the normal phone streamer: production `StreamService` holds one server and one target. Phase 2 must build the multi-device user flow and runtime, using the experiment as evidence rather than treating it as an existing feature.
 - **Scenarios:** choose a file and destination; select the existing Homeboard target; discover and select the kitchen Nest; play and control it; switch targets intentionally; recover from an unavailable target, unsupported file, connection drop or a receiver already playing something. Stop ends only the session this phone owns.
 - **Findings:** the paired-TV-only path blocks the Nest goal; add a clearly named destination picker. Pretending that a request has played before receiver confirmation misleads; show connecting, buffering, playing, paused and failure from receiver status. Requiring the viewer to understand codecs is friction; describe what can be played and why a particular file needs conversion. The immediate-seek failure is a release blocker until understood or safely handled.
 - **Framework:** [mockups](2026-12-14-phone-to-nest/index.html) cover selection, connecting, playback and failures. Retain the common scrubber and transport controls; show the selected destination prominently. A Cast route is not a Homeboard pairing and must not interrupt a different receiver session without an explicit user action.
@@ -54,19 +56,51 @@ flowchart TD
 2. **Serve and load one compatible file.** Adapt `StreamFileServer` to the chosen Cast receiver's actual network address, preserving its random, short-lived, peer-restricted URL, Range handling and scoped file permissions. Prove how the sender gets the receiver address from the selected route; do not weaken the peer restriction or put the bearer URL in logs. Validate network isolation, source MIME and receiver support. Load a compatible H.264/AAC MP4 with its real filename and check receiver status before reporting playback. Investigate early seeking and gate controls on actual readiness, including failure and timeout.
 3. **One chooser and controls.** Add the picker and state model, retaining the paired Homeboard path and current shared scrubber. Bridge Cast position, duration, pause, resume, seek, stop and errors through the same UI contract. Handle repeated seeks, route disconnect, service restart, network loss, phone sleep, an existing receiver session and explicit destination switching. Follow Android foreground-service, discovery permission and notification requirements for the actual target SDK; verify before choosing exact declarations.
 4. **Formats, separately gated.** Start with directly supported media and honest rejection for unsupported sources. An actual MKV is a required follow-up test case tracked in [TODO](../../TODO.md): inspect its video, audio and subtitle tracks; remux only when codecs are already supported by the receiver; transcode otherwise. Play and seek the result from the phone on the Nest. Record conversion time, storage, battery/heat, licensing and failure behavior; preserve a reproducible description without committing a private video. Compare viable on-device conversion approaches, startup time, resource use and cancellation before choosing one. Do not advertise arbitrary MKV or high-bitrate playback until a representative real file has been tested. Google's [supported-media list](https://developers.google.com/cast/docs/media) depends on receiver and codecs, not filename alone.
-5. **Phase 2 — simultaneous broadcasting.** Inventory and preserve the existing multi-device behavior and reuse its working mechanisms. Extend the chooser to select multiple named Homeboard and Cast targets, then start the selected video on each. Maintain independent receiver sessions, peer-restricted serving, per-target connection/playback/error status and per-target removal; stopping one must not stop the others. Define group controls and make partial failures visible. Validate the tested receiver and network capacity; do not promise synchronized playback without measuring it. Different simultaneous videos and groups also need explicit acceptance before they are advertised.
+5. **Phase 2 — simultaneous broadcasting.** Implement the missing multi-device flow and session management, building on the concurrent-receiver experiment and preserving the production single-target path. Extend the chooser to select multiple named Homeboard and Cast targets, then start the selected video on each. Maintain independent receiver sessions, peer-restricted serving, per-target connection/playback/error status and per-target removal; stopping one must not stop the others. Define group controls and make partial failures visible. Validate the tested receiver and network capacity; do not promise synchronized playback without measuring it. Different simultaneous videos and groups also need explicit acceptance before they are advertised.
 
 ## Acceptance and verification
 
 - Container checks: unit tests for adapter state, destination choice, receiver acknowledgments, startup seek, queued/repeated seeks, failure and cleanup; existing Homeboard phone/TV streaming tests; build, lint and translations. Use the pinned project container workflow.
 - Physical Pixel + Nest: discover the named Nest; choose a compatible file; connect, confirm picture and sound; pause, resume, seek forward/back, repeat seeks, stop and verify receiver cleanup. Repeat startup-seek and record its behavior and latency. Confirm the phone screen can lock while streaming and the notification can stop the owned session.
-- Phase 2 physical Pixel + Nest + Homeboard targets: start the same file on multiple selected screens, confirm picture and sound independently, add/remove a target without stopping others, test one target failing, group controls and session cleanup. Preserve currently supported multi-device flows. Measure throughput and drift; make no synchronization guarantee without evidence.
+- Phase 2 physical Pixel + Nest + Homeboard targets: start the same file on multiple selected screens, confirm picture and sound independently, add/remove a target without stopping others, test one target failing, group controls and session cleanup. Preserve existing paired-device playback and verify the new multi-device flow. Measure throughput and drift; make no synchronization guarantee without evidence.
 - Physical Pixel + Cast1 and tablet: existing paired Homeboard playback and controls still work; switching targets requires the described confirmation and preserves the selected file.
 - Errors and context: no Cast device, inaccessible file, unsupported media, network interruption, receiver replacement by another sender, permission refusal, service restart, touch targets, TalkBack labels, large text, English/Thai and rotation. Verify no token leaks in logs or public evidence.
 - Use coordinator-owned sessions, device/queue checks, evidence and normal versioned `task deploy`; the coordinator owns admission, personal use and recovery. Retain private evidence and report observed results separately from mocked or simulated checks.
 
 ## Open decisions for review
 
-- **Phase 2:** simultaneous broadcasting to multiple selected screens, preserving existing multi-device behavior. Verify the current mechanism and test mixed targets. Synchronized playback is not promised until measured.
+- **Phase 2:** simultaneous broadcasting to multiple selected screens, implementing the user-facing multi-device feature that was previously tested only in a harness. Test mixed targets. Synchronized playback is not promised until measured.
 - Will accepted directly compatible files for the first release and asked that a representative MKV conversion be retained as a follow-up test case; it is tracked in TODO.
 - A phone may discover multiple devices with similar names. Verify whether Google's standard Cast chooser can be presented alongside the existing Homeboard choice without inventing duplicate or misleading entries.
+
+## Phase 1 implementation record
+
+Will asked to implement Phase 1 and clarified that the multi-device result was a
+test, not a shipped user flow. Google Cast framework 21.2.0 resolved in the
+project build container. The implementation uses the default receiver, keeps the
+paired Homeboard route, and restricts the temporary HTTP server to the selected
+Cast device's local address. Real-device playback, controls, startup seek, failure
+and receiver cleanup remain to be verified; do not treat compilation or
+the earlier coordinator-only experiment as product acceptance.
+
+**Pixel discovery, 0.1.314:** coordinator-owned interactive job `J‑f9e86640c26b`
+opened the unpaired phone screen and the chooser listed the kitchen Nest and two
+Chromecast routes. The job completed with phone settings restored; private frames
+and evidence are under `artifacts/nest-phone-stream-2026-12-14/phase1-ui-evidence/`.
+The initial screen still incorrectly described pairing as mandatory; the next
+build corrects that text. No route was selected in this check, so connecting,
+loading and playback from the product UI remain unverified.
+
+The coordinator's Nest session owns its receiver launch and cleanup; its documented
+session workflow does not provide a combined phone-driven receiver session. A phone
+test alone cannot establish safe ownership of the Nest. Keep the end-to-end product
+flow and the remaining physical acceptance above open until a coordinator-supported
+combined session or a user-led playback test verifies them.
+
+**Deployment 0.1.315:** the container build and fast checks passed. The frozen
+APK was installed and launcher-verified on Cast1 and Pixel; Cast2 completed the
+install stage with foreground verification deferred during personal use. The
+tablet install (`J‑3a2a0a247e34`) is queued behind another owned session. The
+full Android test suite and lint passed in the background (the run was started
+under the 0.1.314 deployment before the 0.1.315 build). This deployment is
+not evidence that the phone-driven Cast playback acceptance above has passed.

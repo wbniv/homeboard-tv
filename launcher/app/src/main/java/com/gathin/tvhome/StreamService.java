@@ -52,7 +52,7 @@ public final class StreamService extends Service {
     static final String ACTION_STOP = "com.gathin.tvhome.STREAM_STOP";
     /** The notification's keys, handled by this service while it streams. */
     static final String ACTION_BACK = "com.gathin.tvhome.STREAM_BACK", ACTION_FORWARD = "com.gathin.tvhome.STREAM_FORWARD", ACTION_PLAY_PAUSE = "com.gathin.tvhome.STREAM_PLAY_PAUSE";
-    static final String EXTRA_TV = "tv", EXTRA_TOKEN = "token", EXTRA_TV_NAME = "tvName", EXTRA_NAME = "name";
+    static final String EXTRA_TV = "tv", EXTRA_TOKEN = "token", EXTRA_TV_NAME = "tvName", EXTRA_NAME = "name", EXTRA_CAST = "cast", EXTRA_CAST_ID = "castId";
     private static final String CHANNEL = "stream";
     private static final int NOTIFICATION = 7301;
     /** The TV has not asked for the file for this long (after it has asked at least once): the stream is over. */
@@ -69,9 +69,13 @@ public final class StreamService extends Service {
     /** The file being served, for the screen to show after it was left and reopened. */
     static volatile String currentName = ""; static volatile long currentSize;
     static volatile long tvPositionMs, tvLengthMs;
+    static boolean casting() { return castSession != null && castClient != null; }
     /** Where the controls go: the TV's phone link, the session, and the file name its player shows. Set when the TV accepts the stream. */
     private static volatile String ctlHost = "", ctlToken = "", ctlFile = "";
     private static volatile int ctlPort;
+    private static volatile com.google.android.gms.cast.framework.CastSession castSession;
+    private static volatile com.google.android.gms.cast.framework.media.RemoteMediaClient castClient;
+    private static volatile String castContent = "";
     private static final ExecutorService CONTROL = Executors.newSingleThreadExecutor();
     /** Where a seek or skip asked the TV to go, until the TV has got there (docs/plans/2026-12-13-scrubber-pending-target.md). The screen draws it. */
     static final SeekTarget SEEK = new SeekTarget();
@@ -79,7 +83,8 @@ public final class StreamService extends Service {
     static volatile int seekArrivals, seekFailures;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private StreamFileServer server;
+    private volatile StreamFileServer server;
+    private final java.util.concurrent.atomic.AtomicInteger generation = new java.util.concurrent.atomic.AtomicInteger();
     private WifiManager.WifiLock wifi;
     private PowerManager.WakeLock wake;
     private String tvName = "TV";
@@ -91,18 +96,20 @@ public final class StreamService extends Service {
     /** Lets the static seek and skip paths refresh the media card at once, on this service's thread; set while the session exists. */
     private static volatile Runnable transportHook;
     private int shownState = -1;
+    private long castStartedAt;
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? null : intent.getAction();
-        if (ACTION_STOP.equals(action)) { endStream(true); return START_NOT_STICKY; }
+        if (ACTION_STOP.equals(action)) { generation.incrementAndGet(); endStream(true); return START_NOT_STICKY; }
         if (ACTION_BACK.equals(action) || ACTION_FORWARD.equals(action) || ACTION_PLAY_PAUSE.equals(action)) {   // a key on the notification
             if (server == null) { stopSelf(); return START_NOT_STICKY; }   // a stale notification: nothing is streaming
             if (ACTION_BACK.equals(action)) skip(-10_000); else if (ACTION_FORWARD.equals(action)) skip(30_000); else control(tvPlaying ? "pause" : "play", 0);
             return START_NOT_STICKY;
         }
         if (intent == null || intent.getData() == null) { stopSelf(); return START_NOT_STICKY; }
+        int request = generation.incrementAndGet();
         if (server != null) replaceStream();   // one stream at a time: a new one replaces the old, and the service stays up
         tvName = intent.getStringExtra(EXTRA_TV_NAME) == null ? "TV" : intent.getStringExtra(EXTRA_TV_NAME);
         String name = intent.getStringExtra(EXTRA_NAME) == null ? "video" : intent.getStringExtra(EXTRA_NAME);
@@ -112,25 +119,44 @@ public final class StreamService extends Service {
         state = "starting"; detail = ""; bytesSent = 0; asked = false; seen = false; notOurs = 0; tvActive = false; tvPlaying = false; tvPositionMs = 0; tvLengthMs = 0;
         Uri uri = intent.getData();
         String tv = intent.getStringExtra(EXTRA_TV), token = intent.getStringExtra(EXTRA_TOKEN);
-        new Thread(() -> begin(uri, tv, token, name), "stream-start").start();
+        com.google.android.gms.cast.framework.CastSession selected = null;
+        if (intent.getBooleanExtra(EXTRA_CAST, false)) {
+            try { selected = com.google.android.gms.cast.framework.CastContext.getSharedInstance(this).getSessionManager().getCurrentCastSession(); }
+            catch (RuntimeException | LinkageError unavailable) { /* reported below */ }
+            if (selected == null || !selected.isConnected() || selected.getCastDevice() == null || selected.getRemoteMediaClient() == null
+                    || !CastPlaybackRules.owns(intent.getStringExtra(EXTRA_CAST_ID), selected.getCastDevice().getDeviceId()) || !CastPlaybackRules.supported(name)) {
+                finish("failed", getString(R.string.hb_stream_cast_unavailable)); return START_NOT_STICKY;
+            }
+        }
+        com.google.android.gms.cast.framework.CastSession cast = selected;
+        InetAddress castAddress = selected == null ? null : selected.getCastDevice().getInetAddress();
+        new Thread(() -> begin(uri, tv, token, name, cast, castAddress, request), "stream-start").start();
         return START_NOT_STICKY;
     }
 
-    private void begin(Uri uri, String tv, String token, String name) {
+    private void begin(Uri uri, String tv, String token, String name, com.google.android.gms.cast.framework.CastSession cast, InetAddress castAddress, int request) {
         try {
-            URL tvUrl = new URL(tv);
-            InetAddress tvAddress = InetAddress.getByName(tvUrl.getHost());
+            URL tvUrl = cast == null ? new URL(tv) : null;
+            InetAddress tvAddress = cast == null ? InetAddress.getByName(tvUrl.getHost()) : castAddress;
+            if (tvAddress == null || !tvAddress.isSiteLocalAddress()) throw new IOException(getString(R.string.hb_stream_wifi));
             InetAddress mine = wifiAddress();
             if (mine == null) throw new IOException("No Wi‑Fi address");
             ContentSource source = new ContentSource(getContentResolver(), uri);
             long size = source.size();
             if (size <= 0) throw new IOException("Empty file");
             StreamFileServer started = new StreamFileServer(source, mine, tvAddress, name, System::currentTimeMillis);
+            if (generation.get() != request) { started.close(); return; }
             server = started;
             holdLocks();
             String address = started.url(mine.getHostAddress());
+            if (cast != null) {
+                currentName = name; currentSize = size;
+                handler.post(() -> { if (generation.get() == request) loadCast(cast, address, CastPlaybackRules.mime(name), name); });
+                return;
+            }
             JSONObject body = new JSONObject().put("url", address);
             LocalHttp.Answer answer = LocalHttp.postJson(tvUrl.getHost(), tvUrl.getPort(), "/api/video-play", token, body.toString());
+            if (generation.get() != request) { started.close(); return; }
             if (answer.status == 403 && answer.body.contains("Approval expired")) { sessionEnded = true; throw new IOException(getString(R.string.hb_stream_session_ended)); }
             if (answer.status / 100 != 2) throw new IOException("The TV answered " + answer.status + " " + tvMessage(answer.body));
             ctlHost = tvUrl.getHost(); ctlPort = tvUrl.getPort(); ctlToken = token; ctlFile = name; currentName = name; currentSize = size;
@@ -142,9 +168,48 @@ public final class StreamService extends Service {
             handler.post(() -> update(name, getString(R.string.hb_stream_serving, tvName)));
         } catch (Exception failure) {
             Log.w(TAG, "start failed", failure);
-            handler.post(() -> finish("failed", String.valueOf(failure.getMessage())));
+            handler.post(() -> { if (generation.get() == request) finish("failed", String.valueOf(failure.getMessage())); });
         }
     }
+
+    /** Cast APIs are main-thread only. A load remains starting until receiver status confirms playback. */
+    private void loadCast(com.google.android.gms.cast.framework.CastSession selected, String address, String mime, String name) {
+        if (server == null || !selected.isConnected()) { finish("failed", getString(R.string.hb_stream_cast_unavailable)); return; }
+        castSession = selected; castClient = selected.getRemoteMediaClient(); castContent = address;
+        castStartedAt = SystemClock.elapsedRealtime();
+        com.google.android.gms.cast.MediaMetadata metadata = new com.google.android.gms.cast.MediaMetadata(com.google.android.gms.cast.MediaMetadata.MEDIA_TYPE_MOVIE);
+        metadata.putString(com.google.android.gms.cast.MediaMetadata.KEY_TITLE, name);
+        com.google.android.gms.cast.MediaInfo media = new com.google.android.gms.cast.MediaInfo.Builder(address)
+            .setContentType(mime).setStreamType(com.google.android.gms.cast.MediaInfo.STREAM_TYPE_BUFFERED).setMetadata(metadata).build();
+        castClient.load(new com.google.android.gms.cast.MediaLoadRequestData.Builder().setMediaInfo(media).setAutoplay(true).build())
+            .setResultCallback(result -> { if (!result.getStatus().isSuccess() && castSession == selected && address.equals(castContent)) finish("failed", getString(R.string.hb_stream_cast_failed)); });
+        handler.post(castTick); handler.post(this::watch);
+    }
+
+    private final Runnable castTick = new Runnable() { @Override public void run() {
+        com.google.android.gms.cast.framework.CastSession session = castSession;
+        com.google.android.gms.cast.framework.media.RemoteMediaClient client = castClient;
+        if (session == null || client == null || server == null) return;
+        if (!session.isConnected()) { finish("failed", getString(R.string.hb_stream_cast_unavailable)); return; }
+        com.google.android.gms.cast.MediaInfo info = client.getMediaInfo();
+        boolean ours = info != null && CastPlaybackRules.owns(castContent, info.getContentId());
+        boolean ready = CastPlaybackRules.ready(ours, client.isPlaying(), client.isPaused());
+        if (ready) {
+            seen = true; notOurs = 0; tvActive = true; tvPlaying = client.isPlaying();
+            tvPositionMs = client.getApproximateStreamPosition(); tvLengthMs = client.getStreamDuration();
+            SeekTarget.Outcome outcome = SEEK.status(tvPositionMs, tvPlaying, System.currentTimeMillis());
+            if (outcome == SeekTarget.Outcome.ARRIVED) seekArrivals++; else if (outcome == SeekTarget.Outcome.FAILED) seekFailures++;
+            state = "serving"; detail = tvName; refreshTransport();
+        } else if (seen && !ours && ++notOurs >= 2) { finish("ended", ""); return; }
+        else if (seen && ours && client.getPlayerState() == com.google.android.gms.cast.MediaStatus.PLAYER_STATE_IDLE) { finish("ended", ""); return; }
+        else if (!seen && SystemClock.elapsedRealtime() - castStartedAt > 30_000) { finish("failed", getString(R.string.hb_stream_cast_timeout)); return; }
+        else if (ours && client.isBuffering()) {
+            tvActive = false; tvPlaying = false; state = "buffering";
+            if (SEEK.timeout(System.currentTimeMillis()) == SeekTarget.Outcome.FAILED) seekFailures++;
+            refreshTransport();
+        }
+        handler.postDelayed(this, SEEK.pending() ? 300 : 1000);
+    } };
 
     /** Every few seconds: update what the app shows, and stop when the TV has gone quiet. */
     private void watch() {
@@ -206,6 +271,7 @@ public final class StreamService extends Service {
     static void skip(long deltaMs) { jump(0, deltaMs, true); }
 
     private static void jump(long positionMs, long deltaMs, boolean relative) {
+        if (castClient != null && !tvActive) return;
         long now = System.currentTimeMillis();
         if (relative) SEEK.skip(deltaMs, tvPositionMs, tvLengthMs, now); else SEEK.seek(positionMs, tvLengthMs, now);
         Runnable hook = transportHook;
@@ -218,6 +284,15 @@ public final class StreamService extends Service {
     static void control(String action, long value) { control(action, value, 0); }
 
     private static void control(String action, long value, long shownStepMs) {
+        com.google.android.gms.cast.framework.media.RemoteMediaClient client = castClient;
+        if (client != null) {
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (castClient != client || !tvActive) return;
+                if (action.equals("pause")) client.pause(); else if (action.equals("play")) client.play();
+                else if (action.equals("seek")) client.seek(value);
+            });
+            return;
+        }
         final String host = ctlHost, token = ctlToken; final int port = ctlPort;
         if (host.isEmpty()) return;
         CONTROL.execute(() -> {
@@ -232,6 +307,23 @@ public final class StreamService extends Service {
 
     /** Ends the stream. With {@code stopTv}, the TV's player is closed first, but only when it is showing this file. */
     private void endStream(boolean stopTv) {
+        int request = generation.get();
+        com.google.android.gms.cast.framework.media.RemoteMediaClient client = castClient;
+        if (client != null) {
+            handler.post(() -> {
+                if (generation.get() != request || castClient != client) return;
+                com.google.android.gms.cast.MediaInfo info = client.getMediaInfo();
+                if (stopTv && info != null && CastPlaybackRules.owns(castContent, info.getContentId())) {
+                    client.stop();
+                    try {
+                        com.google.android.gms.cast.framework.SessionManager manager = com.google.android.gms.cast.framework.CastContext.getSharedInstance(this).getSessionManager();
+                        if (manager.getCurrentCastSession() == castSession) manager.endCurrentSession(true);
+                    } catch (RuntimeException | LinkageError unavailable) { /* receiver may already have disconnected */ }
+                }
+                finish("ended", "");
+            });
+            return;
+        }
         new Thread(() -> {
             if (stopTv && !ctlHost.isEmpty()) {
                 try {
@@ -240,7 +332,7 @@ public final class StreamService extends Service {
                         LocalHttp.postJson(ctlHost, ctlPort, "/api/video-control", ctlToken, "{\"action\":\"stop\"}");
                 } catch (Exception unreachable) { Log.w(TAG, "could not stop the TV's player: " + unreachable.getMessage()); }
             }
-            handler.post(() -> finish("ended", ""));
+            handler.post(() -> { if (generation.get() == request) finish("ended", ""); });
         }, "stream-stop").start();
     }
 
@@ -248,6 +340,8 @@ public final class StreamService extends Service {
     private void replaceStream() {
         if (poller != null) { poller.shutdownNow(); poller = null; }
         StreamFileServer old = server; server = null; if (old != null) old.close();
+        castSession = null; castClient = null; castContent = "";
+        ctlHost = ""; ctlToken = ""; ctlPort = 0; ctlFile = "";
         releaseLocks(); handler.removeCallbacksAndMessages(null);
         tvActive = false; tvPlaying = false; SEEK.clear();
     }
@@ -257,6 +351,7 @@ public final class StreamService extends Service {
         transportHook = null;
         if (mediaSession != null) { mediaSession.setActive(false); mediaSession.release(); mediaSession = null; }
         tvActive = false; tvPlaying = false; ctlHost = ""; SEEK.clear();   // controls end with the stream
+        castSession = null; castClient = null; castContent = "";
         handler.removeCallbacksAndMessages(null);
         StreamFileServer s = server; server = null;
         if (s != null) s.close();
@@ -267,10 +362,12 @@ public final class StreamService extends Service {
     }
 
     @Override public void onDestroy() {
+        generation.incrementAndGet();
         StreamFileServer s = server; server = null;
         if (s != null) s.close();
         releaseLocks();
         transportHook = null;
+        castSession = null; castClient = null; castContent = "";
         if (mediaSession != null) { mediaSession.release(); mediaSession = null; }
         super.onDestroy();
     }

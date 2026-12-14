@@ -27,7 +27,7 @@ Check conformance with the shared `python-tui-lib/scripts/todo-lint.py` in the b
 
 ## Open
 
-- [T4] **Play phone video on a Nest or Chromecast** — Draft [plan and mockups](docs/plans/2026-12-14-phone-to-nest.md) await Will's review; implement the Nest Cast path, then Phase 2 simultaneous broadcasting to multiple screens, preserving existing multi-device behavior; complete acceptance after review.
+- [T4] **Play phone video on a Nest or Chromecast** — Draft [plan and mockups](docs/plans/2026-12-14-phone-to-nest.md) await Will's review; implement the Nest Cast path, then implement Phase 2 simultaneous broadcasting to multiple screens, preserving existing paired-device playback; complete acceptance after review.
 - [T4] **Nest playback: representative MKV conversion test** — Inspect a representative MKV's video, audio and subtitle tracks; remux when the Nest supports its codecs and otherwise evaluate transcoding. Play the resulting phone-hosted file on the Nest, test seeking, and record conversion time, storage, battery/heat, licensing and failure behavior. Keep the source and results reproducible without embedding a private video. See the [phone-to-Nest plan](docs/plans/2026-12-14-phone-to-nest.md) and [Nest test record](docs/plans/2026-12-14-nest-hub-max-phone-stream-test.md#follow-up-an-actual-mkv).
 
 - [T4] **Magnet-link sharing and seeding** — Will, 2026-12-10: support magnet links only in user-facing flows; do not directly support torrent files. A future source adapter may convert torrent metadata to magnets. Plan the seeder and its acceptance, including container network configuration, peer discovery and inbound/outbound connectivity. [Decision and acceptance](docs/plans/2026-12-10-magnet-sharing.md).

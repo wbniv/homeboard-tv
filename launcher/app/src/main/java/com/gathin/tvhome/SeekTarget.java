@@ -23,6 +23,13 @@ final class SeekTarget {
 
     synchronized boolean pending() { return target >= 0; }
 
+    /** A buffering receiver cannot confirm arrival; it can only time out. */
+    synchronized Outcome timeout(long now) {
+        if (target < 0) return Outcome.NONE;
+        if (now - startedAt <= GIVE_UP_MS) return Outcome.PENDING;
+        target = -1; nearSeen = false; return Outcome.FAILED;
+    }
+
     /** A seek to an absolute position. */
     synchronized void seek(long positionMs, long lengthMs, long now) { begin(clamp(positionMs, lengthMs), now); }
 

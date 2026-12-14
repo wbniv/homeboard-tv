@@ -1,12 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="hb_stream_destination">"เลือกหน้าจอ"</string>
+    <string name="hb_stream_change_destination">"เปลี่ยนหน้าจอ"</string>
+    <string name="hb_stream_searching">"กำลังค้นหาอุปกรณ์ Cast…"</string>
+    <string name="hb_stream_cast_unavailable">"โทรศัพท์นี้ใช้ Cast ไม่ได้"</string>
+    <string name="hb_stream_cast_failed">"หน้าจอเล่นวิดีโอนี้ไม่ได้ ตรวจสอบรูปแบบหรือเลือกวิดีโออื่น"</string>
+    <string name="hb_stream_cast_timeout">"หน้าจอไม่เริ่มเล่น ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"</string>
+    <string name="hb_stream_cast_connection_failed">"เชื่อมต่อกับ %1$s ไม่ได้ เลือกหน้าจอเพื่อลองอีกครั้ง"</string>
+    <string name="hb_stream_cast_connecting">"กำลังเชื่อมต่อกับ %1$s…"</string>
+    <string name="hb_stream_switch_title">"เปลี่ยนหน้าจอไหม"</string>
+    <string name="hb_stream_switch_message">"การเล่นบนหน้าจอปัจจุบันจะหยุด วิดีโอที่เลือกจะยังอยู่ในโทรศัพท์"</string>
+    <string name="hb_stream_change">"เปลี่ยน"</string>
+    <string name="hb_stream_compatible">"เลือกวิดีโอ MP4 หรือ WebM สำหรับหน้าจอนี้"</string>
+    <string name="hb_stream_file_unavailable">"วิดีโอนี้ไม่พร้อมใช้งานแล้ว โปรดเลือกอีกครั้ง"</string>
     <string name="hb_stream_channel">"สตรีมไปยังอุปกรณ์"</string>
     <string name="hb_stream_starting">"กำลังเริ่ม…"</string>
+    <string name="hb_stream_buffering">"กำลังโหลดวิดีโอ…"</string>
     <string name="hb_stream_serving">"กำลังสตรีมไปยัง %1$s เล่นจากโทรศัพท์เครื่องนี้"</string>
     <string name="hb_stream_stop">"หยุด"</string>
     <string name="hb_stream_title">"สตรีมไปยังอุปกรณ์"</string>
     <string name="hb_stream_to_tv">"สตรีมไปยัง %1$s"</string>
-    <string name="hb_stream_no_tv">"เปิดหน้าของอุปกรณ์ที่เชื่อมต่อ เลือก เล่นบนอุปกรณ์นี้ แล้วเลือก สตรีมวิดีโอจากโทรศัพท์เครื่องนี้"</string>
+    <string name="hb_stream_no_tv">"เลือกหน้าจอ Cast ด้านล่าง หากต้องการใช้อุปกรณ์ Homeboard ที่จับคู่แล้ว ให้เปิดหน้าโทรศัพท์ของอุปกรณ์นั้นก่อน"</string>
     <string name="hb_stream_choose">"เลือกวิดีโอ"</string>
     <string name="hb_stream_start">"สตรีมไปยัง %1$s"</string>
     <string name="hb_stream_stopped">"การสตรีมสิ้นสุดแล้ว โทรศัพท์หยุดส่งวิดีโอ"</string>
