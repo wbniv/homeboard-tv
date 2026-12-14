@@ -48,6 +48,9 @@ public final class StreamActivity extends Activity {
     private View hint;
     private LinearLayout volumePanel; private TextView volumeLabel, volumeMessage; private SeekBar volumeSeek; private Button volumeMute;
     private boolean volumeDragging;
+    private boolean castVolumeChanging;
+    private int castVolumeGeneration;
+    private Double castVolumeTarget; private Boolean castMuteTarget;
     private final java.util.concurrent.ExecutorService volumeExecutor = java.util.concurrent.Executors.newSingleThreadExecutor();
     private boolean homeVolumeAvailable, homeVolumeMuted, homeVolumePolling, homeVolumeChanging, volumeError;
     private int homeVolumeLevel;
@@ -301,7 +304,12 @@ public final class StreamActivity extends Activity {
         volumeMute.setOnClickListener(v -> {
             if (!castSelected) { setScreenVolume(null, !homeVolumeMuted); return; }
             com.google.android.gms.cast.framework.CastSession current = CastDestinations.session(this);
-            try { if (current != null && current.isConnected()) setScreenVolume(null, !current.isMute()); }
+            try {
+                if (current != null && current.isConnected()) {
+                    com.google.android.gms.cast.framework.media.RemoteMediaClient media = StreamService.castVolumeClient(current);
+                    setScreenVolume(null, media != null ? !media.getMediaStatus().isMute() : !current.isMute());
+                }
+            }
             catch (RuntimeException failure) { volumeMessage.setText(R.string.hb_stream_volume_failed); }
         });
     }
@@ -349,10 +357,40 @@ public final class StreamActivity extends Activity {
         try {
             if (current == null || !current.isConnected() || current.getCastDevice() == null
                     || !castDeviceId.equals(current.getCastDevice().getDeviceId())) throw new IllegalStateException();
+            com.google.android.gms.cast.framework.media.RemoteMediaClient media = StreamService.castVolumeClient(current);
+            if (media != null) {
+                if (castVolumeChanging) return;
+                castVolumeChanging = true; volumeError = false;
+                castVolumeTarget = volume; castMuteTarget = mute;
+                volumeMessage.setText(R.string.hb_stream_volume_changing);
+                volumeSeek.setEnabled(false); volumeMute.setEnabled(false);
+                int generation = ++castVolumeGeneration;
+                com.google.android.gms.common.api.PendingResult<com.google.android.gms.cast.framework.media.RemoteMediaClient.MediaChannelResult> result =
+                        volume != null ? media.setStreamVolume(volume) : media.setStreamMute(Boolean.TRUE.equals(mute));
+                result.setResultCallback(answer -> {
+                    if (isDestroyed() || generation != castVolumeGeneration) return;
+                    if (CastDestinations.session(this) != current || StreamService.castVolumeClient(current) != media) {
+                        castVolumeChanging = false; castVolumeTarget = null; castMuteTarget = null; volumeMessage.setText(""); show(); return;
+                    }
+                    if (!answer.getStatus().isSuccess()) { castVolumeChanging = false; castVolumeTarget = null; castMuteTarget = null; volumeMessage.setText(""); volumeError = true; }
+                    else try { media.requestStatus(); } catch (RuntimeException disconnected) {
+                        castVolumeChanging = false; castVolumeTarget = null; castMuteTarget = null; volumeMessage.setText(""); volumeError = true;
+                    }
+                    show();
+                });
+                handler.postDelayed(() -> {
+                    if (isDestroyed() || generation != castVolumeGeneration || !castVolumeChanging) return;
+                    castVolumeGeneration++; castVolumeChanging = false; castVolumeTarget = null; castMuteTarget = null; volumeMessage.setText(""); volumeError = true; show();
+                }, 10000);
+                return;
+            }
             if (volume != null) current.setVolume(volume);
             if (mute != null) current.setMute(mute);
             current.requestStatus(); volumeMessage.setText("");
-        } catch (java.io.IOException | RuntimeException failure) { volumeMessage.setText(R.string.hb_stream_volume_failed); }
+        } catch (java.io.IOException | RuntimeException failure) {
+            castVolumeGeneration++; castVolumeChanging = false; castVolumeTarget = null; castMuteTarget = null; volumeMessage.setText("");
+            volumeError = true; show();
+        }
     }
 
     private void showVolume(com.google.android.gms.cast.framework.CastSession current, boolean linked, String name) {
@@ -365,12 +403,23 @@ public final class StreamActivity extends Activity {
         boolean available = visible;
         if (available && castSelected) {
             try {
-                int level = (int) Math.round(current.getVolume() * 100);
-                volumeLabel.setText(getString(R.string.hb_stream_volume_value, name, level));
-                volumeSeek.setContentDescription(getString(R.string.hb_stream_volume, name));
-                if (!volumeDragging) volumeSeek.setProgress(level);
-                volumeMute.setText(current.isMute() ? R.string.hb_stream_unmute : R.string.hb_stream_mute);
-                volumeMute.setCompoundDrawablesRelativeWithIntrinsicBounds(current.isMute() ? R.drawable.ic_stream_volume_off : R.drawable.ic_stream_volume_on, 0, 0, 0);
+                com.google.android.gms.cast.framework.media.RemoteMediaClient media = StreamService.castVolumeClient(current);
+                com.google.android.gms.cast.MediaStatus mediaStatus = media == null ? null : media.getMediaStatus();
+                if (castVolumeChanging && mediaStatus == null) {
+                    castVolumeChanging = false; castVolumeTarget = null; castMuteTarget = null; volumeMessage.setText(""); castVolumeGeneration++;
+                }
+                if (castVolumeChanging && mediaStatus != null
+                        && (castVolumeTarget == null || Math.abs(mediaStatus.getStreamVolume() - castVolumeTarget) < 0.025)
+                        && (castMuteTarget == null || mediaStatus.isMute() == castMuteTarget)) {
+                    castVolumeChanging = false; castVolumeTarget = null; castMuteTarget = null; volumeMessage.setText(""); castVolumeGeneration++;
+                }
+                boolean muted = mediaStatus == null ? current.isMute() : mediaStatus.isMute();
+                int level = (int) Math.round((mediaStatus == null ? current.getVolume() : mediaStatus.getStreamVolume()) * 100);
+                volumeLabel.setText(getString(mediaStatus == null ? R.string.hb_stream_volume_value : R.string.hb_stream_playback_volume_value, name, level));
+                volumeSeek.setContentDescription(getString(mediaStatus == null ? R.string.hb_stream_volume : R.string.hb_stream_playback_volume, name));
+                if (!volumeDragging && !castVolumeChanging) volumeSeek.setProgress(level);
+                volumeMute.setText(muted ? R.string.hb_stream_unmute : R.string.hb_stream_mute);
+                volumeMute.setCompoundDrawablesRelativeWithIntrinsicBounds(muted ? R.drawable.ic_stream_volume_off : R.drawable.ic_stream_volume_on, 0, 0, 0);
             } catch (RuntimeException unavailable) { available = false; }
         } else if (homeAvailable) {
             volumeLabel.setText(getString(R.string.hb_stream_playback_volume_value, name, homeVolumeLevel));
@@ -380,7 +429,7 @@ public final class StreamActivity extends Activity {
             volumeMute.setCompoundDrawablesRelativeWithIntrinsicBounds(homeVolumeMuted ? R.drawable.ic_stream_volume_off : R.drawable.ic_stream_volume_on, 0, 0, 0);
         }
         volumePanel.setVisibility(available ? View.VISIBLE : View.GONE);
-        volumeSeek.setEnabled(available && !homeVolumeChanging); volumeMute.setEnabled(available && !homeVolumeChanging);
+        volumeSeek.setEnabled(available && !homeVolumeChanging && !castVolumeChanging); volumeMute.setEnabled(available && !homeVolumeChanging && !castVolumeChanging);
         if (!available) { volumeMute.setText(R.string.hb_stream_mute); volumeMessage.setText(R.string.hb_stream_volume_unavailable); }
         else if (volumeMessage.getText().toString().equals(getString(R.string.hb_stream_volume_unavailable))) volumeMessage.setText("");
     }

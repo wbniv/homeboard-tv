@@ -27,4 +27,11 @@ public class CastPlaybackRulesTest {
         assertEquals(SeekTarget.Outcome.FAILED, target.timeout(20_001));
         assertFalse(target.pending());
     }
+    @Test public void streamVolumeRequiresOurMediaAndBothAdvertisedControls() {
+        assertTrue(CastPlaybackRules.canControlStreamVolume("our-stream", "our-stream", true, true));
+        assertFalse(CastPlaybackRules.canControlStreamVolume("our-stream", "replacement", true, true));
+        assertFalse(CastPlaybackRules.canControlStreamVolume("our-stream", "our-stream", false, true));
+        assertFalse(CastPlaybackRules.canControlStreamVolume("our-stream", "our-stream", true, false));
+        assertFalse(CastPlaybackRules.canControlStreamVolume("", "", true, true));
+    }
 }

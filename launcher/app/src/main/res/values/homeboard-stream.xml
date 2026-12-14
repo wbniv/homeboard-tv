@@ -7,6 +7,7 @@
     <string name="hb_stream_mute">Mute</string>
     <string name="hb_stream_unmute">Unmute</string>
     <string name="hb_stream_volume_failed">Could not change volume. Try again.</string>
+    <string name="hb_stream_volume_changing">Changing playback volume…</string>
     <string name="hb_stream_volume_unavailable">Volume control unavailable for this screen.</string>
     <string name="hb_stream_destination">"Choose a screen"</string>
     <string name="hb_stream_change_destination">"Change screen"</string>

@@ -7,6 +7,7 @@
     <string name="hb_stream_mute">ปิดเสียง</string>
     <string name="hb_stream_unmute">เปิดเสียง</string>
     <string name="hb_stream_volume_failed">เปลี่ยนระดับเสียงไม่ได้ โปรดลองอีกครั้ง</string>
+    <string name="hb_stream_volume_changing">กำลังเปลี่ยนระดับเสียงวิดีโอ…</string>
     <string name="hb_stream_volume_unavailable">ควบคุมระดับเสียงของหน้าจอนี้ไม่ได้</string>
     <string name="hb_stream_destination">"เลือกหน้าจอ"</string>
     <string name="hb_stream_change_destination">"เปลี่ยนหน้าจอ"</string>

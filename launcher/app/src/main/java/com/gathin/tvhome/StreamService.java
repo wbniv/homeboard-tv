@@ -71,6 +71,18 @@ public final class StreamService extends Service {
     static volatile String currentName = ""; static volatile long currentSize;
     static volatile long tvPositionMs, tvLengthMs;
     static boolean casting() { return castSession != null && castClient != null; }
+    /** Only expose stream controls for the current owned media and advertised capabilities. */
+    static com.google.android.gms.cast.framework.media.RemoteMediaClient castVolumeClient(com.google.android.gms.cast.framework.CastSession session) {
+        try {
+            if (session == null || session != castSession || castClient == null || !session.isConnected() || session.getRemoteMediaClient() != castClient) return null;
+            com.google.android.gms.cast.MediaInfo info = castClient.getMediaInfo();
+            com.google.android.gms.cast.MediaStatus status = castClient.getMediaStatus();
+            if (info == null || status == null || !CastPlaybackRules.canControlStreamVolume(castContent, info.getContentId(),
+                    status.isMediaCommandSupported(com.google.android.gms.cast.MediaStatus.COMMAND_SET_VOLUME),
+                    status.isMediaCommandSupported(com.google.android.gms.cast.MediaStatus.COMMAND_TOGGLE_MUTE))) return null;
+            return castClient;
+        } catch (RuntimeException disconnected) { return null; }
+    }
     /** Where the controls go: the TV's phone link, the session, and the file name its player shows. Set when the TV accepts the stream. */
     private static volatile String ctlHost = "", ctlToken = "", ctlFile = "";
     private static volatile int ctlPort;

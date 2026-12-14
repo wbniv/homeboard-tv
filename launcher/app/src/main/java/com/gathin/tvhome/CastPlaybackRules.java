@@ -20,4 +20,7 @@ final class CastPlaybackRules {
         return requested != null && !requested.isEmpty() && requested.equals(reported);
     }
     static boolean ready(boolean ours, boolean playing, boolean paused) { return ours && (playing || paused); }
+    static boolean canControlStreamVolume(String ours, String reported, boolean volumeSupported, boolean muteSupported) {
+        return owns(ours, reported) && volumeSupported && muteSupported;
+    }
 }
