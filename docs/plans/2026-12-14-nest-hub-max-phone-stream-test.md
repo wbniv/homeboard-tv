@@ -190,3 +190,5 @@ This experiment checks one Nest and one source. Multi-target sessions, video
 groups, synchronization, mixed receiver capabilities and a user-facing picker
 remain separate design and implementation work. The test does not establish
 support for arbitrary MKV codecs, screen-off operation or other Nest models.
+
+**Repeat on 14 December:** coordinator-owned Pixel fixture job `J‑73c14d37d8d4` and Nest job `J‑bf2fc95f28d5` completed with health ready. The receiver reported PLAYING at 20.46 seconds, accepted a seek to 300 seconds, reported PAUSED at 305.11 seconds and resumed PLAYING. Both jobs completed cleanup; the phone settings were restored and read back. Private evidence is in `artifacts/nest-phone-stream-2026-12-14/retry-phone/` and `retry-nest/`. This was a debug fixture and coordinator Cast controls, not the product phone UI; picture and sound were not independently confirmed in this repeat. It does not resolve the immediate-start seek issue.
