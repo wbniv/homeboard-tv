@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/da05bd4) | Prepare independent Cast connection probe |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/b889c57) | Add paired broadcast receiver foundation |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/a2c06f1) | Protect paired playback ownership |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/99f2f7d) | Control Cast playback volume when supported |
@@ -7,6 +8,10 @@
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/9d5fde9) | Add phone volume controls and document Cast2 limitation |
 
 <!--history-meta v1
+da05bd4	author	Will Norris
+da05bd4	added	4
+da05bd4	deleted	0
+da05bd4	files	1
 b889c57	author	Will Norris
 b889c57	added	6
 b889c57	deleted	0
