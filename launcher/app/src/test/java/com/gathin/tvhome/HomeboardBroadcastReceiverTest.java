@@ -17,6 +17,8 @@ public class HomeboardBroadcastReceiverTest {
     private static final class Tv implements HomeboardBroadcastReceiver.Transport {
         volatile String active = "";
         volatile String acceptedUrl = "";
+        volatile long positionMs, lengthMs = 90_000;
+        volatile int volume = 50, beforeMute = 50;
         volatile boolean busy, playing = true, raceOnLoad, failStop;
         final CountDownLatch seekEntered = new CountDownLatch(1), seekDone = new CountDownLatch(1);
         CountDownLatch blockSeek;
@@ -26,7 +28,8 @@ public class HomeboardBroadcastReceiverTest {
             try {
                 JSONObject request = new JSONObject(body);
                 if (path.equals("/api/video-status")) return ok(new JSONObject().put("active", busy || !active.isEmpty())
-                    .put("instanceId", busy ? "other" : active).put("ready", true).put("playing", playing));
+                    .put("instanceId", busy ? "other" : active).put("ready", true).put("playing", playing)
+                    .put("positionMs", positionMs).put("lengthMs", lengthMs));
                 if (path.equals("/api/video-play-conditional")) {
                     if (raceOnLoad) active = "other";
                     if (!request.optString("expectedInstanceId").equals(busy ? "other" : active)) return new LocalHttp.Answer(409, "{}");
@@ -34,10 +37,16 @@ public class HomeboardBroadcastReceiverTest {
                 }
                 if (!request.optString("instanceId").equals(active)) return new LocalHttp.Answer(409, "{}");
                 String action = request.optString("action");
+                if (path.equals("/api/video-volume-conditional")) {
+                    if (action.equals("set")) volume = request.optInt("level");
+                    else if (action.equals("mute")) { if (volume > 0) beforeMute = volume; volume = 0; }
+                    else if (action.equals("unmute")) volume = beforeMute;
+                    return ok(new JSONObject().put("available", true).put("level", volume).put("muted", volume == 0));
+                }
                 if (action.equals("seek")) {
                     seekEntered.countDown();
                     if (blockSeek != null && !blockSeek.await(5, TimeUnit.SECONDS)) throw new IOException("seek timed out");
-                    seekDone.countDown();
+                    positionMs = request.optLong("positionMs"); seekDone.countDown();
                 } else if (action.equals("stop")) {
                     if (failStop) return new LocalHttp.Answer(503, "{}");
                     stops.incrementAndGet(); active = "";
@@ -123,6 +132,23 @@ public class HomeboardBroadcastReceiverTest {
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
             while (runtime.statuses().stream().anyMatch(s -> s.state != StreamBroadcast.State.PLAYING) && System.nanoTime() < deadline) Thread.sleep(10);
             assertTrue(runtime.statuses().stream().allMatch(s -> s.state == StreamBroadcast.State.PLAYING));
+            while (runtime.reference() == null && System.nanoTime() < deadline) Thread.sleep(10);
+            assertNotNull(runtime.reference());
+            while (!runtime.statuses().get(1).volumeAvailable && System.nanoTime() < deadline) Thread.sleep(10);
+            assertTrue(runtime.statuses().get(1).volumeAvailable);
+            runtime.volume("two", "set", 25);
+            deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while ((runtime.statuses().get(1).volumePending || runtime.statuses().get(1).volumeLevel != 25) && System.nanoTime() < deadline) Thread.sleep(10);
+            assertEquals(25, two.volume); assertEquals(50, one.volume);
+            assertEquals(25, runtime.statuses().get(1).volumeLevel);
+            runtime.volume("two", "mute", 0);
+            deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while ((!runtime.statuses().get(1).volumeMuted || runtime.statuses().get(1).volumePending) && System.nanoTime() < deadline) Thread.sleep(10);
+            assertTrue(runtime.statuses().get(1).volumeMuted); assertEquals(50, one.volume);
+            runtime.volume("two", "unmute", 0);
+            deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while ((runtime.statuses().get(1).volumeMuted || runtime.statuses().get(1).volumePending) && System.nanoTime() < deadline) Thread.sleep(10);
+            assertEquals(25, runtime.statuses().get(1).volumeLevel); assertEquals(50, one.volume);
             assertNotEquals(one.acceptedUrl, two.acceptedUrl);
             try (java.io.InputStream input = new java.net.URL(one.acceptedUrl).openStream()) { assertArrayEquals(new byte[] {1, 2, 3}, input.readAllBytes()); }
             try (java.io.InputStream input = new java.net.URL(two.acceptedUrl).openStream()) { assertArrayEquals(new byte[] {1, 2, 3}, input.readAllBytes()); }
@@ -132,6 +158,10 @@ public class HomeboardBroadcastReceiverTest {
             assertEquals(1, one.stops.get()); assertEquals("ours", two.active);
             runtime.control("seek", 10_000);
             assertTrue(two.seekDone.await(3, TimeUnit.SECONDS));
+            two.playing = false;
+            deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (runtime.statuses().get(0).seekState != StreamBroadcast.SeekState.ARRIVED && System.nanoTime() < deadline) Thread.sleep(10);
+            assertEquals(StreamBroadcast.SeekState.ARRIVED, runtime.statuses().get(0).seekState);
         }
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
         while (closes.get() < 2 && System.nanoTime() < deadline) Thread.sleep(10);

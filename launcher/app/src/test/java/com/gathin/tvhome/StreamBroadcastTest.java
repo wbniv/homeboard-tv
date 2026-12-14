@@ -13,9 +13,11 @@ public class StreamBroadcastTest {
         int starts, stops, controls;
         boolean failControl;
         final List<String> commands = new ArrayList<>();
+        final List<Long> volumeGenerations = new ArrayList<>();
         public void start(StreamBroadcast.Observer observer) { this.observer = observer; starts++; }
         public void control(String action, long positionMs) { controls++; commands.add(action + ":" + positionMs); if (failControl) throw new IllegalStateException("disconnected"); }
         public void stop() { stops++; }
+        public void volume(String action, int level, long generation) { volumeGenerations.add(generation); }
         void report(StreamBroadcast.State state) { observer.update(state, ""); }
     }
 
@@ -141,6 +143,91 @@ public class StreamBroadcastTest {
             callback.get().update(StreamBroadcast.State.PLAYING, "");
             assertEquals(List.of("seek:3000", "pause:0"), commands);
             assertEquals(StreamBroadcast.SeekState.DISPATCHED, group.statuses().get(0).seekState);
+        }
+    }
+
+    @Test public void joinUsesFreshNamedReferenceAndRetainsPausedIntent() {
+        AtomicLong clock = new AtomicLong(100);
+        Screen first = new Screen(), added = new Screen(), refused = new Screen();
+        try (StreamBroadcast group = new StreamBroadcast(clock::get)) {
+            group.add("first", "Kitchen", first); first.report(StreamBroadcast.State.PLAYING);
+            assertNull(group.reference());
+            first.observer.position(12_000, 90_000);
+            assertEquals("Kitchen", group.reference().name);
+            group.control("pause", 0); first.report(StreamBroadcast.State.PAUSED);
+            group.addAtReference("added", "Bedroom", added);
+            assertEquals(12_000, group.statuses().get(1).seekTargetMs);
+            added.report(StreamBroadcast.State.PLAYING);
+            assertEquals(List.of("seek:12000", "pause:0"), added.commands);
+            clock.addAndGet(StreamBroadcast.POSITION_FRESH_MS + 1);
+            assertNull(group.reference());
+            assertThrows(IllegalStateException.class, () -> group.addAtReference("refused", "Unknown", refused));
+            assertEquals(0, refused.starts); assertEquals(2, group.statuses().size());
+            first.observer.position(12_200, 90_000);
+            assertEquals("first", group.reference().id);
+            group.remove("first");
+            added.report(StreamBroadcast.State.PAUSED);
+            added.observer.seekAccepted(12_000); added.observer.position(12_000, 90_000);
+            assertEquals("added", group.reference().id);
+        }
+    }
+
+    @Test public void seekRequiresAcknowledgementAndLaterObservedArrival() {
+        AtomicLong clock = new AtomicLong(0);
+        Screen screen = new Screen();
+        try (StreamBroadcast group = new StreamBroadcast(clock::get)) {
+            group.add("tv", "TV", screen); screen.report(StreamBroadcast.State.PLAYING);
+            screen.observer.position(1_000, 90_000);
+            group.control("seek", 10_000);
+            screen.observer.position(10_000, 90_000);
+            assertEquals(StreamBroadcast.SeekState.DISPATCHED, group.statuses().get(0).seekState);
+            assertNull("do not use a timeline while a seek is pending", group.reference());
+            screen.observer.seekAccepted(9_000); screen.observer.position(10_500, 90_000);
+            assertEquals(StreamBroadcast.SeekState.DISPATCHED, group.statuses().get(0).seekState);
+            screen.observer.seekAccepted(10_000); screen.observer.position(10_000, 90_000);
+            assertEquals(StreamBroadcast.SeekState.DISPATCHED, group.statuses().get(0).seekState);
+            screen.observer.position(11_000, 90_000);
+            assertEquals(StreamBroadcast.SeekState.ARRIVED, group.statuses().get(0).seekState);
+            assertEquals(11_000, group.reference().positionMs);
+            screen.report(StreamBroadcast.State.BUFFERING);
+            assertNull(group.reference());
+            screen.report(StreamBroadcast.State.PLAYING);
+            assertNull("a new ready state needs a new observation", group.reference());
+        }
+    }
+
+    @Test public void screenVolumeIsIndependentAndIgnoresStaleReplies() {
+        AtomicLong clock = new AtomicLong(0);
+        Screen a = new Screen(), b = new Screen();
+        try (StreamBroadcast group = new StreamBroadcast(clock::get)) {
+            group.add("a", "Kitchen", a); group.add("b", "Bedroom", b);
+            a.report(StreamBroadcast.State.PLAYING); b.report(StreamBroadcast.State.PLAYING);
+            a.observer.volume(true, 50, false, 0, false); b.observer.volume(true, 80, false, 0, false);
+            group.volume("a", "set", 70);
+            assertTrue(group.statuses().get(0).volumePending);
+            a.observer.volume(true, 50, false, 0, false);
+            assertEquals(50, group.statuses().get(0).volumeLevel);
+            a.observer.volume(true, 70, false, a.volumeGenerations.get(0), false);
+            assertEquals(70, group.statuses().get(0).volumeLevel);
+            assertEquals(80, group.statuses().get(1).volumeLevel);
+            group.volume("a", "set", 40); group.volume("a", "mute", 0);
+            a.observer.volume(true, 40, false, a.volumeGenerations.get(1), false);
+            assertTrue(group.statuses().get(0).volumePending);
+            a.observer.volume(true, 0, true, a.volumeGenerations.get(2), false);
+            assertTrue(group.statuses().get(0).volumeMuted);
+            assertFalse(group.statuses().get(0).volumePending);
+            group.volume("a", "unmute", 0);
+            clock.addAndGet(StreamBroadcast.VOLUME_TIMEOUT_MS);
+            assertTrue(group.statuses().get(0).volumeFailed);
+            a.observer.volume(true, 70, false, a.volumeGenerations.get(3), false);
+            assertTrue("late command reply cannot clear a timeout", group.statuses().get(0).volumeFailed);
+            group.volume("a", "set", 60);
+            a.observer.volume(false, -1, false, a.volumeGenerations.get(4), true);
+            assertTrue(group.statuses().get(0).volumeFailed);
+            assertTrue("a command failure keeps the last observed capability for retry", group.statuses().get(0).volumeAvailable);
+            b.observer.volume(false, -1, false, 0, false);
+            assertFalse(group.statuses().get(1).volumeAvailable);
+            assertThrows(IllegalStateException.class, () -> group.volume("b", "mute", 0));
         }
     }
 }

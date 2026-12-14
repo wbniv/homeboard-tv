@@ -27,7 +27,12 @@ final class HomeboardBroadcastReceiver implements StreamBroadcast.Receiver {
     private boolean started, stopping, released, drainScheduled, seen, everReady, loading;
     private String instance = "", desiredPlayback;
     private Long desiredSeek;
+    private VolumeCommand desiredVolume;
     private long startTime;
+    private static final class VolumeCommand {
+        final String action; final int level; final long generation;
+        VolumeCommand(String action, int level, long generation) { this.action = action; this.level = level; this.generation = generation; }
+    }
 
     HomeboardBroadcastReceiver(String host, int port, String token, String sourceUrl, boolean replaceApproved, Runnable release) {
         this((path, body) -> LocalHttp.postJson(host, port, path, token, body), sourceUrl, replaceApproved, release);
@@ -85,7 +90,13 @@ final class HomeboardBroadcastReceiver implements StreamBroadcast.Receiver {
                     fail("Playback did not become ready"); return;
                 }
                 if (!ready) report(StreamBroadcast.State.BUFFERING, "");
-                else { everReady = true; report(status.optBoolean("playing") ? StreamBroadcast.State.PLAYING : StreamBroadcast.State.PAUSED, ""); }
+                else {
+                    everReady = true; report(status.optBoolean("playing") ? StreamBroadcast.State.PLAYING : StreamBroadcast.State.PAUSED, "");
+                    StreamBroadcast.Observer target;
+                    synchronized (this) { target = stopping ? null : observer; }
+                    if (target != null) target.position(status.optLong("positionMs", -1), status.optLong("lengthMs", -1));
+                    pollVolume();
+                }
             } else if (seen) { fail("Playback was replaced"); return; }
             else if (TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime) >= START_TIMEOUT_MS) { fail("Playback did not start"); return; }
             worker.schedule(this::poll, POLL_MS, TimeUnit.MILLISECONDS);
@@ -101,18 +112,53 @@ final class HomeboardBroadcastReceiver implements StreamBroadcast.Receiver {
         if (!drainScheduled) { drainScheduled = true; worker.execute(this::drain); }
     }
 
+    @Override public synchronized void volume(String action, int level, long generation) {
+        if (stopping || !started) throw new IllegalStateException("Screen disconnected");
+        if (!"set".equals(action) && !"mute".equals(action) && !"unmute".equals(action)) throw new IllegalArgumentException("Unknown volume action");
+        desiredVolume = new VolumeCommand(action, level, generation);
+        if (!drainScheduled) { drainScheduled = true; worker.execute(this::drain); }
+    }
+
+    private void pollVolume() {
+        try { reportVolume(volumeRequest("get", 0), 0, false); }
+        catch (Exception unavailable) { reportVolume(null, 0, false); }
+    }
+
+    private JSONObject volumeRequest(String action, int level) throws Exception {
+        JSONObject body = new JSONObject().put("action", action).put("instanceId", instance);
+        if ("set".equals(action)) body.put("level", level);
+        return request("/api/video-volume-conditional", body);
+    }
+
+    private void reportVolume(JSONObject result, long generation, boolean failed) {
+        StreamBroadcast.Observer target;
+        synchronized (this) { target = stopping ? null : observer; }
+        if (target != null) target.volume(result != null && result.optBoolean("available", false),
+            result == null ? -1 : result.optInt("level", -1), result != null && result.optBoolean("muted", false), generation, failed);
+    }
+
     private void drain() {
         while (true) {
-            Long seek; String playback;
+            Long seek; String playback; VolumeCommand volume;
             synchronized (this) {
                 if (stopping) { drainScheduled = false; return; }
-                seek = desiredSeek; playback = desiredPlayback; desiredSeek = null; desiredPlayback = null;
-                if (seek == null && playback == null) { drainScheduled = false; return; }
+                seek = desiredSeek; playback = desiredPlayback; volume = desiredVolume;
+                desiredSeek = null; desiredPlayback = null; desiredVolume = null;
+                if (seek == null && playback == null && volume == null) { drainScheduled = false; return; }
             }
             try {
-                if (seek != null) command("seek", seek);
+                if (seek != null) {
+                    command("seek", seek);
+                    StreamBroadcast.Observer target;
+                    synchronized (this) { target = stopping ? null : observer; }
+                    if (target != null) target.seekAccepted(seek);
+                }
                 if (playback != null && !isStopping()) command(playback, 0);
             } catch (Exception failure) { fail("Playback control failed"); return; }
+            if (volume != null && !isStopping()) {
+                try { reportVolume(volumeRequest(volume.action, volume.level), volume.generation, false); }
+                catch (Exception failure) { reportVolume(null, volume.generation, true); }
+            }
         }
     }
 
@@ -130,7 +176,7 @@ final class HomeboardBroadcastReceiver implements StreamBroadcast.Receiver {
 
     @Override public synchronized void stop() {
         if (stopping) return;
-        stopping = true; desiredSeek = null; desiredPlayback = null;
+        stopping = true; desiredSeek = null; desiredPlayback = null; desiredVolume = null;
         worker.execute(() -> { stopOwned(); cleanup(); });
     }
 

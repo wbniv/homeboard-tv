@@ -62,9 +62,17 @@ final class StreamBroadcastRuntime implements AutoCloseable {
         group.add(target.id, target.name, new EndpointReceiver(target));
     }
 
+    synchronized void addAtReference(Target target) {
+        if (closed) throw new IllegalStateException("Broadcast is closed");
+        if (target == null) throw new IllegalArgumentException("Missing screen");
+        group.addAtReference(target.id, target.name, new EndpointReceiver(target));
+    }
+
     synchronized void remove(String id) { if (!closed) group.remove(id); }
     synchronized void control(String action, long positionMs) { if (!closed) group.control(action, positionMs); }
+    synchronized void volume(String id, String action, int level) { if (!closed) group.volume(id, action, level); }
     synchronized List<StreamBroadcast.Status> statuses() { return group.statuses(); }
+    synchronized StreamBroadcast.Reference reference() { return group.reference(); }
     boolean stopUnconfirmed() { return unconfirmedStop.get(); }
 
     @Override public void close() { close(null); }
@@ -157,6 +165,12 @@ final class StreamBroadcastRuntime implements AutoCloseable {
             StreamBroadcast.Receiver receiver;
             synchronized (this) { receiver = stopped ? null : delegate; }
             if (receiver != null) receiver.control(action, positionMs);
+        }
+        @Override public void volume(String action, int level, long generation) {
+            StreamBroadcast.Receiver receiver;
+            synchronized (this) { receiver = stopped ? null : delegate; }
+            if (receiver == null) throw new IllegalStateException("Screen volume unavailable");
+            receiver.volume(action, level, generation);
         }
         @Override public void stop() {
             StreamBroadcast.Receiver receiver;

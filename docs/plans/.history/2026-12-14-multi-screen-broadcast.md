@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/5ed725c) | Give broadcast runtime a foreground service owner |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/f2ac1c5) | Prepare independent broadcast receiver endpoints |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/b47a902) | Queue broadcast controls while screens start |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/da05bd4) | Prepare independent Cast connection probe |
@@ -10,6 +11,10 @@
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/9d5fde9) | Add phone volume controls and document Cast2 limitation |
 
 <!--history-meta v1
+5ed725c	author	Will Norris
+5ed725c	added	20
+5ed725c	deleted	5
+5ed725c	files	1
 f2ac1c5	author	Will Norris
 f2ac1c5	added	18
 f2ac1c5	deleted	0

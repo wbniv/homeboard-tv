@@ -115,7 +115,7 @@ The coordinator is for authorized automated device testing only; it is not a dep
 
 **0.1.321 rollout:** `task check`, focused phone/player tests, `task build` through deployment and `task bundle` passed. The frozen APK SHA-256 is `9bec208567544ec315399b0e134e21ec10f46a1d305e063d3e857e65c3671ffd`. Cast1 install/launch job J‑be2b8ab34161 completed. The Pixel's install jobs J‑56c0d691889b and J‑70cbe0fa7677 verified the installed APK but failed `install-foreground-changed`; health was ready and neither is a successful full job. Tablet install J‑271b81e228f8 failed transport; coordinator readd J‑0bf21326b86a recovered it and same-APK retry J‑524e4d3070cf completed with settings restored. Receipts are in `artifacts/deployments/0.1.321/`. None of these results proves actual phone-to-TV playback.
 
-**Paired receiver work in progress:** `HomeboardBroadcastReceiver` uses a separate serial network worker per screen, checks the returned playback identifier for controls and stop, coalesces queued controls, releases its endpoint and reports observed player readiness. Its conditional load reserves the observed player on the main thread; a later takeover invalidates the reservation, and stopping while the load is pending cancels it. Tests exercise isolation, refused busy and changed screens, conditional stop after replacement and the authenticated phone API. The adapter is not wired into the app: startup seek queuing, independent approvals, per-screen volume, lifecycle handling and physical acceptance remain open. The new player `ready` status is evidence of player readiness, not proof of visible picture or audible sound.
+**Paired receiver groundwork:** `HomeboardBroadcastReceiver` uses a separate serial network worker per screen, checks the returned playback identifier for controls and stop, coalesces queued controls, releases its endpoint and reports observed player readiness. Its conditional load reserves the observed player on the main thread; a later takeover invalidates the reservation, and stopping while the load is pending cancels it. Tests exercise isolation, refused busy and changed screens, conditional stop after replacement and the authenticated phone API. At this checkpoint the adapter was not wired into the app. The new player `ready` status is evidence of player readiness, not proof of visible picture or audible sound.
 
 Conditional load and control use distinct API paths so a receiver that lacks them rejects the request instead of ignoring an ownership condition. Reservations expire and recheck the phone's live approval at launch. The existing single-screen paired sender now uses conditional control and volume paths as well; sender and paired receiver must both have the current protocol. Physical regression and authorization-expiry checks remain open.
 
@@ -145,6 +145,27 @@ Failed conditional stops and ambiguous loads are reported as unconfirmed. The ph
 workflow does not use this interface yet. Independent Cast transport, group UI,
 timeline and per-screen volume, and physical acceptance remain open. The runtime's
 loopback tests are simulations, not evidence of device playback.
+
+**Timeline and volume work in progress:** the group controller retains observed
+positions and a named, fresh reference. An addition may join that position and the
+current pause intent; if no fresh reference exists, the caller must offer a choice
+instead of inventing one. A seek is marked arrived only after the paired screen
+accepts it and subsequent position observations satisfy the arrival rule. Each
+paired screen independently reports and controls owned-player volume, with command
+generations that reject stale replies, bounded pending state and capability-based
+visibility. These are internal APIs; the chooser, timeline and volume rows are not
+yet exposed by the phone workflow. Tests use simulated receivers and do not prove
+physical picture, sound or synchronized playback.
+
+**0.1.327 timeline and volume rollout:** Full container `task check`, focused
+controller/receiver tests, debug assembly and release bundle passed. Cast1
+J‑e989652b7a3c and Pixel J‑efe06d855223 completed installation of APK SHA-256
+`a9c48d4e69e0e6fe1981bdce09c676cdf7126d479f7356125b441586759e8d58`.
+The original fleet command failed when tablet J‑c1ea6638b112 could not connect;
+coordinator readd J‑679996df2286 recovered it and retry J‑c89cb60e5f3a completed
+installation of the identical APK. Original and retry receipts are under
+`artifacts/deployments/0.1.327/`. Simulated volume and seek tests are not physical
+acceptance, and no group chooser or independent Cast adapter is enabled.
 
 **0.1.325 runtime rollout:** Container `task check`, the focused runtime and paired
 receiver tests, and release bundle packaging passed. The independent adapter test

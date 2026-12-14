@@ -131,9 +131,12 @@ public final class StreamService extends Service {
     /** In-process only: screen approvals never travel in service intents or saved state. */
     final class BroadcastBinder extends Binder {
         void add(StreamBroadcastRuntime.Target target) { activeBroadcast().add(target); }
+        void addAtReference(StreamBroadcastRuntime.Target target) { activeBroadcast().addAtReference(target); }
         void remove(String id) { activeBroadcast().remove(id); }
         void control(String action, long positionMs) { activeBroadcast().control(action, positionMs); }
+        void volume(String id, String action, int level) { activeBroadcast().volume(id, action, level); }
         List<StreamBroadcast.Status> statuses() { checkThread(); return broadcast == null ? Collections.emptyList() : broadcast.statuses(); }
+        StreamBroadcast.Reference reference() { checkThread(); return broadcast == null ? null : broadcast.reference(); }
         private StreamBroadcastRuntime activeBroadcast() {
             checkThread();
             if (broadcast == null || broadcastStopping) throw new IllegalStateException("Broadcast is unavailable");
