@@ -340,11 +340,8 @@ public final class StreamService extends Service {
                 if (generation.get() != request || castClient != client) return;
                 com.google.android.gms.cast.MediaInfo info = client.getMediaInfo();
                 if (stopTv && info != null && CastPlaybackRules.owns(castContent, info.getContentId())) {
+                    // Keep the selected route connected so another video can start without reselecting it.
                     client.stop();
-                    try {
-                        com.google.android.gms.cast.framework.SessionManager manager = com.google.android.gms.cast.framework.CastContext.getSharedInstance(this).getSessionManager();
-                        if (manager.getCurrentCastSession() == castSession) manager.endCurrentSession(true);
-                    } catch (RuntimeException | LinkageError unavailable) { /* receiver may already have disconnected */ }
                 }
                 finish("ended", "");
             });

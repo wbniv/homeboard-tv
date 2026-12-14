@@ -19,16 +19,26 @@ public class StreamNotificationTest {
         return ReflectionHelpers.callInstanceMethod(service, "notification", ClassParameter.from(String.class, name), ClassParameter.from(String.class, "Streaming to Bedroom TV"));
     }
 
-    @Test public void itIsAMediaRemoteWithBackPlayForwardAndStop() {
+    @Test public void itIsAMediaRemoteWithBackPlayForwardAndStop() throws Exception {
         StreamService service = Robolectric.buildService(StreamService.class).create().get();
-        Notification n = built(service, "Survivor.S51E12.mkv");
-        assertEquals("android.app.Notification$MediaStyle", n.extras.getString(Notification.EXTRA_TEMPLATE));
-        assertNotNull("tied to a media session, so the lock screen and the seek bar can use it", n.extras.get(Notification.EXTRA_MEDIA_SESSION));
-        assertEquals(4, n.actions.length);
-        assertEquals("Back 10 seconds", n.actions[0].title.toString());
-        assertEquals("Play", n.actions[1].title.toString());
-        assertEquals("Forward 30 seconds", n.actions[2].title.toString());
-        assertEquals("Stop", n.actions[3].title.toString());
+        StreamFileServer.Source source = new StreamFileServer.Source() {
+            public long size() { return 1; }
+            public String mime() { return "video/mp4"; }
+            public int read(long position, byte[] buffer, int offset, int length) { return -1; }
+            public void close() { }
+        };
+        try (StreamFileServer server = new StreamFileServer(source, java.net.InetAddress.getLoopbackAddress(), null, "video.mp4", System::currentTimeMillis)) {
+            ReflectionHelpers.setField(service, "server", server);
+            StreamService.state = "serving";
+            Notification n = built(service, "Survivor.S51E12.mkv");
+            assertEquals("android.app.Notification$MediaStyle", n.extras.getString(Notification.EXTRA_TEMPLATE));
+            assertNotNull("tied to a media session, so the lock screen and the seek bar can use it", n.extras.get(Notification.EXTRA_MEDIA_SESSION));
+            assertEquals(4, n.actions.length);
+            assertEquals("Back 10 seconds", n.actions[0].title.toString());
+            assertEquals("Play", n.actions[1].title.toString());
+            assertEquals("Forward 30 seconds", n.actions[2].title.toString());
+            assertEquals("Stop", n.actions[3].title.toString());
+        } finally { ReflectionHelpers.setField(service, "server", null); StreamService.state = "ended"; }
     }
 
     @Test public void theFileNameIsNotOnALockScreenThatHidesContent() {

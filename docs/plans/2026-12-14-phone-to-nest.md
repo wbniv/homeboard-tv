@@ -119,6 +119,10 @@ service integration and real-device acceptance remain open.
 - Will accepted directly compatible files for the first release and asked that a representative MKV conversion be retained as a follow-up test case; it is tracked in TODO.
 - A phone may discover multiple devices with similar names. Verify whether Google's standard Cast chooser can be presented alongside the existing Homeboard choice without inventing duplicate or misleading entries.
 
+## User-led Nest playback, 14 December
+
+Will played a video from the Pixel on the kitchen Nest using the product flow. After Stop the phone appeared to try reconnecting without success; selecting Kitchen again through Change screen worked. Some MKV and MP4 files did not play and may have buffered indefinitely. Their track metadata and the cause remain unknown. The next build keeps the selected Cast session after Stop so another video can be started without reselecting; this requires user-led verification. Will requested lossless transformations and wrappers only, without re-transcoding; see the updated [preparation plan](2026-12-14-mkv-conversion.md).
+
 ## Phase 1 implementation record
 
 Will asked to implement Phase 1 and clarified that the multi-device result was a
@@ -150,3 +154,7 @@ tablet install (`J‑3a2a0a247e34`) is queued behind another owned session. The
 full Android test suite and lint passed in the background (the run was started
 under the 0.1.314 deployment before the 0.1.315 build). This deployment is
 not evidence that the phone-driven Cast playback acceptance above has passed.
+
+**Deployment 0.1.316:** the container build and fast checks passed. Cast1 installed and launch-verified. The initial Pixel install was refused with `install-over-foreground`; a later retry `J‑b68f5009ff02` completed with verified evidence in `artifacts/deployments/0.1.316/phone-retry-evidence/`. Tablet install `J‑7b58bc7cf5b8` failed `install-over-foreground`; retry `J‑db6ca4dab524` completed, with verified evidence in `artifacts/deployments/0.1.316/tablet-retry-evidence/`. The changed Stop behavior and experimental narrow MKV preparation require user-led acceptance.
+
+Full `task check`: 1,152 of 1,153 Android tests passed; `StreamNotificationTest.itIsAMediaRemoteWithBackPlayForwardAndStop` expected a media-style notification without a running file server, while the current implementation shows Stop only in that state. After fixing the test setup to supply a running file server, `task check` passed the complete Android test suite and lint.
