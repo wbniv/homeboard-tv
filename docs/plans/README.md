@@ -162,4 +162,5 @@ missing rows on commit.*
 
 | [Stream to a tablet](2026-12-13-stream-to-tablet.md) | Uses the paired tablet receiver for phone video sources; physical playback acceptance remains open. | [`d1c233d`](https://github.com/wbniv/homeboard-tv/commit/d1c233d) | Feature |
 | [Play a phone video on a Nest or Chromecast](2026-12-14-phone-to-nest.md) | Draft for review: Cast playback, Phase 2 simultaneous broadcasting to multiple screens, and a separately tracked MKV conversion test. | Draft for review | Feature |
+| [Play MKV videos on Cast screens](2026-12-14-mkv-conversion.md) | Proposed conversion, phone workflow, engine comparison and real-device acceptance. | Draft for review | Feature |
 | [Test phone-hosted video on the Nest Hub Max](2026-12-14-nest-hub-max-phone-stream-test.md) | Records coordinator-owned Cast playback and seek experiments with a Pixel-hosted MP4 and explicit evidence limits. | [`727cae8`](https://github.com/wbniv/homeboard-tv/commit/727cae8) | Investigation |

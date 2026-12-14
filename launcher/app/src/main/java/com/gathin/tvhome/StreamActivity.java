@@ -30,13 +30,15 @@ import android.widget.TextView;
  * video from the system picker and starts {@link StreamService}, which serves it; the screen can then be closed or the phone locked.
  */
 public final class StreamActivity extends Activity {
-    private static final int PICK = 41, NOTIFICATIONS = 42;
+    private static final int PICK = 41, NOTIFICATIONS = 42, PICK_FOLDER = 43;
     private String tv = "", token = "", tvName = "";
     private boolean castSelected;
     private String castName = "", castDeviceId = "";
     private long castSelectedAt;
-    private Uri video; private String videoName = ""; private long videoSize;
+    private Uri video, videoFolder; private String videoName = ""; private long videoSize;
     private int inputError;
+    private int selectionRevision, selectionAssessment;
+    private boolean checkingSelection, replaceWhenChecked;
     private TextView target, fileName, fileMeta, status;
     private ActionButton choose, chooseAnother, start, destination;
     /** The chosen video and what acts on it live in one card; choosing a different video is a separate section below it. */
@@ -57,6 +59,7 @@ public final class StreamActivity extends Activity {
         readLink(getIntent());
         if (saved != null) {
             castSelected = saved.getBoolean("castSelected"); castName = saved.getString("castName", ""); castDeviceId = saved.getString("castDeviceId", ""); castSelectedAt = saved.getLong("castSelectedAt");
+            videoFolder = saved.getParcelable("videoFolder");
             Uri previous = saved.getParcelable("selectedVideo"); if (previous != null) setVideo(previous);
         } else if (StreamService.casting()) {
             com.google.android.gms.cast.framework.CastSession current = CastDestinations.session(this);
@@ -76,7 +79,9 @@ public final class StreamActivity extends Activity {
         fileName = text("", 18, true); fileName.setMaxLines(2); fileName.setEllipsize(TextUtils.TruncateAt.MIDDLE);   // a long name keeps its start and its extension
         fileMeta = text("", 14, false); fileMeta.setTextColor(MUTED);
         buildVtr();
-        start = new ActionButton(R.drawable.ic_stream_cast, true); start.setOnClickListener(v -> begin());
+        start = new ActionButton(R.drawable.ic_stream_cast, true); start.setOnClickListener(v -> {
+            if (StreamService.state.equals("preparing")) startService(new Intent(this, StreamService.class).setAction(StreamService.ACTION_STOP)); else begin();
+        });
         status = text("", 15, false);
         hint = card(text(getString(R.string.hb_stream_keep), 14, false));
         cardHeader = text("", 12, true); cardHeader.setTextColor(MUTED); cardHeader.setAllCaps(true); cardHeader.setLetterSpacing(0.06f);
@@ -102,17 +107,19 @@ public final class StreamActivity extends Activity {
             Uri shared = getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
             if (shared != null) setVideo(shared);
         }
+        checkSelection();
     }
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent); setIntent(intent); readLink(intent);
-        if (Intent.ACTION_SEND.equals(intent.getAction())) { Uri shared = intent.getParcelableExtra(Intent.EXTRA_STREAM); if (shared != null) setVideo(shared); }
+        if (Intent.ACTION_SEND.equals(intent.getAction())) { Uri shared = intent.getParcelableExtra(Intent.EXTRA_STREAM); if (shared != null) { setVideo(shared); checkSelection(); } }
     }
     @Override protected void onSaveInstanceState(Bundle out) {
-        super.onSaveInstanceState(out); out.putBoolean("castSelected", castSelected); out.putString("castName", castName); out.putString("castDeviceId", castDeviceId); out.putLong("castSelectedAt", castSelectedAt); out.putParcelable("selectedVideo", video);
+        super.onSaveInstanceState(out); out.putBoolean("castSelected", castSelected); out.putString("castName", castName); out.putString("castDeviceId", castDeviceId); out.putLong("castSelectedAt", castSelectedAt); out.putParcelable("selectedVideo", video); out.putParcelable("videoFolder", videoFolder);
     }
     @Override protected void onResume() { super.onResume(); handler.post(refresh); }
     @Override protected void onPause() { handler.removeCallbacks(refresh); super.onPause(); }
+    @Override protected void onDestroy() { selectionRevision++; super.onDestroy(); }
 
     /** {@code homeboard://stream?tv=http://IP:PORT&token=...&name=Bedroom TV}, sent by the paired page to this app only. */
     private void readLink(Intent intent) {
@@ -125,15 +132,65 @@ public final class StreamActivity extends Activity {
     }
 
     private void pick() {
+        if (videoFolder != null) browseFolder();
+        else new android.app.AlertDialog.Builder(this).setTitle(R.string.hb_stream_choose)
+                .setItems(new String[]{getString(R.string.hb_folder_choose), getString(R.string.hb_folder_single)},
+                        (dialog, which) -> { if (which == 0) pickFolder(); else pickFile(); }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void pickFolder() {
+        Intent open = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(open, PICK_FOLDER);
+    }
+
+    private void pickFile() {
         Intent open = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("video/*");
         startActivityForResult(open, PICK);
     }
 
-    @Override protected void onActivityResult(int request, int result, Intent data) {
-        if (request != PICK || result != RESULT_OK || data == null || data.getData() == null) return;
-        setVideo(data.getData());
-        if (running()) begin();
+    private void browseFolder() {
+        try {
+            FolderVideoBrowser.show(this, videoFolder, castSelected, new FolderVideoBrowser.Actions() {
+                @Override public void selected(Uri uri) { selectVideo(uri); }
+                @Override public void chooseFolder() { pickFolder(); }
+                @Override public void chooseFile() { pickFile(); }
+            });
+        } catch (IllegalArgumentException | SecurityException unavailable) {
+            videoFolder = null; inputError = R.string.hb_folder_unavailable; show(); pickFile();
+        }
+    }
+
+    private void selectVideo(Uri selected) {
+        boolean replace = running(); setVideo(selected); checkSelection();
+        if (replace) { if (checkingSelection) replaceWhenChecked = true; else begin(); }
         show();
+    }
+
+    /** The file picker and Share flow get the same advisory check as the folder list. */
+    private void checkSelection() {
+        int revision = ++selectionRevision; selectionAssessment = 0; checkingSelection = false; replaceWhenChecked = false;
+        if (!castSelected || video == null || !CastPlaybackRules.mkv(videoName)) return;
+        Uri selected = video; checkingSelection = true; selectionAssessment = R.string.hb_folder_checking;
+        new Thread(() -> {
+            int result;
+            try { result = MkvPreparation.eligible(getApplicationContext(), selected) ? R.string.hb_folder_can_prepare : R.string.hb_folder_unsupported; }
+            catch (Exception unavailable) { result = R.string.hb_folder_unknown; }
+            final int assessment = result;
+            handler.post(() -> {
+                if (revision != selectionRevision || isFinishing() || isDestroyed()) return;
+                checkingSelection = false; selectionAssessment = assessment;
+                if (replaceWhenChecked) { replaceWhenChecked = false; if (running() && assessment != R.string.hb_folder_unsupported) begin(); }
+                show();
+            });
+        }, "selected-video-check").start();
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        if (request == PICK_FOLDER) {
+            videoFolder = data.getData();
+            browseFolder();
+        } else if (request == PICK) selectVideo(data.getData());
     }
 
     private void setVideo(Uri selected) {
@@ -149,8 +206,8 @@ public final class StreamActivity extends Activity {
 
     private void chooseDestination() {
         Runnable open = () -> CastDestinations.choose(this, tv.isEmpty() || token.isEmpty() ? "" : (tvName.isEmpty() ? "TV" : tvName), new CastDestinations.Choice() {
-            @Override public void homeboard() { castSelected = false; castName = ""; castDeviceId = ""; show(); }
-            @Override public void cast(String name, String deviceId) { castSelected = true; castName = name; castDeviceId = deviceId; castSelectedAt = SystemClock.elapsedRealtime(); show(); }
+            @Override public void homeboard() { castSelected = false; castName = ""; castDeviceId = ""; checkSelection(); show(); }
+            @Override public void cast(String name, String deviceId) { castSelected = true; castName = name; castDeviceId = deviceId; castSelectedAt = SystemClock.elapsedRealtime(); checkSelection(); show(); }
         });
         if (running()) {
             new android.app.AlertDialog.Builder(this).setTitle(R.string.hb_stream_switch_title).setMessage(R.string.hb_stream_switch_message)
@@ -161,15 +218,17 @@ public final class StreamActivity extends Activity {
     }
 
     private void begin() {
+        if (checkingSelection || selectionAssessment == R.string.hb_folder_unsupported) return;
         if (video == null || (!castSelected && (tv.isEmpty() || token.isEmpty()))) return;
         if (castSelected) {
             com.google.android.gms.cast.framework.CastSession selected = CastDestinations.session(this);
             if (selected == null || !selected.isConnected() || selected.getCastDevice() == null
                     || !castDeviceId.equals(selected.getCastDevice().getDeviceId())) return;
         }
-        if (castSelected && !CastPlaybackRules.supported(videoName)) {
+        if (castSelected && !CastPlaybackRules.supported(videoName) && !CastPlaybackRules.mkv(videoName)) {
             inputError = R.string.hb_stream_compatible; show(); return;
         }
+        selectionAssessment = 0;
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATIONS);   // the service runs without it, but its notification (and Stop) would be hidden
         Intent service = new Intent(this, StreamService.class).setData(video).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -187,7 +246,7 @@ public final class StreamActivity extends Activity {
         String state = StreamService.state;
         boolean running = running();
         destination.setLabel(getString(linked || castSelected ? R.string.hb_stream_change_destination : R.string.hb_stream_destination));
-        target.setText(linked ? getString(running ? R.string.hb_stream_to_tv : R.string.hb_stream_ready, name) : castSelected ? getString(castSelectedAt > 0 && SystemClock.elapsedRealtime() - castSelectedAt > 30_000 ? R.string.hb_stream_cast_connection_failed : R.string.hb_stream_cast_connecting, name) : getString(R.string.hb_stream_no_tv));
+        target.setText(linked ? getString(state.equals("preparing") ? R.string.hb_stream_preparing_to : running ? R.string.hb_stream_to_tv : R.string.hb_stream_ready, name) : castSelected ? getString(castSelectedAt > 0 && SystemClock.elapsedRealtime() - castSelectedAt > 30_000 ? R.string.hb_stream_cast_connection_failed : R.string.hb_stream_cast_connecting, name) : getString(R.string.hb_stream_no_tv));
         // What is shown comes from the service while it streams, so the screen is right after it is left and reopened.
         boolean haveVideo = video != null || running;
         String shownName = running && !StreamService.currentName.isEmpty() ? StreamService.currentName : videoName;
@@ -196,23 +255,25 @@ public final class StreamActivity extends Activity {
         nowCard.setVisibility(haveVideo ? View.VISIBLE : View.GONE);
         divider.setVisibility(haveVideo ? View.VISIBLE : View.GONE); sectionHeader.setVisibility(haveVideo ? View.VISIBLE : View.GONE);
         chooseAnother.setVisibility(haveVideo ? View.VISIBLE : View.GONE); chooseAnother.setEnabled(true);
-        cardHeader.setText(running ? R.string.hb_stream_now_streaming : R.string.hb_stream_selected);
+        cardHeader.setText(state.equals("preparing") ? R.string.hb_stream_preparing_title : running ? R.string.hb_stream_now_streaming : R.string.hb_stream_selected);
         fileName.setText(shownName);
-        fileMeta.setText(running ? getString(R.string.hb_stream_size_sent, size(shownSize), size(StreamService.bytesSent)) : size(shownSize));
-        start.setLabel(getString(R.string.hb_stream_start, name));   // always "Stream to <TV>": the status line says what happened
-        start.setEnabled(linked && video != null); start.setVisibility(running ? View.GONE : View.VISIBLE);
+        fileMeta.setText(!running && castSelected && CastPlaybackRules.mkv(shownName) ? getString(R.string.hb_stream_mkv_notice, size(shownSize)) : running && !state.equals("preparing") ? getString(R.string.hb_stream_size_sent, size(shownSize), size(StreamService.bytesSent)) : size(shownSize));
+        hint.setVisibility(state.equals("preparing") ? View.GONE : View.VISIBLE);
+        start.setLabel(state.equals("preparing") ? getString(R.string.hb_stream_cancel_preparing) : getString(R.string.hb_stream_start, name));
+        start.setEnabled(state.equals("preparing") || (linked && video != null && !checkingSelection && selectionAssessment != R.string.hb_folder_unsupported)); start.setVisibility(!running || state.equals("preparing") ? View.VISIBLE : View.GONE);
         showVtr(state.equals("serving"));
         switch (state) {
             case "starting": status.setText(R.string.hb_stream_starting); break;
+            case "preparing": status.setText(R.string.hb_stream_preparing); break;
             case "buffering": status.setText(R.string.hb_stream_buffering); break;
-            case "ended": status.setText(R.string.hb_stream_stopped); break;
-            case "failed": status.setText(getString(R.string.hb_stream_failed, StreamService.detail)); break;
-            default: status.setText(inputError == 0 ? "" : getString(inputError));
+            case "ended": status.setText(selectionAssessment != 0 ? getString(selectionAssessment) : getString(R.string.hb_stream_stopped)); break;
+            case "failed": status.setText(selectionAssessment != 0 ? getString(selectionAssessment) : getString(R.string.hb_stream_failed, StreamService.detail)); break;
+            default: status.setText(inputError != 0 ? getString(inputError) : selectionAssessment != 0 ? getString(selectionAssessment) : "");
         }
         status.setVisibility(status.getText().length() == 0 ? View.GONE : View.VISIBLE);
     }
 
-    private static boolean running() { return StreamService.state.equals("starting") || StreamService.state.equals("buffering") || StreamService.state.equals("serving"); }
+    private static boolean running() { return StreamService.state.equals("starting") || StreamService.state.equals("preparing") || StreamService.state.equals("buffering") || StreamService.state.equals("serving"); }
 
     private void buildVtr() {
         vtr = new LinearLayout(this); vtr.setOrientation(LinearLayout.VERTICAL);

@@ -28,6 +28,7 @@ import android.os.PowerManager;
 import android.util.Log;
 import org.json.JSONObject;
 import java.io.FileInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.Inet4Address;
@@ -85,6 +86,7 @@ public final class StreamService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private volatile StreamFileServer server;
     private final java.util.concurrent.atomic.AtomicInteger generation = new java.util.concurrent.atomic.AtomicInteger();
+    private final Object lifecycleLock = new Object();
     private WifiManager.WifiLock wifi;
     private PowerManager.WakeLock wake;
     private String tvName = "TV";
@@ -98,19 +100,22 @@ public final class StreamService extends Service {
     private int shownState = -1;
     private long castStartedAt;
 
+    @Override public void onCreate() { super.onCreate(); MkvPreparation.clearAbandoned(this); }
+
     @Override public IBinder onBind(Intent intent) { return null; }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? null : intent.getAction();
-        if (ACTION_STOP.equals(action)) { generation.incrementAndGet(); endStream(true); return START_NOT_STICKY; }
+        if (ACTION_STOP.equals(action)) { endStream(true); return START_NOT_STICKY; }
         if (ACTION_BACK.equals(action) || ACTION_FORWARD.equals(action) || ACTION_PLAY_PAUSE.equals(action)) {   // a key on the notification
-            if (server == null) { stopSelf(); return START_NOT_STICKY; }   // a stale notification: nothing is streaming
+            if (server == null) return START_NOT_STICKY;   // preparation has no playback controls yet
             if (ACTION_BACK.equals(action)) skip(-10_000); else if (ACTION_FORWARD.equals(action)) skip(30_000); else control(tvPlaying ? "pause" : "play", 0);
             return START_NOT_STICKY;
         }
         if (intent == null || intent.getData() == null) { stopSelf(); return START_NOT_STICKY; }
-        int request = generation.incrementAndGet();
-        if (server != null) replaceStream();   // one stream at a time: a new one replaces the old, and the service stays up
+        int request;
+        synchronized (lifecycleLock) { request = generation.incrementAndGet(); }
+        if (server != null || state.equals("starting") || state.equals("preparing") || state.equals("buffering")) replaceStream();
         tvName = intent.getStringExtra(EXTRA_TV_NAME) == null ? "TV" : intent.getStringExtra(EXTRA_TV_NAME);
         String name = intent.getStringExtra(EXTRA_NAME) == null ? "video" : intent.getStringExtra(EXTRA_NAME);
         startSession();
@@ -124,7 +129,7 @@ public final class StreamService extends Service {
             try { selected = com.google.android.gms.cast.framework.CastContext.getSharedInstance(this).getSessionManager().getCurrentCastSession(); }
             catch (RuntimeException | LinkageError unavailable) { /* reported below */ }
             if (selected == null || !selected.isConnected() || selected.getCastDevice() == null || selected.getRemoteMediaClient() == null
-                    || !CastPlaybackRules.owns(intent.getStringExtra(EXTRA_CAST_ID), selected.getCastDevice().getDeviceId()) || !CastPlaybackRules.supported(name)) {
+                    || !CastPlaybackRules.owns(intent.getStringExtra(EXTRA_CAST_ID), selected.getCastDevice().getDeviceId()) || !(CastPlaybackRules.supported(name) || CastPlaybackRules.mkv(name))) {
                 finish("failed", getString(R.string.hb_stream_cast_unavailable)); return START_NOT_STICKY;
             }
         }
@@ -135,23 +140,41 @@ public final class StreamService extends Service {
     }
 
     private void begin(Uri uri, String tv, String token, String name, com.google.android.gms.cast.framework.CastSession cast, InetAddress castAddress, int request) {
+        StreamFileServer.Source source = null;
         try {
             URL tvUrl = cast == null ? new URL(tv) : null;
             InetAddress tvAddress = cast == null ? InetAddress.getByName(tvUrl.getHost()) : castAddress;
             if (tvAddress == null || !tvAddress.isSiteLocalAddress()) throw new IOException(getString(R.string.hb_stream_wifi));
             InetAddress mine = wifiAddress();
             if (mine == null) throw new IOException("No Wi‑Fi address");
-            ContentSource source = new ContentSource(getContentResolver(), uri);
+            source = new ContentSource(getContentResolver(), uri);
             long size = source.size();
             if (size <= 0) throw new IOException("Empty file");
-            StreamFileServer started = new StreamFileServer(source, mine, tvAddress, name, System::currentTimeMillis);
-            if (generation.get() != request) { started.close(); return; }
-            server = started;
-            holdLocks();
+            if (cast != null && CastPlaybackRules.mkv(name)) {
+                source.close(); source = null;
+                synchronized (lifecycleLock) {
+                    if (generation.get() != request) return;
+                    state = "preparing"; currentName = name; currentSize = size;
+                    holdLocks();
+                }
+                handler.post(() -> { if (generation.get() == request) update(name, getString(R.string.hb_stream_preparing)); });
+                File prepared = MkvPreparation.remux(this, uri, size, () -> generation.get() != request);
+                if (generation.get() != request) { prepared.delete(); return; }
+                try { source = new PreparedSource(prepared); }
+                catch (IOException unavailable) { prepared.delete(); throw unavailable; }
+            }
+            String servedName = cast != null && CastPlaybackRules.mkv(name) ? name.substring(0, name.length() - 4) + ".mp4" : name;
+            StreamFileServer started = new StreamFileServer(source, mine, tvAddress, servedName, System::currentTimeMillis);
+            source = null; // the server owns and closes the source
+            synchronized (lifecycleLock) {
+                if (generation.get() != request) { started.close(); return; }
+                server = started;
+                if (wake == null) holdLocks();
+            }
             String address = started.url(mine.getHostAddress());
             if (cast != null) {
                 currentName = name; currentSize = size;
-                handler.post(() -> { if (generation.get() == request) loadCast(cast, address, CastPlaybackRules.mime(name), name); });
+                handler.post(() -> { if (generation.get() == request) loadCast(cast, address, CastPlaybackRules.mkv(name) ? "video/mp4" : CastPlaybackRules.mime(name), name); });
                 return;
             }
             JSONObject body = new JSONObject().put("url", address);
@@ -167,8 +190,10 @@ public final class StreamService extends Service {
             handler.post(this::watch);
             handler.post(() -> update(name, getString(R.string.hb_stream_serving, tvName)));
         } catch (Exception failure) {
-            Log.w(TAG, "start failed", failure);
+            if (generation.get() == request) Log.w(TAG, "stream start failed");
             handler.post(() -> { if (generation.get() == request) finish("failed", String.valueOf(failure.getMessage())); });
+        } finally {
+            if (source != null) try { source.close(); } catch (IOException ignored) { }
         }
     }
 
@@ -307,7 +332,8 @@ public final class StreamService extends Service {
 
     /** Ends the stream. With {@code stopTv}, the TV's player is closed first, but only when it is showing this file. */
     private void endStream(boolean stopTv) {
-        int request = generation.get();
+        int request;
+        synchronized (lifecycleLock) { request = generation.incrementAndGet(); }
         com.google.android.gms.cast.framework.media.RemoteMediaClient client = castClient;
         if (client != null) {
             handler.post(() -> {
@@ -343,7 +369,7 @@ public final class StreamService extends Service {
         castSession = null; castClient = null; castContent = "";
         ctlHost = ""; ctlToken = ""; ctlPort = 0; ctlFile = "";
         releaseLocks(); handler.removeCallbacksAndMessages(null);
-        tvActive = false; tvPlaying = false; SEEK.clear();
+        tvActive = false; tvPlaying = false; SEEK.clear(); shownState = -1;
     }
 
     private void finish(String endState, String why) {
@@ -362,7 +388,7 @@ public final class StreamService extends Service {
     }
 
     @Override public void onDestroy() {
-        generation.incrementAndGet();
+        synchronized (lifecycleLock) { generation.incrementAndGet(); }
         StreamFileServer s = server; server = null;
         if (s != null) s.close();
         releaseLocks();
@@ -458,11 +484,14 @@ public final class StreamService extends Service {
         Intent open = new Intent(this, StreamActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent openIntent = PendingIntent.getActivity(this, 1, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification publicVersion = new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle(getString(R.string.hb_stream_to_tv, tvName)).build();
+        Notification.Builder builder = new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle(name).setContentText(text)
+                .setContentIntent(openIntent).setOngoing(true).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicVersion);
+        if (server == null || state.equals("preparing"))
+            return builder.addAction(key(R.drawable.ic_vtr_stop, R.string.hb_stream_stop, ACTION_STOP, 0)).build();
         Notification.MediaStyle style = new Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2);
         if (mediaSession != null) style.setMediaSession(mediaSession.getSessionToken());
         boolean playing = tvPlaying;
-        return new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle(name).setContentText(text)
-                .setContentIntent(openIntent).setOngoing(true).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(publicVersion).setStyle(style)
+        return builder.setStyle(style)
                 .addAction(key(R.drawable.ic_vtr_back, R.string.hb_stream_vtr_back, ACTION_BACK, 2))
                 .addAction(key(playing ? R.drawable.ic_vtr_pause : R.drawable.ic_vtr_play, playing ? R.string.hb_stream_vtr_pause : R.string.hb_stream_vtr_play, ACTION_PLAY_PAUSE, 3))
                 .addAction(key(R.drawable.ic_vtr_forward, R.string.hb_stream_vtr_forward, ACTION_FORWARD, 4))
@@ -487,5 +516,14 @@ public final class StreamService extends Service {
             return channel.read(ByteBuffer.wrap(buffer, offset, length), position);
         }
         @Override public void close() throws IOException { channel.close(); descriptor.close(); }
+    }
+
+    private static final class PreparedSource implements StreamFileServer.Source {
+        private final File file; private final FileInputStream input; private final FileChannel channel;
+        PreparedSource(File file) throws IOException { this.file = file; input = new FileInputStream(file); channel = input.getChannel(); }
+        @Override public long size() throws IOException { return channel.size(); }
+        @Override public String mime() { return "video/mp4"; }
+        @Override public int read(long position, byte[] buffer, int offset, int length) throws IOException { return channel.read(ByteBuffer.wrap(buffer, offset, length), position); }
+        @Override public void close() throws IOException { try { input.close(); } finally { file.delete(); } }
     }
 }

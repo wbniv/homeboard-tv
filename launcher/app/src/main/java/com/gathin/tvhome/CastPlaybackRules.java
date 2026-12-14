@@ -5,6 +5,7 @@ import java.util.Locale;
 /** Small decisions shared by the Cast chooser and playback ownership checks. */
 final class CastPlaybackRules {
     private CastPlaybackRules() { }
+    static boolean mkv(String name) { return name != null && name.toLowerCase(Locale.ROOT).endsWith(".mkv"); }
     static boolean supported(String name) {
         return mime(name) != null;
     }
