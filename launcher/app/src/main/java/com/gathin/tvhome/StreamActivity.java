@@ -327,12 +327,13 @@ public final class StreamActivity extends Activity {
             if (homeVolumeChanging || homeVolumePolling || SystemClock.elapsedRealtime() - homeVolumeCheckedAt < 3000) return;
             homeVolumePolling = true; homeVolumeCheckedAt = SystemClock.elapsedRealtime();
         } else { if (homeVolumeChanging) return; homeVolumeChanging = true; volumeError = false; volumeSeek.setEnabled(false); volumeMute.setEnabled(false); }
-        final String target = tv, credential = token;
+        final String target = tv, credential = token, instance = StreamService.homePlaybackInstance(tv, token);
         volumeExecutor.execute(() -> {
             org.json.JSONObject response = null;
             try {
                 java.net.URL url = new java.net.URL(target);
                 org.json.JSONObject body = new org.json.JSONObject().put("action", action);
+                if (!instance.isEmpty()) body.put("instanceId", instance);
                 if (level >= 0) body.put("level", level);
                 LocalHttp.Answer answer = LocalHttp.postJson(url.getHost(), url.getPort(), "/api/video-volume", credential, body.toString());
                 if (answer.status / 100 == 2) response = new org.json.JSONObject(answer.body);

@@ -83,9 +83,15 @@ public final class StreamService extends Service {
             return castClient;
         } catch (RuntimeException disconnected) { return null; }
     }
-    /** Where the controls go: the TV's phone link, the session, and the file name its player shows. Set when the TV accepts the stream. */
-    private static volatile String ctlHost = "", ctlToken = "", ctlFile = "";
+    /** Where the controls go and the playback instance accepted by the paired TV. */
+    private static volatile String ctlHost = "", ctlToken = "", ctlInstance = "";
     private static volatile int ctlPort;
+    static String homePlaybackInstance(String target, String token) {
+        try {
+            URL url = new URL(target);
+            return url.getHost().equals(ctlHost) && url.getPort() == ctlPort && token.equals(ctlToken) ? ctlInstance : "";
+        } catch (Exception invalid) { return ""; }
+    }
     private static volatile com.google.android.gms.cast.framework.CastSession castSession;
     private static volatile com.google.android.gms.cast.framework.media.RemoteMediaClient castClient;
     private static volatile String castContent = "";
@@ -194,10 +200,15 @@ public final class StreamService extends Service {
             if (generation.get() != request) { started.close(); return; }
             if (answer.status == 403 && answer.body.contains("Approval expired")) { sessionEnded = true; throw new IOException(getString(R.string.hb_stream_session_ended)); }
             if (answer.status / 100 != 2) throw new IOException("The TV answered " + answer.status + " " + tvMessage(answer.body));
-            ctlHost = tvUrl.getHost(); ctlPort = tvUrl.getPort(); ctlToken = token; ctlFile = name; currentName = name; currentSize = size;
-            poller = Executors.newSingleThreadScheduledExecutor();
-            poller.schedule(this::pollAgain, 1, TimeUnit.SECONDS);   // a look at the TV's player, for the screen's position and for noticing it closed
-            state = "serving"; detail = tvName;
+            String acceptedInstance = new JSONObject(answer.body).optString("instanceId", "");
+            if (acceptedInstance.isEmpty()) throw new IOException("The TV did not identify the playback");
+            synchronized (lifecycleLock) {
+                if (generation.get() != request) { started.close(); return; }
+                ctlHost = tvUrl.getHost(); ctlPort = tvUrl.getPort(); ctlToken = token; ctlInstance = acceptedInstance; currentName = name; currentSize = size;
+                poller = Executors.newSingleThreadScheduledExecutor();
+                poller.schedule(this::pollAgain, 1, TimeUnit.SECONDS);   // a look at the TV's player, for the screen's position and for noticing it closed
+                state = "serving"; detail = tvName;
+            }
             Log.i(TAG, "serving " + size + " bytes at port " + started.port() + " to " + tvAddress.getHostAddress());
             handler.post(this::watch);
             handler.post(() -> update(name, getString(R.string.hb_stream_serving, tvName)));
@@ -273,9 +284,13 @@ public final class StreamService extends Service {
 
     /** One look at the TV's player. Our file playing keeps the stream going; once it has played and then stops being ours (closed on the TV, or another video), the stream is over. */
     private void poll() {
+        String host = ctlHost, token = ctlToken, instance = ctlInstance;
+        int port = ctlPort;
+        if (host.isEmpty() || instance.isEmpty()) return;
         try {
             // keepAlive: a stream the user started is activity, so the TV does not drop the phone link as idle while the video is paused
-            LocalHttp.Answer answer = LocalHttp.postJson(ctlHost, ctlPort, "/api/video-status", ctlToken, "{\"keepAlive\":true}");
+            LocalHttp.Answer answer = LocalHttp.postJson(host, port, "/api/video-status", token, "{\"keepAlive\":true}");
+            if (!instance.equals(ctlInstance)) return;
             if (answer.status == 403 && answer.body.contains("Approval expired")) { sessionEnded = true; handler.post(() -> finish("failed", getString(R.string.hb_stream_session_ended))); return; }
             if (answer.status / 100 != 2) return;
             unreachable = 0;
@@ -284,6 +299,7 @@ public final class StreamService extends Service {
             if (ours) { seen = true; notOurs = 0; }
             else if (seen && ++notOurs >= 2) handler.post(() -> finish("ended", ""));
         } catch (Exception transientFailure) {
+            if (!instance.equals(ctlInstance)) return;
             Log.w(TAG, "status poll failed: " + transientFailure.getMessage());
             if (++unreachable >= StreamIdle.UNREACHABLE_POLLS) tvActive = false;   // the TV is gone (off, or off the network): the quiet server may now end the stream
         }
@@ -291,7 +307,7 @@ public final class StreamService extends Service {
 
     /** Takes the TV's now-playing answer into the screen's fields; true when the TV is playing the file this phone serves. */
     private static boolean applyStatus(JSONObject status) {
-        boolean ours = status.optBoolean("active") && StreamTitle.matches(status.optString("title", ""), ctlFile);
+        boolean ours = status.optBoolean("active") && !ctlInstance.isEmpty() && ctlInstance.equals(status.optString("instanceId", ""));
         tvActive = ours; tvPlaying = ours && status.optBoolean("playing");
         tvPositionMs = ours ? status.optLong("positionMs") : 0; tvLengthMs = ours ? status.optLong("lengthMs") : 0;
         if (ours) {
@@ -330,14 +346,14 @@ public final class StreamService extends Service {
             });
             return;
         }
-        final String host = ctlHost, token = ctlToken; final int port = ctlPort;
-        if (host.isEmpty()) return;
+        final String host = ctlHost, token = ctlToken, instance = ctlInstance; final int port = ctlPort;
+        if (host.isEmpty() || instance.isEmpty()) return;
         CONTROL.execute(() -> {
             try {
-                JSONObject body = new JSONObject().put("action", action);
+                JSONObject body = new JSONObject().put("action", action).put("instanceId", instance);
                 if (action.equals("seek")) { body.put("positionMs", value); if (shownStepMs != 0) body.put("skipMs", shownStepMs); }
                 LocalHttp.Answer answer = LocalHttp.postJson(host, port, "/api/video-control", token, body.toString());
-                if (answer.status / 100 == 2) applyStatus(new JSONObject(answer.body));
+                if (answer.status / 100 == 2 && instance.equals(ctlInstance)) applyStatus(new JSONObject(answer.body));
             } catch (Exception failed) { Log.w(TAG, action + " failed: " + failed.getMessage()); }
         });
     }
@@ -359,12 +375,12 @@ public final class StreamService extends Service {
             });
             return;
         }
+        final String host = ctlHost, token = ctlToken, instance = ctlInstance; final int port = ctlPort;
         new Thread(() -> {
-            if (stopTv && !ctlHost.isEmpty()) {
+            if (stopTv && !host.isEmpty() && !instance.isEmpty()) {
                 try {
-                    LocalHttp.Answer status = LocalHttp.postJson(ctlHost, ctlPort, "/api/video-status", ctlToken, "{}");
-                    if (status.status / 100 == 2 && applyStatus(new JSONObject(status.body)))
-                        LocalHttp.postJson(ctlHost, ctlPort, "/api/video-control", ctlToken, "{\"action\":\"stop\"}");
+                    JSONObject command = new JSONObject().put("action", "stop").put("instanceId", instance);
+                    LocalHttp.postJson(host, port, "/api/video-control", token, command.toString());
                 } catch (Exception unreachable) { Log.w(TAG, "could not stop the TV's player: " + unreachable.getMessage()); }
             }
             handler.post(() -> { if (generation.get() == request) finish("ended", ""); });
@@ -376,7 +392,7 @@ public final class StreamService extends Service {
         if (poller != null) { poller.shutdownNow(); poller = null; }
         StreamFileServer old = server; server = null; if (old != null) old.close();
         castSession = null; castClient = null; castContent = "";
-        ctlHost = ""; ctlToken = ""; ctlPort = 0; ctlFile = "";
+        ctlHost = ""; ctlToken = ""; ctlPort = 0; ctlInstance = "";
         releaseLocks(); handler.removeCallbacksAndMessages(null);
         tvActive = false; tvPlaying = false; SEEK.clear(); shownState = -1;
     }
@@ -385,7 +401,7 @@ public final class StreamService extends Service {
         if (poller != null) { poller.shutdownNow(); poller = null; }
         transportHook = null;
         if (mediaSession != null) { mediaSession.setActive(false); mediaSession.release(); mediaSession = null; }
-        tvActive = false; tvPlaying = false; ctlHost = ""; SEEK.clear();   // controls end with the stream
+        tvActive = false; tvPlaying = false; ctlHost = ""; ctlInstance = ""; SEEK.clear();   // controls end with the stream
         castSession = null; castClient = null; castContent = "";
         handler.removeCallbacksAndMessages(null);
         StreamFileServer s = server; server = null;

@@ -29,7 +29,7 @@ final class PhoneVideos {
 
     /** What the TV does with an accepted request; the Android implementation starts the player and shows progress. */
     interface Screen {
-        void play(Uri uri);
+        void play(Uri uri, String instanceId);
         /** {@code percent} of {@code name} received, or {@code name == null} when nothing is arriving. */
         void receiving(String name, int percent);
         /** What the TV is playing after {@code action} (pause, play, stop; null only reads), as {@link NowPlaying#apply}. */
@@ -38,7 +38,9 @@ final class PhoneVideos {
         default JSONObject nowPlaying(String action, long value) throws Exception { return nowPlaying(action); }
         /** A seek that stands for a skip of {@code shownStep} milliseconds (0 for none), so the player can show its mark. */
         default JSONObject nowPlaying(String action, long value, long shownStep) throws Exception { return nowPlaying(action, value); }
+        JSONObject nowPlaying(String action, long value, long shownStep, String expectedId) throws Exception;
         default JSONObject volume(String action, int level) throws Exception { return new JSONObject().put("available", false); }
+        JSONObject volume(String action, int level, String expectedId) throws Exception;
     }
 
     private final SentVideoStore store;
@@ -98,7 +100,11 @@ final class PhoneVideos {
                 if (!Set.of("get", "set", "mute", "unmute").contains(action)) throw new PhoneConfiguration.Invalid("action", "Unknown volume action");
                 int level = body.optInt("level", -1);
                 if (action.equals("set") && (level < 0 || level > 100)) throw new PhoneConfiguration.Invalid("level", "Volume must be between 0 and 100");
-                return screen.volume(action, level);
+                String expected = body.has("instanceId") ? PhoneConfiguration.bounded(body, "instanceId", 64) : null;
+                if (expected != null && expected.isEmpty()) throw new PhoneConfiguration.Invalid("instanceId", "Playback identifier required");
+                JSONObject result = screen.volume(action, level, expected);
+                if (result.optBoolean("ownershipLost")) throw new PhoneEditorServer.Rejected(409, "playbackChanged", "Playback has changed", null);
+                return result;
             }
             case "/api/video-control": {
                 String action = body.optString("action");
@@ -110,7 +116,11 @@ final class PhoneVideos {
                 if (action.equals("skip") && (value == 0 || Math.abs(value) > 3_600_000)) throw new PhoneConfiguration.Invalid("deltaMs", "A step of up to an hour, in milliseconds");
                 long shown = action.equals("seek") ? body.optLong("skipMs", 0) : 0;
                 if (Math.abs(shown) > 3_600_000) throw new PhoneConfiguration.Invalid("skipMs", "A step of up to an hour, in milliseconds");
-                return screen.nowPlaying(action, value, shown);
+                String expected = body.has("instanceId") ? PhoneConfiguration.bounded(body, "instanceId", 64) : null;
+                if (expected != null && expected.isEmpty()) throw new PhoneConfiguration.Invalid("instanceId", "Playback identifier required");
+                JSONObject result = screen.nowPlaying(action, value, shown, expected);
+                if (result.optBoolean("ownershipLost")) throw new PhoneEditorServer.Rejected(409, "playbackChanged", "Playback has changed", null);
+                return result;
             }
             case "/api/video-upload/space":
                 return new JSONObject().put("maxBytes", store.maxBytes());
@@ -131,8 +141,9 @@ final class PhoneVideos {
                     uri = Uri.parse(checkUrl(body.optString("url")));
                 }
                 screen.receiving(null, 0);
-                after.accept(() -> screen.play(uri));
-                return new JSONObject().put("ok", true);
+                String instanceId = java.util.UUID.randomUUID().toString();
+                after.accept(() -> screen.play(uri, instanceId));
+                return new JSONObject().put("ok", true).put("instanceId", instanceId);
             }
             default: throw new IllegalArgumentException("Unknown action");
         }
@@ -184,20 +195,27 @@ final class PhoneVideos {
     /** The Android screen: the existing player through an explicit intent, and the receiving line on Home. */
     static Screen screen(MainActivity activity) {
         return new Screen() {
-            public void play(Uri uri) {
-                Intent intent = new Intent(Intent.ACTION_VIEW, uri).setClass(activity, VideoPlayerActivity.class);
+            public void play(Uri uri, String instanceId) {
+                Intent intent = new Intent(Intent.ACTION_VIEW, uri).setClass(activity, VideoPlayerActivity.class)
+                    .putExtra(VideoPlayerActivity.EXTRA_PLAYBACK_INSTANCE, instanceId);
                 activity.runOnUiThread(() -> activity.startActivity(intent));
             }
             public void receiving(String name, int percent) { activity.runOnUiThread(() -> activity.phoneReceiving(name, percent)); }
             @Override public JSONObject volume(String action, int level) throws Exception {
-                java.util.concurrent.FutureTask<JSONObject> task = new java.util.concurrent.FutureTask<>(() -> NowPlaying.volume(action, level));
+                return volume(action, level, null);
+            }
+            @Override public JSONObject volume(String action, int level, String expectedId) throws Exception {
+                java.util.concurrent.FutureTask<JSONObject> task = new java.util.concurrent.FutureTask<>(() -> NowPlaying.volume(action, level, expectedId));
                 activity.runOnUiThread(task);
                 return task.get(4, java.util.concurrent.TimeUnit.SECONDS);
             }
             public JSONObject nowPlaying(String action) throws Exception { return nowPlaying(action, 0); }
             @Override public JSONObject nowPlaying(String action, long value) throws Exception { return nowPlaying(action, value, 0); }
             @Override public JSONObject nowPlaying(String action, long value, long shownStep) throws Exception {
-                java.util.concurrent.FutureTask<JSONObject> task = new java.util.concurrent.FutureTask<>(() -> NowPlaying.apply(action, value, shownStep));
+                return nowPlaying(action, value, shownStep, null);
+            }
+            @Override public JSONObject nowPlaying(String action, long value, long shownStep, String expectedId) throws Exception {
+                java.util.concurrent.FutureTask<JSONObject> task = new java.util.concurrent.FutureTask<>(() -> NowPlaying.apply(action, value, shownStep, expectedId));
                 activity.runOnUiThread(task);
                 return task.get(4, java.util.concurrent.TimeUnit.SECONDS);
             }

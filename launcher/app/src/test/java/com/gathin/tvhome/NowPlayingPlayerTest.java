@@ -77,6 +77,21 @@ public class NowPlayingPlayerTest {
         controller.pause().stop().destroy();
     }
 
+    @Test public void replacementIntentChangesThePlaybackInstanceEvenForTheSameVideo() throws Exception {
+        Uri uri = Uri.parse("https://example.org/films/clip.mp4");
+        ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class,
+            new Intent(Intent.ACTION_VIEW, uri).putExtra(VideoPlayerActivity.EXTRA_PLAYBACK_INSTANCE, "first"));
+        VideoPlayerActivity activity = controller.create().start().resume().visible().get();
+        assertEquals("first", NowPlaying.apply(null).getString("instanceId"));
+        activity.onNewIntent(new Intent(Intent.ACTION_VIEW, uri).putExtra(VideoPlayerActivity.EXTRA_PLAYBACK_INSTANCE, "second"));
+        assertEquals("second", NowPlaying.apply(null).getString("instanceId"));
+        assertTrue(NowPlaying.apply("stop", 0, 0, "first").getBoolean("ownershipLost"));
+        assertFalse(activity.isFinishing());
+        NowPlaying.apply("stop", 0, 0, "second");
+        assertTrue(activity.isFinishing());
+        controller.pause().stop().destroy();
+    }
+
     @Test public void aSkipFromThePhoneOrTheRemoteShowsTheBigMarkAndTapsAddUp() throws Exception {
         ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class,
             new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/films/clip.mp4")));

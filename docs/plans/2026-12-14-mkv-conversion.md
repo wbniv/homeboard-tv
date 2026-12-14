@@ -4,7 +4,9 @@
 
 ## Direction update: lossless preparation
 
-Will, 14 December: support simple file transformations and wrappers, without re-transcoding. Limit this work to lossless remuxing and compatible packaging; do not encode video or audio. The earlier proposed encoding paths below are superseded. For files whose tracks or receiver capabilities cannot be handled losslessly, retain the source and explain the limitation. Inspect representative failing MKV and MP4 files, including their codecs, track layout and container metadata, before expanding support or attributing buffering to a particular cause. Preserve subtitles, audio tracks and HDR or explain that the file cannot yet be prepared; never silently discard them.
+**Later direction, 14 December:** Will revoked the no-retranscoding restriction. Transcoding is permitted when needed; the current implementation below remains a limited remuxer, and codec choices, track preservation, performance and licensing still need design and verification.
+
+The earlier 14 December direction limited preparation to lossless remuxing and compatible packaging; that restriction is now revoked. Inspect representative failing MKV and MP4 files, including their codecs, track layout and container metadata, before expanding support or attributing buffering to a particular cause. Preserve subtitles, audio tracks and HDR or explain that the file cannot yet be prepared; never silently discard them.
 
 ## Implementation in progress
 

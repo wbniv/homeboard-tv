@@ -46,6 +46,7 @@ public class VideoPlayerActivity extends Activity {
     /** Boolean intent extra: play from the beginning and ignore the saved place. VLC for Android uses the same name. Scripted
      *  checks pass it, because otherwise each run resumes wherever the previous one left (docs/plans/2026-12-11-player-closes-early.md). */
     static final String EXTRA_FROM_START = "from_start";
+    static final String EXTRA_PLAYBACK_INSTANCE = "playback_instance";
     /** Logcat tag for the screen's open, end, error and close decisions, so a failed device job's log says why it closed. */
     static final String TAG = "HB_PLAYER";
 
@@ -136,7 +137,7 @@ public class VideoPlayerActivity extends Activity {
             for (int i = root.getChildCount() - 1; i >= 0; i--) if (root.getChildAt(i) != video) root.removeViewAt(i);
         }
         playback.setListener(events);
-        NowPlaying.attach(nowPlaying);
+        attachNowPlaying(getIntent());
         if (getIntent().getBooleanExtra("late", false)) video.post(() -> { if (playback != null) open(null); });
         else open(null);
     }
@@ -185,6 +186,7 @@ public class VideoPlayerActivity extends Activity {
         super.onNewIntent(intent);
         if (intent.getData() == null) return;
         setIntent(intent);
+        attachNowPlaying(intent);
         if (hasDiagnosticExtras(intent)) { recreate(); return; }
         saveNow();
         saveSettings();
@@ -199,6 +201,11 @@ public class VideoPlayerActivity extends Activity {
         opening.setVisibility(View.VISIBLE);
         updateSeek();
         open(null);
+    }
+
+    private void attachNowPlaying(Intent intent) {
+        String id = intent.getStringExtra(EXTRA_PLAYBACK_INSTANCE);
+        NowPlaying.attach(nowPlaying, id == null || id.isEmpty() ? java.util.UUID.randomUUID().toString() : id);
     }
 
     // ---- engine events -------------------------------------------------------------------------------------

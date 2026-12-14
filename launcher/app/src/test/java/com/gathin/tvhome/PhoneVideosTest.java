@@ -73,16 +73,20 @@ public class PhoneVideosTest {
             public void allocate(long bytes) { }
         });
         videos = new PhoneVideos(store, new PhoneVideos.Screen() {
-            public void play(Uri uri) { played.add(uri); afterPlay.run(); playedLatch.countDown(); threePlays.countDown(); }
+            public void play(Uri uri, String instanceId) { played.add(uri); afterPlay.run(); playedLatch.countDown(); threePlays.countDown(); }
             public void receiving(String name, int percent) { receiving.add(name == null ? "-" : name + " " + percent); }
             public JSONObject nowPlaying(String action) throws Exception { return NowPlaying.apply(action); }
             public JSONObject nowPlaying(String action, long value) throws Exception { return NowPlaying.apply(action, value); }
             public JSONObject nowPlaying(String action, long value, long shownStep) throws Exception { return NowPlaying.apply(action, value, shownStep); }
+            public JSONObject nowPlaying(String action, long value, long shownStep, String expectedId) throws Exception { return NowPlaying.apply(action, value, shownStep, expectedId); }
             public JSONObject volume(String action, int level) throws Exception {
                 if (action.equals("set")) volumeLevel = level;
                 if (action.equals("mute")) volumeMuted = true;
                 if (action.equals("unmute")) volumeMuted = false;
                 return new JSONObject().put("available", true).put("level", volumeLevel).put("muted", volumeMuted);
+            }
+            public JSONObject volume(String action, int level, String expectedId) throws Exception {
+                return expectedId == null ? volume(action, level) : NowPlaying.volume(action, level, expectedId);
             }
         });
         session = new PhoneEditorSession(sessionClock::get);
@@ -284,6 +288,32 @@ public class PhoneVideosTest {
         assertFalse(post("/api/video-control", new JSONObject().put("action", "stop")).body.getBoolean("active"));
         assertTrue(player.stopped);
         assertFalse(post("/api/video-status", new JSONObject()).body.getBoolean("active"));
+    }
+
+    @Test public void stalePlaybackCannotControlSameTitleReplacement() throws Exception {
+        String firstToken = token;
+        String first = post("/api/video-play", new JSONObject().put("url", "http://192.168.1.5/holiday.mp4")).body.getString("instanceId");
+        sessionClock.addAndGet(PhoneEditorSession.REQUEST_GAP);
+        token = session.request("", "Second phone");
+        assertTrue(session.approve(token, true));
+        String secondToken = token;
+        String second = post("/api/video-play", new JSONObject().put("url", "http://192.168.1.5/holiday.mp4")).body.getString("instanceId");
+        assertNotEquals(first, second);
+        NowPlaying.attach(player, second);
+        assertEquals(second, post("/api/video-status", new JSONObject()).body.getString("instanceId"));
+        token = firstToken;
+        assertEquals(409, post("/api/video-control", new JSONObject().put("action", "stop").put("instanceId", first)).status);
+        assertFalse(player.stopped);
+        assertEquals(409, post("/api/video-volume", new JSONObject().put("action", "mute").put("instanceId", first)).status);
+        assertEquals(70, player.volume);
+        assertEquals(409, post("/api/video-control", new JSONObject().put("action", "seek").put("positionMs", 40000).put("instanceId", first)).status);
+        assertEquals(12000, player.position);
+        token = secondToken;
+        assertEquals(200, post("/api/video-control", new JSONObject().put("action", "pause").put("instanceId", second)).status);
+        assertFalse(player.playing);
+        assertEquals(200, post("/api/video-control", new JSONObject().put("action", "stop").put("instanceId", second)).status);
+        assertTrue(player.stopped);
+        assertEquals(409, post("/api/video-control", new JSONObject().put("action", "play").put("instanceId", second)).status);
     }
 
     @Test public void readingWhatPlaysDoesNotKeepAnIdlePhoneAttachedButActionsDo() throws Exception {

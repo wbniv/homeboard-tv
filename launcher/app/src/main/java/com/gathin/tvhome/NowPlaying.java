@@ -34,16 +34,25 @@ final class NowPlaying {
     }
 
     private static Player current;
+    private static String instanceId = "";
 
     private NowPlaying() { }
 
-    static void attach(Player player) { current = player; }
+    static void attach(Player player) { attach(player, java.util.UUID.randomUUID().toString()); }
 
-    static void detach(Player player) { if (current == player) current = null; }
+    static void attach(Player player, String id) { current = player; instanceId = id; }
+
+    static void detach(Player player) { if (current == player) { current = null; instanceId = ""; } }
 
     /** Volume is scoped to the open player, avoiding full-volume HDMI system output. */
     static JSONObject volume(String action, int level) throws JSONException {
+        return volume(action, level, null);
+    }
+
+    static JSONObject volume(String action, int level, String expectedId) throws JSONException {
         Player p = current;
+        if (expectedId != null && (p == null || !expectedId.equals(instanceId)))
+            return new JSONObject().put("ownershipLost", true);
         if (p == null || p.volume() < 0) return new JSONObject().put("available", false);
         int requested = action.equals("set") ? level : action.equals("mute") ? 0 : action.equals("unmute") ? p.unmuteVolume() : p.volume();
         if (!action.equals("get") && !p.setVolume(requested)) throw new IllegalStateException("Playback volume unavailable");
@@ -60,7 +69,14 @@ final class NowPlaying {
 
     /** {@code shownStep} is the step a seek stands for, in milliseconds, so the TV can show it as a skip; 0 shows none. */
     static JSONObject apply(String action, long value, long shownStep) throws JSONException {
+        return apply(action, value, shownStep, null);
+    }
+
+    /** The check and action both run on the player thread, so replacement cannot race a control. */
+    static JSONObject apply(String action, long value, long shownStep, String expectedId) throws JSONException {
         Player p = current;
+        if (expectedId != null && (p == null || !expectedId.equals(instanceId)))
+            return new JSONObject().put("ownershipLost", true);
         if (action != null && p != null) {
             switch (action) {
                 case "pause": p.pause(); break;
@@ -72,7 +88,7 @@ final class NowPlaying {
             }
         }
         if (p == null) return new JSONObject().put("active", false);
-        return new JSONObject().put("active", true).put("title", p.title() == null ? "" : p.title())
+        return new JSONObject().put("active", true).put("instanceId", instanceId).put("title", p.title() == null ? "" : p.title())
             .put("positionMs", Math.max(0, p.positionMs())).put("lengthMs", Math.max(0, p.lengthMs())).put("playing", p.playing());
     }
 }
