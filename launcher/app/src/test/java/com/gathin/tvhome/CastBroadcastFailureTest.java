@@ -34,4 +34,12 @@ public class CastBroadcastFailureTest {
         assertEquals(0, CastBroadcastReceiver.durationMs(new JSONObject()));
         assertEquals(12_500, CastBroadcastReceiver.durationMs(new JSONObject().put("duration", 12.5)));
     }
+
+    @Test public void confirmsCastStreamVolumeFromObservedMediaState() {
+        assertTrue(CastBroadcastReceiver.mediaVolumeConfirmed("set", 47, 48, false));
+        assertFalse(CastBroadcastReceiver.mediaVolumeConfirmed("set", 47, 50, false));
+        assertTrue(CastBroadcastReceiver.mediaVolumeConfirmed("mute", 47, 47, true));
+        assertTrue(CastBroadcastReceiver.mediaVolumeConfirmed("unmute", 47, 47, false));
+        assertFalse(CastBroadcastReceiver.mediaVolumeConfirmed("unmute", 47, 47, true));
+    }
 }

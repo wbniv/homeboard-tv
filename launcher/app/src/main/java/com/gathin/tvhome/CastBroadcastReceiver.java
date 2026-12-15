@@ -40,6 +40,8 @@ final class CastBroadcastReceiver implements StreamBroadcast.Receiver, GoogleApi
     private long pendingVolumeGeneration;
     private int pendingVolumeTarget;
     private String pendingVolumeAction = "";
+    private long pendingMediaVolumeRequest = -1;
+    private boolean mediaVolumeAvailable, mediaMuteAvailable;
     private boolean owned, stopping;
     private boolean sawPlayback;
 
@@ -146,6 +148,21 @@ final class CastBroadcastReceiver implements StreamBroadcast.Receiver, GoogleApi
                 return;
             }
             owned = true; mediaSessionId = confirmedSession;
+            int commands = item.optInt("supportedMediaCommands", 0);
+            mediaVolumeAvailable = (commands & com.google.android.gms.cast.MediaStatus.COMMAND_SET_VOLUME) != 0;
+            mediaMuteAvailable = (commands & com.google.android.gms.cast.MediaStatus.COMMAND_TOGGLE_MUTE) != 0;
+            JSONObject streamVolume = item.optJSONObject("volume");
+            if (streamVolume != null && (mediaVolumeAvailable || mediaMuteAvailable)) {
+                int level = Math.max(0, Math.min(100, (int) Math.round(streamVolume.optDouble("level", 0) * 100)));
+                boolean muted = streamVolume.optBoolean("muted", false);
+                long generation = 0;
+                if (pendingVolumeGeneration != 0 && pendingMediaVolumeRequest >= 0
+                        && mediaVolumeConfirmed(pendingVolumeAction, pendingVolumeTarget, level, muted)) {
+                    generation = pendingVolumeGeneration;
+                    pendingVolumeGeneration = 0; pendingMediaVolumeRequest = -1; pendingVolumeAction = "";
+                }
+                observer.volume(true, level, muted, generation, false, true);
+            }
             statusAt = SystemClock.elapsedRealtime();
             String state = item.optString("playerState", "UNKNOWN");
             String idleReason = item.optString("idleReason", "");
@@ -174,6 +191,12 @@ final class CastBroadcastReceiver implements StreamBroadcast.Receiver, GoogleApi
     /** The Cast protocol omits media metadata from some valid status updates. */
     static long durationMs(JSONObject media) {
         return media == null ? 0 : Math.max(0, Math.round(media.optDouble("duration", 0) * 1000));
+    }
+
+    /** Confirm a command from the media status that the receiver actually reports. */
+    static boolean mediaVolumeConfirmed(String action, int target, int level, boolean muted) {
+        return "set".equals(action) ? Math.abs(level - target) <= 2
+            : ("mute".equals(action) || "unmute".equals(action)) && muted == "mute".equals(action);
     }
 
     /** Cast reports load errors as message types, and some receivers report them as an IDLE reason. */
@@ -228,7 +251,7 @@ final class CastBroadcastReceiver implements StreamBroadcast.Receiver, GoogleApi
             if (finished.get() || stopping) return;
             try {
                 send(new JSONObject().put("type", "GET_STATUS").put("requestId", ++requestId));
-                if (pendingVolumeGeneration != 0) reportVolume();
+                if (pendingVolumeGeneration != 0 && pendingMediaVolumeRequest < 0) reportVolume();
             }
             catch (Exception invalid) { fail("Could not read Cast playback status"); return; }
             handler.postDelayed(this, 2000);
@@ -254,7 +277,18 @@ final class CastBroadcastReceiver implements StreamBroadcast.Receiver, GoogleApi
                 observer.volume(false, -1, false, generation, true); return;
             }
             pendingVolumeGeneration = generation; pendingVolumeAction = action; pendingVolumeTarget = level;
+            pendingMediaVolumeRequest = -1;
             try {
+                boolean streamControl = "set".equals(action) ? mediaVolumeAvailable : mediaMuteAvailable;
+                if (streamControl && mediaSessionId > 0) {
+                    pendingMediaVolumeRequest = ++requestId;
+                    JSONObject value = new JSONObject();
+                    if ("set".equals(action)) value.put("level", level / 100.0);
+                    else value.put("muted", "mute".equals(action));
+                    send(new JSONObject().put("type", "SET_VOLUME").put("requestId", pendingMediaVolumeRequest)
+                        .put("mediaSessionId", mediaSessionId).put("volume", value));
+                    return;
+                }
                 if ("set".equals(action)) Cast.CastApi.setVolume(client, level / 100.0);
                 else Cast.CastApi.setMute(client, "mute".equals(action));
                 reportVolume();
@@ -285,7 +319,7 @@ final class CastBroadcastReceiver implements StreamBroadcast.Receiver, GoogleApi
 
     private void failVolumeCommand(long generation) {
         if (pendingVolumeGeneration != generation) return;
-        pendingVolumeGeneration = 0; pendingVolumeAction = "";
+        pendingVolumeGeneration = 0; pendingMediaVolumeRequest = -1; pendingVolumeAction = "";
         observer.volume(false, -1, false, generation, true);
     }
 
