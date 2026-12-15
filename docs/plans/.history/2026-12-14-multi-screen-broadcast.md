@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-15](https://github.com/wbniv/homeboard-tv/commit/ad04ad7) | Add paired Homeboard screen broadcast controls |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/a62a38a) | Verify independent broadcast screen approvals |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/70960a0) | Track broadcast timelines and per-screen volume |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/5ed725c) | Give broadcast runtime a foreground service owner |
@@ -13,6 +14,10 @@
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/9d5fde9) | Add phone volume controls and document Cast2 limitation |
 
 <!--history-meta v1
+ad04ad7	author	Will Norris
+ad04ad7	added	14
+ad04ad7	deleted	0
+ad04ad7	files	1
 a62a38a	author	Will Norris
 a62a38a	added	33
 a62a38a	deleted	0

@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/9d5fde9) | Add phone volume controls and document Cast2 limitation |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/ec840c8) | Add folder video browsing and initial MKV preparation |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/91a4bd8) | Plan phone casting to Nest and Chromecast |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/199694c) | Index magnet sharing plan |
@@ -95,6 +96,10 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+9d5fde9	author	Will Norris
+9d5fde9	added	1
+9d5fde9	deleted	0
+9d5fde9	files	1
 ec840c8	author	Will Norris
 ec840c8	added	1
 ec840c8	deleted	0

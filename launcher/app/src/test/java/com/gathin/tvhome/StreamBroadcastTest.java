@@ -217,10 +217,11 @@ public class StreamBroadcastTest {
             assertTrue(group.statuses().get(0).volumeMuted);
             assertFalse(group.statuses().get(0).volumePending);
             group.volume("a", "unmute", 0);
-            clock.addAndGet(StreamBroadcast.VOLUME_TIMEOUT_MS);
-            assertTrue(group.statuses().get(0).volumeFailed);
+            clock.addAndGet(60_000);
+            assertTrue("elapsed time does not prove a volume command failed", group.statuses().get(0).volumePending);
+            assertFalse(group.statuses().get(0).volumeFailed);
             a.observer.volume(true, 70, false, a.volumeGenerations.get(3), false);
-            assertTrue("late command reply cannot clear a timeout", group.statuses().get(0).volumeFailed);
+            assertFalse("a receiver confirmation resolves the pending command", group.statuses().get(0).volumePending);
             group.volume("a", "set", 60);
             a.observer.volume(false, -1, false, a.volumeGenerations.get(4), true);
             assertTrue(group.statuses().get(0).volumeFailed);

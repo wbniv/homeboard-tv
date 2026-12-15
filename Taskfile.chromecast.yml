@@ -26,7 +26,13 @@ env:
   WF_CC_KEYS: '{{.KEYS | default ""}}'
   WF_CC_MILLISECONDS: '{{.MILLISECONDS | default ""}}'
   WF_CC_TOKEN: '{{.TOKEN | default ""}}'
+  WF_CC_GROUP: '{{.GROUP | default ""}}'
   WF_CC_TEXT: '{{.TEXT | default ""}}'
+  WF_CC_X: '{{.X | default ""}}'
+  WF_CC_Y: '{{.Y | default ""}}'
+  WF_CC_X2: '{{.X2 | default ""}}'
+  WF_CC_Y2: '{{.Y2 | default ""}}'
+  WF_CC_DURATION_MS: '{{.DURATION_MS | default ""}}'
   WF_CC_RETRY: '{{.RETRY | default ""}}'
   WF_CC_SCENE: '{{.SCENE | default ""}}'
   WF_CC_REINSTALL: '{{.REINSTALL | default ""}}'
@@ -65,6 +71,9 @@ tasks:
   queue:
     desc: 'Coordinator queue'
     cmds: ['"{{.CC_CLIENT}}" queue']
+  status:
+    desc: Read an owned coordinator job or batch
+    cmds: ['"{{.CC_CLIENT}}" status']
   submit:
     desc: 'Coordinator submit'
     cmds: ['"{{.CC_CLIENT}}" submit']
@@ -98,6 +107,24 @@ tasks:
   evidence:
     desc: 'Coordinator evidence'
     cmds: ['"{{.CC_CLIENT}}" evidence']
+  phone-cast:start:
+    desc: Submit one owned phone and smart-display group from a reviewed recipe
+    cmds: ['"{{.CC_CLIENT}}" phone-cast-start']
+  phone-cast:status:
+    desc: Read the status and cleanup state of an owned phone-Cast group
+    cmds: ['"{{.CC_CLIENT}}" phone-cast-status']
+  phone-cast:watch:
+    desc: Follow an owned phone-Cast group to a terminal state
+    cmds: ['"{{.CC_CLIENT}}" phone-cast-watch']
+  phone-cast:finish:
+    desc: Finish an owned phone-Cast group and verify cleanup
+    cmds: ['"{{.CC_CLIENT}}" phone-cast-finish']
+  phone-cast:cancel:
+    desc: Cancel an owned phone-Cast group and follow its cleanup
+    cmds: ['"{{.CC_CLIENT}}" phone-cast-cancel']
+  phone-cast:evidence:
+    desc: Export private correlated evidence for an owned phone-Cast group
+    cmds: ['"{{.CC_CLIENT}}" phone-cast-evidence']
   message:
     desc: 'Coordinator message'
     cmds: ['"{{.CC_CLIENT}}" message']
@@ -147,6 +174,13 @@ tasks:
   input-frame:
     desc: Coordinator-owned interactive input-frame
     cmds: ['"{{.CC_CLIENT}}" input-frame']
+  input:launch:
+    desc: Open an exported activity of the app in an owned interactive recording
+    cmds: ['"{{.CC_CLIENT}}" app-launch']
+
+  input:tap:
+    desc: Tap a point in the latest coordinator-owned interactive frame (JOB=… X=… Y=…)
+    cmds: ['"{{.CC_CLIENT}}" input-tap']
 
   input-sample:
     desc: Coordinator-owned interactive input-sample

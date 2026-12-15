@@ -13,12 +13,14 @@ final class StreamBroadcast implements AutoCloseable {
     static final int MAX_SCREENS = 8;
     static final long STARTUP_SEEK_TIMEOUT_MS = 30_000;
     static final long POSITION_FRESH_MS = 5_000;
-    static final long VOLUME_TIMEOUT_MS = 15_000;
     interface Observer {
         void update(State state, String detail);
         default void position(long positionMs, long lengthMs) { }
         default void seekAccepted(long positionMs) { }
-        default void volume(boolean available, int level, boolean muted, long generation, boolean failed) { }
+        default void volume(boolean available, int level, boolean muted, long generation, boolean failed) {
+            volume(available, level, muted, generation, failed, false);
+        }
+        default void volume(boolean available, int level, boolean muted, long generation, boolean failed, boolean playbackVolume) { }
     }
     interface Receiver {
         /** Begin asynchronously; implementations report connection and playback through the observer. */
@@ -35,19 +37,20 @@ final class StreamBroadcast implements AutoCloseable {
         final SeekState seekState;
         final long seekTargetMs;
         final long positionMs, lengthMs, positionObservedAt;
-        final boolean volumeAvailable, volumeMuted, volumePending, volumeFailed;
+        final boolean volumeAvailable, volumeMuted, volumePending, volumeFailed, playbackVolume;
         final int volumeLevel;
         final String volumeAction;
         final int volumeTarget;
         final String queuedPlayback;
         Status(String id, String name, State state, String detail, SeekState seekState, long seekTargetMs, String queuedPlayback,
                long positionMs, long lengthMs, long positionObservedAt, boolean volumeAvailable, int volumeLevel,
-               boolean volumeMuted, boolean volumePending, boolean volumeFailed, String volumeAction, int volumeTarget) {
+               boolean volumeMuted, boolean volumePending, boolean volumeFailed, boolean playbackVolume, String volumeAction, int volumeTarget) {
             this.id = id; this.name = name; this.state = state; this.detail = detail;
             this.seekState = seekState; this.seekTargetMs = seekTargetMs; this.queuedPlayback = queuedPlayback;
             this.positionMs = positionMs; this.lengthMs = lengthMs; this.positionObservedAt = positionObservedAt;
             this.volumeAvailable = volumeAvailable; this.volumeLevel = volumeLevel; this.volumeMuted = volumeMuted;
             this.volumePending = volumePending; this.volumeFailed = volumeFailed;
+            this.playbackVolume = playbackVolume;
             this.volumeAction = volumeAction; this.volumeTarget = volumeTarget;
         }
     }
@@ -69,10 +72,11 @@ final class StreamBroadcast implements AutoCloseable {
         long positionMs = -1, lengthMs, positionObservedAt;
         boolean seekAcknowledged;
         boolean volumeAvailable, volumeMuted, volumeFailed;
+        boolean playbackVolume;
         int volumeLevel;
         String volumeAction = "";
         int volumeTarget;
-        long volumeGeneration, volumePending, volumeDeadline;
+        long volumeGeneration, volumePending;
         final SeekTarget seek = new SeekTarget();
         String queuedPlayback = "";
         Entry(String id, String name, Receiver receiver) { this.id = id; this.name = name; this.receiver = receiver; }
@@ -123,16 +127,15 @@ final class StreamBroadcast implements AutoCloseable {
             public void update(State state, String detail) { StreamBroadcast.this.update(entry, state, detail); }
             public void position(long position, long length) { StreamBroadcast.this.position(entry, position, length); }
             public void seekAccepted(long position) { StreamBroadcast.this.seekAccepted(entry, position); }
-            public void volume(boolean available, int level, boolean muted, long generation, boolean failed) {
-                StreamBroadcast.this.volumeObserved(entry, available, level, muted, generation, failed);
+            public void volume(boolean available, int level, boolean muted, long generation, boolean failed, boolean playbackVolume) {
+                StreamBroadcast.this.volumeObserved(entry, available, level, muted, generation, failed, playbackVolume);
             }
         }); }
         catch (RuntimeException failure) { update(entry, State.FAILED, failure.getMessage()); stop(entry); }
     }
 
-    private synchronized void volumeObserved(Entry entry, boolean available, int level, boolean muted, long generation, boolean failed) {
+    private synchronized void volumeObserved(Entry entry, boolean available, int level, boolean muted, long generation, boolean failed, boolean playbackVolume) {
         if (entries.get(entry.id) != entry || entry.stopped) return;
-        expireVolume(entry);
         if (generation == 0 && entry.volumePending != 0) return;
         if (generation != 0) {
             if (generation != entry.volumePending) return;
@@ -141,7 +144,7 @@ final class StreamBroadcast implements AutoCloseable {
         }
         if (available && (level < 0 || level > 100)) available = false;
         entry.volumeAvailable = available;
-        if (available) { entry.volumeLevel = level; entry.volumeMuted = muted; }
+        if (available) { entry.volumeLevel = level; entry.volumeMuted = muted; entry.playbackVolume = playbackVolume; }
     }
 
     synchronized void volume(String id, String action, int level) {
@@ -152,16 +155,10 @@ final class StreamBroadcast implements AutoCloseable {
         if (entry == null || entry.stopped || !entry.volumeAvailable || (entry.state != State.PLAYING && entry.state != State.PAUSED))
             throw new IllegalStateException("Screen volume unavailable");
         long generation = ++entry.volumeGeneration;
-        entry.volumePending = generation; entry.volumeDeadline = clock.getAsLong() + VOLUME_TIMEOUT_MS; entry.volumeFailed = false;
+        entry.volumePending = generation; entry.volumeFailed = false;
         entry.volumeAction = action; entry.volumeTarget = level;
         try { entry.receiver.volume(action, level, generation); }
         catch (RuntimeException failure) { entry.volumePending = 0; entry.volumeFailed = true; }
-    }
-
-    private void expireVolume(Entry entry) {
-        if (entry.volumePending != 0 && clock.getAsLong() >= entry.volumeDeadline) {
-            entry.volumePending = 0; entry.volumeFailed = true;
-        }
     }
 
     private synchronized void seekAccepted(Entry entry, long position) {
@@ -217,11 +214,10 @@ final class StreamBroadcast implements AutoCloseable {
         List<Status> result = new ArrayList<>();
         for (Entry entry : entries.values()) {
             expireSeek(entry);
-            expireVolume(entry);
             result.add(new Status(entry.id, entry.name, entry.state, entry.detail, entry.seekState, entry.seekTargetMs, entry.queuedPlayback,
                 entry.positionMs, entry.lengthMs, entry.positionObservedAt,
                 entry.volumeAvailable && (entry.state == State.PLAYING || entry.state == State.PAUSED), entry.volumeLevel,
-                entry.volumeMuted, entry.volumePending != 0, entry.volumeFailed, entry.volumeAction, entry.volumeTarget));
+                entry.volumeMuted, entry.volumePending != 0, entry.volumeFailed, entry.playbackVolume, entry.volumeAction, entry.volumeTarget));
         }
         return result;
     }

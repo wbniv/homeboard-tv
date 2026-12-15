@@ -58,12 +58,14 @@
     <string name="hb_stream_stopped">"การสตรีมสิ้นสุดแล้ว โทรศัพท์หยุดส่งวิดีโอ"</string>
     <string name="hb_broadcast_stop_unconfirmed">"บางหน้าจออาจยังไม่หยุด โปรดตรวจสอบแต่ละหน้าจอ"</string>
     <string name="hb_broadcast_screens">"หน้าจอ"</string>
-    <string name="hb_group_choose">"เล่นบนหน้าจอ Homeboard"</string>
-    <string name="hb_group_open">"เปิดการถ่ายทอด Homeboard"</string>
-    <string name="hb_group_active">"กำลังถ่ายทอดไปยังหน้าจอ Homeboard"</string>
-    <string name="hb_group_title">"หน้าจอ Homeboard"</string>
-    <string name="hb_group_explain">"เลือกหน้าจอ Homeboard ที่จับคู่แล้ว หากต้องการเพิ่มหน้าจอ ให้เปิดหน้าโทรศัพท์ของหน้าจอนั้น อนุมัติโทรศัพท์นี้ แล้วกลับมาที่นี่ หน้าจอ Cast ยังเลือกได้จากตัวเลือกหน้าจอเดียวตามปกติ"</string>
-    <string name="hb_group_none">"ยังไม่มีหน้าจอ Homeboard เชื่อมต่ออยู่"</string>
+    <string name="hb_group_choose">"เล่นบนหลายหน้าจอ"</string>
+    <string name="hb_group_open">"เปิดการถ่ายทอดหลายหน้าจอ"</string>
+    <string name="hb_group_active">"กำลังถ่ายทอดไปยังหลายหน้าจอ"</string>
+    <string name="hb_group_title">"ถ่ายทอดไปยังหน้าจอ"</string>
+    <string name="hb_group_explain">"เลือกหน้าจอ Cast ที่พร้อมใช้งานและหน้าจอ Homeboard ที่จับคู่แล้ว หากต้องการเพิ่มหน้าจอ Homeboard ให้เปิดหน้าโทรศัพท์ของหน้าจอนั้น อนุมัติโทรศัพท์นี้ แล้วกลับมาที่นี่ แต่ละหน้าจอจะเล่นแยกจากกัน"</string>
+    <string name="hb_group_none">"ยังไม่มีหน้าจอ หน้าจอ Cast จะแสดงเมื่อพบในเครือข่ายนี้ เชื่อมต่อหน้าจอ Homeboard จากหน้าโทรศัพท์ของหน้าจอนั้น"</string>
+    <string name="hb_group_cast_available">"Cast · พร้อมใช้งาน"</string>
+    <string name="hb_group_cast_unavailable">"Cast · ไม่พร้อมใช้งานแล้ว"</string>
     <string name="hb_group_play">"เล่นบน %1$d หน้าจอ"</string>
     <string name="hb_group_play_one">"เล่นบน 1 หน้าจอ"</string>
     <string name="hb_group_checking">"กำลังตรวจสอบการอนุมัติ…"</string>
@@ -76,6 +78,7 @@
     <string name="hb_group_playing">"กำลังเล่น"</string>
     <string name="hb_group_paused">"หยุดชั่วคราว"</string>
     <string name="hb_group_failed">"เล่นไม่ได้"</string>
+    <string name="hb_group_cast_load_failed">"หน้าจอนี้เล่นวิดีโอนี้ไม่ได้"</string>
     <string name="hb_group_ended">"สิ้นสุดแล้ว"</string>
     <string name="hb_group_busy">"หน้าจอกำลังเล่นอย่างอื่นอยู่"</string>
     <string name="hb_group_taken">"มีการเปลี่ยนการเล่นแล้ว"</string>
@@ -87,7 +90,7 @@
     <string name="hb_group_replace_title">"แทนที่การเล่นบน %1$s ไหม"</string>
     <string name="hb_group_replace_message">"มีอย่างอื่นกำลังเล่นอยู่ การเริ่มวิดีโอนี้จะแทนที่การเล่นนั้น"</string>
     <string name="hb_group_add">"เพิ่มหน้าจอ"</string>
-    <string name="hb_group_add_title">"เพิ่มหน้าจอ Homeboard"</string>
+    <string name="hb_group_add_title">"เพิ่มหน้าจอ"</string>
     <string name="hb_group_add_confirm">"เพิ่มที่เลือก"</string>
     <string name="hb_group_no_position">"ไม่ทราบตำแหน่งปัจจุบัน ให้เริ่มหน้าจอที่เพิ่มตั้งแต่ต้นไหม"</string>
     <string name="hb_group_beginning">"เริ่มตั้งแต่ต้น"</string>

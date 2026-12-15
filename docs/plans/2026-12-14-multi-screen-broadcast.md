@@ -6,9 +6,9 @@
 
 ## Baseline and evidence
 
-Build 0.1.316 streams to one selected Cast or paired Homeboard screen. Will played a video from the product phone UI on the kitchen Nest. A separate coordinator-owned experiment showed two Homeboard receivers playing one Pixel-hosted fixture during an overlapping interval; it did not implement a user-facing group. `StreamBroadcast` and `StreamBroadcastServers` model independent states and restricted endpoints, but are not connected to `StreamActivity` or `StreamService`. A seek immediately after Cast startup has previously failed. Status on the existing Homeboard phone API identifies the current video by title, which is insufficient to establish ownership when a different playback has the same name.
+Build 0.1.316 streamed to one selected Cast or paired Homeboard screen. Will played a video from the product phone UI on the kitchen Nest. The earlier independent-Cast probe exercised two separate direct Cast connections at once, loading a phone-hosted fixture and issuing separate pause, seek and play commands; the basic multi-session feasibility question was already tested. The probe is debug-only and uses deprecated Google Play services Cast v2 APIs, so it did not provide a product workflow or settle ownership, replacement, cleanup, maintenance or real-file acceptance. A separate coordinator-owned experiment showed two Homeboard receivers playing one Pixel-hosted fixture during an overlapping interval. `StreamBroadcast` and `StreamBroadcastServers` model independent states and restricted endpoints; the paired Homeboard group route was later connected in 0.1.329. A seek immediately after Cast startup has previously failed. Status on the existing Homeboard phone API identifies the current video by title, which is insufficient to establish ownership when a different playback has the same name.
 
-The [Google Android sender guide](https://developers.google.com/cast/docs/android_sender/integrate) and [CastSession reference](https://developers.google.com/android/reference/com/google/android/gms/cast/framework/CastSession) document the current managed Cast session; they do not establish a supported way to maintain multiple simultaneous independent Cast video sessions. The [v2 migration guide](https://developers.google.com/cast/docs/migrate_v2/android_sender) recommends CAF and marks `RemoteMediaPlayer` deprecated. Treat independent Cast as an engineering spike, not an already chosen API or proven blocker. Google’s audio stream expansion is not proof that a group can show video on multiple displays.
+The [Google Android sender guide](https://developers.google.com/cast/docs/android_sender/integrate) and [CastSession reference](https://developers.google.com/android/reference/com/google/android/gms/cast/framework/CastSession) document the current managed Cast session; they do not expose multi-session group management through CAF. The earlier two-device probe demonstrated that separate direct Cast connections can control separate video receivers concurrently, so feasibility is not an open blocker. The [v2 migration guide](https://developers.google.com/cast/docs/migrate_v2/android_sender) recommends CAF and marks `RemoteMediaPlayer` deprecated; using independent v2 connections in the product therefore carries a maintenance/API risk that must be recorded and tested. Google’s audio stream expansion is not proof that a group can show video on multiple displays.
 
 ## Design review: Alan Cooper filter
 
@@ -21,9 +21,10 @@ Scenarios: select video and several screens; add Kitchen during playback; remove
 | Severity | Current behavior and cost | Proposed response and acceptance |
 |---|---|---|
 | Blocks goal | The phone has one selected receiver, so Will cannot start the same video on Kitchen and Bedroom together. | Select named screens once and use one explicit **Play on N screens** action. Confirm picture and sound on every selected screen. |
-| Blocks goal | A group needs independent Cast connections, but the existing managed Cast session has not proven that capability. | Prove two independent Cast video sessions first. Do not advertise combinations the app cannot actually connect. |
+| Blocks goal | The working single-screen app and multi-screen experiment used separate paths. The earlier Cast probe established concurrent connections but was not the product sender. | Reuse the proven independent-connection approach behind the product group controller. Confirm every selected receiver independently reports the loaded media and keep partial failures visible. |
 | Substantial risk | Another sender can replace playback; the existing Homeboard check compares titles, so even the same filename can represent someone else's playback. | Bind control and cleanup to an observed playback instance, with atomic conditional controls. Verify same-title replacement leaves the new playback alone. |
 | Substantial friction | One slow screen can leave the user unsure whether the others started. | Report each observed state and allow per-screen retry or removal. Exercise one failure while other screens continue. |
+| Substantial friction | A receiver can open the Cast screen and still reject or fail the media load; the old sender ignored `LOAD_FAILED` and could wait 30 seconds before showing a generic failure. | Treat Cast load-error messages and `IDLE` with an error reason as a per-screen failure, explain that this display could not play the video, and keep other screens running. Verify the receiver error is captured and reported. |
 | Substantial risk | A single shared timeline can suggest every screen is at the same position. | Name its reference screen, show pending and partial seek results, and measure drift without promising synchronization. |
 | Substantial friction | Adding or removing a screen could restart or stop the others. | Add at the confirmed reference position; scope Remove to that screen and state the consequence. Test both while the remaining screens play. |
 | Substantial risk | Homeboard screens require separate approvals and busy screens may belong to someone else. | Request each screen's approval and an explicit replace decision for busy playback; retain the chosen file and other screens when either is declined. |
@@ -35,9 +36,9 @@ Scenarios: select video and several screens; add Kitchen during playback; remove
 
 **Approval acquisition review:** Applying the same [Alan Cooper filter](/home/will/docs/howtos/alan-cooper-design-filter.md), Will needs a clear way to connect a Homeboard screen that is not already in the chooser. The mockup now shows instructions for opening that screen's paired phone page, a checking state, and an identity-change recovery state. The screen is not selectable until its own approval and identity are checked. The chosen file and other screens should survive the round trip where their grants and sessions remain valid; if they do not, explain the loss and let Will choose again. Acceptance must exercise returning from each screen's phone page, two separate approvals, expiry and identity change, rotation, process death and accessible wording. This is a design example, not evidence that the phone workflow is implemented or usable.
 
-**Paired-screen rollout review:** While independent multi-Cast is being proven, the mockup also shows a clearly named Homeboard-only group chooser and playback state. Applying the same filter, it must not imply that the Nest is selectable there, and the existing single-screen Cast choice stays available. Will can connect each Homeboard screen from its phone page, select approved screens, start one video, see individual state and available volume, and control or remove screens without affecting the rest. The complete mixed Cast/Homeboard goal and its physical checks remain open; this incremental route must not be described as completing that goal.
+**Paired-screen rollout review:** Build 0.1.329 exposes the Homeboard-only group path. The current implementation adds discovered Cast receivers to the same initial chooser and add-screen flow, using one direct connection and restricted media endpoint per receiver. The mixed route remains incomplete until current-source checks and physical multi-Cast/mixed-screen tests confirm independent start, controls, ownership and cleanup.
 
-**Disposition: conditional.** The mockup and workflow below are suitable for implementation review, but multi-Cast connection feasibility, per-screen ownership, secure pairing and physical acceptance remain open. Large text, TalkBack, English/Thai, rotation and phone lock are acceptance checks, not assumed outcomes.
+**Disposition: conditional.** Basic simultaneous Cast feasibility was established by the earlier probe. Product integration, per-screen ownership, secure pairing and physical acceptance remain open until the product sender is exercised on real receivers. Large text, TalkBack, English/Thai, rotation and phone lock are acceptance checks, not assumed outcomes.
 
 ## Interaction
 
@@ -130,15 +131,15 @@ Conditional load and control use distinct API paths so a receiver that lacks the
 
 **0.1.322 rollout:** container `task check`, the debug build and `task bundle` passed. Cast1 install/launch J‑46bf91640be1 and tablet install/launch J‑fc4039cf06c7 completed. Pixel install J‑85bd06184932 verified the installed APK but the overall job failed `install-foreground-changed`; health was ready. The frozen APK SHA-256 is `766810af62adcbd87d4775efd43ee28ecc87d285dbd56c42dc7873330591a856`; receipts are in `artifacts/deployments/0.1.322/`. The fleet deployment command reported failure for the Pixel and does not establish playback acceptance.
 
-**Cast ownership and feasibility.** First build a disposable Android spike that discovers two named physical Cast receivers and runs two independent connections concurrently, with no additional server and no direct-device test fallback. Evaluate an officially supported API first. If a compatible maintained library or independent protocol adapter is needed, pin its exact version/source and audit licensing, device identity/authentication, receiver status and ownership semantics, cleanup, Android compatibility and maintenance. Do not silently replace CAF with deprecated APIs or an unreviewed TLS implementation. Record candidates, evidence and the selected approach before product wiring. The adapter must independently load, observe status, pause, seek, stop and disconnect; preserve the receiver app session and [media session ID](https://developers.google.com/cast/docs/media/messages) from the actual load, verify ownership again for each control, and refuse to stop a different sender's replacement. Test same-title reload, stale callbacks and a receiver replacement. If the spike cannot demonstrate this, keep multi-Cast unavailable and record the exact limitation; do not present a mock connection as a working group. Single Cast plus independently approved Homeboard targets remains a separate testable combination, not a substitute for the requested multi-Cast outcome.
+**Cast ownership and feasibility.** The earlier two-device probe already demonstrated concurrent independent Cast video sessions; do not repeat that as an unanswered feasibility question. Reuse its direct-connection and per-target-endpoint pattern while auditing current CAF options, deprecated API exposure, licensing, identity, receiver status and maintenance. The product adapter must independently load, observe status, pause, seek, stop and disconnect; correlate its first owned [media session ID](https://developers.google.com/cast/docs/media/messages) with its own load response, verify ownership again for each control, and refuse to stop a different sender's replacement. Test same-title reload, stale callbacks and receiver replacement. Keep the mixed Cast/Homeboard workflow disabled until its real adapter is wired, then test it on devices.
 
-**Candidate review, 14 December:** Google's [session manager](https://developers.google.com/android/reference/com/google/android/gms/cast/framework/SessionManager) exposes the current managed Cast session; its [older Cast API](https://developers.google.com/android/reference/com/google/android/gms/cast/Cast.CastApi) is deprecated, so neither establishes a supported independent-session solution. The Apache-2.0 [DigitalMediaServer Cast-API](https://github.com/DigitalMediaServer/Cast-API/tree/d584648058b4711c59b352bfe6d96c4b7c4d6d4c) has independent Java connections, but at that revision its [channel](https://github.com/DigitalMediaServer/Cast-API/blob/d584648058b4711c59b352bfe6d96c4b7c4d6d4c/src/main/java/org/digitalmediaserver/cast/Channel.java) installs a trust-all TLS manager and checks only whether the device-auth reply reports an error; it does not validate the returned chain or signature there. Do not integrate it as-is. [Chromium's protocol documentation](https://github.com/chromium/openscreen/blob/main/cast/docs/protocol_flow.md) describes device authentication after TLS. [chromiacast](https://github.com/pronkproject/chromiacast) describes authenticated receiver connections and has MIT-licensed original code, but is a Rust streaming library: Android integration, exact pinned revision, default-media-receiver controls, license notices and hardware interoperability still require investigation. No dependency or transport is selected, and no two-receiver spike has passed.
+**Candidate review, 14 December:** Google's [session manager](https://developers.google.com/android/reference/com/google/android/gms/cast/framework/SessionManager) exposes the current managed Cast session; its [older Cast API](https://developers.google.com/android/reference/com/google/android/gms/cast/Cast.CastApi) is deprecated. The Apache-2.0 [DigitalMediaServer Cast-API](https://github.com/DigitalMediaServer/Cast-API/tree/d584648058b4711c59b352bfe6d96c4b7c4d6d4c) has independent Java connections, but at that revision its [channel](https://github.com/DigitalMediaServer/Cast-API/blob/d584648058b4711c59b352bfe6d96c4b7c4d6d4c/src/main/java/org/digitalmediaserver/cast/Channel.java) installs a trust-all TLS manager and checks only whether the device-auth reply reports an error; it does not validate the returned chain or signature there. Do not integrate it as-is. [Chromium's protocol documentation](https://github.com/chromium/openscreen/blob/main/cast/docs/protocol_flow.md) describes device authentication after TLS. [chromiacast](https://github.com/pronkproject/chromiacast) describes authenticated receiver connections and has MIT-licensed original code, but is a Rust streaming library: Android integration, exact pinned revision, default-media-receiver controls, license notices and hardware interoperability still require investigation. This review predates the successful independent two-receiver probe recorded above; concurrent Cast video sessions are feasible. The probe result does not settle product ownership, replacement, cleanup or maintenance, and it is not a coordinator playback dependency.
 
 At chromiacast revision [`65a398c7fe1b0b65c5fe9e3455f047eae5b50631`](https://github.com/pronkproject/chromiacast/tree/65a398c7fe1b0b65c5fe9e3455f047eae5b50631), the public [control interface](https://github.com/pronkproject/chromiacast/blob/65a398c7fe1b0b65c5fe9e3455f047eae5b50631/src/control/mod.rs) exposes authenticated connections, receiver status, launch, app stop and mirroring negotiation, but not default-media-receiver load, seek or pause methods. It therefore needs a reviewed media-channel extension and an Android bridge before it can serve this feature; those are unimplemented, and the revision is a research reference rather than a selected dependency.
 
-**Direct-API spike in preparation:** `IndependentCastProbeActivity` is a debug-only comparison, not a chosen production transport. It requires two exact names and distinct device IDs, a local phone address and explicit test-playback intent; it waits for both independent Google API connections before loading a separate peer-restricted endpoint on each screen. It captures a media session only from its own correlated load response and checks fresh status before issuing session-scoped controls. A unit test covers replacement, stale status and disconnect. This uses deprecated APIs solely for the experiment. Its application-session ownership, ambiguous load/stop cleanup, current-device interoperability and two-screen behavior are not yet proven. Do not run it against shared receivers until the coordinator can admit and supervise the complete phone-and-receivers session; see the [coordinator request](/home/will/chromecast-coordinator/docs/requests/2026-12-14-phone-cast-multi-device-session.md). No physical result or production support is claimed.
+**Independent Cast probe:** `IndependentCastProbeActivity` was a debug-only feasibility experiment, not the product sender. It used two distinct receiver connections and separate peer-restricted endpoints, correlated each returned media session with its own load, and exercised separate pause, seek and play controls. This established basic concurrent Cast video-session feasibility. It used deprecated Cast v2 APIs; product ownership, busy/replacement behavior, cleanup, current-device reliability and supported API maintenance remained for the real app integration to solve. The coordinator request at [chromecast-coordinator/docs/requests/2026-12-14-phone-cast-multi-device-session.md](/home/will/chromecast-coordinator/docs/requests/2026-12-14-phone-cast-multi-device-session.md) concerns coordinator-owned automated testing across a phone and multiple receivers; the coordinator is not part of playback.
 
-**0.1.323 probe rollout:** `task check`, debug build and `task bundle` passed in containers. Cast1 install/launch J‑7a8bbd1a0e3d and tablet install/launch J‑e3199c38f0ce completed. Pixel J‑1bb14796a17d verified the installed APK but the overall job failed `install-foreground-changed`; device health was ready. The frozen APK SHA-256 is `a202434ed43b79c20335410c8dcf48c3985efc8c1e5c0a270cb4da1131575ad2`; receipts are under `artifacts/deployments/0.1.323/`. The fleet deployment command reported the Pixel job failure. The probe was not launched, and these results do not establish concurrent Cast playback or cleanup.
+**0.1.323 probe rollout:** `task check`, debug build and `task bundle` passed in containers. Cast1 install/launch J‑7a8bbd1a0e3d and tablet install/launch J‑e3199c38f0ce completed. Pixel J‑1bb14796a17d verified the installed APK but the overall job failed `install-foreground-changed`; device health was ready. The frozen APK SHA-256 is `a202434ed43b79c20335410c8dcf48c3985efc8c1e5c0a270cb4da1131575ad2`; receipts are under `artifacts/deployments/0.1.323/`. The fleet deployment command reported the Pixel job failure. That rollout did not launch the debug probe. The independent two-receiver experiment recorded above is separate evidence that concurrent Cast playback is feasible; these install receipts establish neither product behavior nor cleanup.
 
 **Android lifecycle.** Own discovery only while needed, preserve URI permissions according to their actual grant, and keep the foreground notification and network/file resources for the user's session. Handle screen lock, activity recreation, revoked permissions, connection loss, service stop and process death without inventing recovery. Check the target SDK and foreground-service restrictions at implementation: [Android's timeout rules](https://developer.android.com/develop/background-work/services/fgs/timeout) apply to dataSync services when targeting Android 15 or later. They are not evidence that current target-34 behavior is identical. Do not promise unlimited background playback.
 
@@ -208,11 +209,136 @@ and add, remove or retry individual screens. Available receiver volume and mute
 are per screen. The service owns the group while the phone UI is away. Focused
 controller, service and phone UI tests passed in the build container; the mockup
 structural check passed. Physical group acceptance, browser visual review, and
-independent Cast and mixed-screen broadcasting remain open. Cast1 J‑14ace8c32800,
+mixed Cast and Homeboard broadcasting remain open. Cast1 J‑14ace8c32800,
 Pixel J‑2192f58b1724 and tablet J‑2a3b1c9c9754 installed the same APK
 (`4bdcd8ea058b766712b07faf6203137e91d0b4e6f4127ba635eaf123e6383a82`);
 receipts are under `artifacts/deployments/0.1.329/`. The full suite is running
 in the background; the release bundle was interrupted to prioritize deployment.
+
+**0.1.330 mixed-screen integration:** The chooser discovers Cast routes beside
+individually approved Homeboard screens, and supports selecting Cast and
+Homeboard targets together or adding a Cast screen during playback. Each Cast
+target gets its own direct connection and peer-restricted endpoint. Cast controls
+require the first media status correlated to that target's load and a fresh,
+unchanged media-session ID; a receiver already running an app is reported busy
+until the user chooses Replace. Stop checks receiver status before reporting
+success. Per-screen Cast receiver volume is labeled separately from Homeboard
+player volume and appears only when the Cast volume API reports support.
+
+The full container `task check` passed, including Android unit tests and lint;
+`task build` and `task bundle` passed. `task deploy` installed the same 0.1.330
+APK on Cast1, Pixel and tablet. SHA-256:
+`3d8b71794576288ddb679e4ad216aaee93b647acdcdfad30e9727ca8d190e283`. Install
+jobs J‑9f7f73c7e9a7, J‑3cf54a7c9142 and J‑63958c5892e8 completed; receipts are
+under `artifacts/deployments/0.1.330/`. The deploy-started background full check
+is still running. No multi-target product playback has yet been physically
+verified; the earlier independent Cast probe already established basic
+two-session feasibility.
+
+**0.1.331 chooser wording correction:** Updated the entry and active-broadcast
+labels from Homeboard-only wording to multiple screens in English and Thai.
+`task build`, `task bundle` and the deployment build passed. Cast1 J‑ff2369f70cc9,
+Pixel J‑0adb9805e63d and tablet J‑e3ce9e964386 installed the same APK, SHA-256
+`b5faf15d160adabffd3988cd69be00b1f6197274fef02613afce1d7610053e1c`; receipts are
+under `artifacts/deployments/0.1.331/`. The deploy-started full check is running.
+Use 0.1.331 for user-facing acceptance. No simultaneous product playback has
+been established by the install receipts.
+
+**15 December coordinator preflight:** The installed coordinator client and
+service report 0.1.407 revision `7ce662f4`. The coordinator checkout contains
+the public phone + smart-display group implementation at `61275639`, but that
+slice excludes Cast1. Homeboard's Task adapter now exposes the group lifecycle;
+the first submission attempt was rejected by the installed client as an unknown
+operation before a job was created. No receiver or phone state was changed. Full
+Pixel + Nest + Cast1 automated acceptance therefore still needs the coordinator
+workflow deployed and Cast1 admitted/observed; the earlier two-receiver probe
+already established basic concurrent Cast feasibility.
+
+**15 December Nest coordinator run:** The installed coordinator client remains
+0.1.407 and does not recognize the new group command, so the same coordinator
+service was reached through the coordinator checkout's candidate CLI wrapper.
+Group `G-7e7f4c4954b6` admitted Pixel job `J‑99f27ec0e8aa` and Nest observer job
+`J‑7ea9ad032ea8`; group evidence was verified and exported to
+`/tmp/homeboard-phone-cast-nest-evidence/G-7e7f4c4954b6/`. On the Pixel, Homeboard
+opened `StreamActivity`. The coordinator-owned tap opened Android's file chooser,
+then refused further input with `target-process-unverified` because the chooser
+had displaced Homeboard from the foreground. The group aborted, both members
+cleaned up, and coordinator cleanup is verified. No video was selected and
+product playback on Nest remains unverified. The Homeboard Task adapter now
+forwards `input:tap` coordinates for a future session. This run confirms Nest is
+admitted by the coordinator group workflow; Cast1 remains the separate excluded
+Android TV-profile device, and the coordinator is only a test-session owner here.
+
+**15 December product playback report (0.1.333):** Will reports that every
+selected display showed the Cast receiver icon, but no video appeared and the
+receivers returned to their home screens. This is a product playback failure;
+receiver launch is not evidence that the media LOAD or video rendering succeeded.
+Code review found that `CastBroadcastReceiver` currently ignores `LOAD_FAILED`
+messages (it only treats message types containing `ERROR` as failures), so a
+receiver rejection can be hidden until the generic 30-second readiness timeout.
+The source now recognizes receiver load failures and `IDLE` error/cancel reasons,
+logs their bounded error code, and shows a localized per-screen message. Unit
+coverage checks the explicit failure messages and the distinction between an
+initial `IDLE` response and a finished playback. Full `task check` passed,
+including Android unit tests and lint. This identifies and surfaces the failure;
+it does not yet establish which media/receiver condition caused the physical
+playback failure.
+
+**15 December automated product test limitation:** With 0.1.333 installed on
+Cast1 and Pixel, coordinator group `G-4dafda7408fa` admitted the Pixel and Nest.
+The Pixel opened `StreamActivity` with the packaged debug fixture URI. The next
+in-app tap navigated to `BroadcastActivity`; package, UID, process ID and process
+start time stayed the same, but the coordinator's recording guard rejected the
+activity-record change as `target-process-changed` before the product Play action.
+The Nest observer was cancelled and cleaned up. Pixel job `J‑0dc879574e0a` then
+entered `recovery-required`; automatic readd `J‑719eddba3663` connected but
+reported `cleanup-unverified` after its `WfTouchScore --cancel` helper exited 137.
+Evidence was exported under `/tmp/homeboard-group-G-4dafda7408fa/` and
+`/tmp/homeboard-recovery-J‑719eddba3663/`. Do not count this as playback
+acceptance or retry Pixel input while the coordinator recovery hold remains.
+The debug test route must begin on the group screen so the coordinator can keep
+its activity identity stable for the whole test session. A debug-only
+`BroadcastFixtureActivity` now opens that screen directly with the packaged
+fixture, avoiding the activity transition. It is not in release builds.
+
+**0.1.333 fleet status:** Cast1 J‑d477fadb5dc1 and Pixel J‑d81e30444c8f
+completed installation and verification of SHA-256
+`c56ad58a8ac8258b154ab8d8ade3933a3ff9b2d8ac90a04f5c259f32eb05b6ee`. Tablet
+install J‑8c8ca795a659 remains queued because the coordinator cannot reconnect
+to the tablet; owned Readd J‑48fca6a9372f failed `device-not-found-on-network`.
+
+**0.1.334 receiver-failure diagnostics:** Full container `task check` passed
+after adding localized Cast load-failure handling, unit coverage for Cast error
+messages, and the debug-only fixture entry point. The APK is frozen at SHA-256
+`174b99ed21609ff4fd92ccd57190ce01ba93d5d9bad14a343bd8be47226f0f61`.
+Cast1 install job `J‑16b2860704f2` verified that exact APK hash, but its
+separate launcher-artwork verification ended `launcher-unverified`; do not use
+that receipt as foreground acceptance. Pixel install `J‑b6efe8096f54` is held
+by recovery-required job `J‑719eddba3663`, and tablet install `J‑9afde0ce614f`
+is queued while coordinator control is unavailable. No physical playback test
+of 0.1.334 has run. The coordinator-owned group test remains blocked until the
+Pixel recovery hold is resolved; preserve its recovery evidence and do not
+retry Pixel input.
+
+**15 December invalid Cast status report and 0.1.335 parser hardening:** Will
+reports “Invalid Cast playback status” on all three Cast rows. A coordinator
+Pixel + Nest fixture session opened to the existing active broadcast state, and
+the captured frame showed the same error on kitchen, Project Room and Bedroom
+TV before any new Play action. The session therefore confirmed the surfaced
+failure state, but did not reproduce a fresh Cast load. Its app-log artifact
+contained no Cast receiver exception from the earlier session. The Cast status
+parser dereferenced optional `media` metadata; it now treats that field as
+optional, logs the caught exception with its stack, and has focused missing
+metadata coverage. Container `task check` passed. Pixel install J‑930e1d599249
+completed for APK SHA-256
+`8febf7dbccb0de43396f92ee826b9440513e60e3d69d9ad69ca2c8060f66eccf` (0.1.335).
+Cast1 install J‑5801216e3920 entered `recovery-required` after transport loss
+and failed automatic readd J‑56d33cddac30. Nest observer J‑c339d32731c5 entered
+`cleanup-unverified` when its 30-second cleanup budget expired waiting for the
+group sender; Nest now requires administrator readd. Tablet install
+J‑2df4812a3f03 remains queued. No fresh media load was made on 0.1.335; the
+remaining acceptance needs coordinator recovery for Cast1 and Nest, then a new
+Pixel + Nest run with the exception log captured during the failing status.
 
 **0.1.325 runtime rollout:** Container `task check`, the focused runtime and paired
 receiver tests, and release bundle packaging passed. The independent adapter test
@@ -236,7 +362,7 @@ are under `artifacts/deployments/0.1.326/`. The previous 0.1.325 background chec
 reported a Java/resource mismatch after it read the next build's files mid-edit;
 the clean full check above ran after those edits and passed.
 
-1. **Prove receiver connections and ownership.** In a bounded spike, compare the documented Cast options and any candidate adapter; test two independent Cast devices, isolation and receiver replacement. In parallel with implementation sequencing, specify and test Homeboard's per-player ownership ID and conditional controls. Do not commit private URLs, tokens or media.
+1. **Carry forward prior receiver evidence and tighten ownership.** Use the earlier concurrent-Cast probe as feasibility evidence. Compare the current managed-session API and the proven direct connection approach for maintenance and ownership; test load correlation, isolation and receiver replacement in production code. Specify and test Homeboard's per-player ownership ID and conditional controls. Do not commit private URLs, tokens or media.
 2. **Independent runtime.** Implement the controller, receiver adapters and per-target endpoint ownership; reuse and extend the existing broadcast classes where appropriate. Provide explicit per-screen states, bounded retry/timeout, partial failure, stale-callback rejection, URI and lifecycle cleanup. Integrate it into `StreamService` behind the existing one-screen route first; verify no regression before enabling group UI.
 3. **Group phone workflow.** Update `StreamActivity`, device approval/selection, accessible per-screen list and group transport based on the mockup. Support add/remove, reference timeline, queued startup seek, retry, partial failure, busy-screen confirmation and Stop all. Update notification, English and Thai together. Do not store transient authorization in ordinary saved UI state.
 4. **Measure and deploy.** Use `task build-image` as needed, `task check`, `task build`, `task bundle`, and the versioned `task deploy` fleet workflow. Use complete coordinator-owned automated sessions; a user-led end-to-end test can directly exercise the ordinary product flow. Record each separately. Do not claim simultaneous picture/sound, synchronization or endurance from a mock or isolated transfer test.

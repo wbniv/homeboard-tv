@@ -231,7 +231,7 @@ public final class StreamService extends Service {
         currentName = name; currentSize = 0; tvName = getString(R.string.hb_broadcast_screens);
         state = "starting"; detail = "";
         broadcastStopping = false;
-        broadcast = new StreamBroadcastRuntime(() -> new ContentSource(getContentResolver(), uri), mine, name, SystemClock::elapsedRealtime);
+        broadcast = new StreamBroadcastRuntime(this, () -> new ContentSource(getContentResolver(), uri), mine, name, SystemClock::elapsedRealtime);
         broadcasting = true;
         Notification first = notification(name, getString(R.string.hb_stream_starting));
         if (android.os.Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC); else startForeground(NOTIFICATION, first);

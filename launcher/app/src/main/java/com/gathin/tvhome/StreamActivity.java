@@ -133,16 +133,20 @@ public final class StreamActivity extends Activity {
         }
         ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(Color.parseColor("#101a23")); scroll.addView(column);
         setContentView(scroll);
-        if (Intent.ACTION_SEND.equals(getIntent().getAction())) {
-            Uri shared = getIntent().getParcelableExtra(Intent.EXTRA_STREAM);
-            if (shared != null) setVideo(shared);
-        }
+        Uri shared = sharedVideo(getIntent());
+        if (shared != null) setVideo(shared);
         checkSelection();
     }
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent); setIntent(intent); readLink(intent);
-        if (Intent.ACTION_SEND.equals(intent.getAction())) { Uri shared = intent.getParcelableExtra(Intent.EXTRA_STREAM); if (shared != null) { setVideo(shared); checkSelection(); } }
+        Uri shared = sharedVideo(intent); if (shared != null) { setVideo(shared); checkSelection(); }
+    }
+
+    static Uri sharedVideo(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return null;
+        Uri shared = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        return shared != null ? shared : intent.getData();
     }
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out); out.putBoolean("castSelected", castSelected); out.putString("castName", castName); out.putString("castDeviceId", castDeviceId); out.putLong("castSelectedAt", castSelectedAt); out.putParcelable("selectedVideo", video); out.putParcelable("videoFolder", videoFolder);

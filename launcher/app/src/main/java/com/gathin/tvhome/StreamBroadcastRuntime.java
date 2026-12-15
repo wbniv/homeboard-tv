@@ -22,13 +22,27 @@ final class StreamBroadcastRuntime implements AutoCloseable {
         final InetAddress peer;
         final int port;
         final boolean replaceApproved;
+        final com.google.android.gms.cast.CastDevice castDevice;
         Target(String id, String deviceId, String name, InetAddress peer, int port, String token, boolean replaceApproved) {
-            if (id == null || id.isEmpty() || deviceId == null || deviceId.isEmpty() || name == null || name.isEmpty() || peer == null || port < 1 || port > 65535 || token == null || token.isEmpty())
+            this(id, deviceId, name, peer, port, token, replaceApproved, null);
+        }
+        private Target(String id, String deviceId, String name, InetAddress peer, int port, String token, boolean replaceApproved,
+                       com.google.android.gms.cast.CastDevice castDevice) {
+            if (id == null || id.isEmpty() || deviceId == null || deviceId.isEmpty() || name == null || name.isEmpty() || peer == null
+                    || (castDevice == null && (port < 1 || port > 65535 || token == null || token.isEmpty())))
                 throw new IllegalArgumentException("Incomplete screen approval");
-            if (id.length() > 256 || deviceId.length() > 128 || name.length() > 128 || !token.matches("[A-Za-z0-9_-]{1,200}"))
+            if (id.length() > 256 || deviceId.length() > 128 || name.length() > 128 || (token != null && !token.matches("[A-Za-z0-9_-]{1,200}")))
                 throw new IllegalArgumentException("Invalid screen approval");
             if (!peer.isSiteLocalAddress() && !peer.isLoopbackAddress()) throw new IllegalArgumentException("Screen is not on the local network");
-            this.id = id; this.deviceId = deviceId; this.name = name; this.peer = peer; this.port = port; this.token = token; this.replaceApproved = replaceApproved;
+            if (castDevice != null && (!deviceId.equals(castDevice.getDeviceId()) || castDevice.getInetAddress() == null
+                    || !peer.equals(castDevice.getInetAddress()))) throw new IllegalArgumentException("Cast screen identity changed");
+            this.id = id; this.deviceId = deviceId; this.name = name; this.peer = peer; this.port = port;
+            this.token = token; this.replaceApproved = replaceApproved; this.castDevice = castDevice;
+        }
+        static Target cast(com.google.android.gms.cast.CastDevice device, String name, boolean replaceApproved) {
+            if (device == null || device.getInetAddress() == null || device.getDeviceId() == null)
+                throw new IllegalArgumentException("Cast screen is unavailable");
+            return new Target("cast:" + device.getDeviceId(), device.getDeviceId(), name, device.getInetAddress(), 1, null, replaceApproved, device);
         }
     }
 
@@ -48,11 +62,30 @@ final class StreamBroadcastRuntime implements AutoCloseable {
     private boolean closed;
 
     StreamBroadcastRuntime(Sources sources, InetAddress bind, String name, LongSupplier clock) {
-        this(sources, bind, name, clock, (target, url, release) -> new HomeboardBroadcastReceiver(
-            target.peer.getHostAddress(), target.port, target.token, target.deviceId, url, target.replaceApproved, release, release::unconfirmed));
+        this(null, sources, bind, name, clock, defaultReceivers(null, name));
+    }
+
+    StreamBroadcastRuntime(android.content.Context context, Sources sources, InetAddress bind, String name, LongSupplier clock) {
+        this(context, sources, bind, name, clock, defaultReceivers(context, name));
     }
 
     StreamBroadcastRuntime(Sources sources, InetAddress bind, String name, LongSupplier clock, Receivers receivers) {
+        this(null, sources, bind, name, clock, receivers);
+    }
+
+    private static Receivers defaultReceivers(android.content.Context context, String name) {
+        android.content.Context appContext = context == null ? null : context.getApplicationContext();
+        return (target, url, release) -> {
+            if (target.castDevice != null) {
+                if (appContext == null) throw new IllegalStateException("Cast receiver requires an Android context");
+                return new CastBroadcastReceiver(appContext, target.castDevice, url, name, target.replaceApproved, release, release::unconfirmed);
+            }
+            return new HomeboardBroadcastReceiver(target.peer.getHostAddress(), target.port, target.token, target.deviceId,
+                url, target.replaceApproved, release, release::unconfirmed);
+        };
+    }
+
+    private StreamBroadcastRuntime(android.content.Context context, Sources sources, InetAddress bind, String name, LongSupplier clock, Receivers receivers) {
         if (sources == null || bind == null || clock == null || receivers == null) throw new IllegalArgumentException("Missing broadcast input");
         this.sources = sources; this.bind = bind; this.name = name; this.clock = clock; this.receivers = receivers;
         group = new StreamBroadcast(clock);

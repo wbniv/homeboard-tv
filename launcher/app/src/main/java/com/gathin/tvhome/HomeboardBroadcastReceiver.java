@@ -154,7 +154,7 @@ final class HomeboardBroadcastReceiver implements StreamBroadcast.Receiver {
         StreamBroadcast.Observer target;
         synchronized (this) { target = stopping ? null : observer; }
         if (target != null) target.volume(result != null && result.optBoolean("available", false),
-            result == null ? -1 : result.optInt("level", -1), result != null && result.optBoolean("muted", false), generation, failed);
+            result == null ? -1 : result.optInt("level", -1), result != null && result.optBoolean("muted", false), generation, failed, true);
     }
 
     private void drain() {

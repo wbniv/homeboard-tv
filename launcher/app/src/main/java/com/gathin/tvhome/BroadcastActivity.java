@@ -19,6 +19,10 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.mediarouter.media.MediaRouteSelector;
+import androidx.mediarouter.media.MediaRouter;
+import com.google.android.gms.cast.CastDevice;
+import com.google.android.gms.cast.CastMediaControlIntent;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -27,12 +31,15 @@ import java.util.Map;
 import java.util.Set;
 
 /** Phone controls for independently approved Homeboard screens. */
-public final class BroadcastActivity extends Activity {
+public class BroadcastActivity extends Activity {
     private static final int PICK_VIDEO = 51;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Set<String> selected = new LinkedHashSet<>();
     private BroadcastApprovals approvals = StreamActivity.broadcastApprovals();
     private final Map<String, ChoiceRow> choices = new LinkedHashMap<>();
+    private final Map<String, CastChoiceRow> castChoices = new LinkedHashMap<>();
+    private final Map<String, CastDevice> castDevices = new LinkedHashMap<>();
+    private final Map<String, String> castNames = new LinkedHashMap<>();
     private final Map<String, PlayerRow> players = new LinkedHashMap<>();
     private final Runnable refresh = new Runnable() {
         public void run() { render(); handler.postDelayed(this, 1000); }
@@ -42,6 +49,9 @@ public final class BroadcastActivity extends Activity {
         @Override public void onServiceDisconnected(ComponentName name) { binder = null; render(); }
     };
     private StreamService.BroadcastBinder binder;
+    private MediaRouter mediaRouter;
+    private MediaRouteSelector castSelector;
+    private MediaRouter.Callback castCallback;
     private boolean bound, waiting, scrubbing, wasPending;
     private String referenceId = "";
     private Uri video;
@@ -84,11 +94,69 @@ public final class BroadcastActivity extends Activity {
         render();
     }
     @Override protected void onStart() {
-        super.onStart(); bound = bindService(new Intent(this, StreamService.class), connection, Context.BIND_AUTO_CREATE);
+        super.onStart(); beginCastDiscovery(); bound = bindService(new Intent(this, StreamService.class), connection, Context.BIND_AUTO_CREATE);
     }
     @Override protected void onResume() { super.onResume(); handler.post(refresh); }
     @Override protected void onPause() { handler.removeCallbacks(refresh); super.onPause(); }
-    @Override protected void onStop() { if (bound) { unbindService(connection); bound = false; binder = null; } super.onStop(); }
+    @Override protected void onStop() {
+        if (mediaRouter != null && castCallback != null) mediaRouter.removeCallback(castCallback);
+        mediaRouter = null; castCallback = null; castSelector = null; castDevices.clear();
+        if (bound) { unbindService(connection); bound = false; binder = null; }
+        super.onStop();
+    }
+
+    private void beginCastDiscovery() {
+        try {
+            mediaRouter = MediaRouter.getInstance(this);
+            castSelector = new MediaRouteSelector.Builder().addControlCategory(
+                CastMediaControlIntent.categoryForCast(CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID)).build();
+            castCallback = new MediaRouter.Callback() {
+                @Override public void onRouteAdded(MediaRouter router, MediaRouter.RouteInfo route) { updateCastRoute(route); }
+                @Override public void onRouteChanged(MediaRouter router, MediaRouter.RouteInfo route) { if (castDevice(route) == null) removeCastRoute(route); else updateCastRoute(route); }
+                @Override public void onRouteRemoved(MediaRouter router, MediaRouter.RouteInfo route) { removeCastRoute(route); }
+            };
+            mediaRouter.addCallback(castSelector, castCallback, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN);
+            for (MediaRouter.RouteInfo route : mediaRouter.getRoutes()) updateCastRoute(route);
+        } catch (RuntimeException | LinkageError unavailable) {
+            mediaRouter = null; castSelector = null; castCallback = null;
+        }
+    }
+
+    private CastDevice castDevice(MediaRouter.RouteInfo route) {
+        if (route == null || !route.isEnabled() || castSelector == null || !route.matchesSelector(castSelector)) return null;
+        return readCastDevice(route);
+    }
+
+    private CastDevice readCastDevice(MediaRouter.RouteInfo route) {
+        if (route == null) return null;
+        android.os.Bundle extras = route.getExtras();
+        if (extras == null) return null;
+        try {
+            CastDevice device = CastDevice.getFromBundle(extras);
+            return device == null || device.getInetAddress() == null || !device.getInetAddress().isSiteLocalAddress() ? null : device;
+        } catch (RuntimeException unavailable) { return null; }
+    }
+
+    private void removeCastRoute(MediaRouter.RouteInfo route) {
+        CastDevice device = readCastDevice(route);
+        if (device != null && device.getDeviceId() != null) {
+            String id = "cast:" + device.getDeviceId(); castDevices.remove(id); updateCastChoice(id); render();
+        }
+    }
+
+    private void updateCastRoute(MediaRouter.RouteInfo route) {
+        CastDevice device = castDevice(route);
+        if (device == null || device.getDeviceId() == null || route.getName() == null) return;
+        String id = "cast:" + device.getDeviceId(); castDevices.put(id, device); castNames.put(id, route.getName());
+        updateCastChoice(id); render();
+    }
+
+    private void updateCastChoice(String id) {
+        if (choiceRows == null || !castNames.containsKey(id) && !selected.contains(id)) return;
+        CastChoiceRow row = castChoices.get(id);
+        if (row == null) { row = new CastChoiceRow(id); castChoices.put(id, row); choiceRows.addView(row.container); }
+        row.update();
+    }
 
     private int dp(int n) { return (int) (n * getResources().getDisplayMetrics().density); }
     private TextView text(int sp) { TextView view = new TextView(this); view.setTextSize(sp); view.setPadding(0, dp(8), 0, dp(8)); return view; }
@@ -152,21 +220,45 @@ public final class BroadcastActivity extends Activity {
             row.update(screen);
         }
         for (String id : new ArrayList<>(choices.keySet())) if (!seen.contains(id)) { choiceRows.removeView(choices.remove(id).container); selected.remove(id); }
+        for (String id : castNames.keySet()) updateCastChoice(id);
         boolean ready = !selected.isEmpty();
         for (String id : selected) {
-            BroadcastApprovals.Screen found = null;
-            for (BroadcastApprovals.Screen screen : screens) if (screen.id.equals(id)) { found = screen; break; }
-            if (found == null || found.state != BroadcastApprovals.State.READY) ready = false;
+            if (id.startsWith("cast:")) { if (!castDevices.containsKey(id)) ready = false; }
+            else {
+                BroadcastApprovals.Screen found = null;
+                for (BroadcastApprovals.Screen screen : screens) if (screen.id.equals(id)) { found = screen; break; }
+                if (found == null || found.state != BroadcastApprovals.State.READY) ready = false;
+            }
         }
         playSelected.setText(selected.size() == 1 ? getString(R.string.hb_group_play_one) : getString(R.string.hb_group_play, selected.size()));
         chooseVideo.setText(video == null ? R.string.hb_stream_choose : R.string.hb_stream_choose_another);
         playSelected.setEnabled(ready && video != null && binder != null && binder.canStart() && !waiting);
-        if (screens.isEmpty()) feedback.setText(R.string.hb_group_none);
+        if (screens.isEmpty() && castNames.isEmpty()) feedback.setText(R.string.hb_group_none);
         else if (waiting) feedback.setText(R.string.hb_stream_starting);
         else if (binder != null && !binder.canStart()) feedback.setText(R.string.hb_group_busy_stream);
         else if (StreamService.state.equals("failed")) feedback.setText(StreamService.detail.isEmpty() ? getString(R.string.hb_group_could_not_start) : StreamService.detail);
         else if (StreamService.state.equals("ended")) feedback.setText(R.string.hb_stream_stopped);
         else feedback.setText("");
+    }
+
+    private final class CastChoiceRow {
+        final String id; final LinearLayout container; final CheckBox check; boolean updating;
+        CastChoiceRow(String id) {
+            this.id = id; container = new LinearLayout(BroadcastActivity.this); container.setOrientation(LinearLayout.HORIZONTAL);
+            check = new CheckBox(BroadcastActivity.this); check.setMinHeight(dp(56)); container.addView(check);
+            check.setOnCheckedChangeListener((button, checked) -> {
+                if (updating) return;
+                if (checked) selected.add(id); else selected.remove(id);
+                renderChoices();
+            });
+        }
+        void update() {
+            updating = true;
+            String name = castNames.getOrDefault(id, id.substring("cast:".length()));
+            check.setText(name + "\n" + getString(castDevices.containsKey(id) ? R.string.hb_group_cast_available : R.string.hb_group_cast_unavailable));
+            check.setChecked(selected.contains(id)); check.setEnabled(selected.contains(id) || (castDevices.containsKey(id) && selected.size() < StreamBroadcast.MAX_SCREENS));
+            updating = false;
+        }
     }
 
     private final class ChoiceRow {
@@ -188,7 +280,7 @@ public final class BroadcastActivity extends Activity {
         void update(BroadcastApprovals.Screen screen) {
             updating = true; check.setText(screen.name + "\n" + approvalText(screen.state));
             forget.setContentDescription(getString(R.string.hb_group_forget_named, screen.name));
-            check.setChecked(selected.contains(id)); check.setEnabled(screen.state == BroadcastApprovals.State.READY || selected.contains(id)); updating = false;
+            check.setChecked(selected.contains(id)); check.setEnabled(selected.contains(id) || (screen.state == BroadcastApprovals.State.READY && selected.size() < StreamBroadcast.MAX_SCREENS)); updating = false;
         }
     }
 
@@ -206,7 +298,7 @@ public final class BroadcastActivity extends Activity {
         if (binder == null || video == null || selected.isEmpty()) return;
         try {
             List<StreamBroadcastRuntime.Target> targets = new ArrayList<>();
-            for (String id : selected) targets.add(approvals.target(id, false));
+            for (String id : selected) targets.add(target(id, false));
             binder.stage(targets);
             if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
                 requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 42);
@@ -238,7 +330,7 @@ public final class BroadcastActivity extends Activity {
         boolean stopping = binder.isStopping();
         feedback.setText(stopping ? getString(R.string.hb_group_stopping) : "");
         playPause.setText(playing ? R.string.hb_stream_vtr_pause : R.string.hb_stream_vtr_play);
-        playPause.setEnabled(ready && !stopping); add.setEnabled(!stopping); stop.setEnabled(!stopping);
+        playPause.setEnabled(ready && !stopping); add.setEnabled(!stopping && statuses.size() < StreamBroadcast.MAX_SCREENS); stop.setEnabled(!stopping);
         StreamBroadcast.Reference current = binder.reference();
         if (current != null) referenceId = current.id;
         if (pendingTarget >= 0) { scrubber.setPending(pendingTarget); wasPending = true; }
@@ -277,24 +369,26 @@ public final class BroadcastActivity extends Activity {
     private void chooseAdditional() {
         if (binder == null || !binder.isBroadcast() || binder.isStopping()) return;
         Set<String> present = new LinkedHashSet<>(); for (StreamBroadcast.Status status : binder.statuses()) present.add(status.id);
-        List<BroadcastApprovals.Screen> available = new ArrayList<>();
+        List<String> ids = new ArrayList<>(); List<String> names = new ArrayList<>();
         for (BroadcastApprovals.Screen screen : approvals.screens())
-            if (screen.state == BroadcastApprovals.State.READY && !present.contains("homeboard:" + screen.id)) available.add(screen);
-        if (available.isEmpty()) { new AlertDialog.Builder(this).setTitle(R.string.hb_group_add_title).setMessage(R.string.hb_group_explain).setPositiveButton(android.R.string.ok, null).show(); return; }
-        String[] names = new String[available.size()]; for (int i = 0; i < names.length; i++) names[i] = available.get(i).name;
-        new AlertDialog.Builder(this).setTitle(R.string.hb_group_add_title).setItems(names, (dialog, which) -> addScreen(available.get(which).id, false, false))
+            if (screen.state == BroadcastApprovals.State.READY && !present.contains("homeboard:" + screen.id)) { ids.add(screen.id); names.add(screen.name); }
+        for (Map.Entry<String, CastDevice> entry : castDevices.entrySet()) if (!present.contains(entry.getKey())) { ids.add(entry.getKey()); names.add(castNames.get(entry.getKey())); }
+        if (names.isEmpty()) { new AlertDialog.Builder(this).setTitle(R.string.hb_group_add_title).setMessage(R.string.hb_group_explain).setPositiveButton(android.R.string.ok, null).show(); return; }
+        String[] labels = names.toArray(new String[0]);
+        new AlertDialog.Builder(this).setTitle(R.string.hb_group_add_title).setItems(labels, (dialog, which) -> addScreen(ids.get(which), false, false))
             .setNegativeButton(android.R.string.cancel, null).show();
     }
 
     private void addScreen(String id, boolean replace, boolean removeOld) {
         if (binder == null || !binder.isBroadcast() || binder.isStopping()) return;
         StreamBroadcast.Reference current = binder.reference();
+        String targetId = id.startsWith("cast:") || id.startsWith("homeboard:") ? id : "homeboard:" + id;
         boolean othersPlaying = false;
-        for (StreamBroadcast.Status s : binder.statuses()) if (!s.id.equals("homeboard:" + id)
+        for (StreamBroadcast.Status s : binder.statuses()) if (!s.id.equals(targetId)
                 && (s.state == StreamBroadcast.State.PLAYING || s.state == StreamBroadcast.State.PAUSED || s.state == StreamBroadcast.State.BUFFERING || s.state == StreamBroadcast.State.CONNECTING)) othersPlaying = true;
         Runnable start = () -> {
             try {
-                StreamBroadcastRuntime.Target target = approvals.target(id, replace);
+                StreamBroadcastRuntime.Target target = target(id, replace);
                 if (removeOld) binder.retry(target, current != null);
                 else if (current == null) binder.add(target); else binder.addAtReference(target);
                 render();
@@ -303,6 +397,16 @@ public final class BroadcastActivity extends Activity {
         if (current == null && othersPlaying) new AlertDialog.Builder(this).setMessage(R.string.hb_group_no_position)
             .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.hb_group_beginning, (d, w) -> start.run()).show();
         else start.run();
+    }
+
+    private StreamBroadcastRuntime.Target target(String id, boolean replace) {
+        if (id.startsWith("cast:")) {
+            CastDevice device = castDevices.get(id);
+            if (device == null) throw new IllegalStateException("Cast screen is no longer available");
+            return StreamBroadcastRuntime.Target.cast(device, castNames.getOrDefault(id, id.substring("cast:".length())), replace);
+        }
+        String approvalId = id.startsWith("homeboard:") ? id.substring("homeboard:".length()) : id;
+        return approvals.target(approvalId, replace);
     }
 
     private final class PlayerRow extends LinearLayout {
@@ -330,8 +434,8 @@ public final class BroadcastActivity extends Activity {
             for (View v : new View[]{volumeLabel, volume, mute, volumeMessage}) v.setVisibility(showVolume ? VISIBLE : GONE);
             if (showVolume) {
                 int shown = value.volumePending && "set".equals(value.volumeAction) ? value.volumeTarget : value.volumeLevel;
-                volumeLabel.setText(getString(R.string.hb_stream_playback_volume_value, value.name, shown));
-                volume.setContentDescription(getString(R.string.hb_stream_playback_volume, value.name));
+                volumeLabel.setText(getString(value.playbackVolume ? R.string.hb_stream_playback_volume_value : R.string.hb_stream_volume_value, value.name, shown));
+                volume.setContentDescription(getString(value.playbackVolume ? R.string.hb_stream_playback_volume : R.string.hb_stream_volume, value.name));
                 if (!dragging) volume.setProgress(shown);
                 mute.setText(value.volumeMuted ? R.string.hb_stream_unmute : R.string.hb_stream_mute);
                 mute.setContentDescription(getString(value.volumeMuted ? R.string.hb_group_unmute_named : R.string.hb_group_mute_named, value.name));
@@ -345,7 +449,7 @@ public final class BroadcastActivity extends Activity {
             retry.setContentDescription(getString(value.state == StreamBroadcast.State.BUSY ? R.string.hb_group_replace_named : R.string.hb_group_retry_named, value.name));
             remove.setEnabled(binder != null && !binder.isStopping()); retry.setEnabled(binder != null && !binder.isStopping());
         }
-        String deviceId() { return id.startsWith("homeboard:") ? id.substring("homeboard:".length()) : id; }
+        String deviceId() { return id; }
         void setVolume(String action, int level) { try { if (binder != null) binder.volume(id, action, level); } catch (RuntimeException unavailable) { toast(R.string.hb_stream_volume_failed); } render(); }
         void confirmRemove() {
             new AlertDialog.Builder(BroadcastActivity.this).setTitle(getString(R.string.hb_group_remove_title, latest.name)).setMessage(R.string.hb_group_remove_message)
@@ -375,6 +479,8 @@ public final class BroadcastActivity extends Activity {
             default: label = R.string.hb_group_failed;
         }
         String result = getString(label);
+        if (status.state == StreamBroadcast.State.FAILED && status.id.startsWith("cast:")
+                && status.detail != null && !status.detail.isEmpty()) result = status.detail;
         if (status.seekState == StreamBroadcast.SeekState.QUEUED || status.seekState == StreamBroadcast.SeekState.DISPATCHED) result += " · " + getString(R.string.hb_group_jump_pending);
         else if (status.seekState == StreamBroadcast.SeekState.UNCONFIRMED || status.seekState == StreamBroadcast.SeekState.EXPIRED || status.seekState == StreamBroadcast.SeekState.FAILED) result += " · " + getString(R.string.hb_group_jump_failed);
         return result;

@@ -59,12 +59,14 @@
     <string name="hb_stream_stopped">"The stream ended. The phone stopped serving the video."</string>
     <string name="hb_broadcast_stop_unconfirmed">"Some screens may not have stopped. Check each screen."</string>
     <string name="hb_broadcast_screens">"screens"</string>
-    <string name="hb_group_choose">"Play on Homeboard screens"</string>
-    <string name="hb_group_open">"Open Homeboard broadcast"</string>
-    <string name="hb_group_active">"A Homeboard broadcast is active."</string>
-    <string name="hb_group_title">"Homeboard screens"</string>
-    <string name="hb_group_explain">"Select paired Homeboard screens. To connect another, open its phone page, approve this phone and return here. Cast screens remain available in the regular single-screen chooser."</string>
-    <string name="hb_group_none">"No Homeboard screens are connected yet."</string>
+    <string name="hb_group_choose">"Play on multiple screens"</string>
+    <string name="hb_group_open">"Open multi-screen broadcast"</string>
+    <string name="hb_group_active">"A multi-screen broadcast is active."</string>
+    <string name="hb_group_title">"Broadcast to screens"</string>
+    <string name="hb_group_explain">"Select available Cast screens and paired Homeboard screens. To connect another Homeboard screen, open its phone page, approve this phone and return here. Each screen plays independently."</string>
+    <string name="hb_group_none">"No screens are available yet. Cast screens appear when found on this network; connect Homeboard screens from their phone pages."</string>
+    <string name="hb_group_cast_available">"Cast · Available"</string>
+    <string name="hb_group_cast_unavailable">"Cast · No longer available"</string>
     <string name="hb_group_play">"Play on %1$d screens"</string>
     <string name="hb_group_play_one">"Play on 1 screen"</string>
     <string name="hb_group_checking">"Checking approval…"</string>
@@ -77,6 +79,7 @@
     <string name="hb_group_playing">"Playing"</string>
     <string name="hb_group_paused">"Paused"</string>
     <string name="hb_group_failed">"Couldn’t play"</string>
+    <string name="hb_group_cast_load_failed">"This display couldn’t play this video."</string>
     <string name="hb_group_ended">"Ended"</string>
     <string name="hb_group_busy">"Screen is already playing something."</string>
     <string name="hb_group_taken">"Playback was taken over."</string>
@@ -88,7 +91,7 @@
     <string name="hb_group_replace_title">"Replace playback on %1$s?"</string>
     <string name="hb_group_replace_message">"Something else is playing there. Starting this video will replace it."</string>
     <string name="hb_group_add">"Add a screen"</string>
-    <string name="hb_group_add_title">"Add Homeboard screens"</string>
+    <string name="hb_group_add_title">"Add a screen"</string>
     <string name="hb_group_add_confirm">"Add selected"</string>
     <string name="hb_group_no_position">"The current position is unavailable. Start the added screen at the beginning?"</string>
     <string name="hb_group_beginning">"Start at beginning"</string>
