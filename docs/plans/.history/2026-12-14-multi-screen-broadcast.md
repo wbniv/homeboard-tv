@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-15](https://github.com/wbniv/homeboard-tv/commit/209ee96) | Fix multicast Cast stream volume |
 | [2026-12-15](https://github.com/wbniv/homeboard-tv/commit/1e6072a) | Implement multi-screen casting and state-based volume |
 | [2026-12-15](https://github.com/wbniv/homeboard-tv/commit/ad04ad7) | Add paired Homeboard screen broadcast controls |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/a62a38a) | Verify independent broadcast screen approvals |
@@ -15,6 +16,10 @@
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/9d5fde9) | Add phone volume controls and document Cast2 limitation |
 
 <!--history-meta v1
+209ee96	author	Will Norris
+209ee96	added	2
+209ee96	deleted	0
+209ee96	files	1
 1e6072a	author	Will Norris
 1e6072a	added	137
 1e6072a	deleted	11
