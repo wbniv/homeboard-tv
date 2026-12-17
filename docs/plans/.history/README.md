@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-15](https://github.com/wbniv/homeboard-tv/commit/1e6072a) | Implement multi-screen casting and state-based volume |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/9d5fde9) | Add phone volume controls and document Cast2 limitation |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/ec840c8) | Add folder video browsing and initial MKV preparation |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/91a4bd8) | Plan phone casting to Nest and Chromecast |
@@ -96,6 +97,10 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+1e6072a	author	Will Norris
+1e6072a	added	1
+1e6072a	deleted	1
+1e6072a	files	1
 9d5fde9	author	Will Norris
 9d5fde9	added	1
 9d5fde9	deleted	0
