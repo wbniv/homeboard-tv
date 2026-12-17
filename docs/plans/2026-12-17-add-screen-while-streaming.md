@@ -189,6 +189,22 @@ Will, 2026‑12‑17. The first two were typed into another session and passed o
 - "let's add an icon to the change screen button, too, eh?": done in the pictures above.
 - On **Change screen** stopping the video first: "that seems ok as long as it continues playing (from the same point) on the chosen screen to change to". It continues from the same point, and the old screen plays until the new one does, so a change that fails loses nothing.
 
+### Not decided: bookmarks and starting from one
+
+Will, 2026‑12‑17, on **Go to a time**: "and/or maybe a way to bookmark and then click to resume from bookmark? make mockups and we'll see". So neither this nor **Go to a time** is built until he has chosen.
+
+[![Bookmarks while playing, choosing where to start, and bookmarks in the Go to sheet](2026-12-17-add-screen-while-streaming/bookmarks.png)](2026-12-17-add-screen-while-streaming/bookmarks.html)
+
+| Idea | What it gives | What it costs |
+| --- | --- | --- |
+| **A. Bookmarks on the page** | One tap saves this moment, one tap goes back to it. Yellow marks on the scrubber | A row of the page, always there |
+| **B. Start from** | A video you stream again offers where you stopped, your bookmarks, or the beginning | The phone has to remember, for each video, where it stopped |
+| **C. In the Go to sheet** | Bookmarks and the keypad in one place, and the page stays as it is | Two taps to save or use a bookmark |
+
+They combine. I would build **B** with **A**: "resume from bookmark" needs B, and A is the quickest way to make one. The keypad can then wait until somebody misses it.
+
+Bookmarks would be kept on the phone, for each video by its name and size, so they survive closing the app and moving the file.
+
 ## Stages
 
 1. **Refactor into one system with one set of features.** No new buttons. Each step is its own commit, with the app working after it:
@@ -200,7 +216,7 @@ Will, 2026‑12‑17. The first two were typed into another session and passed o
    6. Delete the single-screen code, `CastDestinations` and `StreamBroadcastServers`. The word "broadcast" goes from the names.
    7. One set of words, English and Thai.
    8. Install it and repeat today's streaming on real screens.
-2. **Add and remove, done right.** `StreamActivity` has shown the list since stage 1 (see the note below). This stage finishes it, with **Add a screen**, **Change screen**, **Remove**, **Put it back**, **Unmute** and **Go to a time**. Screens load at a position, and muted, as above. English and Thai together.
+2. **Add and remove, done right.** `StreamActivity` has shown the list since stage 1 (see the note below). This stage finishes it, with **Add a screen**, **Change screen**, **Remove**, **Put it back** and **Unmute**. Screens load at a position, and muted, as above. English and Thai together.
 3. **Scan to add.** Scanning another TV's code during a stream offers to add it.
 4. **Check on real screens,** and measure how far apart they are.
 

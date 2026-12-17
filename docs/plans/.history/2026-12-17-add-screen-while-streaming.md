@@ -1,11 +1,17 @@
 | Date | Change |
 |------|--------|
+| [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/b72942a) | Streaming: one system for one screen or several, with one set of features |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/a6ac140) | Streaming: rename the multi-screen code to what it will run, every stream |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/58e8584) | Add-a-screen plan: unplayable files are not always known in advance |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/694059e) | Add-a-screen plan: refactor first, one set of features, muted joins |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/c8dde63) | Plan: add a screen to a video that is already playing |
 
 <!--history-meta v1
+b72942a	author	Will Norris
+b72942a	added	3
+b72942a	deleted	1
+b72942a	files	1
+b72942a	body	The phone had two ways to stream, and the one you started with decided\nwhat you could do later. Every stream is now a StreamSession: a list of\nscreens, one or more. The page, the notification and the lock screen read\none StreamState. BroadcastActivity, CastDestinations and the\nsingle-screen half of StreamService are gone.\n\nThe same on every screen now: a missed reply is waited out for two\nminutes, quick skips add up, a busy screen asks before it is replaced, an\nMKV is prepared once and shared by Cast screens, another video can be\nchosen while streaming, the stream ends by itself, and the phone's volume\nkeys work. An idle Nest is not called busy. ScreenContractTest runs the\nsame tests against a Homeboard TV and a Cast screen.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPkvbQYRXDg4Q3ikhX
 a6ac140	author	Will Norris
 a6ac140	added	31
 a6ac140	deleted	16
