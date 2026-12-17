@@ -426,7 +426,7 @@ public class MainActivity extends NativeDashboardActivity {
 
     @Override protected void onResume() {
         super.onResume(); active = true; AudioSignalHub.INSTANCE.foreground=true; armPhoneLink();
-        if(tabletPairing()){handler.removeCallbacks(phoneLinkRetry);handler.postDelayed(phoneLinkRetry,5000);}
+        if(hasPhoneLink()){handler.removeCallbacks(phoneLinkRetry);handler.postDelayed(phoneLinkRetry,5000);}
         if(touchUi()&&touchPausedMenu!=null){MenuSpec menu=touchPausedMenu;touchPausedMenu=null;menuStack.clear();menuStack.addAll(touchPausedStack);touchPausedStack.clear();activeMenu=menu;showMenuPage(menu,menu.page,menu.focusedChoice);}
         if(layout.widgets.contains(HomeLayout.TRELLO))trello.start();
         root.post(()->{if(active&&androidWidgets!=null&&!layoutReadOnly)androidWidgets.resume();});
@@ -1428,7 +1428,7 @@ public class MainActivity extends NativeDashboardActivity {
      */
     /** The real pairing code on the top row (the same link as the dialog it opens), 60 dp square like the clock beside it is tall. */
     private void addTopQrTile() {
-        PhoneQrTileView tile = new PhoneQrTileView(this, paletteColors.focus, paletteColors.text);
+        PhoneQrTileView tile = new PhoneQrTileView(this, paletteColors.focus);
         tile.setContentDescription(getString(R.string.hb_phone_scan));
         tile.setOnFocusChangeListener((v, hasFocus) -> { if (hasFocus) { focused = PHONE_CONNECT; if (allApps) appsFocus = focused; else homeFocus = focused; } });
         tile.setOnClickListener(v -> openPhoneConnect());
@@ -1442,18 +1442,29 @@ public class MainActivity extends NativeDashboardActivity {
     private PhoneQrTileView phoneQr;
     /** "Pixel connected": a phone scanned the code and is in. */
     void phoneJoined(String name) { android.widget.Toast.makeText(this, getString(R.string.hb_phone_joined, name), android.widget.Toast.LENGTH_LONG).show(); }
-    /** The tile shows whatever link the phone editor has now: its code, or a placeholder while it is not running. */
+    /** The tile shows whatever link the phone editor has now: its code, or why there is none. */
     void phoneQrChanged() { refreshPhoneQr(); }
-    private void refreshPhoneQr() { if (phoneQr != null) phoneQr.setLink(phoneEditor != null ? phoneEditor.link() : null); }
+    private void refreshPhoneQr() {
+        if (phoneQr == null) return;
+        String link = phoneEditor != null ? phoneEditor.link() : null;
+        String reason = link == null && phoneEditor != null && phoneEditor.problem() != 0 ? getString(phoneEditor.problem()) : "";
+        phoneQr.setLink(link, reason);
+        phoneQr.setContentDescription(reason.isEmpty() ? getString(tabletPairing() ? R.string.hb_phone_tablet_qr : R.string.hb_phone_scan) : reason);
+    }
+    /** The link closed by itself (idle limit, new address, the last phone finished): while Home is on screen a fresh one starts at once. */
+    void phoneLinkEnded() { if (active && !closed) armPhoneLink(); }
+    /** TVs and tablets show the code all the time; a phone has no tile and no standing link. */
+    private boolean hasPhoneLink() { return !touchUi() || tabletPairing(); }
     boolean tabletPairing() { return touchUi() && getResources().getConfiguration().smallestScreenWidthDp >= 600; }
+    /** For a link that could not start: the network was not up yet, or every port was taken. */
     private final Runnable phoneLinkRetry=new Runnable(){@Override public void run(){
-        if(!active||closed||!tabletPairing())return;
+        if(!active||closed||!hasPhoneLink())return;
         if(phoneEditor==null||!phoneEditor.running())armPhoneLink();
         handler.postDelayed(this,5000);
     }};
     /** Home is on screen: arm the phone link quietly when there is no network. */
     private void armPhoneLink() {
-        if ((touchUi() && !tabletPairing()) || layout == null) return;
+        if (!hasPhoneLink() || layout == null) return;
         if (phoneEditor == null) phoneEditor = new PhoneEditor(this);
         phoneEditor.start(false);
         refreshPhoneQr();
@@ -5793,7 +5804,7 @@ public class MainActivity extends NativeDashboardActivity {
         appearanceRoots.clear();TouchLayout touch=touchLayout();homePage=Math.max(0,Math.min(homePage,touch.pageCount()-1));
         LinearLayout body=touchColumn();body.setTag("touch:content");LinearLayout header=touchHeader(getString(R.string.app_name));
         if(tabletPairing()){
-            PhoneQrTileView qr=new PhoneQrTileView(this,paletteColors.focus,paletteColors.text);
+            PhoneQrTileView qr=new PhoneQrTileView(this,paletteColors.focus);
             qr.setContentDescription(getString(R.string.hb_phone_tablet_qr));qr.setOnClickListener(v->openPhoneConnect());
             header.addView(qr,new LinearLayout.LayoutParams(dp(60),dp(60)));phoneQr=qr;refreshPhoneQr();
         }

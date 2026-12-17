@@ -5,6 +5,8 @@
     <string name="hb_phone_tablet_qr">"เชื่อมต่อโทรศัพท์ สแกนรหัสหรือแตะเพื่อดูรหัสขนาดใหญ่และอุปกรณ์ที่เชื่อมต่อ"</string>
     <string name="hb_phone_no_network">"เชื่อมต่อทีวีกับเครือข่ายบ้านก่อน"</string>
     <string name="hb_phone_unavailable">"เปิดตัวแก้ไขบนโทรศัพท์ไม่ได้ โปรดลองอีกครั้ง"</string>
+    <string name="hb_phone_tile_no_network">"ไม่มี\nเครือข่าย"</string>
+    <string name="hb_phone_tile_off">"ลิงก์โทรศัพท์ปิดอยู่"</string>
     <string name="hb_phone_pair_hint">"สแกนด้วยโทรศัพท์แล้วเชื่อมต่อได้ทันที รหัสจะเปลี่ยนทุกครั้งที่มีโทรศัพท์เชื่อมต่อ ใช้เครือข่ายบ้านที่เชื่อถือได้เดียวกัน การเชื่อมต่อนี้ไม่เข้ารหัส เปิด Homeboard ค้างไว้"</string>
     <string name="hb_phone_dashboard">"กลับแดชบอร์ด"</string>
     <string name="hb_phone_stop">"ตัดการเชื่อมต่อโทรศัพท์ทั้งหมดและสร้างรหัสใหม่"</string>

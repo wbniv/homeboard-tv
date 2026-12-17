@@ -15,6 +15,11 @@ arrangement meanwhile, discard the draft and start again from the current layout
 Other phone edits use the existing live-save and Undo behavior. Video sending and
 playback on the tablet require separate physical-device acceptance.
 
+A TV shows the same code on Home's top row for as long as Home is on screen. The
+code changes when a phone uses it and after 15 minutes without an active phone.
+If the tile says **No network**, connect the TV to your home network; the code
+appears within a few seconds.
+
 1. Open **Home settings → More → Configure from phone** on the TV.
 2. Scan the QR code or enter the displayed address in your phone browser. Use the
    same trusted home network and keep Homeboard open on the TV.

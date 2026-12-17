@@ -3,6 +3,9 @@ package com.gathin.tvhome;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
 import android.view.View;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
@@ -16,26 +19,26 @@ import java.util.Objects;
 /**
  * The pairing QR code on Home's top row: the real code to scan, drawn from its matrix with whole-pixel modules so it stays crisp at
  * a small size, on a white card that doubles as the quiet zone. It shows the same link as the big dialog; pressing it opens that dialog.
- * With no link (no network, or the phone link is not running) it shows a dimmed "QR" card instead.
+ * With no link it is a dim card that says why ("No network"), never the word "QR" in place of a code.
  */
 final class PhoneQrTileView extends View {
     /** Empty modules kept around the code, inside the white card. Readers want four; a card on a bright tile works with two. */
     static final int QUIET_MODULES = 2;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final int focusColor, textColor;
+    private final int focusColor;
     private BitMatrix modules;
-    private String link;
+    private String link, reason = "";
 
-    PhoneQrTileView(Context context, int focusColor, int textColor) {
+    PhoneQrTileView(Context context, int focusColor) {
         super(context);
-        this.focusColor = focusColor; this.textColor = textColor;
+        this.focusColor = focusColor;
         setFocusable(true); setClickable(true);
     }
 
-    /** The link the code stands for, or null for none. */
-    void setLink(String value) {
-        if (Objects.equals(value, link)) return;
-        link = value;
+    /** The link the code stands for, or null for none, with the few words that say why (empty while it has not tried yet). */
+    void setLink(String value, String why) {
+        if (Objects.equals(value, link) && Objects.equals(why, reason)) return;
+        link = value; reason = why;
         modules = null;
         if (value != null) {
             try {
@@ -69,9 +72,11 @@ final class PhoneQrTileView extends View {
                     if (modules.get(x, y)) canvas.drawRect(left + x * cell, top + y * cell, left + (x + 1) * cell, top + (y + 1) * cell, paint);
             paint.setAntiAlias(true);
         } else {
-            paint.setColor(textColor); paint.setTextSize(18 * d); paint.setTextAlign(Paint.Align.CENTER); paint.setFakeBoldText(true);
-            canvas.drawText("QR", w / 2f, h / 2f + 6 * d, paint);
-            paint.setFakeBoldText(false);
+            TextPaint words = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+            words.setColor(0xffffffff); words.setTextSize(12 * d);
+            StaticLayout lines = StaticLayout.Builder.obtain(reason, 0, reason.length(), words, Math.max(1, w - Math.round(6 * d)))
+                .setAlignment(Layout.Alignment.ALIGN_CENTER).setIncludePad(false).build();
+            canvas.save(); canvas.translate(3 * d, (h - lines.getHeight()) / 2f); lines.draw(canvas); canvas.restore();
         }
         if (isFocused()) {
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(3 * d); paint.setColor(focusColor);

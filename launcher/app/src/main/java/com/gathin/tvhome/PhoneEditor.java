@@ -25,7 +25,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
     private final Runnable hidden=this::stop;
     private final Runnable tick=new Runnable(){public void run(){
         if(server==null)return;
-        if(!session.running()||!Objects.equals(address,address(activity))){stop();return;}
+        if(!session.running()||!Objects.equals(address,address(activity))){renew();return;}
         activity.getWindow().getDecorView().postDelayed(this,5000);
     }};
     PhoneEditor(MainActivity activity){this.activity=activity;}
@@ -41,7 +41,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
     boolean start(boolean announce){
         if(running())return true;
         try{address=address(activity);}catch(RuntimeException noNetworkService){address=null;}
-        if(address==null){if(announce)activity.phoneMessage(R.string.hb_phone_no_network);return false;}
+        if(address==null){problem=R.string.hb_phone_tile_no_network;if(announce)activity.phoneMessage(R.string.hb_phone_no_network);return false;}
         PhoneVideos.sweepLater(activity);videos=new PhoneVideos(PhoneVideos.store(activity),PhoneVideos.screen(activity));
         try{
             session=new PhoneEditorSession(SystemClock::elapsedRealtime);
@@ -60,9 +60,14 @@ final class PhoneEditor implements PhoneEditorServer.Host {
             }
             if(server==null)throw last;
             activity.getWindow().getDecorView().postDelayed(tick,5000);HomeboardScreens.get(activity.getApplication()).whenHidden(hidden);
-            activity.phoneQrChanged();return true;
-        }catch(Exception failure){stop();if(announce)activity.phoneMessage(R.string.hb_phone_unavailable);return false;}
+            problem=0;activity.phoneQrChanged();return true;
+        }catch(Exception failure){problem=R.string.hb_phone_tile_off;stop();if(announce)activity.phoneMessage(R.string.hb_phone_unavailable);return false;}
     }
+    private int problem;
+    /** Why the link could not start the last time it tried, as a string for the tile; 0 when it did start. */
+    int problem(){return problem;}
+    /** The link reached its end while Homeboard is open: everyone is disconnected, and Home starts a new one with a fresh code. */
+    private void renew(){stop();activity.phoneLinkEnded();}
     /** What the code stands for (the same link as the dialog), or null while the link is not running. */
     String link(){PhoneEditorServer listening=server;return listening!=null&&session.running()?listening.url()+"/#"+session.invitation():null;}
     void show(){
@@ -163,7 +168,7 @@ final class PhoneEditor implements PhoneEditorServer.Host {
                 case "/api/preview":return activity.phonePreview(body);
                 case "/api/cancel-preview":activity.phoneCancelPreview();return new JSONObject().put("ok",true);
                 case "/api/operation":return activity.phoneOperation(body);
-                case "/api/stop":{int left=session.leave(credential);activity.phoneConnectionChanged(left>0);if(left==0)activity.getWindow().getDecorView().postDelayed(this::stop,250);return new JSONObject().put("ok",true);}   // Done on one phone leaves the others connected
+                case "/api/stop":{int left=session.leave(credential);activity.phoneConnectionChanged(left>0);if(left==0)activity.getWindow().getDecorView().postDelayed(this::renew,250);return new JSONObject().put("ok",true);}   // Done on one phone leaves the others connected
                 default:throw new IllegalArgumentException("Unknown action");
             }
         });

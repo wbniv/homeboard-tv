@@ -4,6 +4,7 @@
    1. The real pairing code is on the top row and decodes to the phone link.
    2. Walking Left from Settings reaches the code, and focus on it is visible (the tile changes).
    3. Left from the world clock on page 2 moves to page 1 (the dashboard changes), and Left on page 1 stays put.
+   4. With IDLE=1 (about 16 minutes): the link's 15 minute idle limit passes and the tile goes on showing a code, a fresh one.
    Run:  node dev/top-row-e2e.cjs   (JOB=J-... reuses an open remote session; otherwise one is started and stopped) */
 const {execFileSync}=require('child_process'),fs=require('fs'),path=require('path');
 const ROOT=path.resolve(__dirname,'..');
@@ -49,5 +50,16 @@ try{
   keys(['DPAD_LEFT','DPAD_LEFT','DPAD_LEFT','DPAD_LEFT']);   // far enough to reach page 1 whatever page it started on
   const end=until('page 1',f=>{const g=frame();return diff(f,g,DASHBOARD)<300?f:null;});
   ok('Left repeatedly settles on the first page and stays there');
+  // 4. An untouched link restarts with a new code; the tile never falls back to a card without one.
+  if(process.env.IDLE){
+    const before=until('the code before the idle limit',f=>code(f)).result.text,limit=Date.now()+17*60000;
+    for(let now=before;now===before;){
+      if(Date.now()>limit)fail('the code did not change after the idle limit');
+      execFileSync('sleep',['10']);   // rate limit between frames, not a wait for the change
+      keys(['DPAD_UP']);              // keeps the screensaver away; the phone link does not count remote keys
+      const seen=until('a code on the tile during the idle wait',f=>code(f));now=seen.result.text;
+    }
+    ok('the link passed its idle limit and the tile shows a fresh code');
+  }
 }catch(e){if(!process.exitCode)process.exitCode=1;console.error(e.message);}
 finally{if(started)task('chromecast:remote-stop','JOB='+job);console.log(process.exitCode?'RESULT: FAIL':'RESULT: PASS');}
