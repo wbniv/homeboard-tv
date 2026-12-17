@@ -132,5 +132,7 @@ public abstract class ScreenContractTest {
         receiver.volume("set", 30, 1); until("30%", () -> seen.level == 30 && screen.volume() == 30);
         receiver.volume("mute", 0, 2); until("muted", () -> seen.muted && screen.muted());
         receiver.volume("unmute", 0, 3); until("sound again", () -> !seen.muted && seen.level == 30 && !screen.muted());
+        receiver.volume("mute", 0, 4); until("muted again", () -> seen.muted && screen.muted());
+        receiver.volume("set", 45, 5); until("moving the slider turns the sound on", () -> !seen.muted && seen.level == 45 && !screen.muted());
     }
 }

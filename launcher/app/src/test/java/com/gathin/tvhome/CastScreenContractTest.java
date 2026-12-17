@@ -99,6 +99,12 @@ public class CastScreenContractTest extends ScreenContractTest {
         play(); cast().events.connected(true);
         until("taken over", () -> seen.now() == StreamScreens.State.TAKEN_OVER);
     }
+    @Test public void aRefusedCommandDoesNotEndTheVideo() throws Exception {
+        play();
+        for (String type : new String[]{"INVALID_PLAYER_STATE", "INVALID_REQUEST"}) cast().events.message("{\"type\":\"" + type + "\",\"requestId\":999}");
+        screen.pass(2_000);
+        assertEquals(StreamScreens.State.PLAYING, seen.now()); assertFalse(released); assertEquals(List.of("load"), screen.commands());
+    }
     @Test public void aRejectedVideoSaysSoInThePagesLanguage() throws Exception {
         final String[] shown = {""};
         receiver = screen.receiver(VIDEO, false, "", () -> released = true);

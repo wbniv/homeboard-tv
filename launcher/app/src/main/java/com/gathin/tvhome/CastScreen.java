@@ -182,6 +182,11 @@ final class CastScreen implements StreamScreens.Receiver {
                 return;
             }
             String failure = failureCode(payload);
+            if (!media && failure != null && answers != loadRequest) {   // a command the receiver refused, such as a second pause: the video plays on
+                Log.i(TAG, "command refused: " + failure);
+                if (answers == volumeRequest && volumeGeneration != 0) { long generation = volumeGeneration; volumeGeneration = 0; volumeRequest = -1; volumeAction = ""; observer.volume(false, -1, false, generation, true); }
+                return;
+            }
             if ("IDLE_CANCELLED".equals(failure)) {
                 if (sawPlayback) { ended(); return; }   // stopped on the screen itself
                 if (answers != loadRequest) return;   // the video this one replaces
@@ -304,9 +309,9 @@ final class CastScreen implements StreamScreens.Receiver {
             try {
                 if (set ? videoVolume : videoMute) {
                     volumeRequest = ++requestId;
-                    JSONObject value = set ? new JSONObject().put("level", level / 100.0) : new JSONObject().put("muted", muted);
+                    JSONObject value = set ? new JSONObject().put("level", level / 100.0).put("muted", false) : new JSONObject().put("muted", muted);   // moving the slider turns the sound on
                     send(new JSONObject().put("type", "SET_VOLUME").put("requestId", volumeRequest).put("mediaSessionId", mediaSessionId).put("volume", value));
-                } else { if (set) link.setVolume(level); else link.setMuted(muted); reportDeviceVolume(); }
+                } else { if (set) { link.setVolume(level); if (link.muted()) link.setMuted(false); } else link.setMuted(muted); reportDeviceVolume(); }
             } catch (Exception unavailable) {
                 volumeGeneration = 0; volumeRequest = -1; volumeAction = "";
                 observer.volume(false, -1, false, generation, true);
