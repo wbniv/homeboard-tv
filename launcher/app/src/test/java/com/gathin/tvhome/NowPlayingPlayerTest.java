@@ -77,6 +77,16 @@ public class NowPlayingPlayerTest {
         controller.pause().stop().destroy();
     }
 
+    @Test public void theNextVideoIsNotPausedByThePlayersOwnRequestForTheSound() {
+        ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class, new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/films/one.mp4")));
+        controller.create().start().resume().visible(); fake.listener.onPlaying();
+        org.robolectric.shadows.ShadowAudioManager audio = org.robolectric.Shadows.shadowOf(RuntimeEnvironment.getApplication().getSystemService(android.media.AudioManager.class));
+        android.media.AudioFocusRequest first = audio.getLastAudioFocusRequest().audioFocusRequest; assertNotNull(first);
+        controller.newIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/films/two.mp4"))); fake.listener.onPlaying();
+        assertSame("a new request would tell the first that it lost the sound, and that pauses the video", first, audio.getLastAudioFocusRequest().audioFocusRequest);
+        controller.pause().stop().destroy();
+    }
+
     @Test public void aVideoJoinedFromThePhoneOpensAtItsPlaceWithoutASoundUntilUnmuted() throws Exception {
         Intent join = new Intent(Intent.ACTION_VIEW, Uri.parse("http://192.168.1.5:4000/t/film.mp4")).putExtra(VideoPlayerActivity.EXTRA_START_MS, 754_000L).putExtra(VideoPlayerActivity.EXTRA_MUTED, true);
         ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class, join); controller.create().start().resume().visible();

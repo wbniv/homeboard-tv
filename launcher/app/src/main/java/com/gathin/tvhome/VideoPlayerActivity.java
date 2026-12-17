@@ -929,8 +929,12 @@ public class VideoPlayerActivity extends Activity {
 
     // ---- audio focus, saving, lifecycle --------------------------------------------------------------------
 
+    /**
+     * One request for the life of this screen. A second one for the next video makes Android take the sound from the first, whose listener
+     * then pauses the player, which by that time shows the next video (Cast1, 2026-12-18: a replaced video stood still at its start).
+     */
     private void requestAudioFocus() {
-        focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+        if (focusRequest == null) focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                 .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE).build())
                 .setOnAudioFocusChangeListener(change -> {
