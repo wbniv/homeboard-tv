@@ -64,7 +64,7 @@ public class StreamActivity extends Activity {
     private final Set<String> selected = new LinkedHashSet<>();
     private final Map<String, String> selectedNames = new LinkedHashMap<>();
     private Uri video, videoFolder;
-    private String videoName = "";
+    String videoName = "";   // the debug fixture names its packaged video, which has none
     private long videoSize;
     private int inputError, selectionAssessment, selectionRevision;
     private boolean checkingSelection, replaceWhenChecked;
@@ -285,7 +285,7 @@ public class StreamActivity extends Activity {
             .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.hb_stream_change, (d, w) -> { if (remote != null) remote.stop(); chooseScreens(false); }).show();
     }
 
-    private void show() {
+    void show() {
         if (target == null || isDestroyed()) return;
         StreamState now = StreamService.state();
         boolean running = now.running(), haveVideo = video != null || running;

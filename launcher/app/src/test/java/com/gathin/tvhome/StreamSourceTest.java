@@ -65,6 +65,14 @@ public class StreamSourceTest {
             assertThrows(java.util.concurrent.ExecutionException.class, () -> one.get(5, TimeUnit.SECONDS));
         } finally { firstGone.set(true); secondGone.set(true); screens.shutdownNow(); }
     }
+    @Test public void aVideoInsideALargerFileIsReadExactly() throws Exception {
+        File whole = File.createTempFile("whole", ".apk"); Files.write(whole.toPath(), "HEADvideoTAIL".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        try (java.nio.channels.FileChannel file = java.nio.channels.FileChannel.open(whole.toPath())) {
+            byte[] three = new byte[3]; StringBuilder out = new StringBuilder();
+            for (int n; (n = StreamSource.readPart(file, 4, 5, out.length(), three, 0, 3)) > 0; ) out.append(new String(three, 0, n, java.nio.charset.StandardCharsets.US_ASCII));
+            assertEquals("video", out.toString());
+        } finally { whole.delete(); }
+    }
     @Test public void aCastScreenSaysWhatItCannotPlayBeforeAnythingIsSent() throws Exception {
         StreamSource video = new StreamSource("film.avi", StreamSourceTest::original, null, "Choose an MP4");
         assertEquals("Choose an MP4", assertThrows(StreamSource.Unplayable.class, () -> video.open(true, () -> false)).getMessage());

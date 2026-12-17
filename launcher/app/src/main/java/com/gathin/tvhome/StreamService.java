@@ -9,6 +9,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.content.res.AssetFileDescriptor;
 import android.graphics.drawable.Icon;
 import android.media.MediaMetadata;
 import android.media.VolumeProvider;
@@ -24,14 +25,12 @@ import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.os.ParcelFileDescriptor;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.net.Inet4Address;
 import java.net.InetAddress;
-import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -359,17 +358,17 @@ public final class StreamService extends Service {
 
     /** A content URI as a positional file: reads with {@code pread}, so several reads at once do not disturb each other. */
     private static final class ContentSource implements StreamFileServer.Source {
-        private final ParcelFileDescriptor descriptor; private final FileChannel channel; private final String mime;
+        private final AssetFileDescriptor descriptor; private final FileChannel channel; private final String mime; private final long from;
         ContentSource(ContentResolver resolver, Uri uri) throws IOException {
-            descriptor = resolver.openFileDescriptor(uri, "r");
+            descriptor = resolver.openAssetFileDescriptor(uri, "r");   // some providers hand out a file that lies inside a larger one
             if (descriptor == null) throw new IOException("Cannot open the file");
-            channel = new FileInputStream(descriptor.getFileDescriptor()).getChannel();
+            channel = new FileInputStream(descriptor.getFileDescriptor()).getChannel(); from = descriptor.getStartOffset();
             String type = resolver.getType(uri); mime = type == null || !type.startsWith("video/") && !type.startsWith("audio/") ? "video/mp4" : type;
         }
-        @Override public long size() throws IOException { long s = descriptor.getStatSize(); return s >= 0 ? s : channel.size(); }
+        @Override public long size() throws IOException { long length = descriptor.getLength(); return length >= 0 ? length : channel.size() - from; }
         @Override public String mime() { return mime; }
         @Override public int read(long position, byte[] buffer, int offset, int length) throws IOException {
-            return channel.read(ByteBuffer.wrap(buffer, offset, length), position);
+            return StreamSource.readPart(channel, from, size(), position, buffer, offset, length);
         }
         @Override public void close() throws IOException { channel.close(); descriptor.close(); }
     }

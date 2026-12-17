@@ -73,6 +73,12 @@ final class StreamSource implements Closeable {
         synchronized (preparing) { if (prepared != null) prepared.delete(); prepared = null; }
     }
 
+    /** Reads a video that starts at {@code from} in a larger file and is {@code size} long, never past its end; -1 at the end. */
+    static int readPart(FileChannel file, long from, long size, long position, byte[] buffer, int offset, int length) throws IOException {
+        int most = (int) Math.min(length, size - position);
+        return most <= 0 ? -1 : file.read(ByteBuffer.wrap(buffer, offset, most), from + position);
+    }
+
     private static final class Prepared implements StreamFileServer.Source {
         private final FileInputStream input; private final FileChannel channel;
         Prepared(File file) throws IOException { input = new FileInputStream(file); channel = input.getChannel(); }
