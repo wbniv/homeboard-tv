@@ -83,7 +83,7 @@ Will, 2026‑12‑17: "sounds like some refactoring and feature normalization an
 | Picking a video | Folder, file or Share | Folder, file or Share | File only, or the one already chosen | Folder, file or Share |
 | Choosing another video while streaming | Yes | Yes | No | Yes, on every screen |
 | MKV | Plays | Prepared first | Sent to Cast as it is | Plays, or is prepared first |
-| A file the screen can't play | Tries it | Says so before starting | Fails on the screen | Says so before starting |
+| A file the screen can't play | Tries it | Says so before starting | Fails on the screen | Says so before starting when the phone can tell, otherwise on that screen's row |
 | Screen is already playing something else | Replaced without asking | Replaced without asking | Asks first | Asks first |
 | Missed replies | Waits about 2 minutes | Ends the stream | Stops that screen | Row says it isn't answering, waits 2 minutes, then offers **Retry** |
 | Quick taps on skip | Add up | Add up | Ignored while a jump is under way | Add up |
