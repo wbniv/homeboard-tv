@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/694059e) | Add-a-screen plan: refactor first, one set of features, muted joins |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/0dd3c97) | Index the add-a-screen plan and park its two deferrals |
 | [2026-12-15](https://github.com/wbniv/homeboard-tv/commit/1e6072a) | Implement multi-screen casting and state-based volume |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/9d5fde9) | Add phone volume controls and document Cast2 limitation |
@@ -98,6 +99,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+694059e	author	Will Norris
+694059e	added	1
+694059e	deleted	1
+694059e	files	1
+694059e	body	Will: added screens come up muted, Change screen keeps its sound, and the\ntwo streaming systems call for refactoring, normalization and\nharmonization. Stage 1 is now that refactor, with a feature table that\nsays how each feature behaves on every kind and number of screens.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPkvbQYRXDg4Q3ikhX
 0dd3c97	author	Will Norris
 0dd3c97	added	1
 0dd3c97	deleted	0
