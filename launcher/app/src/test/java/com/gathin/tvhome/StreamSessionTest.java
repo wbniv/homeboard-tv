@@ -151,7 +151,7 @@ public class StreamSessionTest {
         } finally { finishOpen.countDown(); if (finishStop[0] != null) finishStop[0].run(); runtime.close(); }
     }
 
-    private static final class Playing implements StreamScreens.Receiver {
+    private static class Playing implements StreamScreens.Receiver {
         final StreamSession.Target target; final String url; final Runnable release; final java.util.List<String> did = new java.util.concurrent.CopyOnWriteArrayList<>(); volatile StreamScreens.Observer observer;
         Playing(StreamSession.Target target, String url, Runnable release) { this.target = target; this.url = url; this.release = release; }
         public void start(StreamScreens.Observer o) { observer = o; o.update(StreamScreens.State.PLAYING, ""); o.position(5_000, 60_000); }
@@ -191,8 +191,70 @@ public class StreamSessionTest {
         })) {
             session.add(target("a")); until(() -> made.size() == 1 && made.get(0).observer != null);
             made.get(0).observer.update(StreamScreens.State.BUSY, ""); assertTrue(session.allOver());
-            session.retry("a", true); until(() -> tried.size() == 2);
+            session.retry("a", true, false); until(() -> tried.size() == 2);
             assertFalse(tried.get(0).replaceApproved); assertTrue(tried.get(1).replaceApproved); assertEquals(1, session.statuses().size());
+        }
+    }
+
+    /** A session of pretend screens, each remembered by the order it was made in. */
+    private static final class Made { final java.util.List<Playing> all = new java.util.concurrent.CopyOnWriteArrayList<>(); volatile boolean hold;
+        StreamSession session() throws Exception {
+            return new StreamSession(video("one.mp4", () -> new Source(new AtomicInteger())), InetAddress.getByName("127.0.0.1"), System::currentTimeMillis, (t, url, release) -> {
+                Playing p = new Playing(t, url, release) { @Override public void start(StreamScreens.Observer o) { if (hold) observer = o; else super.start(o); } }; all.add(p); return p;
+            });
+        }
+        Playing last() { return all.get(all.size() - 1); }
+        void count(int n) throws Exception { until(() -> all.size() == n && last().observer != null); }
+    }
+    private static String ids(StreamSession session) { return session.statuses().stream().map(s -> s.id).collect(java.util.stream.Collectors.joining(",")); }
+
+    @Test public void theFirstScreenStartsWithSoundAndAnAddedOneJoinsWithout() throws Exception {
+        Made made = new Made();
+        try (StreamSession session = made.session()) {
+            session.add(target("a")); made.count(1); assertNull(made.last().target.joining); until(() -> session.reference() != null);
+            session.join(target("b"), true); made.count(2);
+            StreamSession.Joining how = made.last().target.joining; assertTrue(how.muted()); assertTrue(how.positionMs() >= 5_000 + StreamScreens.JOIN_LEAD_MS);
+            assertEquals(java.util.List.of(), made.all.get(0).did);
+            made.last().observer.update(StreamScreens.State.FAILED, ""); session.retry("b", false, false); made.count(3); assertTrue("tried again, still muted", made.last().target.joining.muted());
+            made.last().observer.update(StreamScreens.State.CANNOT_MUTE, ""); session.retry("b", false, true); made.count(4); assertFalse("Play with sound", made.last().target.joining.muted());
+        }
+    }
+    @Test public void aChangeLetsTheOldScreenGoOnlyWhenTheNewOnePlays() throws Exception {
+        Made made = new Made();
+        try (StreamSession session = made.session()) {
+            session.add(target("a")); made.count(1); until(() -> session.reference() != null);
+            made.hold = true; session.change("a", target("b")); made.count(2);
+            assertFalse("with sound", made.last().target.joining.muted()); session.settleChange();
+            assertEquals("the old one plays on", "a,b", ids(session)); assertEquals(java.util.List.of(), made.all.get(0).did); assertTrue(session.changing());
+            made.last().observer.update(StreamScreens.State.PLAYING, ""); session.settleChange();
+            assertEquals("b", ids(session)); assertEquals(java.util.List.of("stop"), made.all.get(0).did); assertFalse(session.changing());
+            assertFalse("a change is not a removal", session.putBack());
+        }
+    }
+    @Test public void aChangeThatFailsLosesNothing() throws Exception {
+        Made made = new Made();
+        try (StreamSession session = made.session()) {
+            session.add(target("a")); made.count(1); made.hold = true; session.change("a", target("b")); made.count(2);
+            made.last().observer.update(StreamScreens.State.FAILED, ""); session.settleChange(); assertEquals("a,b", ids(session)); assertEquals(java.util.List.of(), made.all.get(0).did);
+            session.retry("b", false, false); made.count(3); made.last().observer.update(StreamScreens.State.PLAYING, ""); session.settleChange(); assertEquals("a retry completes it", "b", ids(session));
+        }
+    }
+    @Test public void aRemovedScreenComesBackWithTheSoundItHad() throws Exception {
+        for (boolean silent : new boolean[]{false, true}) {
+            Made made = new Made();
+            try (StreamSession session = made.session()) {
+                session.add(target("a")); session.add(target("b")); made.count(2); Playing b = made.all.get(0).target.id.equals("b") ? made.all.get(0) : made.all.get(1);
+                b.observer.volume(true, 40, silent, 0, false); session.remove("b"); assertEquals("a", ids(session));
+                assertTrue(session.putBack()); made.count(3); assertEquals(silent, made.last().target.joining.muted()); assertEquals("a,b", ids(session)); assertFalse("once", session.putBack());
+            }
+        }
+    }
+    @Test public void theNextVideoStaysSilentOnAScreenThatIsMuted() throws Exception {
+        Made made = new Made();
+        try (StreamSession session = made.session()) {
+            session.add(target("a")); made.count(1); until(() -> session.reference() != null); session.join(target("b"), true); made.count(2); made.last().observer.volume(true, 0, true, 0, false);
+            session.play(video("two.mp4", () -> new Source(new AtomicInteger()))); made.count(4);
+            for (Playing p : made.all.subList(2, 4)) if (p.target.id.equals("a")) assertNull(p.target.joining); else { assertTrue(p.target.joining.muted()); assertEquals(0, p.target.joining.positionMs()); }
         }
     }
 }

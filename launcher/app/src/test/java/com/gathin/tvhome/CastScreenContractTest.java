@@ -21,13 +21,13 @@ public class CastScreenContractTest extends ScreenContractTest {
     private static final class Cast implements Rig, CastScreen.Link {
         private final List<String> commands = new ArrayList<>();
         private CastScreen.Events events;
-        private boolean silent, connected, playing, channel, muted, videoVolume = true;
+        private boolean silent, connected, playing, channel, muted, videoVolume = true, heard, stuck;
         private String app = "", content = "", idle = "";
         private long session, position;
         private int level = 80, looks, sessions, deviceLevel = 50; private boolean deviceMuted;
 
-        public StreamScreens.Receiver receiver(String video, boolean replaceApproved, String replaces, Runnable released) {
-            return new CastScreen(this, video, replaceApproved || !replaces.isEmpty(), "cannot play", released, () -> { });
+        public StreamScreens.Receiver receiver(String video, boolean replaceApproved, String replaces, StreamSession.Joining joining, Runnable released) {
+            return new CastScreen(this, video, replaceApproved || !replaces.isEmpty(), joining, "cannot play", released, () -> { });
         }
         public void turn() { Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); }
         public void pass(long ms) { Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms)); }
@@ -40,6 +40,8 @@ public class CastScreenContractTest extends ScreenContractTest {
         public int looks() { return looks; }
         public int volume() { return videoVolume ? level : deviceLevel; }
         public boolean muted() { return videoVolume ? muted : deviceMuted; }
+        public boolean heard() { return heard; }
+        public void cannotMute() { stuck = true; }
 
         public void connect(CastScreen.Events to) { events = to; connected = true; to.connected(false); }
         public boolean connected() { return connected; }
@@ -49,7 +51,7 @@ public class CastScreenContractTest extends ScreenContractTest {
         public void join(String wanted, Consumer<String> joined) { joined.accept(app.equals(CastScreen.RECEIVER) ? wanted : ""); }
         public boolean openChannel() { channel = true; return true; }
         public void setVolume(int to) { deviceLevel = to; }
-        public void setMuted(boolean to) { deviceMuted = to; }
+        public void setMuted(boolean to) { if (!stuck) deviceMuted = to; }
 
         private void reply(long request) throws Exception {
             JSONArray states = new JSONArray();
@@ -69,14 +71,15 @@ public class CastScreenContractTest extends ScreenContractTest {
                 JSONObject in = new JSONObject(message); String type = in.getString("type");
                 switch (type) {
                     case "GET_STATUS": looks++; break;
-                    case "LOAD": commands.add("load"); content = in.getJSONObject("media").getString("contentId"); session = ++sessions; idle = ""; playing = in.getBoolean("autoplay"); break;
+                    case "LOAD": commands.add("load"); content = in.getJSONObject("media").getString("contentId"); session = ++sessions; idle = ""; playing = in.getBoolean("autoplay"); muted = false; position = Math.round(in.optDouble("currentTime", position / 1000.0) * 1000); break;
                     case "SEEK": position = Math.round(in.getDouble("currentTime") * 1000); commands.add("seek:" + position); break;
                     case "PAUSE": commands.add("pause"); playing = false; break;
                     case "PLAY": commands.add("play"); playing = true; break;
                     case "STOP": commands.add("stop"); content = ""; break;
-                    case "SET_VOLUME": JSONObject v = in.getJSONObject("volume"); if (v.has("level")) level = (int) Math.round(v.getDouble("level") * 100); if (v.has("muted")) muted = v.getBoolean("muted"); break;
+                    case "SET_VOLUME": JSONObject v = in.getJSONObject("volume"); if (v.has("level")) level = (int) Math.round(v.getDouble("level") * 100); if (v.has("muted") && !stuck) muted = v.getBoolean("muted"); break;
                     default: fail(type);
                 }
+                heard |= playing && !content.isEmpty() && !content.equals("theirs") && !muted();
                 reply(in.getLong("requestId"));
             } catch (Exception bad) { throw new AssertionError(bad); }
         }
@@ -107,11 +110,24 @@ public class CastScreenContractTest extends ScreenContractTest {
     }
     @Test public void aRejectedVideoSaysSoInThePagesLanguage() throws Exception {
         final String[] shown = {""};
-        receiver = screen.receiver(VIDEO, false, "", () -> released = true);
+        receiver = screen.receiver(VIDEO, false, "", null, () -> released = true);
         cast().silent = true;
         receiver.start(new StreamScreens.Observer() { public void update(StreamScreens.State state, String detail) { seen.update(state, detail); shown[0] = detail; } });
         screen.turn(); cast().events.message("{\"type\":\"LOAD_FAILED\",\"requestId\":11}");
         until("failed", () -> seen.now() == StreamScreens.State.FAILED); assertEquals("cannot play", shown[0]);
+    }
+    @Test public void aDeviceMutedForAJoinGetsItsSoundBackWhenTheScreenLeaves() throws Exception {
+        cast().videoVolume = false; join(60_000, false, true); until("playing", () -> seen.now() == StreamScreens.State.PLAYING);
+        assertTrue(cast().deviceMuted); assertFalse(screen.heard());
+        receiver.stop(); until("released", () -> released); assertFalse("a Nest is never left silent", cast().deviceMuted);
+    }
+    @Test public void aDeviceThatWasSilentBeforeStaysSilent() throws Exception {
+        cast().videoVolume = false; cast().deviceMuted = true; join(60_000, false, true); until("playing", () -> seen.now() == StreamScreens.State.PLAYING);
+        receiver.stop(); until("released", () -> released); assertTrue("somebody else muted it", cast().deviceMuted);
+    }
+    @Test public void aScreenJoiningAPausedVideoOpensPausedAndSilent() throws Exception {
+        join(60_000, true, true); until("paused", () -> seen.now() == StreamScreens.State.PAUSED);
+        screen.pass(3_000); assertEquals(StreamScreens.State.PAUSED, seen.now()); assertFalse(screen.heard()); assertTrue(screen.muted());
     }
     @Test public void aScreenWithoutAVideoVolumeUsesTheDevices() throws Exception {
         cast().videoVolume = false; play();

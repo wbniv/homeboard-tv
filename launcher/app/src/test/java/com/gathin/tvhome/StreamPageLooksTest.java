@@ -62,6 +62,9 @@ public class StreamPageLooksTest {
             StreamSession session = StreamServiceTest.running(service, screens, "Project Room", "Bedroom TV", "Kitchen display");
             session.volume("Bedroom TV", "mute", 0); screens.get("Kitchen display").observer.update(StreamScreens.State.BUSY, ""); StreamServiceTest.look(service);
             draw(page(), language + "-3-three-screens");
+            screens.get("Bedroom TV").observer.update(StreamScreens.State.CANNOT_MUTE, ""); StreamServiceTest.look(service); StreamActivity page = page();
+            ReflectionHelpers.callInstanceMethod(page, "removeScreen", ReflectionHelpers.ClassParameter.from(StreamScreens.Status.class, StreamService.state().screens.get(0)));
+            draw(page, language + "-4-removed");
             service.onDestroy();
         }
     }

@@ -20,6 +20,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class StreamSession implements AutoCloseable {
     interface Release extends Runnable { void unconfirmed(); }
     interface Receivers { StreamScreens.Receiver create(Target target, String url, Release release); }
+    /** How a screen starts that does not start the video for everybody. Asked when it loads, which may be long after it was added. */
+    interface Joining {
+        long positionMs();
+        boolean paused();
+        boolean muted();
+    }
 
     static final class Target {
         final String id, deviceId, name, token;
@@ -28,11 +34,13 @@ final class StreamSession implements AutoCloseable {
         final boolean replaceApproved;
         /** Our own playback on this screen that the next video may replace without asking; empty for none. */
         final String replaces;
+        /** Null for a screen that starts the video from its beginning, with sound. */
+        final Joining joining;
         final com.google.android.gms.cast.CastDevice castDevice;
         Target(String id, String deviceId, String name, InetAddress peer, int port, String token, boolean replaceApproved) {
-            this(id, deviceId, name, peer, port, token, replaceApproved, "", null);
+            this(id, deviceId, name, peer, port, token, replaceApproved, "", null, null);
         }
-        private Target(String id, String deviceId, String name, InetAddress peer, int port, String token, boolean replaceApproved, String replaces,
+        private Target(String id, String deviceId, String name, InetAddress peer, int port, String token, boolean replaceApproved, String replaces, Joining joining,
                        com.google.android.gms.cast.CastDevice castDevice) {
             if (id == null || id.isEmpty() || deviceId == null || deviceId.isEmpty() || name == null || name.isEmpty() || peer == null
                     || (castDevice == null && (port < 1 || port > 65535 || token == null || token.isEmpty())))
@@ -43,17 +51,18 @@ final class StreamSession implements AutoCloseable {
             if (castDevice != null && (!deviceId.equals(castDevice.getDeviceId()) || castDevice.getInetAddress() == null
                     || !peer.equals(castDevice.getInetAddress()))) throw new IllegalArgumentException("Cast screen identity changed");
             this.id = id; this.deviceId = deviceId; this.name = name; this.peer = peer; this.port = port;
-            this.token = token; this.replaceApproved = replaceApproved; this.replaces = replaces; this.castDevice = castDevice;
+            this.token = token; this.replaceApproved = replaceApproved; this.replaces = replaces; this.joining = joining; this.castDevice = castDevice;
         }
         static Target cast(com.google.android.gms.cast.CastDevice device, String name, boolean replaceApproved) {
             if (device == null || device.getInetAddress() == null || device.getDeviceId() == null)
                 throw new IllegalArgumentException("Cast screen is unavailable");
-            return new Target("cast:" + device.getDeviceId(), device.getDeviceId(), name, device.getInetAddress(), 1, null, replaceApproved, "", device);
+            return new Target("cast:" + device.getDeviceId(), device.getDeviceId(), name, device.getInetAddress(), 1, null, replaceApproved, "", null, device);
         }
         boolean cast() { return castDevice != null; }
         /** The same screen, for the video that follows {@code playback} on it. */
-        Target following(String playback) { return new Target(id, deviceId, name, peer, port, token, false, playback == null ? "" : playback, castDevice); }
-        Target replacing() { return new Target(id, deviceId, name, peer, port, token, true, "", castDevice); }
+        Target following(String playback) { return new Target(id, deviceId, name, peer, port, token, false, playback == null ? "" : playback, joining, castDevice); }
+        Target replacing() { return new Target(id, deviceId, name, peer, port, token, true, "", joining, castDevice); }
+        Target joining(Joining how) { return new Target(id, deviceId, name, peer, port, token, replaceApproved, replaces, how, castDevice); }
     }
 
     private final StreamScreens group;
@@ -62,6 +71,14 @@ final class StreamSession implements AutoCloseable {
     private final Map<String, Target> targets = new HashMap<>();
     private final Map<String, EndpointReceiver> endpoints = new HashMap<>();
     private long sentBefore;
+    /** Whether each screen starts with its sound off. */
+    private final Map<String, Boolean> muted = new HashMap<>();
+    private static final class Removed {
+        final Target target; final boolean muted; final int level;
+        Removed(Target target, boolean muted, int level) { this.target = target; this.muted = muted; this.level = level; }
+    }
+    private Removed removed;
+    private String changeFrom = "", changeTo = "";
     private final Receivers receivers;
     private final InetAddress bind;
     private final LongSupplier clock;
@@ -87,29 +104,72 @@ final class StreamSession implements AutoCloseable {
     private static Receivers defaultReceivers(android.content.Context context) {
         android.content.Context app = context.getApplicationContext();
         return (target, url, release) -> target.cast()
-            ? new CastScreen(new CastLink(app, target.castDevice), url, target.replaceApproved || !target.replaces.isEmpty(), app.getString(R.string.hb_stream_cannot_play_video), release, release::unconfirmed)
+            ? new CastScreen(new CastLink(app, target.castDevice), url, target.replaceApproved || !target.replaces.isEmpty(), target.joining, app.getString(R.string.hb_stream_cannot_play_video), release, release::unconfirmed)
             : new HomeboardScreen(target, url, release);
     }
 
-    synchronized void add(Target target) { group.add(open(target).id, target.name, receiver(target, "")); }
-    synchronized void addAtReference(Target target) { group.addAtReference(open(target).id, target.name, receiver(target, "")); }
-    synchronized void retry(Target target, boolean atReference) { group.retry(open(target).id, target.name, receiver(target, ""), atReference); }
-    /** Tries a screen again as it was added; {@code replace} also takes over whatever is playing there. */
-    synchronized void retry(String id, boolean replace) {
+    /** A screen the video starts on: from the beginning, with sound. */
+    synchronized void add(Target target) { muted.put(open(target).id, false); group.add(target.id, target.name, receiver(target, "", null)); }
+
+    /** A screen that joins the running video where the others are. */
+    synchronized void join(Target target, boolean silent) { join(target, silent, -1); }
+    private void join(Target target, boolean silent, int level) {
+        muted.put(open(target).id, silent); removed = null;
+        group.join(target.id, target.name, receiver(target, "", where(target.id, silent)), level);
+    }
+
+    /** Tries a screen again in its place in the list, muted if it was added muted; {@code withSound} drops that. */
+    synchronized void retry(Target target, boolean withSound) {
+        if (!targets.containsKey(open(target).id)) throw new IllegalArgumentException("Unknown screen");
+        if (withSound) muted.put(target.id, false);
+        group.rejoin(target.id, target.name, receiver(target, "", where(target.id, muted.getOrDefault(target.id, false))), -1);
+    }
+    /** As above, with the address and approval it was added with; {@code replace} also takes over whatever is playing there. */
+    synchronized void retry(String id, boolean replace, boolean withSound) {
         Target target = targets.get(id);
         if (target == null) throw new IllegalArgumentException("Unknown screen");
-        retry(replace ? target.replacing() : target, group.reference() != null);
+        retry(replace ? target.replacing() : target, withSound);
     }
+
+    /** Moves the video from one screen to another: the new one joins with sound, and the old one plays until the new one does. */
+    synchronized void change(String from, Target to) {
+        if (!targets.containsKey(from) || targets.containsKey(open(to).id)) throw new IllegalArgumentException("Choose another screen");
+        join(to, false); changeFrom = from; changeTo = to.id;
+    }
+    synchronized boolean changing() { return !changeTo.isEmpty(); }
+    /** Lets the old screen of a change go once the new one plays. Called by the service at each look. */
+    synchronized void settleChange() {
+        if (changeTo.isEmpty()) return;
+        StreamScreens.Status from = status(changeFrom), to = status(changeTo);
+        if (from == null || to == null) { changeFrom = changeTo = ""; return; }
+        if (to.state.ready()) { String old = changeFrom; changeFrom = changeTo = ""; remove(old); removed = null; }
+    }
+    private StreamScreens.Status status(String id) { for (StreamScreens.Status s : group.statuses()) if (s.id.equals(id)) return s; return null; }
+
+    /** Where a screen that loads now starts. The questions are answered at that moment, on the screen's own thread. */
+    private Joining where(String id, boolean silent) {
+        return new Joining() {
+            @Override public long positionMs() { return group.joinPosition(id); }
+            @Override public boolean paused() { return group.othersPaused(id); }
+            @Override public boolean muted() { return silent; }
+        };
+    }
+    /** The next video on a screen whose sound is off: from the beginning, and still silent. */
+    private static final Joining SILENT = new Joining() {
+        @Override public long positionMs() { return 0; }
+        @Override public boolean paused() { return false; }
+        @Override public boolean muted() { return true; }
+    };
 
     private Target open(Target target) {
         if (closed) throw new IllegalStateException("The stream is over");
         if (target == null) throw new IllegalArgumentException("Missing screen");
         return target;
     }
-    private EndpointReceiver receiver(Target target, String follows) {
+    private EndpointReceiver receiver(Target target, String follows, Joining how) {
         EndpointReceiver old = endpoints.get(target.id);
         if (old != null) sentBefore += old.sent();
-        EndpointReceiver next = new EndpointReceiver(follows.isEmpty() ? target : target.following(follows), source);
+        EndpointReceiver next = new EndpointReceiver((follows.isEmpty() ? target : target.following(follows)).joining(how), source);
         targets.put(target.id, target); endpoints.put(target.id, next);
         return next;
     }
@@ -123,7 +183,8 @@ final class StreamSession implements AutoCloseable {
         for (StreamScreens.Status status : group.statuses()) {
             if (status.state.over() && status.state != StreamScreens.State.FAILED && status.state != StreamScreens.State.ENDED) continue;
             Target target = targets.get(status.id);
-            group.replace(status.id, status.name, receiver(target, group.playback(status.id)));
+            boolean silent = status.volumeAvailable ? status.volumeMuted : muted.getOrDefault(status.id, false);
+            group.replace(status.id, status.name, receiver(target, group.playback(status.id), silent ? SILENT : null), status.volumeAvailable && !silent ? status.volumeLevel : -1);
         }
         sentBefore = 0;
         old.close();
@@ -131,9 +192,17 @@ final class StreamSession implements AutoCloseable {
 
     synchronized void remove(String id) {
         if (closed) return;
+        StreamScreens.Status last = status(id);
+        if (last != null) removed = new Removed(targets.get(id), last.volumeAvailable ? last.volumeMuted : muted.getOrDefault(id, false), last.volumeAvailable && !last.volumeMuted ? last.volumeLevel : -1);
         EndpointReceiver endpoint = endpoints.remove(id);
         if (endpoint != null) sentBefore += endpoint.sent();
-        targets.remove(id); group.remove(id);
+        targets.remove(id); muted.remove(id); group.remove(id);
+    }
+    /** Brings back the screen that was removed last, with the sound it had. False when there is none, or it is back already. */
+    synchronized boolean putBack() {
+        Removed back = removed; removed = null;
+        if (closed || back == null || targets.containsKey(back.target.id)) return false;
+        join(back.target, back.muted, back.level); return true;
     }
     synchronized void control(String action, long positionMs) { if (!closed) group.control(action, positionMs); }
     synchronized boolean skip(long deltaMs) { return !closed && group.skip(deltaMs); }

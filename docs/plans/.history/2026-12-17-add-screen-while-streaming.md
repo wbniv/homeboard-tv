@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/8a61114) | Add-a-screen plan: mockups for bookmarks, next to Go to a time |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/b72942a) | Streaming: one system for one screen or several, with one set of features |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/a6ac140) | Streaming: rename the multi-screen code to what it will run, every stream |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/58e8584) | Add-a-screen plan: unplayable files are not always known in advance |
@@ -7,6 +8,11 @@
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/c8dde63) | Plan: add a screen to a video that is already playing |
 
 <!--history-meta v1
+8a61114	author	Will Norris
+8a61114	added	17
+8a61114	deleted	1
+8a61114	files	1
+8a61114	body	Will: "maybe a way to bookmark and then click to resume from bookmark?\nmake mockups and we'll see". Neither is built until he has chosen.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPkvbQYRXDg4Q3ikhX
 b72942a	author	Will Norris
 b72942a	added	3
 b72942a	deleted	1

@@ -6,8 +6,6 @@
     <string name="hb_stream_volume_failed">เปลี่ยนระดับเสียงไม่ได้ โปรดลองอีกครั้ง</string>
     <string name="hb_stream_destination">"เลือกหน้าจอ"</string>
     <string name="hb_stream_searching">"กำลังค้นหาหน้าจอ…"</string>
-    <string name="hb_stream_switch_title">"เปลี่ยนหน้าจอไหม"</string>
-    <string name="hb_stream_switch_message">"การเล่นบนหน้าจอปัจจุบันจะหยุด วิดีโอที่เลือกจะยังอยู่ในโทรศัพท์"</string>
     <string name="hb_stream_change">"เปลี่ยนหน้าจอ"</string>
     <string name="hb_stream_compatible">"เลือกวิดีโอ MP4 หรือ WebM สำหรับหน้าจอนี้"</string>
     <string name="hb_stream_file_unavailable">"วิดีโอนี้ไม่พร้อมใช้งานแล้ว โปรดเลือกอีกครั้ง"</string>
@@ -91,4 +89,13 @@
     <string name="hb_stream_replace_named">"แทนที่สิ่งที่กำลังเล่นบน %1$s"</string>
     <string name="hb_stream_mute_named">"ปิดเสียง %1$s"</string>
     <string name="hb_stream_unmute_named">"เปิดเสียง %1$s"</string>
+    <string name="hb_stream_change_confirm">"เปลี่ยน"</string>
+    <string name="hb_stream_add_how">"หน้าจอที่เพิ่มจะเริ่มจากตำแหน่งปัจจุบันโดยปิดเสียงไว้ %1$s จะเล่นต่อไป"</string>
+    <string name="hb_stream_change_how">"วิดีโอจะเล่นต่อจากจุดนี้บนหน้าจอใหม่ %1$s จะเล่นไปจนกว่าหน้าจอใหม่จะเริ่ม"</string>
+    <string name="hb_stream_add_scanned">"เพิ่ม %1$s ในวิดีโอนี้ไหม"</string>
+    <string name="hb_stream_not_now">"ไม่ใช่ตอนนี้"</string>
+    <string name="hb_stream_removed">"%1$s หยุดแล้ว"</string>
+    <string name="hb_stream_put_back">"นำกลับมา"</string>
+    <string name="hb_stream_cannot_mute">"ปิดเสียงหน้าจอนี้ไม่ได้ จึงยังไม่เริ่มเล่น"</string>
+    <string name="hb_stream_with_sound">"เล่นพร้อมเสียง"</string>
 </resources>

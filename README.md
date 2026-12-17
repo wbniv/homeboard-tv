@@ -22,6 +22,7 @@ installed; existing favorite lists are preserved. [Screenshot evidence](docs/tes
 | Air quality | View nearby hourly PM2.5 model estimates or Bangkok station averages, with 24-hour and 30-day trends. |
 | Favorites | Keep apps in a scrolling row; fresh dashboards start with YouTube when installed. All Apps is to the right. |
 | Household noticeboard | Local messages, pinning, archive and complete-message view; edit on the device or paired phone. [Guide](docs/how-to/noticeboard.md). |
+| Stream from a phone | Play a video that is on an Android phone on one or more Homeboard TVs, Nest displays and Chromecasts; add, remove or change screens while it plays. [Guide](docs/how-to/stream-from-phone.md) |
 | Podcasts | NPR starter subscription, public RSS/Atom feed preview, name/topic discovery, paired-phone subscriptions, adaptive cards, streaming, resume, queue and system media controls. [Guide](docs/how-to/podcasts.md); [attended tablet results](docs/testing/2026-12-07-native-podcasts.md). |
 | Timers & alarms | Run named cooking timers together or set one-off date/time alarms; manage them from TV or paired phone. |
 | Android app widgets (0.1.95+) | Host widgets from installed apps; Chromecast requires one-time permission setup. Provider remote support varies. [Setup and limits](docs/how-to/android-app-widgets.md). |

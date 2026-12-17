@@ -13,16 +13,20 @@ import java.util.function.LongSupplier;
  */
 final class StreamScreens implements AutoCloseable {
     enum State {
-        PREPARING, CONNECTING, BUFFERING, PLAYING, PAUSED, NOT_ANSWERING, FAILED, ENDED, BUSY, APPROVAL_EXPIRED, TAKEN_OVER, IDENTITY_CHANGED;
+        PREPARING, CONNECTING, BUFFERING, PLAYING, PAUSED, NOT_ANSWERING, FAILED, ENDED, BUSY, APPROVAL_EXPIRED, TAKEN_OVER, IDENTITY_CHANGED, CANNOT_MUTE;
         /** The screen shows this video and takes commands. */
         boolean ready() { return this == PLAYING || this == PAUSED; }
         /** This screen is done with the video, whether it ended or something went wrong. */
-        boolean over() { return this == FAILED || this == ENDED || this == BUSY || this == APPROVAL_EXPIRED || this == TAKEN_OVER || this == IDENTITY_CHANGED; }
+        boolean over() { return this == FAILED || this == ENDED || this == BUSY || this == APPROVAL_EXPIRED || this == TAKEN_OVER || this == IDENTITY_CHANGED || this == CANNOT_MUTE; }
     }
     enum SeekState { NONE, QUEUED, DISPATCHED, ARRIVED, UNCONFIRMED, EXPIRED, FAILED }
     static final int MAX_SCREENS = 8;
     static final long STARTUP_SEEK_TIMEOUT_MS = 30_000;
     static final long POSITION_FRESH_MS = 5_000;
+    /** A joining screen loads this far ahead of the others, for the time loading takes; within {@link #JOIN_NEAR_MS} it is left alone. */
+    static final long JOIN_LEAD_MS = 3_000, JOIN_NEAR_MS = 2_000;
+    /** A correction lands a little later than it is sent. */
+    private static final long JUMP_TAKES_MS = 1_000;
     interface Observer {
         void update(State state, String detail);
         default void position(long positionMs, long lengthMs) { }
@@ -95,6 +99,12 @@ final class StreamScreens implements AutoCloseable {
         long volumeGeneration, volumePending;
         final SeekTarget seek = new SeekTarget();
         String queuedPlayback = "";
+        /** Joined a running video and not yet compared with the others; and the first position it reported while playing. */
+        boolean joining; long joinedAt = -1;
+        /** The jump on its way is this screen's own correction, which the page does not show as a jump of the stream. */
+        boolean correcting;
+        /** The volume to give it once it has one, or -1. */
+        int restoreLevel = -1;
         Entry(String id, String name, Receiver receiver) { this.id = id; this.name = name; this.receiver = receiver; }
     }
     private final Map<String, Entry> entries = new LinkedHashMap<>();
@@ -105,6 +115,8 @@ final class StreamScreens implements AutoCloseable {
     /** Counts of jumps that got there and jumps given up, so a page can play the matching animation once per change. */
     private int arrivals, failures;
     private boolean someArrived;
+    /** Where the video was when any screen last said, for a screen that comes back when it is the only one; -1 for nowhere yet. */
+    private long lastPositionMs = -1;
 
     StreamScreens() { this(() -> System.nanoTime() / 1_000_000); }
     StreamScreens(LongSupplier clock) { if (clock == null) throw new IllegalArgumentException("Missing clock"); this.clock = clock; }
@@ -113,36 +125,72 @@ final class StreamScreens implements AutoCloseable {
         add(id, name, receiver, null);
     }
 
-    /** Join at a freshly observed reference position, or leave the group untouched. */
-    synchronized void addAtReference(String id, String name, Receiver receiver) {
-        Reference reference = reference();
-        if (reference == null) throw new IllegalStateException("Reference position unavailable");
-        add(id, name, receiver, reference.positionMs);
+    /**
+     * A screen that joins a running video. Its receiver asks {@link #joinPosition} when it loads; once it plays it is compared with the
+     * others and moved, alone, if it is off. The others are sent nothing.
+     */
+    synchronized void join(String id, String name, Receiver receiver, int level) {
+        add(id, name, receiver, entry -> { entry.joining = true; entry.restoreLevel = level; entry.queuedPlayback = othersPaused(id) ? "pause" : ""; });
     }
 
-    /** Keep the failed row if a reference is no longer available. */
-    synchronized void retry(String id, String name, Receiver receiver, boolean atReference) {
-        if (!entries.containsKey(id)) throw new IllegalArgumentException("Unknown screen");
-        Reference reference = atReference ? reference() : null;
-        if (atReference && reference == null) throw new IllegalStateException("Reference position unavailable");
-        remove(id);
-        add(id, name, receiver, reference == null ? null : reference.positionMs);
+    /** A screen that is tried again keeps its place in the list, and joins like a new one. */
+    synchronized void rejoin(String id, String name, Receiver receiver, int level) {
+        replace(id, name, receiver, entry -> { entry.joining = true; entry.restoreLevel = level; entry.queuedPlayback = othersPaused(id) ? "pause" : ""; });
     }
 
-    private void add(String id, String name, Receiver receiver, Long initialPosition) {
+    private void add(String id, String name, Receiver receiver, java.util.function.Consumer<Entry> how) {
         if (closed) throw new IllegalStateException("The stream is over");
         if (id == null || id.isEmpty() || name == null || receiver == null) throw new IllegalArgumentException("Missing screen");
         if (entries.containsKey(id)) throw new IllegalArgumentException("Screen already exists");
         if (entries.size() >= MAX_SCREENS) throw new IllegalStateException("Too many screens");
         Entry entry = new Entry(id, name, receiver); entry.queuedPlayback = playbackIntent;
-        if (initialPosition != null) {
-            Entry reference = entries.get(referenceId);
-            if (entry.queuedPlayback.isEmpty() && reference != null && reference.state == State.PAUSED) entry.queuedPlayback = "pause";
-            entry.seekState = SeekState.QUEUED; entry.seekTargetMs = initialPosition;
-            entry.seekDeadlineMs = clock.getAsLong() + STARTUP_SEEK_TIMEOUT_MS;
-        }
+        if (how != null) how.accept(entry);
         entries.put(id, entry);
         begin(entry);
+    }
+
+    /** Where the screens other than {@code id} are at this moment, or -1 when none of them can say. A jump on its way counts as made. */
+    private long othersAt(String id) {
+        Entry latest = null;
+        for (Entry entry : entries.values()) {
+            if (entry.id.equals(id) || entry.stopped || entry.positionMs < 0 || entry.joining || entry.correcting) continue;
+            if (pending(entry)) return entry.seekTargetMs;
+            if (latest == null || entry.positionObservedAt > latest.positionObservedAt) latest = entry;
+        }
+        return latest == null ? -1 : latest.positionMs + (latest.state == State.PLAYING ? clock.getAsLong() - latest.positionObservedAt : 0);
+    }
+    /** Whether the others are paused, so that a screen joining them opens paused too. */
+    synchronized boolean othersPaused(String id) {
+        boolean paused = false;
+        for (Entry entry : entries.values()) if (!entry.id.equals(id) && !entry.stopped) { if (entry.state == State.PLAYING) return false; paused |= entry.state == State.PAUSED; }
+        return paused;
+    }
+    /** Where a screen that loads now should start: with the others, a little ahead because loading takes a moment; alone, where the video last was. */
+    synchronized long joinPosition(String id) {
+        long others = othersAt(id), length = 0;
+        for (Entry entry : entries.values()) length = Math.max(length, entry.lengthMs);
+        if (others < 0) return Math.max(0, lastPositionMs);
+        return SeekTarget.clamp(others + (othersPaused(id) ? 0 : JOIN_LEAD_MS), length);
+    }
+
+    /** Compares a screen that has just joined with the others, once, and moves it if it is off. A playing one must be seen to move first. */
+    private void align(Entry entry) {
+        if (!entry.state.ready()) return;
+        boolean alone = true;
+        for (Entry other : entries.values()) if (other != entry && !other.stopped) alone = false;
+        if (alone) { entry.joining = false; return; }
+        if (entry.state == State.PLAYING) {
+            if (entry.joinedAt < 0) { entry.joinedAt = entry.positionMs; return; }
+            if (entry.positionMs <= entry.joinedAt) return;
+        }
+        long others = othersAt(entry.id);
+        if (others < 0) return;
+        entry.joining = false;
+        if (Math.abs(others - entry.positionMs) <= JOIN_NEAR_MS) return;
+        entry.correcting = true; entry.seekAcknowledged = false; entry.seek.clear();
+        entry.seekTargetMs = SeekTarget.clamp(others + (entry.state == State.PLAYING ? JUMP_TAKES_MS : 0), entry.lengthMs);
+        entry.seekState = SeekState.QUEUED; entry.seekDeadlineMs = clock.getAsLong() + STARTUP_SEEK_TIMEOUT_MS;
+        flush(entry);
     }
 
     private void begin(Entry entry) {
@@ -168,6 +216,10 @@ final class StreamScreens implements AutoCloseable {
         if (available && (level < 0 || level > 100)) available = false;
         entry.volumeAvailable = available;
         if (available) { entry.volumeLevel = level; entry.volumeMuted = muted; entry.playbackVolume = playbackVolume; }
+        if (available && entry.restoreLevel >= 0 && entry.state.ready()) {
+            int wanted = entry.restoreLevel; entry.restoreLevel = -1;
+            if (!muted && wanted > 0 && Math.abs(wanted - level) > 2) volume(entry.id, "set", wanted);
+        }
     }
 
     synchronized void volume(String id, String action, int level) {
@@ -193,11 +245,13 @@ final class StreamScreens implements AutoCloseable {
     private synchronized void position(Entry entry, long position, long length) {
         if (entries.get(entry.id) != entry || entry.stopped || position < 0 || length <= 0 || position > length) return;
         entry.positionMs = position; entry.lengthMs = length; entry.positionObservedAt = clock.getAsLong();
+        if (!entry.joining && !entry.correcting) lastPositionMs = position;
         expireSeek(entry);
         if (entry.seekState == SeekState.DISPATCHED && entry.seekAcknowledged && entry.state.ready()
                 && entry.seek.status(position, entry.state == State.PLAYING, clock.getAsLong()) == SeekTarget.Outcome.ARRIVED) {
             entry.seekAcknowledged = false; settle(entry, SeekState.ARRIVED);
         }
+        if (entry.joining) align(entry);
     }
 
     synchronized Reference reference() {
@@ -239,6 +293,7 @@ final class StreamScreens implements AutoCloseable {
         entry.seekState = outcome;
         if (!wasPending) return;
         entry.receiver.watchClosely(false);
+        if (entry.correcting) { entry.correcting = false; return; }
         someArrived |= outcome == SeekState.ARRIVED;
         if (pendingSeek() != null) return;
         if (someArrived) arrivals++; else failures++;
@@ -248,8 +303,8 @@ final class StreamScreens implements AutoCloseable {
     /** The screen whose jump is still on its way: the reference first, so the target shown does not change owner. */
     private Entry pendingSeek() {
         Entry reference = entries.get(referenceId);
-        if (reference != null && !reference.stopped && pending(reference)) return reference;
-        for (Entry entry : entries.values()) if (!entry.stopped && pending(entry)) return entry;
+        if (reference != null && !reference.stopped && !reference.correcting && pending(reference)) return reference;
+        for (Entry entry : entries.values()) if (!entry.stopped && !entry.correcting && pending(entry)) return entry;
         return null;
     }
 
@@ -279,16 +334,17 @@ final class StreamScreens implements AutoCloseable {
     }
 
     /** The next video on a screen that is already in the list: the old receiver lets go without stopping, and the row keeps its place. */
-    synchronized void replace(String id, String name, Receiver receiver) {
+    synchronized void replace(String id, String name, Receiver receiver, int level) { replace(id, name, receiver, entry -> entry.restoreLevel = level); }
+    private void replace(String id, String name, Receiver receiver, java.util.function.Consumer<Entry> how) {
         Entry old = entries.get(id);
         if (closed || old == null || receiver == null) throw new IllegalArgumentException("Unknown screen");
         if (!old.stopped) { old.stopped = true; try { old.receiver.leave(); } catch (RuntimeException ignored) { } }
-        Entry next = new Entry(id, name, receiver);
+        Entry next = new Entry(id, name, receiver); how.accept(next);
         entries.put(id, next);   // same key, so the same place in the list
         begin(next);
     }
     /** A new video starts playing from its beginning, whatever the last one was told. */
-    synchronized void forgetIntent() { playbackIntent = ""; someArrived = false; }
+    synchronized void forgetIntent() { playbackIntent = ""; someArrived = false; lastPositionMs = -1; }
     synchronized String playback(String id) { Entry entry = entries.get(id); return entry == null || entry.stopped ? "" : entry.receiver.playback(); }
 
     synchronized List<Status> statuses() {
@@ -313,6 +369,7 @@ final class StreamScreens implements AutoCloseable {
             if (entry.stopped || entry.state.over()) continue;
             if ("seek".equals(action)) {
                 entry.seekTargetMs = positionMs; entry.seekState = SeekState.QUEUED; entry.seekAcknowledged = false; entry.seek.clear();
+                entry.joining = false; entry.correcting = false;   // everybody goes to the same place now
                 entry.seekDeadlineMs = clock.getAsLong() + STARTUP_SEEK_TIMEOUT_MS;
             } else entry.queuedPlayback = action;
             if (entry.state.ready()) flush(entry);

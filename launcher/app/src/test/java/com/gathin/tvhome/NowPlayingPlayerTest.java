@@ -77,6 +77,20 @@ public class NowPlayingPlayerTest {
         controller.pause().stop().destroy();
     }
 
+    @Test public void aVideoJoinedFromThePhoneOpensAtItsPlaceWithoutASoundUntilUnmuted() throws Exception {
+        Intent join = new Intent(Intent.ACTION_VIEW, Uri.parse("http://192.168.1.5:4000/t/film.mp4")).putExtra(VideoPlayerActivity.EXTRA_START_MS, 754_000L).putExtra(VideoPlayerActivity.EXTRA_MUTED, true);
+        ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class, join); controller.create().start().resume().visible();
+        assertEquals("754000@null", fake.opens.get(0)); assertEquals("silent before the first sample", 0, fake.openedAtVolume);
+        fake.volume = 100;   // a device whose sound output forgets a volume set before it existed
+        fake.listener.onPlaying(); assertEquals(0, fake.volume); assertTrue(NowPlaying.volume("get", -1).getBoolean("muted"));
+        assertEquals("back to where it was", 100, NowPlaying.volume("unmute", -1).getInt("level"));
+        fake.listener.onPaused(); fake.listener.onPlaying(); assertEquals("and it stays on", 100, fake.volume);
+        NowPlaying.volume("set", 40); NowPlaying.volume("mute", -1);
+        controller.newIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/films/other.mp4")));
+        assertEquals("the next video here has its sound", 40, fake.openedAtVolume); assertEquals("0@null", fake.opens.get(fake.opens.size() - 1));
+        controller.pause().stop().destroy();
+    }
+
     @Test public void replacementIntentChangesThePlaybackInstanceEvenForTheSameVideo() throws Exception {
         Uri uri = Uri.parse("https://example.org/films/clip.mp4");
         ActivityController<VideoPlayerActivity> controller = Robolectric.buildActivity(VideoPlayerActivity.class,

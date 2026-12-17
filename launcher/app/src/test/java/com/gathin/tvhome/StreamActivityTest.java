@@ -76,12 +76,13 @@ public class StreamActivityTest {
         run("Kitchen", "Bedroom"); assertNull("not while there are two", named("Change screen"));
         named("Remove Bedroom").performClick(); show();
         assertEquals(List.of("stop"), screens.get("Bedroom").commands); assertEquals(List.of(), screens.get("Kitchen").commands);
-        assertNull(words("Bedroom")); assertNull("Stop does that job", named("Remove Kitchen")); assertNotNull(named("Change screen")); assertNotNull(named("Add a screen"));
+        assertNull("its row is gone", named("Mute Bedroom")); assertNull("Stop does that job", named("Remove Kitchen")); assertNotNull(named("Change screen")); assertNotNull(named("Add a screen"));
     }
     @Test public void aScreenJoinsFromTheListAndThoseAlreadyPlayingCannotBeTicked() throws Exception {
         StreamSession session = StreamServiceTest.running(service, screens, "homeboard:a"); show();
         named("Add a screen").performClick(); AlertDialog list = ShadowAlertDialog.getLatestAlertDialog(); View root = list.getWindow().getDecorView();
         assertFalse(find(root, "Kitchen", false).isEnabled()); assertNotNull(find(root, "Already playing this video", false));
+        assertNotNull(find(root, "muted. homeboard:a keeps playing", false));
         ((CheckBox) find(root, "Bedroom", false)).performClick(); list.getButton(AlertDialog.BUTTON_POSITIVE).performClick(); Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals(2, session.statuses().size()); assertEquals("homeboard:b", session.statuses().get(1).id);
         assertEquals("the first screen is sent nothing", List.of(), screens.get("homeboard:a").commands);
@@ -95,5 +96,38 @@ public class StreamActivityTest {
     @Test public void afterAStreamThePageSaysHowItEndedAndCanStartAgain() throws Exception {
         run("Kitchen"); named("Stop").performClick(); Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); show();
         assertNotNull(words("The stream ended")); assertNull(named("Remove Kitchen")); assertNotNull(named("Choose a screen"));
+    }
+
+    private void tick(String... names) {
+        AlertDialog list = ShadowAlertDialog.getLatestAlertDialog(); View root = list.getWindow().getDecorView();
+        for (String name : names) ((CheckBox) find(root, name, false)).performClick();
+        list.getButton(AlertDialog.BUTTON_POSITIVE).performClick(); Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+    @Test public void aRemovedScreenCanBePutBackForTenSeconds() throws Exception {
+        run("Kitchen", "Bedroom"); named("Remove Bedroom").performClick(); show(); assertNotNull(words("Bedroom stopped"));
+        words("Put it back").performClick(); show(); assertNull(words("Put it back")); assertNotNull(named("Remove Bedroom"));
+        named("Remove Bedroom").performClick(); Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(11)); assertNull("gone after ten seconds", words("Put it back"));
+    }
+    @Test public void changeTakesOneScreenAndMovesTheVideoThere() throws Exception {
+        StreamSession session = StreamServiceTest.running(service, screens, "elsewhere"); show();
+        named("Change screen").performClick(); AlertDialog list = ShadowAlertDialog.getLatestAlertDialog(); View root = list.getWindow().getDecorView();
+        ((CheckBox) find(root, "Kitchen", false)).performClick(); ((CheckBox) find(root, "Bedroom", false)).performClick();
+        assertFalse("one at a time", ((CheckBox) find(root, "Kitchen", false)).isChecked());
+        list.getButton(AlertDialog.BUTTON_POSITIVE).performClick(); Shadows.shadowOf(Looper.getMainLooper()).idle();
+        long end = System.nanoTime() + 5_000_000_000L;
+        while (session.statuses().size() != 1 || !session.statuses().get(0).id.equals("homeboard:b")) { assertTrue(System.nanoTime() < end); StreamServiceTest.look(service); Thread.onSpinWait(); }
+        assertEquals(List.of("stop"), screens.get("elsewhere").commands);
+    }
+    @Test public void aTvScannedDuringAStreamIsOfferedAndTheStreamIsUntouchedUntilThen() throws Exception {
+        StreamSession session = StreamServiceTest.running(service, screens, "Kitchen"); show();
+        ReflectionHelpers.callInstanceMethod(page, "linked", ClassParameter.from(String.class, "homeboard:b"), ClassParameter.from(String.class, "Bedroom"));
+        AlertDialog ask = ShadowAlertDialog.getLatestAlertDialog(); assertNotNull(find(ask.getWindow().getDecorView(), "Add Bedroom to this video?", false));
+        assertEquals(1, session.statuses().size()); assertEquals(List.of(), screens.get("Kitchen").commands);
+        ask.getButton(AlertDialog.BUTTON_POSITIVE).performClick(); Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("homeboard:b", session.statuses().get(1).id); assertEquals(List.of(), screens.get("Kitchen").commands);
+    }
+    @Test public void aScreenThatCannotBeMutedOffersToPlayWithSound() throws Exception {
+        run("Kitchen", "Bedroom"); screens.get("Bedroom").observer.update(StreamScreens.State.CANNOT_MUTE, ""); StreamServiceTest.look(service); show();
+        assertNotNull(words("mute this screen")); assertNotNull(words("Play with sound"));
     }
 }

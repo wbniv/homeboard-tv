@@ -32,6 +32,8 @@ final class HomeboardScreen implements StreamScreens.Receiver {
     private final boolean replaceApproved;
     private final Runnable release, unconfirmed;
     private final Patience patience;
+    /** Null when the video starts here from its beginning, with sound. */
+    private final StreamSession.Joining joining;
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(r -> { Thread t = new Thread(r, "homeboard-screen"); t.setDaemon(true); return t; });
     private StreamScreens.Observer observer;
     private boolean started, stopping, leaving, released, drainScheduled, seen, everReady, loading, closely;
@@ -48,7 +50,7 @@ final class HomeboardScreen implements StreamScreens.Receiver {
     }
 
     HomeboardScreen(StreamSession.Target target, String sourceUrl, StreamSession.Release release) {
-        this(network(target), target.deviceId, sourceUrl, target.replaceApproved, target.replaces, release, release::unconfirmed, new Patience(HomeboardScreen::now));
+        this(network(target), target.deviceId, sourceUrl, target.replaceApproved, target.replaces, target.joining, release, release::unconfirmed, new Patience(HomeboardScreen::now));
     }
 
     private static Transport network(StreamSession.Target target) {
@@ -60,14 +62,14 @@ final class HomeboardScreen implements StreamScreens.Receiver {
     }
 
     HomeboardScreen(Transport transport, String expectedDeviceId, String sourceUrl, boolean replaceApproved, Runnable release) {
-        this(transport, expectedDeviceId, sourceUrl, replaceApproved, "", release, () -> { }, new Patience(HomeboardScreen::now));
+        this(transport, expectedDeviceId, sourceUrl, replaceApproved, "", null, release, () -> { }, new Patience(HomeboardScreen::now));
     }
 
-    HomeboardScreen(Transport transport, String expectedDeviceId, String sourceUrl, boolean replaceApproved, String replaces, Runnable release, Runnable unconfirmed, Patience patience) {
+    HomeboardScreen(Transport transport, String expectedDeviceId, String sourceUrl, boolean replaceApproved, String replaces, StreamSession.Joining joining, Runnable release, Runnable unconfirmed, Patience patience) {
         if (transport == null || expectedDeviceId == null || expectedDeviceId.isEmpty() || sourceUrl == null || sourceUrl.isEmpty() || replaces == null
                 || release == null || unconfirmed == null || patience == null) throw new IllegalArgumentException("Missing receiver input");
         this.transport = transport; this.expectedDeviceId = expectedDeviceId; this.sourceUrl = sourceUrl; this.replaceApproved = replaceApproved;
-        this.replaces = replaces; this.release = release; this.unconfirmed = unconfirmed; this.patience = patience;
+        this.replaces = replaces; this.release = release; this.unconfirmed = unconfirmed; this.patience = patience; this.joining = joining;
     }
 
     private static long now() { return System.nanoTime() / 1_000_000; }
@@ -96,7 +98,9 @@ final class HomeboardScreen implements StreamScreens.Receiver {
             if (active && expected.isEmpty()) throw new IOException("Screen did not identify existing playback");
             if (active && !replaceApproved && !expected.equals(replaces)) { fail(StreamScreens.State.BUSY, "Screen is already playing"); return; }
             loading = true;
-            JSONObject result = request("/api/video-play-conditional", new JSONObject().put("url", sourceUrl).put("expectedInstanceId", expected).put("tvId", expectedDeviceId));
+            JSONObject play = new JSONObject().put("url", sourceUrl).put("expectedInstanceId", expected).put("tvId", expectedDeviceId);
+            if (joining != null) play.put("positionMs", joining.positionMs()).put("muted", joining.muted());   // asked now, not when the screen was added: preparing may have taken minutes
+            JSONObject result = request("/api/video-play-conditional", play);
             instance = result.optString("instanceId", "");
             if (instance.isEmpty()) throw new IOException("Screen did not identify the playback");
             loading = false; patience.answered();
@@ -145,7 +149,7 @@ final class HomeboardScreen implements StreamScreens.Receiver {
     }
 
     /** Takes one look at the TV's player. False when this screen is done. */
-    private boolean observe(JSONObject status) {
+    private boolean observe(JSONObject status) throws Exception {
         boolean active = status.optBoolean("active"), ours = active && instance.equals(status.optString("instanceId", ""));
         if (!ours) {
             if (seen && ++notOurs >= GONE_LOOKS) {
@@ -160,6 +164,7 @@ final class HomeboardScreen implements StreamScreens.Receiver {
             if (!everReady && now() - startTime >= START_TIMEOUT_MS) { fail(StreamScreens.State.FAILED, ""); return false; }
             report(StreamScreens.State.BUFFERING, ""); return true;
         }
+        if (!everReady && joining != null && joining.muted() && !silent()) { fail(StreamScreens.State.CANNOT_MUTE, ""); return false; }
         everReady = true;
         report(status.optBoolean("playing") ? StreamScreens.State.PLAYING : StreamScreens.State.PAUSED, "");
         StreamScreens.Observer target = listener();
@@ -187,6 +192,14 @@ final class HomeboardScreen implements StreamScreens.Receiver {
     private synchronized void drainSoon() { if (!drainScheduled && !stopping) { drainScheduled = true; worker.execute(this::drain); } }
     /** A jump, pause or play the TV did not answer is sent again once it answers, unless a newer one replaced it. */
     private synchronized void retryCommands() { if (desiredSeek != null || desiredPlayback != null) drainSoon(); }
+
+    /** Whether the TV confirms that this video makes no sound; a TV that opened it with sound is told once more. */
+    private boolean silent() throws Exception {
+        JSONObject volume = volumeRequest("get", 0);
+        if (volume.optBoolean("available") && !volume.optBoolean("muted")) volume = volumeRequest("mute", 0);
+        if (!volume.optBoolean("available") || !volume.optBoolean("muted")) return false;
+        volumeAt = now(); reportVolume(volume, 0, false); return true;
+    }
 
     private void pollVolume() {
         try { reportVolume(volumeRequest("get", 0), 0, false); }
@@ -242,7 +255,7 @@ final class HomeboardScreen implements StreamScreens.Receiver {
     }
 
     /** The TV answers a command with its state after it, so a pause shows at once and not at the next look. */
-    private boolean took(JSONObject after) { patience.answered(); return !after.has("active") || observe(after); }
+    private boolean took(JSONObject after) throws Exception { patience.answered(); return !after.has("active") || observe(after); }
 
     private JSONObject command(String action, long positionMs) throws Exception {
         JSONObject body = new JSONObject().put("action", action).put("instanceId", instance);

@@ -179,7 +179,7 @@ public class HomeboardScreenTest {
         Tv tv = new Tv(); tv.failStop = true;
         CountDownLatch playing = new CountDownLatch(1), released = new CountDownLatch(1);
         AtomicInteger unconfirmed = new AtomicInteger();
-        HomeboardScreen receiver = new HomeboardScreen(tv, "tv", "http://127.0.0.1/video", false, "", released::countDown, unconfirmed::incrementAndGet, new Patience(System::currentTimeMillis));
+        HomeboardScreen receiver = new HomeboardScreen(tv, "tv", "http://127.0.0.1/video", false, "", null, released::countDown, unconfirmed::incrementAndGet, new Patience(System::currentTimeMillis));
         receiver.start((state, detail) -> { if (state == StreamScreens.State.PLAYING) playing.countDown(); });
         assertTrue(playing.await(3, TimeUnit.SECONDS));
         receiver.stop(); assertTrue(released.await(3, TimeUnit.SECONDS));

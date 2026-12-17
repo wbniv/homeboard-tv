@@ -21,7 +21,7 @@ public abstract class ScreenContractTest {
 
     /** A pretend screen with the real receiver in front of it. */
     interface Rig {
-        StreamScreens.Receiver receiver(String video, boolean replaceApproved, String replaces, Runnable released);
+        StreamScreens.Receiver receiver(String video, boolean replaceApproved, String replaces, StreamSession.Joining joining, Runnable released);
         /** Lets time and threads move a little. */
         void turn() throws Exception;
         /** Lets this much time pass for the receiver's patience. */
@@ -36,6 +36,13 @@ public abstract class ScreenContractTest {
         List<String> commands();
         int looks();
         int volume(); boolean muted();
+        /** Whether the screen has played any of this video with its sound on. */
+        boolean heard();
+        /** From now on nothing can turn the screen's sound off. */
+        void cannotMute();
+    }
+    static StreamSession.Joining joining(long at, boolean paused, boolean muted) {
+        return new StreamSession.Joining() { public long positionMs() { return at; } public boolean paused() { return paused; } public boolean muted() { return muted; } };
     }
     abstract Rig rig();
 
@@ -54,7 +61,8 @@ public abstract class ScreenContractTest {
     volatile boolean released;
     StreamScreens.Receiver receiver;
 
-    void start(boolean replaceApproved, String replaces) { receiver = screen.receiver(VIDEO, replaceApproved, replaces, () -> released = true); receiver.start(seen); }
+    void start(boolean replaceApproved, String replaces) { receiver = screen.receiver(VIDEO, replaceApproved, replaces, null, () -> released = true); receiver.start(seen); }
+    void join(long at, boolean paused, boolean muted) { receiver = screen.receiver(VIDEO, false, "", joining(at, paused, muted), () -> released = true); receiver.start(seen); }
     void play() throws Exception { start(false, ""); until("playing", () -> seen.now() == StreamScreens.State.PLAYING); }
     void until(String what, BooleanSupplier met) throws Exception {
         long end = System.nanoTime() + 8_000_000_000L;
@@ -117,6 +125,21 @@ public abstract class ScreenContractTest {
     @Test public void stopEndsOurVideoOnce() throws Exception {
         play(); receiver.stop(); until("released", () -> released);
         assertEquals(List.of("load", "stop"), screen.commands()); assertEquals("", screen.playing());
+    }
+    @Test public void aJoiningScreenStartsAtThePlaceAndMakesNoSoundUntilItIsUnmuted() throws Exception {
+        join(754_000, false, true); until("playing", () -> seen.now() == StreamScreens.State.PLAYING && seen.position >= 754_000);
+        until("shown as muted", () -> seen.available && seen.muted);
+        assertFalse("not a moment of sound", screen.heard()); assertFalse("it never showed the beginning", screen.commands().stream().anyMatch(c -> c.startsWith("seek")));
+        receiver.volume("unmute", 0, 1); until("sound", () -> !seen.muted && !screen.muted());
+    }
+    @Test public void aChangedToScreenStartsAtThePlaceWithSound() throws Exception {
+        join(754_000, false, false); until("playing", () -> seen.now() == StreamScreens.State.PLAYING && seen.position >= 754_000);
+        until("a volume", () -> seen.available); assertFalse(seen.muted); assertTrue(screen.heard());
+    }
+    @Test public void aScreenThatCannotBeMutedIsNotLeftPlaying() throws Exception {
+        screen.cannotMute(); join(754_000, false, true);
+        until("said so", () -> seen.now() == StreamScreens.State.CANNOT_MUTE); until("released", () -> released);
+        assertEquals("", screen.playing());
     }
     @Test public void aJumpOnItsWayIsWatchedMoreClosely() throws Exception {
         play(); receiver.watchClosely(true);

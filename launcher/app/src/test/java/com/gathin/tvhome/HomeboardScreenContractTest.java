@@ -13,13 +13,13 @@ public class HomeboardScreenContractTest extends ScreenContractTest {
     private static final class Tv implements Rig, HomeboardScreen.Transport {
         private final AtomicLong patience = new AtomicLong();
         private final List<String> commands = new CopyOnWriteArrayList<>();
-        private volatile boolean silent, playing;
+        private volatile boolean silent, playing, heard, stuck;
         private volatile String instance = "", url = "";
         private volatile long position;
         private volatile int level = 80, before = 80, looks, loads;
 
-        public StreamScreens.Receiver receiver(String video, boolean replaceApproved, String replaces, Runnable released) {
-            return new HomeboardScreen(this, "tv", video, replaceApproved, replaces, released, () -> { }, new Patience(patience::get));
+        public StreamScreens.Receiver receiver(String video, boolean replaceApproved, String replaces, StreamSession.Joining joining, Runnable released) {
+            return new HomeboardScreen(this, "tv", video, replaceApproved, replaces, joining, released, () -> { }, new Patience(patience::get));
         }
         public void turn() throws Exception { Thread.sleep(5); }
         public void pass(long ms) { patience.addAndGet(ms); }
@@ -32,6 +32,8 @@ public class HomeboardScreenContractTest extends ScreenContractTest {
         public int looks() { return looks; }
         public int volume() { return level; }
         public boolean muted() { return level == 0; }
+        public boolean heard() { return heard; }
+        public void cannotMute() { stuck = true; }
 
         private JSONObject status() throws Exception {
             return new JSONObject().put("active", !instance.isEmpty()).put("instanceId", instance).put("ready", true).put("playing", playing).put("positionMs", position).put("lengthMs", 3_600_000);
@@ -45,12 +47,14 @@ public class HomeboardScreenContractTest extends ScreenContractTest {
                     case "/api/video-status": looks++; out = status(); break;
                     case "/api/video-play-conditional":
                         if (!in.getString("expectedInstanceId").equals(instance)) return new LocalHttp.Answer(409, "{}");
-                        commands.add("load"); url = in.getString("url"); instance = "ours" + ++loads; playing = true; out = new JSONObject().put("instanceId", instance); break;
+                        commands.add("load"); url = in.getString("url"); instance = "ours" + ++loads; playing = true;
+                        position = in.optLong("positionMs", position); if (in.optBoolean("muted")) { if (!stuck) { before = level; level = 0; } } heard |= level > 0;
+                        out = new JSONObject().put("instanceId", instance); break;
                     case "/api/video-volume-conditional":
                         if (!in.getString("instanceId").equals(instance)) return new LocalHttp.Answer(409, "{}");
                         switch (in.getString("action")) {
                             case "set": level = in.getInt("level"); break;
-                            case "mute": before = level; level = 0; break;
+                            case "mute": if (!stuck) { before = level; level = 0; } break;
                             case "unmute": level = before; break;
                             default:
                         }

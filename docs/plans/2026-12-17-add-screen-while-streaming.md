@@ -1,6 +1,6 @@
 # Add a screen to a video that is already playing
 
-**Status: being built** (stage 1), from 2026‑12‑17. It builds on the [multi-screen broadcast plan](2026-12-14-multi-screen-broadcast.md) and replaces its separate "Play on multiple screens" page.
+**Status: stages 1 to 3 built, 2026‑12‑18; not yet tried on real screens** (stage 4). **Go to a time** and bookmarks wait for Will's choice. It builds on the [multi-screen broadcast plan](2026-12-14-multi-screen-broadcast.md) and replaces its separate "Play on multiple screens" page.
 
 ## Why
 
@@ -224,6 +224,8 @@ Bookmarks would be kept on the phone, for each video by its name and size, so th
 
 Stage 2 does not start until step 8 passes, and every row of the feature table matches its last column. That way the streaming you use today doesn't lose anything, and if something breaks we know it was the refactor.
 
+**Will, 2026‑12‑18:** "implement stage 2 now, i suppose", before step 8 had been done. So stages 2 and 3 are built on a stage 1 that has not been checked on real screens. Stage 1 is on its own as build 0.1.341 (branch `stream-one-system`), so a fault can still be traced to one stage or the other.
+
 On the TV, stage 2 changes `PhoneVideos` and `VideoPlayerActivity`. Everything else is on the phone.
 
 ## Risks
@@ -272,4 +274,20 @@ On the TV, stage 2 changes `PhoneVideos` and `VideoPlayerActivity`. Everything e
 - [ ] **Commits.** Only own files staged. List the commits and push.
 - [ ] **Cleanup.** Worktrees, branches, scratch files and test builds removed, or kept with a reason.
 
-**Not verified:** nothing has been built or run yet. The "today" table comes from reading the code at `b734021`, not from a device.
+**Results so far, 2026‑12‑18** (build container; steps 9 to 14 need real screens and are open):
+
+```text
+focused run: 348 tests completed, 1 failed (StreamActivityTest, an old expectation: the word "Bedroom" is now also in the Put it back bar)
+after correcting that test: StreamActivity, page drawings, both contract suites and lintDebug: BUILD SUCCESSFUL
+```
+
+| Step | Covered by |
+| --- | --- |
+| 1 | `ScreenContractTest` on both kinds of screen, `StreamSourceTest`, `StreamSessionTest` |
+| 2 | `aJoiningScreenStartsALittleAheadAndTheFirstIsSentNothing`, `theFirstScreenStartsWithSoundAndAnAddedOneJoinsWithout` |
+| 3 | `aJoiningScreenStartsAtThePlaceAndMakesNoSoundUntilItIsUnmuted`, `aScreenThatCannotBeMutedIsNotLeftPlaying`, `aDeviceMutedForAJoinGetsItsSoundBackWhenTheScreenLeaves` |
+| 4 | Not built: waits for Will's choice |
+| 5, 6, 7 | `StreamActivityTest`, `StreamSessionTest`, `StreamScreensTest` |
+| 8 | The full suite has not run on this code yet |
+
+**Not verified:** anything on a real screen: silence from the first moment, how far apart screens are, MKV on Cast beside a Homeboard TV, the phone's volume keys, the lock screen card, and two screens' worth of Wi‑Fi. The 3 s head start for a joining screen is a guess until it is measured. The "today" columns come from reading the code at `b734021`, not from a device.

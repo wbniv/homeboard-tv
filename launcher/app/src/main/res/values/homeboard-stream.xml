@@ -6,8 +6,6 @@
     <string name="hb_stream_volume_failed">Could not change volume. Try again.</string>
     <string name="hb_stream_destination">"Choose a screen"</string>
     <string name="hb_stream_searching">"Looking for screens…"</string>
-    <string name="hb_stream_switch_title">"Change screens?"</string>
-    <string name="hb_stream_switch_message">"Playback on the current screen will stop. The selected video will stay on this phone."</string>
     <string name="hb_stream_change">"Change screen"</string>
     <string name="hb_stream_compatible">"Choose an MP4 or WebM video for this screen."</string>
     <string name="hb_stream_file_unavailable">"This video is no longer available. Choose it again."</string>
@@ -92,4 +90,13 @@
     <string name="hb_stream_replace_named">"Replace what %1$s is playing"</string>
     <string name="hb_stream_mute_named">"Mute %1$s"</string>
     <string name="hb_stream_unmute_named">"Unmute %1$s"</string>
+    <string name="hb_stream_change_confirm">"Change"</string>
+    <string name="hb_stream_add_how">"It joins where the video is now, muted. %1$s keeps playing."</string>
+    <string name="hb_stream_change_how">"The video carries on from here on the new screen. %1$s plays until it does."</string>
+    <string name="hb_stream_add_scanned">"Add %1$s to this video?"</string>
+    <string name="hb_stream_not_now">"Not now"</string>
+    <string name="hb_stream_removed">"%1$s stopped"</string>
+    <string name="hb_stream_put_back">"Put it back"</string>
+    <string name="hb_stream_cannot_mute">"Couldn’t mute this screen, so it didn’t start"</string>
+    <string name="hb_stream_with_sound">"Play with sound"</string>
 </resources>

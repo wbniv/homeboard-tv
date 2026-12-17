@@ -88,16 +88,17 @@ public final class StreamService extends Service {
             staged = new ArrayList<>(targets);
         }
         void unstage() { checkThread(); staged = null; }
-        void add(StreamSession.Target target) { running().add(target); look(); }
-        void addAtReference(StreamSession.Target target) { running().addAtReference(target); look(); }
-        void retry(StreamSession.Target target, boolean atReference) { running().retry(target, atReference); look(); }
-        void retry(String id, boolean replace) { running().retry(id, replace); look(); }
+        /** A screen joins where the others are, without sound. */
+        void join(StreamSession.Target target) { running().join(target, true); look(); }
+        void change(String from, StreamSession.Target to) { running().change(from, to); look(); }
+        void retry(StreamSession.Target target, boolean withSound) { running().retry(target, withSound); look(); }
+        void retry(String id, boolean replace, boolean withSound) { running().retry(id, replace, withSound); look(); }
+        boolean putBack() { boolean back = running().putBack(); look(); return back; }
         void remove(String id) { running().remove(id); look(); }
         void control(String action, long positionMs) { running().control(action, positionMs); look(); }
         void skip(long deltaMs) { running().skip(deltaMs); look(); }
         void volume(String id, String action, int level) { running().volume(id, action, level); look(); }
         void stop() { checkThread(); stopStream(); }
-        boolean hasReference() { return running().reference() != null; }
         private StreamSession running() {
             checkThread();
             if (session == null || stopping) throw new IllegalStateException("No stream is running");
@@ -161,6 +162,7 @@ public final class StreamService extends Service {
         if (session == null) return;
         long now = SystemClock.elapsedRealtime();
         if (now >= quietCheckAt) { quietCheckAt = now + QUIET_CHECK_MS; session.dropQuietScreens(); }
+        session.settleChange();
         state = StreamState.of(session, stopping, state);
         show();
         if (!stopping && session.allOver()) {
@@ -171,7 +173,7 @@ public final class StreamService extends Service {
             if (allOverSince == 0) allOverSince = now;
             else if (now - allOverSince >= StreamIdle.IDLE_STOP_MS) { finish(StreamState.Phase.FAILED, trouble.detail); return; }
         } else allOverSince = 0;
-        handler.postDelayed(tick, state.targetMs >= 0 ? CLOSE_TICK_MS : TICK_MS);
+        handler.postDelayed(tick, state.targetMs >= 0 || session.changing() ? CLOSE_TICK_MS : TICK_MS);
     }
 
     /** Stops the video on every screen that still shows it, then ends. */

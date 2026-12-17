@@ -146,32 +146,6 @@ public class StreamScreensTest {
         }
     }
 
-    @Test public void joinUsesFreshNamedReferenceAndRetainsPausedIntent() {
-        AtomicLong clock = new AtomicLong(100);
-        Screen first = new Screen(), added = new Screen(), refused = new Screen();
-        try (StreamScreens group = new StreamScreens(clock::get)) {
-            group.add("first", "Kitchen", first); first.report(StreamScreens.State.PLAYING);
-            assertNull(group.reference());
-            first.observer.position(12_000, 90_000);
-            assertEquals("Kitchen", group.reference().name);
-            group.control("pause", 0); first.report(StreamScreens.State.PAUSED);
-            group.addAtReference("added", "Bedroom", added);
-            assertEquals(12_000, group.statuses().get(1).seekTargetMs);
-            added.report(StreamScreens.State.PLAYING);
-            assertEquals(List.of("seek:12000", "pause:0"), added.commands);
-            clock.addAndGet(StreamScreens.POSITION_FRESH_MS + 1);
-            assertNull(group.reference());
-            assertThrows(IllegalStateException.class, () -> group.addAtReference("refused", "Unknown", refused));
-            assertEquals(0, refused.starts); assertEquals(2, group.statuses().size());
-            first.observer.position(12_200, 90_000);
-            assertEquals("first", group.reference().id);
-            group.remove("first");
-            added.report(StreamScreens.State.PAUSED);
-            added.observer.seekAccepted(12_000); added.observer.position(12_000, 90_000);
-            assertEquals("added", group.reference().id);
-        }
-    }
-
     @Test public void seekRequiresAcknowledgementAndLaterObservedArrival() {
         AtomicLong clock = new AtomicLong(0);
         Screen screen = new Screen();
@@ -232,31 +206,6 @@ public class StreamScreensTest {
         }
     }
 
-    @Test public void retryKeepsFailedRowWhenReferenceDisappears() {
-        AtomicLong clock = new AtomicLong(); Screen playing = new Screen(), failed = new Screen(), retry = new Screen();
-        try (StreamScreens group = new StreamScreens(clock::get)) {
-            group.add("playing", "Kitchen", playing); group.add("failed", "Bedroom", failed);
-            playing.report(StreamScreens.State.PLAYING); playing.observer.position(10_000, 90_000);
-            failed.report(StreamScreens.State.BUSY);
-            assertNotNull(group.reference());
-            clock.addAndGet(StreamScreens.POSITION_FRESH_MS + 1);
-            assertThrows(IllegalStateException.class, () -> group.retry("failed", "Bedroom", retry, true));
-            assertEquals(StreamScreens.State.BUSY, group.statuses().get(1).state);
-            assertEquals(0, retry.starts);
-        }
-    }
-
-    @Test public void joiningAnExternallyPausedReferenceAlsoPausesTheNewScreen() {
-        Screen first = new Screen(), joined = new Screen();
-        try (StreamScreens group = new StreamScreens()) {
-            group.add("first", "Kitchen", first); first.report(StreamScreens.State.PAUSED);
-            first.observer.position(12_000, 90_000);
-            group.addAtReference("joined", "Bedroom", joined);
-            joined.report(StreamScreens.State.PLAYING);
-            assertEquals(List.of("seek:12000", "pause:0"), joined.commands);
-        }
-    }
-
     @Test public void quickSkipsAddUpWhileAJumpIsOnItsWay() {
         AtomicLong clock = new AtomicLong(); Screen a = new Screen(), b = new Screen();
         try (StreamScreens group = new StreamScreens(clock::get)) {
@@ -292,6 +241,75 @@ public class StreamScreensTest {
             a.report(StreamScreens.State.PLAYING); assertEquals("told when it is back", List.of("pause:0"), a.commands);
             a.report(StreamScreens.State.ENDED); assertFalse(group.allOver());
             b.report(StreamScreens.State.FAILED); assertTrue(group.allOver());
+        }
+    }
+
+    private static void at(Screen s, long ms) { s.observer.position(ms, 3_600_000); }
+
+    @Test public void aJoiningScreenStartsALittleAheadAndTheFirstIsSentNothing() {
+        AtomicLong clock = new AtomicLong(); Screen first = new Screen(), joined = new Screen();
+        try (StreamScreens group = new StreamScreens(clock::get)) {
+            group.add("first", "Project Room", first); first.report(StreamScreens.State.PLAYING); at(first, 729_000);
+            clock.addAndGet(1_000);
+            group.join("new", "Bedroom", joined, -1);
+            assertEquals("where the first is now, and the time loading takes", 730_000 + StreamScreens.JOIN_LEAD_MS, group.joinPosition("new"));
+            clock.addAndGet(60_000); assertEquals("asked later, it answers for later", 790_000 + StreamScreens.JOIN_LEAD_MS, group.joinPosition("new"));
+            at(first, 790_000); joined.report(StreamScreens.State.PLAYING); at(joined, 790_500); at(joined, 791_500);
+            assertEquals("close enough is left alone", List.of(), joined.commands); assertEquals(List.of(), first.commands); assertEquals(-1, group.target());
+        }
+    }
+    @Test public void aScreenThatJoinedFarOffIsMovedOnceAndAlone() {
+        AtomicLong clock = new AtomicLong(); Screen first = new Screen(), joined = new Screen();
+        try (StreamScreens group = new StreamScreens(clock::get)) {
+            group.add("first", "Project Room", first); first.report(StreamScreens.State.PLAYING); at(first, 100_000);
+            group.join("new", "Bedroom", joined, -1); joined.report(StreamScreens.State.PLAYING);
+            at(joined, 90_000); assertEquals("not before it is seen to move", List.of(), joined.commands);
+            clock.addAndGet(1_000); at(joined, 91_000);
+            assertEquals(List.of("seek:102000"), joined.commands); assertEquals(List.of(), first.commands);
+            assertEquals("the page shows no jump of the stream", -1, group.target()); assertEquals("first", group.reference().id);
+            joined.observer.seekAccepted(102_000); at(joined, 102_000); clock.addAndGet(500); at(joined, 102_500);
+            clock.addAndGet(30_000); at(first, 131_500); at(joined, 125_000);
+            assertEquals("never again", 1, joined.commands.size()); assertEquals(0, group.seekArrivals());
+        }
+    }
+    @Test public void joiningAPausedVideoPausesTheNewScreenAtTheSamePlace() {
+        Screen first = new Screen(), joined = new Screen();
+        try (StreamScreens group = new StreamScreens()) {
+            group.add("first", "Kitchen", first); first.report(StreamScreens.State.PAUSED); at(first, 12_000);   // paused with the TV's own remote
+            group.join("new", "Bedroom", joined, -1);
+            assertTrue(group.othersPaused("new")); assertEquals(12_000, group.joinPosition("new"));
+            joined.report(StreamScreens.State.PLAYING); assertEquals(List.of("pause:0"), joined.commands);
+        }
+    }
+    @Test public void aScreenTriedAgainKeepsItsPlaceAndAloneItGoesOnWhereTheVideoWas() {
+        AtomicLong clock = new AtomicLong(); Screen a = new Screen(), b = new Screen(), again = new Screen(), alone = new Screen();
+        try (StreamScreens group = new StreamScreens(clock::get)) {
+            group.add("a", "A", a); group.add("b", "B", b); a.report(StreamScreens.State.FAILED); b.report(StreamScreens.State.PLAYING); at(b, 50_000);
+            group.rejoin("a", "A", again, -1);
+            assertEquals("a", group.statuses().get(0).id); assertEquals(53_000, group.joinPosition("a"));
+            group.remove("a"); b.report(StreamScreens.State.FAILED); clock.addAndGet(60_000);
+            group.rejoin("b", "B", alone, -1); assertEquals(50_000, group.joinPosition("b"));
+            alone.report(StreamScreens.State.PLAYING); at(alone, 50_100); at(alone, 51_000); assertEquals(List.of(), alone.commands);
+        }
+    }
+    @Test public void aJumpWhileAScreenIsJoiningTakesItAlong() {
+        AtomicLong clock = new AtomicLong(); Screen first = new Screen(), joined = new Screen();
+        try (StreamScreens group = new StreamScreens(clock::get)) {
+            group.add("first", "A", first); first.report(StreamScreens.State.PLAYING); at(first, 10_000);
+            group.join("new", "B", joined, -1); group.control("seek", 300_000);
+            assertEquals("it loads where the others are going", 303_000, group.joinPosition("new"));
+            joined.report(StreamScreens.State.PLAYING); assertEquals(List.of("seek:300000"), joined.commands);
+        }
+    }
+    @Test public void aScreenGetsItsOldVolumeBackOnce() {
+        Screen s = new Screen(); final List<Integer> set = new ArrayList<>();
+        StreamScreens.Receiver r = new StreamScreens.Receiver() {
+            public void start(StreamScreens.Observer o) { s.start(o); } public void control(String a, long p) { } public void stop() { } public void volume(String a, int level, long g) { set.add(level); s.observer.volume(true, level, false, g, false); }
+        };
+        try (StreamScreens group = new StreamScreens()) {
+            group.join("a", "A", r, 25); s.report(StreamScreens.State.PLAYING); s.observer.volume(true, 100, false, 0, false);
+            assertEquals(List.of(25), set); assertEquals(25, group.statuses().get(0).volumeLevel);
+            s.observer.volume(true, 60, false, 0, false); assertEquals("a change on the TV stands", List.of(25), set);
         }
     }
 }

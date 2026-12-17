@@ -25,6 +25,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -80,6 +81,11 @@ public class StreamActivity extends Activity {
     private int seenArrivals, seenFailures;
     private long failedUntil;
     private Chooser chooser;
+    /** A TV whose code was scanned while a stream runs and that the user wants in it, until its approval has been checked. */
+    private String joining = "";
+    private LinearLayout removedBar; private TextView removedWords;
+    private final Runnable hideRemoved = () -> show(removedBar, false);
+    private static final long PUT_BACK_MS = 10_000;
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -104,7 +110,7 @@ public class StreamActivity extends Activity {
         LinearLayout column = new LinearLayout(this); column.setOrientation(LinearLayout.VERTICAL); column.setPadding(pad, pad * 2, pad, pad);
         TextView title = text(getString(R.string.hb_stream_title), 22, true);
         target = text("", 15, false); target.setTextColor(MUTED);
-        destination = new ActionButton(R.drawable.ic_stream_cast, false); destination.setOnClickListener(v -> chooseScreens(false));
+        destination = new ActionButton(R.drawable.ic_stream_cast, false); destination.setOnClickListener(v -> chooseScreens(Choosing.START));
         choose = new ActionButton(R.drawable.ic_stream_choose, false); choose.setLabel(getString(R.string.hb_stream_choose)); choose.setOnClickListener(v -> pick());
         chooseAnother = new ActionButton(R.drawable.ic_stream_choose, false); chooseAnother.setLabel(getString(R.string.hb_stream_choose_another)); chooseAnother.setOnClickListener(v -> pick());   // works while streaming: the new video replaces the old
         fileName = text("", 18, true); fileName.setMaxLines(2); fileName.setEllipsize(TextUtils.TruncateAt.MIDDLE);   // a long name keeps its start and its extension
@@ -118,8 +124,8 @@ public class StreamActivity extends Activity {
         for (View v : new View[]{cardHeader, fileName, fileMeta, vtr, start, hint}) nowCard.addView(v, spaced(v == vtr || v == start || v == hint ? 12 : 0));
         screensCard = card();
         screenRows = new LinearLayout(this); screenRows.setOrientation(LinearLayout.VERTICAL);
-        add = new ActionButton(R.drawable.ic_stream_add, false); add.setLabel(getString(R.string.hb_stream_add)); add.setOnClickListener(v -> chooseScreens(true));
-        change = new ActionButton(R.drawable.ic_stream_change, false); change.setLabel(getString(R.string.hb_stream_change)); change.setOnClickListener(v -> changeScreen());
+        add = new ActionButton(R.drawable.ic_stream_add, false); add.setLabel(getString(R.string.hb_stream_add)); add.setOnClickListener(v -> chooseScreens(Choosing.ADD));
+        change = new ActionButton(R.drawable.ic_stream_change, false); change.setLabel(getString(R.string.hb_stream_change)); change.setOnClickListener(v -> chooseScreens(Choosing.CHANGE));
         for (View v : new View[]{heading(getString(R.string.hb_stream_screens)), screenRows, add, change}) screensCard.addView(v, spaced(v == add || v == change ? 10 : 0));
         divider = new View(this); divider.setBackgroundColor(LINE);
         sectionHeader = heading(getString(R.string.hb_stream_something_else));
@@ -129,7 +135,14 @@ public class StreamActivity extends Activity {
             column.addView(v, lp);
         }
         ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(0xFF101A23); scroll.setFillViewport(true); scroll.addView(column);
-        setContentView(scroll);
+        removedBar = new LinearLayout(this); removedBar.setGravity(Gravity.CENTER_VERTICAL); removedBar.setPadding(dp(16), dp(4), dp(8), dp(4)); removedBar.setVisibility(View.GONE); removedBar.setElevation(dp(6));
+        GradientDrawable light = new GradientDrawable(); light.setCornerRadius(dp(14)); light.setColor(0xFFE8F0F2); removedBar.setBackground(light);
+        removedWords = text("", 15, false); removedWords.setTextColor(0xFF101A23); removedWords.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        Button back = small(v -> putBack()); back.setText(R.string.hb_stream_put_back); back.setTextColor(0xFF0A6B4D); back.setTextSize(15); back.setTypeface(Typeface.DEFAULT_BOLD); back.setBackgroundColor(Color.TRANSPARENT);
+        removedBar.addView(removedWords, new LinearLayout.LayoutParams(0, -2, 1)); removedBar.addView(back);
+        FrameLayout page = new FrameLayout(this); page.addView(scroll);
+        FrameLayout.LayoutParams foot = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM); foot.setMargins(dp(16), 0, dp(16), dp(24)); page.addView(removedBar, foot);
+        setContentView(page);
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -171,7 +184,13 @@ public class StreamActivity extends Activity {
 
     /** The paired page sent this TV. Before a stream it is where the next one plays. */
     private void linked(String id, String name) {
-        if (StreamService.state().running()) return;   // it is in the Add a screen list now
+        StreamState now = StreamService.state();
+        if (now.running()) {
+            for (StreamScreens.Status s : now.screens) if (s.id.equals(id) && !s.state.over()) return;   // it plays this video already
+            new AlertDialog.Builder(this).setMessage(getString(R.string.hb_stream_add_scanned, name)).setNegativeButton(R.string.hb_stream_not_now, null)
+                .setPositiveButton(R.string.hb_stream_add_confirm, (d, w) -> { joining = id; show(); }).show();
+            return;
+        }
         selected.clear(); selectedNames.clear(); select(id, name);
     }
 
@@ -280,11 +299,6 @@ public class StreamActivity extends Activity {
         show();
     }
 
-    private void changeScreen() {
-        new AlertDialog.Builder(this).setTitle(R.string.hb_stream_switch_title).setMessage(R.string.hb_stream_switch_message)
-            .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.hb_stream_change, (d, w) -> { if (remote != null) remote.stop(); chooseScreens(false); }).show();
-    }
-
     void show() {
         if (target == null || isDestroyed()) return;
         StreamState now = StreamService.state();
@@ -309,6 +323,17 @@ public class StreamActivity extends Activity {
         showVtr(now); showScreens(now);
         status.setText(words(now, preparing)); show(status, status.length() > 0);
         if (chooser != null) chooser.update();
+        if (!joining.isEmpty()) joinScanned(now);
+    }
+
+    /** Adds the TV that was scanned as soon as it has confirmed this phone; its row in the list says why when it does not. */
+    private void joinScanned(StreamState now) {
+        if (!now.running()) { joining = ""; return; }
+        for (ScreenFinder.Found found : finder.screens()) if (found.id.equals(joining) && found.approval != ScreenApprovals.State.CHECKING) {
+            String id = joining; joining = "";
+            if (found.ready()) addScreen(id); else toast(approval(found.approval));
+            return;
+        }
     }
 
     private String words(StreamState now, boolean preparing) {
@@ -350,15 +375,16 @@ public class StreamActivity extends Activity {
     }
 
     private final class ScreenRow extends LinearLayout {
-        final String id; final TextView name, state, level; final SeekBar volume; final Button mute, remove, retry; final LinearLayout sound;
+        final String id; final TextView name, state, level; final SeekBar volume; final Button mute, remove, retry, loud; final LinearLayout sound;
         private boolean dragging; private StreamScreens.Status latest;
         ScreenRow(String id) {
             super(StreamActivity.this); this.id = id; setOrientation(VERTICAL); setPadding(0, 0, 0, dp(10));
             View line = new View(StreamActivity.this); line.setBackgroundColor(LINE); LayoutParams thin = new LayoutParams(-1, 1); thin.bottomMargin = dp(10); addView(line, thin);
             LinearLayout head = new LinearLayout(StreamActivity.this), words = new LinearLayout(StreamActivity.this); words.setOrientation(VERTICAL); head.setGravity(Gravity.CENTER_VERTICAL);
             name = text("", 16, true); state = text("", 14, false); name.setPadding(0, 0, 0, 0); state.setPadding(0, 0, 0, 0); words.addView(name); words.addView(state);
-            retry = small(v -> tryAgain()); remove = small(v -> removeScreen(latest)); remove.setText(R.string.hb_stream_remove);
+            retry = small(v -> tryAgain(false)); loud = small(v -> tryAgain(true)); loud.setText(R.string.hb_stream_with_sound); remove = small(v -> removeScreen(latest)); remove.setText(R.string.hb_stream_remove);
             head.addView(words, new LayoutParams(0, -2, 1)); head.addView(retry); head.addView(remove); addView(head);
+            LayoutParams own = new LayoutParams(-2, -2); own.topMargin = dp(8); addView(loud, own);
             sound = new LinearLayout(StreamActivity.this); sound.setGravity(Gravity.CENTER_VERTICAL);
             volume = new SeekBar(StreamActivity.this); volume.setMax(100); level = text("", 13, false); level.setTextColor(MUTED); level.setGravity(Gravity.END);
             mute = small(v -> setVolume(latest.volumeMuted ? "unmute" : "mute", 0)); mute.setCompoundDrawablePadding(dp(6));
@@ -376,6 +402,7 @@ public class StreamActivity extends Activity {
             show(retry, again); retry.setEnabled(!stopping);
             retry.setText(busy ? R.string.hb_stream_replace : R.string.hb_stream_retry);
             retry.setContentDescription(getString(busy ? R.string.hb_stream_replace_named : R.string.hb_stream_retry_named, s.name));
+            show(loud, s.state == StreamScreens.State.CANNOT_MUTE); loud.setEnabled(!stopping);
             show(remove, removable); remove.setEnabled(!stopping); remove.setContentDescription(getString(R.string.hb_stream_remove_named, s.name));
             show(sound, s.volumeAvailable && !stopping);
             if (!s.volumeAvailable) return;
@@ -392,13 +419,13 @@ public class StreamActivity extends Activity {
             show();
         }
         /** A Homeboard TV may have a newer approval than the one this stream used; a Cast screen needs none. */
-        private void tryAgain() {
+        private void tryAgain(boolean withSound) {
             if (remote == null) return;
             boolean replace = latest.state == StreamScreens.State.BUSY;
             try {
                 StreamSession.Target fresh = null;
                 try { fresh = finder.target(id); } catch (RuntimeException notFoundNow) { /* try it as it was */ }
-                if (fresh == null) remote.retry(id, replace); else remote.retry(replace ? fresh.replacing() : fresh, remote.hasReference());
+                if (fresh == null) remote.retry(id, replace, withSound); else remote.retry(replace ? fresh.replacing() : fresh, withSound);
             } catch (RuntimeException gone) { toast(R.string.hb_stream_could_not_start); }
             show();
         }
@@ -406,7 +433,17 @@ public class StreamActivity extends Activity {
 
     private void removeScreen(StreamScreens.Status s) {
         if (remote == null || s == null) return;
-        try { remote.remove(s.id); } catch (RuntimeException over) { /* the stream just ended */ }
+        try {
+            remote.remove(s.id);
+            if (s.state.over()) { show(); return; }   // nothing was playing there, so there is nothing to put back
+            removedWords.setText(getString(R.string.hb_stream_removed, s.name)); show(removedBar, true);
+            handler.removeCallbacks(hideRemoved); handler.postDelayed(hideRemoved, PUT_BACK_MS);
+        } catch (RuntimeException over) { /* the stream just ended */ }
+        show();
+    }
+    private void putBack() {
+        handler.removeCallbacks(hideRemoved); hideRemoved.run();
+        try { if (remote != null) remote.putBack(); } catch (RuntimeException over) { /* the stream just ended */ }
         show();
     }
 
@@ -425,6 +462,7 @@ public class StreamActivity extends Activity {
             case APPROVAL_EXPIRED: word = R.string.hb_stream_approval_expired; break;
             case IDENTITY_CHANGED: word = R.string.hb_stream_identity_changed; break;
             case TAKEN_OVER: word = R.string.hb_stream_taken_over; break;
+            case CANNOT_MUTE: word = R.string.hb_stream_cannot_mute; break;
             default: word = R.string.hb_stream_could_not_play;
         }
         String said = getString(word);
@@ -434,34 +472,44 @@ public class StreamActivity extends Activity {
 
     // ---- choosing screens ----------------------------------------------------------------------------------
 
-    private void chooseScreens(boolean adding) { if (chooser == null && !isFinishing()) chooser = new Chooser(adding); }
+    /** What the list of screens is for. A change takes one screen; the others take as many as are ticked. */
+    private enum Choosing { START, ADD, CHANGE }
+    private void chooseScreens(Choosing what) { if (chooser == null && !isFinishing()) chooser = new Chooser(what); }
 
-    /** The list of screens, to start on or to add. It keeps itself up to date while screens come and go. */
+    /** The list of screens, to start on, to add or to change to. It keeps itself up to date while screens come and go. */
     private final class Chooser {
-        final boolean adding; final AlertDialog dialog; final LinearLayout list = new LinearLayout(StreamActivity.this);
+        final Choosing what; final AlertDialog dialog; final LinearLayout list = new LinearLayout(StreamActivity.this);
         private final Set<String> ticked = new LinkedHashSet<>(); private final Map<String, CheckBox> boxes = new LinkedHashMap<>();
         private final TextView none = text("", 15, false);
-        Chooser(boolean adding) {
-            this.adding = adding; if (!adding) ticked.addAll(selected);
+        Chooser(Choosing what) {
+            this.what = what; if (what == Choosing.START) ticked.addAll(selected);
             LinearLayout body = new LinearLayout(StreamActivity.this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(24), dp(8), dp(24), 0);
             list.setOrientation(LinearLayout.VERTICAL); none.setText(R.string.hb_stream_searching); none.setTextColor(MUTED);
             TextView scan = text(getString(R.string.hb_stream_scan), 14, false); scan.setTextColor(MUTED);
+            if (what != Choosing.START) {
+                StreamScreens.Status main = StreamService.state().main();
+                TextView how = text(getString(what == Choosing.ADD ? R.string.hb_stream_add_how : R.string.hb_stream_change_how, main == null ? "" : main.name), 14, false); how.setTextColor(MUTED); body.addView(how);
+            }
             body.addView(list); body.addView(none); body.addView(scan);
             ScrollView scroll = new ScrollView(StreamActivity.this); scroll.addView(body);
-            dialog = new AlertDialog.Builder(StreamActivity.this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(adding ? R.string.hb_stream_add : R.string.hb_stream_destination).setView(scroll)
-                .setNegativeButton(android.R.string.cancel, null).setPositiveButton(adding ? R.string.hb_stream_add_confirm : R.string.hb_stream_use, (d, w) -> done()).create();
+            dialog = new AlertDialog.Builder(StreamActivity.this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(what == Choosing.ADD ? R.string.hb_stream_add : what == Choosing.CHANGE ? R.string.hb_stream_change : R.string.hb_stream_destination).setView(scroll)
+                .setNegativeButton(android.R.string.cancel, null).setPositiveButton(what == Choosing.ADD ? R.string.hb_stream_add_confirm : what == Choosing.CHANGE ? R.string.hb_stream_change_confirm : R.string.hb_stream_use, (d, w) -> done()).create();
             dialog.setOnDismissListener(d -> chooser = null);
             dialog.show(); update();
         }
         void update() {
             Set<String> playing = new LinkedHashSet<>(), seen = new LinkedHashSet<>();
-            if (adding) for (StreamScreens.Status s : StreamService.state().screens) playing.add(s.id);
+            if (what != Choosing.START) for (StreamScreens.Status s : StreamService.state().screens) playing.add(s.id);
             for (ScreenFinder.Found found : finder.screens()) {
                 seen.add(found.id);
                 CheckBox box = boxes.get(found.id);
                 if (box == null) {
                     box = new CheckBox(StreamActivity.this); box.setMinHeight(dp(56)); box.setTextSize(16); box.setTextColor(TEXT); box.setTag(found.id); box.setChecked(ticked.contains(found.id));
-                    box.setOnCheckedChangeListener((b, on) -> { if (on) ticked.add((String) b.getTag()); else ticked.remove((String) b.getTag()); buttons(); });
+                    box.setOnCheckedChangeListener((b, on) -> { String id = (String) b.getTag();
+                        if (on && what == Choosing.CHANGE) for (Map.Entry<String, CheckBox> other : boxes.entrySet()) if (!other.getKey().equals(id)) other.getValue().setChecked(false);
+                        if (on) ticked.add(id); else ticked.remove(id);
+                        buttons();
+                    });
                     boxes.put(found.id, box); list.addView(box);
                 }
                 boolean here = playing.contains(found.id);
@@ -473,7 +521,8 @@ public class StreamActivity extends Activity {
         }
         private void buttons() { Button done = dialog.getButton(AlertDialog.BUTTON_POSITIVE); if (done != null) done.setEnabled(!ticked.isEmpty()); }
         private void done() {
-            if (adding) { for (String id : ticked) addScreen(id); return; }
+            if (what == Choosing.ADD) { for (String id : ticked) addScreen(id); return; }
+            if (what == Choosing.CHANGE) { changeTo(ticked.iterator().next()); return; }
             Map<String, String> names = new LinkedHashMap<>(); for (ScreenFinder.Found found : finder.screens()) names.put(found.id, found.name);
             selected.clear(); selectedNames.clear(); for (String id : ticked) select(id, names.getOrDefault(id, ""));
             inputError = 0; checkSelection(); StreamActivity.this.show();
@@ -482,8 +531,15 @@ public class StreamActivity extends Activity {
 
     private void addScreen(String id) {
         if (remote == null) return;
-        try { StreamSession.Target added = finder.target(id); if (remote.hasReference()) remote.addAtReference(added); else remote.add(added); }
+        try { remote.join(finder.target(id)); }
         catch (RuntimeException gone) { toast(R.string.hb_stream_could_not_start); }
+        show();
+    }
+
+    private void changeTo(String id) {
+        StreamScreens.Status from = StreamService.state().main();
+        if (remote == null || from == null) return;
+        try { remote.change(from.id, finder.target(id)); } catch (RuntimeException gone) { toast(R.string.hb_stream_could_not_start); }
         show();
     }
 

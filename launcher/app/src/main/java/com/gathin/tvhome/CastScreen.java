@@ -49,12 +49,14 @@ final class CastScreen implements StreamScreens.Receiver {
     /** The app an idle Cast screen shows (the clock or photos on a Nest): nobody is watching anything. */
     static final String IDLE_APP = "E8C28D3C";
     private static final long STATUS_FRESH_MS = 5_000, READY_MS = 30_000, STOP_MS = 3_000, RECONNECT_MS = 5_000;
-    private static final long LOOK_MS = 1_000, CLOSE_LOOK_MS = 300;
+    private static final long LOOK_MS = 1_000, CLOSE_LOOK_MS = 300, QUIET_LIMIT_MS = 10_000;
     private static final long SEEK_NEAR_MS = 1_500;
 
     private final Link link;
     private final String contentUrl, contentType, cannotPlay;
     private final boolean replaceApproved;
+    /** Null when the video starts here from its beginning, with sound. */
+    private final StreamSession.Joining joining;
     private final Runnable release, unconfirmed;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final AtomicBoolean finished = new AtomicBoolean();
@@ -71,10 +73,13 @@ final class CastScreen implements StreamScreens.Receiver {
     private boolean videoVolume, videoMute;
     private volatile boolean owned;
     private boolean stopping, sawPlayback, closely, rejoin;
+    /** Loaded paused and not yet known to be silent; when that began; and whether silence had to be asked of the whole device, which is undone at the end. */
+    private boolean quieting, silenceAsked, deviceMutedByUs;
+    private long quietSince;
 
-    CastScreen(Link link, String contentUrl, boolean replaceApproved, String cannotPlay, Runnable release, Runnable unconfirmed) {
+    CastScreen(Link link, String contentUrl, boolean replaceApproved, StreamSession.Joining joining, String cannotPlay, Runnable release, Runnable unconfirmed) {
         if (link == null || contentUrl == null || contentUrl.isEmpty() || release == null || unconfirmed == null) throw new IllegalArgumentException("Missing Cast screen input");
-        this.link = link; this.contentUrl = contentUrl; this.replaceApproved = replaceApproved; this.cannotPlay = cannotPlay;
+        this.link = link; this.contentUrl = contentUrl; this.replaceApproved = replaceApproved; this.joining = joining; this.cannotPlay = cannotPlay;
         String mime = CastPlaybackRules.mime(contentUrl);
         contentType = mime == null ? "video/mp4" : mime;
         this.release = release; this.unconfirmed = unconfirmed;
@@ -162,7 +167,10 @@ final class CastScreen implements StreamScreens.Receiver {
         ownership = new CastPlaybackOwnership(contentUrl, loadRequest);
         try {
             JSONObject media = new JSONObject().put("contentId", contentUrl).put("contentType", contentType).put("streamType", "BUFFERED");
-            send(new JSONObject().put("type", "LOAD").put("requestId", loadRequest).put("autoplay", true).put("media", media));
+            quieting = joining != null && joining.muted();
+            JSONObject load = new JSONObject().put("type", "LOAD").put("requestId", loadRequest).put("autoplay", !quieting && (joining == null || !joining.paused())).put("media", media);
+            if (joining != null) load.put("currentTime", joining.positionMs() / 1000.0);   // asked now, not when the screen was added: preparing may have taken minutes
+            send(load);
         } catch (JSONException impossible) { throw new IllegalStateException(impossible); }
         handler.postDelayed(look, CLOSE_LOOK_MS);
     }
@@ -214,6 +222,7 @@ final class CastScreen implements StreamScreens.Receiver {
         observeVolume(item);
         long position = Math.max(0, Math.round(item.optDouble("currentTime", 0) * 1000));
         observer.position(position, durationMs(media));
+        if (quieting && !quiet(item, now)) return;
         if (requestedSeek >= 0 && Math.abs(position - requestedSeek) <= SEEK_NEAR_MS) { observer.seekAccepted(requestedSeek); requestedSeek = -1; }
         switch (item.optString("playerState", "UNKNOWN")) {
             case "PLAYING": sawPlayback = true; observer.update(StreamScreens.State.PLAYING, ""); break;
@@ -223,6 +232,33 @@ final class CastScreen implements StreamScreens.Receiver {
             default: observer.update(StreamScreens.State.CONNECTING, "");
         }
     }
+
+    /**
+     * A joining screen is loaded paused, muted, and only then played, so it never makes a sound. The video's own sound is muted where the
+     * receiver can do that, the device's otherwise. False while that is under way or when it failed.
+     */
+    private boolean quiet(JSONObject item, long now) throws JSONException {
+        String state = item.optString("playerState", "");
+        if (!"PAUSED".equals(state) && !"PLAYING".equals(state)) { if (quietSince == 0) observer.update(StreamScreens.State.BUFFERING, ""); return false; }
+        if (quietSince == 0) quietSince = now;
+        JSONObject volume = item.optJSONObject("volume");
+        boolean silent = videoMute ? volume != null && volume.optBoolean("muted") : link.muted();
+        if (silent) {
+            quieting = false;
+            if (joining.paused()) return true;
+            send(new JSONObject().put("type", "PLAY").put("requestId", ++requestId).put("mediaSessionId", mediaSessionId));
+            return false;
+        }
+        if (now - quietSince >= QUIET_LIMIT_MS) { stopped(StreamScreens.State.CANNOT_MUTE); return false; }
+        if (!silenceAsked) {
+            silenceAsked = true;
+            if (videoMute) send(new JSONObject().put("type", "SET_VOLUME").put("requestId", ++requestId).put("mediaSessionId", mediaSessionId).put("volume", new JSONObject().put("muted", true)));
+            else try { link.setMuted(true); deviceMutedByUs = true; } catch (Exception unavailable) { stopped(StreamScreens.State.CANNOT_MUTE); }
+        }
+        return false;
+    }
+    /** Gives the screen up and takes our paused video off it. */
+    private void stopped(StreamScreens.State why) { observer.update(why, ""); stop(); }
 
     /** The Cast protocol omits media metadata from some valid status updates. */
     static long durationMs(JSONObject media) { return media == null ? 0 : Math.max(0, Math.round(media.optDouble("duration", 0) * 1000)); }
@@ -311,7 +347,10 @@ final class CastScreen implements StreamScreens.Receiver {
                     volumeRequest = ++requestId;
                     JSONObject value = set ? new JSONObject().put("level", level / 100.0).put("muted", false) : new JSONObject().put("muted", muted);   // moving the slider turns the sound on
                     send(new JSONObject().put("type", "SET_VOLUME").put("requestId", volumeRequest).put("mediaSessionId", mediaSessionId).put("volume", value));
-                } else { if (set) { link.setVolume(level); if (link.muted()) link.setMuted(false); } else link.setMuted(muted); reportDeviceVolume(); }
+                } else {
+                    if (set) { link.setVolume(level); if (link.muted()) link.setMuted(false); } else link.setMuted(muted);
+                    deviceMutedByUs = muted; reportDeviceVolume();
+                }
             } catch (Exception unavailable) {
                 volumeGeneration = 0; volumeRequest = -1; volumeAction = "";
                 observer.volume(false, -1, false, generation, true);
@@ -393,6 +432,7 @@ final class CastScreen implements StreamScreens.Receiver {
     private void finish() {
         if (!finished.compareAndSet(false, true)) return;
         handler.removeCallbacksAndMessages(null);
+        if (deviceMutedByUs && link.connected()) try { link.setMuted(false); } catch (Exception gone) { Log.w(TAG, "could not turn the sound back on"); }   // a Nest is never left silent
         link.disconnect();
         release.run();
     }

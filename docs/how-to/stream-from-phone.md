@@ -1,0 +1,50 @@
+# Stream a video from your phone to one or more screens
+
+The Homeboard app on an Android phone plays a video that is on the phone on a TV,
+a Nest display or a Chromecast. The phone sends the video itself, so nothing is
+uploaded first. You can lock the phone or use other apps; keep it on your Wi‑Fi
+until the video ends.
+
+## Start
+
+1. Open the video in one of two ways:
+   - Share it from any app to **Homeboard**.
+   - On a TV running Homeboard, scan the QR code on the top row. On the page that
+     opens, find **Stream a video from this phone** and tap **Open Homeboard to choose
+     a video**.
+2. Tap **Choose a screen** and tick one or more. Cast screens appear by
+   themselves. A TV running Homeboard appears after you scan its code.
+3. Tap **Choose a video** if you haven't already, then **Stream to …**.
+
+If something else is playing on a screen, its row says so. **Replace** takes the
+screen over.
+
+## While it plays
+
+- **Pause, skip and the scrubber** act on every screen.
+- **Each screen has its own volume and mute.** The phone's volume keys turn every
+  screen up or down that has its sound on.
+- **Add a screen** joins it where the video is now. It comes up **muted**, so two
+  screens in one room don't echo. Tap **Unmute** on its row. The other screens
+  play on.
+- Or scan the code of another Homeboard TV, and the phone offers to add it.
+- **Remove** stops one screen. **Put it back** is there for 10 seconds.
+- **Change screen** moves the video to another screen at the same place, with
+  sound. The old screen plays until the new one does.
+- **Choose another video** plays it on the same screens.
+- **Stop** ends the video everywhere.
+
+The notification and the lock screen have the same keys.
+
+Screens play close together, but not exactly in step.
+
+## If a screen has trouble
+
+| The row says | What it means |
+| --- | --- |
+| Preparing video | An MKV is being made ready for a Cast screen. The others play on |
+| Not answering | The screen has missed several replies. The phone waits two minutes |
+| Couldn't play | Tap **Retry**. Cast screens play MP4, WebM and some MKV files |
+| Couldn't mute this screen | It did not start, so it makes no noise. **Play with sound** starts it anyway |
+| Approval expired | Scan the QR code on that TV's top row again |
+| Something else is playing there now | Somebody used the screen. Their video is left alone |

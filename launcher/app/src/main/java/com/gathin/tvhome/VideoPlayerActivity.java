@@ -48,6 +48,8 @@ public class VideoPlayerActivity extends Activity {
     static final String EXTRA_FROM_START = "from_start";
     static final String EXTRA_PLAYBACK_INSTANCE = "playback_instance";
     static final String EXTRA_RESERVED_PLAYBACK = "reserved_playback";
+    /** A screen that joins a video other screens are playing: where it starts, and whether without sound. */
+    static final String EXTRA_START_MS = "start_ms", EXTRA_MUTED = "muted";
     /** Logcat tag for the screen's open, end, error and close decisions, so a failed device job's log says why it closed. */
     static final String TAG = "HB_PLAYER";
 
@@ -108,6 +110,8 @@ public class VideoPlayerActivity extends Activity {
     private long lastKeyAt;
     private int driftStep;
     private int lastAudibleVolume = 100;
+    /** Opened without sound from the phone, until the phone turns it on; and opened at the place the other screens are. */
+    private boolean openMuted, joined;
     private final Runnable checkAudio = this::checkAudioOnly, drift = this::driftAndDim;
     private AudioManager audio;
     private AudioFocusRequest focusRequest;
@@ -129,7 +133,7 @@ public class VideoPlayerActivity extends Activity {
         String opts = getIntent().getStringExtra("opts");
         VideoEngine.extraOptions = opts == null || opts.isEmpty() ? java.util.List.of() : java.util.List.of(opts.split(","));
         store = new VideoStore(this);
-        setSource(uri, getIntent().getBooleanExtra(EXTRA_FROM_START, false));
+        setSource(uri, getIntent().getBooleanExtra(EXTRA_FROM_START, false)); joinFrom(getIntent());
         audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         build();
         playback = engineFactory.apply(this);
@@ -147,7 +151,21 @@ public class VideoPlayerActivity extends Activity {
     /** Opens the current source at {@link #startMs}, forcing {@code demux} when not null. */
     private void open(String demux) {
         Log.i(TAG, "open " + uri + " start=" + startMs + " demux=" + demux);
+        keepQuiet();   // before the first sample: a screen that joins must not make a sound
         playback.open(uri, startMs, demux);
+    }
+
+    private void joinFrom(Intent intent) {
+        joined = intent.hasExtra(EXTRA_START_MS);
+        if (joined) startMs = Math.max(0, intent.getLongExtra(EXTRA_START_MS, 0));
+        openMuted = intent.getBooleanExtra(EXTRA_MUTED, false);
+    }
+
+    /** Puts the player's own volume where this video wants it: at nothing when it was opened muted, and back up when the one before it was. */
+    private void keepQuiet() {
+        int now = playback.volume();
+        if (openMuted) { if (now > 0) lastAudibleVolume = Math.min(100, now); if (now != 0) Log.i(TAG, "muted set=" + playback.setVolume(0) + " was=" + now + " is=" + playback.volume()); }
+        else if (now == 0) playback.setVolume(lastAudibleVolume);
     }
 
     /** Closes the screen, logging why. */
@@ -194,7 +212,7 @@ public class VideoPlayerActivity extends Activity {
         saveNow();
         saveSettings();
         handler.removeCallbacks(tick);
-        setSource(intent.getData(), intent.getBooleanExtra(EXTRA_FROM_START, false));
+        setSource(intent.getData(), intent.getBooleanExtra(EXTRA_FROM_START, false)); joinFrom(intent);
         titleView.setText(title);
         updateBadges();
         seek.setMarks(chapters, 0);
@@ -227,13 +245,14 @@ public class VideoPlayerActivity extends Activity {
             showPauseBadge(false);
             if (!started) {
                 started = true;
+                if (openMuted) keepQuiet();   // the sound output exists only now on some devices
                 applySettings();
                 loadChapters();
                 handler.postDelayed(checkAudio, AUDIO_CHECK_MS);   // a picture can arrive a moment after the sound
                 opening.setVisibility(View.GONE);
                 if (!overlayVisible && !audioOnly) showPauseTitle();
                 requestAudioFocus();
-                if (startMs > 0) showChip();
+                if (startMs > 0 && !joined) showChip();
                 handler.postDelayed(tick, TICK_MS);
             }
             scheduleHide();
@@ -942,7 +961,7 @@ public class VideoPlayerActivity extends Activity {
             int old = playback.volume();
             if (old > 0) lastAudibleVolume = Math.min(100, old);
             if (!playback.setVolume(level)) return false;
-            if (level > 0) lastAudibleVolume = level;
+            if (level > 0) { lastAudibleVolume = level; openMuted = false; }
             return true;
         }
     };
