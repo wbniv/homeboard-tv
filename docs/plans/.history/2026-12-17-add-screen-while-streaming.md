@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/bff3ffa) | Streaming: added screens join in place and muted; Change, Put it back, scan to add |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/8a61114) | Add-a-screen plan: mockups for bookmarks, next to Go to a time |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/b72942a) | Streaming: one system for one screen or several, with one set of features |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/a6ac140) | Streaming: rename the multi-screen code to what it will run, every stream |
@@ -8,6 +9,11 @@
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/c8dde63) | Plan: add a screen to a video that is already playing |
 
 <!--history-meta v1
+bff3ffa	author	Will Norris
+bff3ffa	added	20
+bff3ffa	deleted	2
+bff3ffa	files	1
+bff3ffa	body	A screen added to a running video loads where the others are, a little\nahead for the time loading takes, and is moved once, alone, if it is more\nthan 2 s off. The others are sent nothing. It makes no sound until it is\nunmuted: a Homeboard TV opens the video silent, a Cast screen loads it\npaused, mutes it and then plays. A screen that cannot confirm the mute\ndoes not start. A device muted as a whole gets its sound back at the end.\n\nChange screen carries on from the same point with sound, and the old\nscreen plays until the new one does. Remove offers Put it back for 10 s.\nScanning another TV's code during a stream offers to add it. The next\nvideo stays silent on a screen that is muted.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPkvbQYRXDg4Q3ikhX
 8a61114	author	Will Norris
 8a61114	added	17
 8a61114	deleted	1

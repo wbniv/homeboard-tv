@@ -290,4 +290,24 @@ after correcting that test: StreamActivity, page drawings, both contract suites 
 | 5, 6, 7 | `StreamActivityTest`, `StreamSessionTest`, `StreamScreensTest` |
 | 8 | The full suite has not run on this code yet |
 
-**Not verified:** anything on a real screen: silence from the first moment, how far apart screens are, MKV on Cast beside a Homeboard TV, the phone's volume keys, the lock screen card, and two screens' worth of Wi‑Fi. The 3 s head start for a joining screen is a guess until it is measured. The "today" columns come from reading the code at `b734021`, not from a device.
+**On Cast1, 0.1.343, 2026‑12‑18.** This computer played the part of the phone (`dev/stream-join-e2e.cjs`), so this proves the TV's half and not the phone's:
+
+```text
+$ task e2e FEATURE=stream-join DEVICE=chromecast-test-01
+ok   connected with the code on the top row
+  round 1: muted at its first answer; opened at 260 s, running 2554 ms after the request
+  round 2: muted at its first answer; opened at 280 s, running 806 ms after the request
+  round 3: muted at its first answer; opened at 300 s, running 592 ms after the request
+  round 4: muted at its first answer; opened at 320 s, running 639 ms after the request
+  round 5: muted at its first answer; opened at 340 s, running 609 ms after the request
+ok   5 times the TV opened the video at its place, and muted from its first answer
+ok   unmute brought the sound back, at 3%
+ok   a video opened without muted has its sound, though the one before was muted
+ok   stop closed the player
+RESULT: PASS
+```
+
+- A joining screen starts cold, as round 1 does. Three cold starts took 2.1, 2.6 and 2.6 s, so the 3 s head start leaves a Homeboard TV well inside the 2 s aim. A Cast screen is not measured yet.
+- The first run failed, and found an older fault: a video that replaced another on a Homeboard TV stood still at its start, because the player's second request for the sound paused it. Fixed in 0.1.343 with a regression test, so **Choosing another video** was less of a "Yes" for a Homeboard TV than the table says.
+
+**Not verified:** the phone streaming to any real screen, how far apart two screens really are, MKV on Cast beside a Homeboard TV, the phone's volume keys, the lock screen card, and two screens' worth of Wi‑Fi. The 3 s head start for a joining screen is a guess until it is measured. The "today" columns come from reading the code at `b734021`, not from a device.
