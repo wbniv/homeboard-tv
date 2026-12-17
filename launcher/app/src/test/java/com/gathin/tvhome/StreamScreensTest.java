@@ -256,4 +256,42 @@ public class StreamScreensTest {
             assertEquals(List.of("seek:12000", "pause:0"), joined.commands);
         }
     }
+
+    @Test public void quickSkipsAddUpWhileAJumpIsOnItsWay() {
+        AtomicLong clock = new AtomicLong(); Screen a = new Screen(), b = new Screen();
+        try (StreamScreens group = new StreamScreens(clock::get)) {
+            group.add("a", "A", a); group.add("b", "B", b);
+            assertFalse("no position yet, so nothing is sent", group.skip(30_000));
+            for (Screen s : List.of(a, b)) { s.report(StreamScreens.State.PLAYING); s.observer.position(100_000, 900_000); }
+            assertTrue(group.skip(30_000)); assertTrue(group.skip(30_000)); assertTrue(group.skip(-10_000));
+            assertEquals(150_000, group.target());
+            assertEquals(List.of("seek:130000", "seek:160000", "seek:150000"), a.commands); assertEquals(a.commands, b.commands);
+        }
+    }
+    @Test public void aJumpCountsOnceWhenEveryScreenIsThrough() {
+        AtomicLong clock = new AtomicLong(); Screen a = new Screen(), b = new Screen();
+        try (StreamScreens group = new StreamScreens(clock::get)) {
+            group.add("a", "A", a); group.add("b", "B", b);
+            for (Screen s : List.of(a, b)) { s.report(StreamScreens.State.PAUSED); s.observer.position(1_000, 900_000); }
+            group.control("seek", 50_000);
+            a.observer.seekAccepted(50_000); a.observer.position(50_000, 900_000);
+            assertEquals("the other is still on its way", 0, group.seekArrivals()); assertEquals(50_000, group.target());
+            clock.addAndGet(SeekTarget.GIVE_UP_MS);
+            assertEquals(-1, group.target()); assertEquals("one got there", 1, group.seekArrivals()); assertEquals(0, group.seekFailures());
+            group.control("seek", 70_000); clock.addAndGet(SeekTarget.GIVE_UP_MS);
+            assertEquals(-1, group.target()); assertEquals(1, group.seekFailures());
+        }
+    }
+    @Test public void aScreenThatIsNotAnsweringStaysInTheListAndTheRestGoOn() {
+        Screen a = new Screen(), b = new Screen();
+        try (StreamScreens group = new StreamScreens()) {
+            group.add("a", "A", a); group.add("b", "B", b); a.report(StreamScreens.State.PLAYING); b.report(StreamScreens.State.PLAYING);
+            a.report(StreamScreens.State.NOT_ANSWERING);
+            assertFalse(group.allOver()); assertEquals(0, a.stops);
+            group.control("pause", 0); assertEquals(List.of("pause:0"), b.commands); assertTrue(a.commands.isEmpty());
+            a.report(StreamScreens.State.PLAYING); assertEquals("told when it is back", List.of("pause:0"), a.commands);
+            a.report(StreamScreens.State.ENDED); assertFalse(group.allOver());
+            b.report(StreamScreens.State.FAILED); assertTrue(group.allOver());
+        }
+    }
 }

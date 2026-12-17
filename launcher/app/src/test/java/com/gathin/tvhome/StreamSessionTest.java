@@ -29,6 +29,7 @@ public class StreamSessionTest {
     private static StreamSession.Target target(String id) throws Exception {
         return new StreamSession.Target(id, id, id, InetAddress.getByName("127.0.0.1"), 1234, "approval", false);
     }
+    private static StreamSource video(String name, StreamSource.Opener file) { return new StreamSource(name, file, null, ""); }
     private static void await(CountDownLatch latch) throws Exception { assertTrue(latch.await(5, TimeUnit.SECONDS)); }
     private static String read(String url) throws Exception {
         try (java.io.InputStream input = new URL(url).openStream()) {
@@ -45,7 +46,7 @@ public class StreamSessionTest {
         AtomicInteger calls = new AtomicInteger(), closes = new AtomicInteger();
         CountDownLatch opening = new CountDownLatch(1), proceed = new CountDownLatch(1), ready = new CountDownLatch(1);
         Map<String, String> urls = new ConcurrentHashMap<>();
-        StreamSession.Sources sources = () -> {
+        StreamSource.Opener sources = () -> {
             if (calls.incrementAndGet() == 1) {
                 opening.countDown();
                 try { if (!proceed.await(5, TimeUnit.SECONDS)) throw new IOException("timed out"); }
@@ -53,7 +54,7 @@ public class StreamSessionTest {
             }
             return new Source(closes);
         };
-        try (StreamSession runtime = new StreamSession(sources, InetAddress.getByName("127.0.0.1"), "video.mp4", System::currentTimeMillis,
+        try (StreamSession runtime = new StreamSession(video("video.mp4", sources), InetAddress.getByName("127.0.0.1"), System::currentTimeMillis,
             (screen, url, release) -> new StreamScreens.Receiver() {
                 public void start(StreamScreens.Observer observer) { urls.put(screen.id, url); observer.update(StreamScreens.State.PLAYING, ""); ready.countDown(); }
                 public void control(String action, long position) { }
@@ -73,7 +74,7 @@ public class StreamSessionTest {
     @Test public void removeDuringReceiverStartDefersStopUntilStartReturns() throws Exception {
         AtomicInteger closes = new AtomicInteger(), stops = new AtomicInteger();
         CountDownLatch starting = new CountDownLatch(1), proceed = new CountDownLatch(1), stopped = new CountDownLatch(1);
-        try (StreamSession runtime = new StreamSession(() -> new Source(closes), InetAddress.getByName("127.0.0.1"), "video", System::currentTimeMillis,
+        try (StreamSession runtime = new StreamSession(video("video", () -> new Source(closes)), InetAddress.getByName("127.0.0.1"), System::currentTimeMillis,
             (screen, url, release) -> new StreamScreens.Receiver() {
                 public void start(StreamScreens.Observer observer) {
                     starting.countDown();
@@ -98,7 +99,7 @@ public class StreamSessionTest {
         AtomicInteger closes = new AtomicInteger(), created = new AtomicInteger();
         CountDownLatch firstReady = new CountDownLatch(1), secondReady = new CountDownLatch(1);
         StreamScreens.Observer[] old = new StreamScreens.Observer[1];
-        try (StreamSession runtime = new StreamSession(() -> new Source(closes), InetAddress.getByName("127.0.0.1"), "video", System::currentTimeMillis,
+        try (StreamSession runtime = new StreamSession(video("video", () -> new Source(closes)), InetAddress.getByName("127.0.0.1"), System::currentTimeMillis,
             (screen, url, release) -> {
                 int generation = created.incrementAndGet();
                 return new StreamScreens.Receiver() {
@@ -125,14 +126,14 @@ public class StreamSessionTest {
         CountDownLatch opening = new CountDownLatch(1), finishOpen = new CountDownLatch(1);
         CountDownLatch receiverReady = new CountDownLatch(1), stopCalled = new CountDownLatch(1), drained = new CountDownLatch(1);
         Runnable[] finishStop = new Runnable[1];
-        StreamSession runtime = new StreamSession(() -> {
+        StreamSession runtime = new StreamSession(video("video", () -> {
             if (opens.incrementAndGet() == 1) {
                 opening.countDown();
                 try { if (!finishOpen.await(5, TimeUnit.SECONDS)) throw new IOException("timed out"); }
                 catch (InterruptedException e) { throw new IOException(e); }
             }
             return new Source(closes);
-        }, InetAddress.getByName("127.0.0.1"), "video", System::currentTimeMillis,
+        }), InetAddress.getByName("127.0.0.1"), System::currentTimeMillis,
             (screen, url, release) -> new StreamScreens.Receiver() {
                 public void start(StreamScreens.Observer observer) { receiverReady.countDown(); }
                 public void control(String action, long position) { }
@@ -148,5 +149,50 @@ public class StreamSessionTest {
             finishStop[0].run(); await(drained);
             assertEquals(2, closes.get());
         } finally { finishOpen.countDown(); if (finishStop[0] != null) finishStop[0].run(); runtime.close(); }
+    }
+
+    private static final class Playing implements StreamScreens.Receiver {
+        final StreamSession.Target target; final String url; final Runnable release; final java.util.List<String> did = new java.util.concurrent.CopyOnWriteArrayList<>(); volatile StreamScreens.Observer observer;
+        Playing(StreamSession.Target target, String url, Runnable release) { this.target = target; this.url = url; this.release = release; }
+        public void start(StreamScreens.Observer o) { observer = o; o.update(StreamScreens.State.PLAYING, ""); o.position(5_000, 60_000); }
+        public void control(String action, long position) { did.add(action); }
+        public String playback() { return "playing-" + target.id; }
+        public void leave() { did.add("leave"); release.run(); }
+        public void stop() { did.add("stop"); release.run(); }
+    }
+    private static void until(java.util.function.BooleanSupplier met) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (!met.getAsBoolean()) { assertTrue("in time", System.nanoTime() < deadline); Thread.sleep(5); }
+    }
+    @Test public void theNextVideoPlaysOnEveryScreenInTheSamePlaceWithoutStoppingThem() throws Exception {
+        AtomicInteger closes = new AtomicInteger(); Map<String, Playing> first = new ConcurrentHashMap<>(), second = new ConcurrentHashMap<>();
+        try (StreamSession session = new StreamSession(video("one.mp4", () -> new Source(closes)), InetAddress.getByName("127.0.0.1"), System::currentTimeMillis, (t, url, release) -> {
+            Playing p = new Playing(t, url, release); (url.endsWith("one.mp4") ? first : second).put(t.id, p); return p;
+        })) {
+            session.add(target("a")); session.add(target("b")); until(() -> first.size() == 2 && session.reference() != null);
+            session.control("pause", 0);
+            session.play(video("two.mp4", () -> new Source(closes))); until(() -> second.size() == 2 && session.statuses().stream().allMatch(s -> s.state == StreamScreens.State.PLAYING));
+            assertEquals("a,b", session.statuses().stream().map(s -> s.id).collect(java.util.stream.Collectors.joining(",")));
+            for (String id : new String[]{"a", "b"}) {
+                assertEquals(java.util.List.of("pause", "leave"), first.get(id).did);
+                assertEquals("it may replace what we were playing there", "playing-" + id, second.get(id).target.replaces);
+                assertEquals("the old pause is not carried over", java.util.List.of(), second.get(id).did);
+            }
+            assertEquals("abcdef", read(second.get("a").url)); until(() -> session.bytesSent() == 6);
+            assertEquals("two.mp4", session.name());
+            awaitCloses(closes, 2);
+        }
+        awaitCloses(closes, 4);
+    }
+    @Test public void retryUsesTheScreenAsItWasAddedAndReplaceSaysSo() throws Exception {
+        java.util.List<StreamSession.Target> tried = new java.util.concurrent.CopyOnWriteArrayList<>(); Map<Integer, Playing> made = new ConcurrentHashMap<>();
+        try (StreamSession session = new StreamSession(video("one.mp4", () -> new Source(new AtomicInteger())), InetAddress.getByName("127.0.0.1"), System::currentTimeMillis, (t, url, release) -> {
+            Playing p = new Playing(t, url, release); made.put(tried.size(), p); tried.add(t); return p;
+        })) {
+            session.add(target("a")); until(() -> made.size() == 1 && made.get(0).observer != null);
+            made.get(0).observer.update(StreamScreens.State.BUSY, ""); assertTrue(session.allOver());
+            session.retry("a", true); until(() -> tried.size() == 2);
+            assertFalse(tried.get(0).replaceApproved); assertTrue(tried.get(1).replaceApproved); assertEquals(1, session.statuses().size());
+        }
     }
 }

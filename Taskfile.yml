@@ -8,7 +8,7 @@ tasks:
       - sh: 'test -f artifacts/video-fixtures/serve/mp4_h264_aac.mp4'
         msg: 'Generate the video fixtures with dev/video-fixtures.sh first'
     cmds:
-      - 'dev/container.sh run ./gradlew --no-daemon :app:testDebugUnitTest --rerun --tests "com.gathin.tvhome.Stream*" --tests "com.gathin.tvhome.*ScreenTest" --tests "com.gathin.tvhome.CastScreen*" --tests "com.gathin.tvhome.CastPlayback*" --tests "com.gathin.tvhome.Screen*Test" --tests com.gathin.tvhome.SeekTargetTest --tests com.gathin.tvhome.BroadcastActivityTest'
+      - 'dev/container.sh run ./gradlew --no-daemon :app:testDebugUnitTest --rerun --tests "com.gathin.tvhome.Stream*" --tests "com.gathin.tvhome.*ScreenTest" --tests "com.gathin.tvhome.*ScreenContractTest" --tests com.gathin.tvhome.CastScreenFailureTest --tests "com.gathin.tvhome.CastPlayback*" --tests "com.gathin.tvhome.Screen*Test" --tests com.gathin.tvhome.SeekTargetTest'
   trello:phone-check:
     desc: Verify Trello phone enrollment and document browser transport limits in the container
     cmds:

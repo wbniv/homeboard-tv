@@ -1,203 +1,226 @@
 package com.gathin.tvhome;
 
-import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
-import com.google.android.gms.cast.Cast;
-import com.google.android.gms.cast.CastDevice;
 import com.google.android.gms.cast.CastMediaControlIntent;
-import com.google.android.gms.common.ConnectionResult;
-import com.google.android.gms.common.api.GoogleApiClient;
+import com.google.android.gms.cast.MediaStatus;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
-/** One independently owned default-media-receiver connection inside a broadcast group. */
-@SuppressWarnings("deprecation")
-final class CastScreen implements StreamScreens.Receiver, GoogleApiClient.ConnectionCallbacks,
-        GoogleApiClient.OnConnectionFailedListener, Cast.MessageReceivedCallback {
+/**
+ * One Cast screen that plays the stream in Google's default media receiver, spoken to in the Cast media protocol over a {@link Link}.
+ * Everything runs on the main thread. A detail passed to the observer is localized and shown; what it is for the log only goes to the log.
+ */
+final class CastScreen implements StreamScreens.Receiver {
+    /** The connection, apart so that this class can be tested without the Cast SDK. */
+    interface Link {
+        void connect(Events events);
+        boolean connected();
+        void disconnect();
+        /** The app the screen has open, or empty. */
+        String openApp();
+        /** Opens the media receiver, or joins the one that is open; hands over its session, empty when it failed. */
+        void launch(Consumer<String> session);
+        void join(String session, Consumer<String> joined);
+        boolean openChannel();
+        void send(String message, Consumer<Boolean> delivered);
+        /** The device's own volume, 0 to 100. */
+        int volume();
+        boolean muted();
+        void setVolume(int level) throws Exception;
+        void setMuted(boolean muted) throws Exception;
+    }
+    interface Events {
+        /** Connected, for the first time or again; {@code appGone} says the receiver closed while the connection was away. */
+        void connected(boolean appGone);
+        void connectionFailed();
+        void message(String json);
+        void appClosed();
+        void volumeChanged();
+    }
+
     private static final String TAG = "HomeboardCast";
-    private static final String MEDIA = "urn:x-cast:com.google.cast.media";
-    private static final long STATUS_FRESH_MS = 5_000;
-    private final android.content.Context context;
-    private final CastDevice device;
-    private final String contentUrl;
-    private final String contentType;
+    static final String RECEIVER = CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID;
+    /** The app an idle Cast screen shows (the clock or photos on a Nest): nobody is watching anything. */
+    static final String IDLE_APP = "E8C28D3C";
+    private static final long STATUS_FRESH_MS = 5_000, READY_MS = 30_000, STOP_MS = 3_000, RECONNECT_MS = 5_000;
+    private static final long LOOK_MS = 1_000, CLOSE_LOOK_MS = 300;
+    private static final long SEEK_NEAR_MS = 1_500;
+
+    private final Link link;
+    private final String contentUrl, contentType, cannotPlay;
     private final boolean replaceApproved;
-    private final StreamSession.Release release;
-    private final Runnable unconfirmed;
+    private final Runnable release, unconfirmed;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final AtomicBoolean finished = new AtomicBoolean();
-    private GoogleApiClient client;
+    private final Patience patience = new Patience(SystemClock::elapsedRealtime);
     private StreamScreens.Observer observer;
     private String appSession = "";
     private CastPlaybackOwnership ownership;
-    private long requestId = 10, mediaSessionId = -1, statusAt, lastPosition = -1, duration;
-    private long loadRequest, requestedSeek = -1;
-    private long stopDeadline;
-    private long pendingVolumeGeneration;
-    private int pendingVolumeTarget;
-    private String pendingVolumeAction = "";
-    private long pendingMediaVolumeRequest = -1;
-    private boolean mediaVolumeAvailable, mediaMuteAvailable;
-    private boolean owned, stopping;
-    private boolean sawPlayback;
+    private long requestId = 10, mediaSessionId = -1, statusAt, loadRequest = -1, requestedSeek = -1, stopDeadline;
+    /** The request that asks whether the receiver is busy, before anything is loaded; -1 when none is open. */
+    private long busyRequest = -1;
+    private long volumeGeneration, volumeRequest = -1;
+    private int volumeTarget;
+    private String volumeAction = "";
+    private boolean videoVolume, videoMute;
+    private volatile boolean owned;
+    private boolean stopping, sawPlayback, closely, rejoin;
 
-    CastScreen(android.content.Context context, CastDevice device, String contentUrl, String filename, boolean replaceApproved,
-                          StreamSession.Release release, Runnable unconfirmed) {
-        if (context == null || device == null || contentUrl == null || contentUrl.isEmpty() || release == null || unconfirmed == null)
-            throw new IllegalArgumentException("Missing Cast receiver input");
-        this.context = context.getApplicationContext(); this.device = device; this.contentUrl = contentUrl;
-        this.replaceApproved = replaceApproved;
-        String mime = CastPlaybackRules.mime(filename);
-        this.contentType = mime == null ? "video/mp4" : mime;
+    CastScreen(Link link, String contentUrl, boolean replaceApproved, String cannotPlay, Runnable release, Runnable unconfirmed) {
+        if (link == null || contentUrl == null || contentUrl.isEmpty() || release == null || unconfirmed == null) throw new IllegalArgumentException("Missing Cast screen input");
+        this.link = link; this.contentUrl = contentUrl; this.replaceApproved = replaceApproved; this.cannotPlay = cannotPlay;
+        String mime = CastPlaybackRules.mime(contentUrl);
+        contentType = mime == null ? "video/mp4" : mime;
         this.release = release; this.unconfirmed = unconfirmed;
     }
 
+    private boolean over() { return finished.get() || stopping; }
+
     @Override public void start(StreamScreens.Observer observer) {
-        if (this.observer != null) throw new IllegalStateException("Cast receiver already started");
+        if (this.observer != null) throw new IllegalStateException("Cast screen already started");
         this.observer = observer;
-        observer.update(StreamScreens.State.CONNECTING, "Connecting to Cast screen");
-        Cast.CastOptions options = Cast.CastOptions.builder(device, new Cast.Listener() {
-            @Override public void onVolumeChanged() { handler.post(() -> reportVolume()); }
-            @Override public void onApplicationDisconnected(int statusCode) {
-                handler.post(() -> {
-                    boolean wasOwned = owned;
-                    owned = false; mediaSessionId = -1; appSession = "";
-                    if (ownership != null) ownership.disconnected();
-                    if (wasOwned) takenOver();
-                    else if (!stopping) fail("Cast receiver disconnected"); else finish(true);
-                });
-            }
-        }).build();
-        client = new GoogleApiClient.Builder(context).addApi(Cast.API, options)
-            .addConnectionCallbacks(this).addOnConnectionFailedListener(this).build();
-        client.connect();
+        observer.update(StreamScreens.State.CONNECTING, "");
+        handler.post(() -> {
+            if (over()) return;
+            handler.postDelayed(() -> { if (!owned && !over()) fail("playback did not become ready"); }, READY_MS);
+            link.connect(events);
+        });
     }
 
-    @Override public void onConnected(Bundle hint) {
-        if (finished.get() || stopping) return;
-        reportVolume();
-        try {
-            com.google.android.gms.cast.ApplicationMetadata current = Cast.CastApi.getApplicationMetadata(client);
-            if (current != null && !replaceApproved) {
-                observer.update(StreamScreens.State.BUSY, "A Cast receiver application is already active");
-                finish(true);
-                return;
-            }
-        } catch (RuntimeException unavailable) { fail("Could not check the Cast receiver state"); return; }
-        Cast.CastApi.launchApplication(client, CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID)
-            .setResultCallback(result -> {
-                if (finished.get() || stopping) return;
-                if (!result.getStatus().isSuccess() || result.getSessionId() == null || result.getSessionId().isEmpty()) {
-                    fail("Could not start Cast receiver"); return;
-                }
-                appSession = result.getSessionId();
-                try { Cast.CastApi.setMessageReceivedCallbacks(client, MEDIA, this); load(); }
-                catch (Exception unavailable) { fail("Could not open Cast media channel"); }
-            });
+    private final Events events = new Events() {
+        @Override public void connected(boolean appGone) { handler.post(() -> { if (!over()) onConnected(appGone); }); }
+        @Override public void connectionFailed() { handler.post(() -> { if (!over()) onConnectionFailed(); }); }
+        @Override public void message(String json) { handler.post(() -> status(json)); }
+        @Override public void appClosed() { handler.post(() -> { if (!finished.get()) onAppClosed(); }); }
+        @Override public void volumeChanged() { handler.post(() -> reportDeviceVolume()); }
+    };
+
+    private void onConnected(boolean appGone) {
+        reportDeviceVolume();
+        if (!appSession.isEmpty()) { resume(appGone); return; }
+        Use use;
+        try { use = use(link.openApp(), replaceApproved); } catch (RuntimeException unavailable) { fail("could not check what the screen shows"); return; }
+        if (use == Use.BUSY) { busy(); return; }
+        link.launch(session -> {
+            if (over()) return;
+            if (session.isEmpty()) { fail("the receiver did not start"); return; }
+            appSession = session;
+            if (!link.openChannel()) { fail("no media channel"); return; }
+            if (use == Use.FREE) load();
+            else { busyRequest = ++requestId; askStatus(busyRequest); }   // a receiver like ours is open already: is it playing something?
+        });
+    }
+
+    /** What an app already open on the screen means for a new video. */
+    enum Use { FREE, ASK, BUSY }
+    static Use use(String openApp, boolean replaceApproved) {
+        if (replaceApproved || openApp.isEmpty() || IDLE_APP.equals(openApp)) return Use.FREE;
+        return RECEIVER.equals(openApp) ? Use.ASK : Use.BUSY;
+    }
+    /** Whether a media status shows something playing: a receiver left open after a video has ended is free. */
+    static boolean playing(JSONObject mediaStatus) {
+        JSONArray states = mediaStatus.optJSONArray("status");
+        JSONObject first = states == null ? null : states.optJSONObject(0);
+        return first != null && !"IDLE".equals(first.optString("playerState", "IDLE"));
+    }
+    private void busy() { observer.update(StreamScreens.State.BUSY, ""); finish(); }
+
+    /** The connection is back. The receiver kept playing meanwhile, so pick it up where it is instead of loading again. */
+    private void resume(boolean appGone) {
+        if (appGone) { takenOver(); return; }
+        if (!rejoin) { if (link.openChannel()) askStatus(++requestId); return; }
+        rejoin = false;
+        link.join(appSession, joined -> {
+            if (over()) return;
+            if (!appSession.equals(joined)) { takenOver(); return; }
+            if (link.openChannel()) askStatus(++requestId);
+        });
+    }
+
+    /** Before playback this is the end; after it, keep trying, and the look counts how long it takes. */
+    private void onConnectionFailed() {
+        if (!owned) { fail("could not connect"); return; }
+        rejoin = true;
+        handler.postDelayed(() -> { if (!over() && !link.connected()) link.connect(events); }, RECONNECT_MS);
+    }
+
+    private void onAppClosed() {
+        boolean was = owned;
+        owned = false; mediaSessionId = -1; appSession = "";
+        if (ownership != null) ownership.disconnected();
+        if (stopping) finish(); else if (was) takenOver(); else fail("the receiver closed");
     }
 
     private void load() {
+        loadRequest = ++requestId;
+        ownership = new CastPlaybackOwnership(contentUrl, loadRequest);
         try {
-            loadRequest = ++requestId;
-            ownership = new CastPlaybackOwnership(contentUrl, loadRequest);
             JSONObject media = new JSONObject().put("contentId", contentUrl).put("contentType", contentType).put("streamType", "BUFFERED");
             send(new JSONObject().put("type", "LOAD").put("requestId", loadRequest).put("autoplay", true).put("media", media));
-            handler.postDelayed(statusTick, 500);
-            handler.postDelayed(() -> { if (!owned && !finished.get()) fail("Cast playback did not become ready"); }, 30_000);
-        } catch (Exception malformed) { fail("Could not prepare Cast playback"); }
-    }
-
-    @Override public void onConnectionSuspended(int cause) { if (!stopping) fail("Cast connection suspended"); }
-    @Override public void onConnectionFailed(ConnectionResult result) { fail("Could not connect to Cast screen"); }
-    @Override public void onMessageReceived(CastDevice from, String namespace, String message) {
-        if (!MEDIA.equals(namespace)) return;
-        handler.post(() -> status(message));
+        } catch (JSONException impossible) { throw new IllegalStateException(impossible); }
+        handler.postDelayed(look, CLOSE_LOOK_MS);
     }
 
     private void status(String message) {
         if (finished.get()) return;
         try {
             JSONObject payload = new JSONObject(message);
-            if (stopping) { confirmStopStatus(payload); return; }
+            if (stopping) { confirmStop(payload); return; }
+            patience.answered();
+            boolean media = "MEDIA_STATUS".equals(payload.optString("type"));
+            long answers = payload.optLong("requestId", -1);
+            if (busyRequest >= 0) {
+                if (!media || answers != busyRequest) return;
+                busyRequest = -1;
+                if (playing(payload)) busy(); else load();
+                return;
+            }
             String failure = failureCode(payload);
-            if (failure != null) { failReceiver(failure); return; }
-            if (!"MEDIA_STATUS".equals(payload.optString("type"))) {
-                return;
+            if ("IDLE_CANCELLED".equals(failure)) {
+                if (sawPlayback) { ended(); return; }   // stopped on the screen itself
+                if (answers != loadRequest) return;   // the video this one replaces
             }
-            JSONArray states = payload.optJSONArray("status");
-            if (states == null || states.length() == 0) {
-                if (ownership != null) ownership.absent(SystemClock.elapsedRealtime());
-                if (owned) takenOver();
-                return;
-            }
-            JSONObject item = states.getJSONObject(0), media = item.optJSONObject("media");
-            String content = media == null ? "" : media.optString("contentId", "");
-            long session = item.optLong("mediaSessionId", -1);
-            long responseTo = payload.optLong("requestId", -1);
-            boolean wasOwned = owned;
-            if (ownership == null || appSession.isEmpty()) return;
-            ownership.status(responseTo, session, content.isEmpty() ? null : content, SystemClock.elapsedRealtime());
-            long confirmedSession = ownership.controllableId(SystemClock.elapsedRealtime());
-            if (confirmedSession < 0) {
-                owned = false; mediaSessionId = -1;
-                if (wasOwned) takenOver();
-                return;
-            }
-            owned = true; mediaSessionId = confirmedSession;
-            int commands = item.optInt("supportedMediaCommands", 0);
-            mediaVolumeAvailable = (commands & com.google.android.gms.cast.MediaStatus.COMMAND_SET_VOLUME) != 0;
-            mediaMuteAvailable = (commands & com.google.android.gms.cast.MediaStatus.COMMAND_TOGGLE_MUTE) != 0;
-            JSONObject streamVolume = item.optJSONObject("volume");
-            if (streamVolume != null && (mediaVolumeAvailable || mediaMuteAvailable)) {
-                int level = Math.max(0, Math.min(100, (int) Math.round(streamVolume.optDouble("level", 0) * 100)));
-                boolean muted = streamVolume.optBoolean("muted", false);
-                long generation = 0;
-                if (pendingVolumeGeneration != 0 && pendingMediaVolumeRequest >= 0
-                        && mediaVolumeConfirmed(pendingVolumeAction, pendingVolumeTarget, level, muted)) {
-                    generation = pendingVolumeGeneration;
-                    pendingVolumeGeneration = 0; pendingMediaVolumeRequest = -1; pendingVolumeAction = "";
-                }
-                observer.volume(true, level, muted, generation, false, true);
-            }
-            statusAt = SystemClock.elapsedRealtime();
-            String state = item.optString("playerState", "UNKNOWN");
-            String idleReason = item.optString("idleReason", "");
-            lastPosition = Math.max(0, Math.round(item.optDouble("currentTime", 0) * 1000));
-            duration = durationMs(media);
-            observer.position(lastPosition, duration);
-            if (requestedSeek >= 0 && Math.abs(lastPosition - requestedSeek) <= 1500) {
-                observer.seekAccepted(requestedSeek); requestedSeek = -1;
-            }
-            switch (state) {
-                case "PLAYING": sawPlayback = true; observer.update(StreamScreens.State.PLAYING, ""); break;
-                case "PAUSED": sawPlayback = true; observer.update(StreamScreens.State.PAUSED, ""); break;
-                case "BUFFERING": sawPlayback = true; observer.update(StreamScreens.State.BUFFERING, ""); break;
-                case "IDLE":
-                    if ("FINISHED".equals(idleReason) || sawPlayback) observer.update(StreamScreens.State.ENDED, "");
-                    else observer.update(StreamScreens.State.CONNECTING, "Waiting for Cast playback");
-                    break;
-                default: observer.update(StreamScreens.State.CONNECTING, "Waiting for Cast playback");
-            }
-        } catch (Exception invalid) {
-            Log.w(TAG, "Invalid Cast playback status", invalid);
-            fail("Invalid Cast playback status");
+            if (failure != null) { fail("the receiver rejected the video: " + failure, cannotPlay); return; }
+            if (media) observe(payload, answers);
+        } catch (JSONException invalid) {
+            Log.w(TAG, "unreadable status", invalid);
+            fail("unreadable status");
+        }
+    }
+
+    private void observe(JSONObject payload, long answers) throws JSONException {
+        if (ownership == null || appSession.isEmpty()) return;
+        long now = SystemClock.elapsedRealtime();
+        JSONArray states = payload.optJSONArray("status");
+        if (states == null || states.length() == 0) { ownership.absent(now); if (owned) takenOver(); return; }
+        JSONObject item = states.getJSONObject(0), media = item.optJSONObject("media");
+        String content = media == null ? "" : media.optString("contentId", "");
+        ownership.status(answers, item.optLong("mediaSessionId", -1), content.isEmpty() ? null : content, now);
+        long session = ownership.controllableId(now);
+        boolean was = owned;
+        if (session < 0) { owned = false; mediaSessionId = -1; if (was) takenOver(); return; }
+        owned = true; mediaSessionId = session; statusAt = now;
+        observeVolume(item);
+        long position = Math.max(0, Math.round(item.optDouble("currentTime", 0) * 1000));
+        observer.position(position, durationMs(media));
+        if (requestedSeek >= 0 && Math.abs(position - requestedSeek) <= SEEK_NEAR_MS) { observer.seekAccepted(requestedSeek); requestedSeek = -1; }
+        switch (item.optString("playerState", "UNKNOWN")) {
+            case "PLAYING": sawPlayback = true; observer.update(StreamScreens.State.PLAYING, ""); break;
+            case "PAUSED": sawPlayback = true; observer.update(StreamScreens.State.PAUSED, ""); break;
+            case "BUFFERING": observer.update(StreamScreens.State.BUFFERING, ""); break;
+            case "IDLE": if ("FINISHED".equals(item.optString("idleReason", "")) || sawPlayback) { ended(); break; }
+            default: observer.update(StreamScreens.State.CONNECTING, "");
         }
     }
 
     /** The Cast protocol omits media metadata from some valid status updates. */
-    static long durationMs(JSONObject media) {
-        return media == null ? 0 : Math.max(0, Math.round(media.optDouble("duration", 0) * 1000));
-    }
-
-    /** Confirm a command from the media status that the receiver actually reports. */
-    static boolean mediaVolumeConfirmed(String action, int target, int level, boolean muted) {
-        return "set".equals(action) ? Math.abs(level - target) <= 2
-            : ("mute".equals(action) || "unmute".equals(action)) && muted == "mute".equals(action);
-    }
+    static long durationMs(JSONObject media) { return media == null ? 0 : Math.max(0, Math.round(media.optDouble("duration", 0) * 1000)); }
 
     /** Cast reports load errors as message types, and some receivers report them as an IDLE reason. */
     static String failureCode(JSONObject payload) {
@@ -207,157 +230,165 @@ final class CastScreen implements StreamScreens.Receiver, GoogleApiClient.Connec
                 || "INVALID_PLAYER_STATE".equals(type) || "INVALID_REQUEST".equals(type)) return type;
         if (!"MEDIA_STATUS".equals(type)) return null;
         JSONArray states = payload.optJSONArray("status");
-        if (states == null || states.length() == 0) return null;
-        JSONObject item = states.optJSONObject(0);
+        JSONObject item = states == null ? null : states.optJSONObject(0);
         if (item == null || !"IDLE".equals(item.optString("playerState", ""))) return null;
         String reason = item.optString("idleReason", "");
         return "ERROR".equals(reason) ? "IDLE_ERROR" : "CANCELLED".equals(reason) ? "IDLE_CANCELLED" : null;
     }
 
-    private void failReceiver(String code) {
-        Log.w(TAG, "Cast receiver rejected media load: " + code);
-        fail(context.getString(R.string.hb_group_cast_load_failed));
-    }
+    /** The video is over, so there is nothing to stop. */
+    private void ended() { stopping = true; observer.update(StreamScreens.State.ENDED, ""); finish(); }
 
     private void takenOver() {
-        owned = false; mediaSessionId = -1;
-        observer.update(StreamScreens.State.TAKEN_OVER, "Cast playback was replaced");
-        finish(true);
+        owned = false; mediaSessionId = -1; stopping = true;
+        observer.update(StreamScreens.State.TAKEN_OVER, "");
+        finish();
     }
 
-    private void confirmStopStatus(JSONObject payload) {
-        if (!"MEDIA_STATUS".equals(payload.optString("type"))) return;
-        JSONArray states = payload.optJSONArray("status");
-        if (states == null || states.length() == 0) { finish(true); return; }
-        JSONObject item = states.optJSONObject(0);
-        if (item == null || item.optLong("mediaSessionId", -1) != mediaSessionId || "IDLE".equals(item.optString("playerState"))) {
-            finish(true); return;
-        }
-    }
+    // ---- looking at the screen ------------------------------------------------------------------------------
 
-    private void pollStopStatus() {
-        if (finished.get() || !stopping) return;
-        if (SystemClock.elapsedRealtime() >= stopDeadline) { unconfirmed.run(); finish(false); return; }
-        handler.postDelayed(() -> {
-            if (finished.get() || !stopping) return;
-            try { send(new JSONObject().put("type", "GET_STATUS").put("requestId", ++requestId)); }
-            catch (Exception invalid) { unconfirmed.run(); finish(false); return; }
-            pollStopStatus();
-        }, 500);
-    }
-
-    private final Runnable statusTick = new Runnable() {
+    private final Runnable look = new Runnable() {
         @Override public void run() {
-            if (finished.get() || stopping) return;
-            try {
-                send(new JSONObject().put("type", "GET_STATUS").put("requestId", ++requestId));
-                if (pendingVolumeGeneration != 0 && pendingMediaVolumeRequest < 0) reportVolume();
+            if (over()) return;
+            if (owned) switch (patience.missed()) {
+                case GONE: fail("no answer for too long"); return;
+                case QUIET: observer.update(StreamScreens.State.NOT_ANSWERING, ""); break;
+                default: break;
             }
-            catch (Exception invalid) { fail("Could not read Cast playback status"); return; }
-            handler.postDelayed(this, 2000);
+            askStatus(++requestId);
+            if (volumeGeneration != 0 && volumeRequest < 0) reportDeviceVolume();
+            handler.postDelayed(this, closely ? CLOSE_LOOK_MS : LOOK_MS);
         }
     };
 
+    @Override public void watchClosely(boolean watch) {
+        handler.post(() -> {
+            if (closely == watch || over()) return;
+            closely = watch;
+            if (watch && owned) { handler.removeCallbacks(look); handler.post(look); }
+        });
+    }
+
+    private void askStatus(long request) {
+        try { send(new JSONObject().put("type", "GET_STATUS").put("requestId", request)); } catch (JSONException impossible) { throw new IllegalStateException(impossible); }
+    }
+
+    /** A message that cannot be sent now is dropped: the next look counts the silence, and only a lost LOAD ends the attempt. */
+    private void send(JSONObject payload) {
+        boolean load = "LOAD".equals(payload.optString("type"));
+        try {
+            if (!link.connected()) { if (load) fail("the load was not sent"); return; }
+            link.send(payload.toString(), delivered -> { if (!delivered && load && !over()) fail("the load was not delivered"); });
+        } catch (RuntimeException disconnected) { if (load) fail("the load was not sent"); }
+    }
+
+    // ---- commands ------------------------------------------------------------------------------------------
+
     @Override public void control(String action, long positionMs) {
         handler.post(() -> {
-            if (!owned || mediaSessionId <= 0 || SystemClock.elapsedRealtime() - statusAt > STATUS_FRESH_MS || stopping) return;
+            if (!owned || mediaSessionId <= 0 || over()) return;
             try {
-                JSONObject command = new JSONObject().put("type", action.toUpperCase(java.util.Locale.ROOT))
-                    .put("requestId", ++requestId).put("mediaSessionId", mediaSessionId);
+                JSONObject command = new JSONObject().put("type", action.toUpperCase(java.util.Locale.ROOT)).put("requestId", ++requestId).put("mediaSessionId", mediaSessionId);
                 if ("seek".equals(action)) { requestedSeek = Math.max(0, positionMs); command.put("currentTime", requestedSeek / 1000.0); }
                 send(command);
-            } catch (Exception invalid) { fail("Could not send Cast playback control"); }
+            } catch (JSONException impossible) { throw new IllegalStateException(impossible); }
         });
     }
 
+    /** The video's own volume where the receiver has one, and the device's otherwise. */
     @Override public void volume(String action, int level, long generation) {
         handler.post(() -> {
-            if (!owned || client == null || !client.isConnected() || stopping
-                    || SystemClock.elapsedRealtime() - statusAt > STATUS_FRESH_MS) {
-                observer.volume(false, -1, false, generation, true); return;
-            }
-            pendingVolumeGeneration = generation; pendingVolumeAction = action; pendingVolumeTarget = level;
-            pendingMediaVolumeRequest = -1;
+            if (!owned || over() || !link.connected() || SystemClock.elapsedRealtime() - statusAt > STATUS_FRESH_MS) { observer.volume(false, -1, false, generation, true); return; }
+            boolean set = "set".equals(action), muted = "mute".equals(action);
+            volumeGeneration = generation; volumeAction = action; volumeTarget = level; volumeRequest = -1;
             try {
-                boolean streamControl = "set".equals(action) ? mediaVolumeAvailable : mediaMuteAvailable;
-                if (streamControl && mediaSessionId > 0) {
-                    pendingMediaVolumeRequest = ++requestId;
-                    JSONObject value = new JSONObject();
-                    if ("set".equals(action)) value.put("level", level / 100.0);
-                    else value.put("muted", "mute".equals(action));
-                    send(new JSONObject().put("type", "SET_VOLUME").put("requestId", pendingMediaVolumeRequest)
-                        .put("mediaSessionId", mediaSessionId).put("volume", value));
-                    return;
-                }
-                if ("set".equals(action)) Cast.CastApi.setVolume(client, level / 100.0);
-                else Cast.CastApi.setMute(client, "mute".equals(action));
-                reportVolume();
+                if (set ? videoVolume : videoMute) {
+                    volumeRequest = ++requestId;
+                    JSONObject value = set ? new JSONObject().put("level", level / 100.0) : new JSONObject().put("muted", muted);
+                    send(new JSONObject().put("type", "SET_VOLUME").put("requestId", volumeRequest).put("mediaSessionId", mediaSessionId).put("volume", value));
+                } else { if (set) link.setVolume(level); else link.setMuted(muted); reportDeviceVolume(); }
             } catch (Exception unavailable) {
-                failVolumeCommand(generation);
+                volumeGeneration = 0; volumeRequest = -1; volumeAction = "";
+                observer.volume(false, -1, false, generation, true);
             }
         });
     }
 
-    private void reportVolume() {
-        if (finished.get() || client == null || !client.isConnected() || stopping) return;
-        long generation = pendingVolumeGeneration;
-        try {
-            int level = Math.max(0, Math.min(100, (int) Math.round(Cast.CastApi.getVolume(client) * 100)));
-            boolean muted = Cast.CastApi.isMute(client);
-            boolean confirmed = false;
-            if (generation != 0) {
-                confirmed = "set".equals(pendingVolumeAction)
-                    ? Math.abs(level - pendingVolumeTarget) <= 2
-                    : muted == "mute".equals(pendingVolumeAction);
-                if (confirmed) { pendingVolumeGeneration = 0; pendingVolumeAction = ""; }
-            }
-            observer.volume(true, level, muted, confirmed ? generation : 0, false);
-        } catch (Exception unavailable) {
-            if (generation == 0) observer.volume(false, -1, false, 0, false);
+    private void observeVolume(JSONObject item) {
+        int commands = item.optInt("supportedMediaCommands", 0);
+        videoVolume = (commands & MediaStatus.COMMAND_SET_VOLUME) != 0; videoMute = (commands & MediaStatus.COMMAND_TOGGLE_MUTE) != 0;
+        JSONObject volume = item.optJSONObject("volume");
+        if (volume == null || !videoVolume && !videoMute) return;
+        int level = Math.max(0, Math.min(100, (int) Math.round(volume.optDouble("level", 0) * 100)));
+        boolean muted = volume.optBoolean("muted", false);
+        long generation = 0;
+        if (volumeGeneration != 0 && volumeRequest >= 0 && volumeConfirmed(volumeAction, volumeTarget, level, muted)) {
+            generation = volumeGeneration; volumeGeneration = 0; volumeRequest = -1; volumeAction = "";
         }
+        observer.volume(true, level, muted, generation, false, true);
     }
 
-    private void failVolumeCommand(long generation) {
-        if (pendingVolumeGeneration != generation) return;
-        pendingVolumeGeneration = 0; pendingMediaVolumeRequest = -1; pendingVolumeAction = "";
-        observer.volume(false, -1, false, generation, true);
+    private void reportDeviceVolume() {
+        if (over() || !link.connected()) return;
+        if (volumeGeneration == 0 && (videoVolume || videoMute)) return;   // the video's own volume is what the page shows
+        try {
+            int level = link.volume(); boolean muted = link.muted();
+            boolean confirmed = volumeGeneration != 0 && volumeRequest < 0 && volumeConfirmed(volumeAction, volumeTarget, level, muted);
+            long generation = confirmed ? volumeGeneration : 0;
+            if (confirmed) { volumeGeneration = 0; volumeAction = ""; }
+            observer.volume(true, level, muted, generation, false);
+        } catch (RuntimeException unavailable) { if (volumeGeneration == 0) observer.volume(false, -1, false, 0, false); }
     }
+
+    /** Confirm a command from the status that the screen actually reports. */
+    static boolean volumeConfirmed(String action, int target, int level, boolean muted) {
+        return "set".equals(action) ? Math.abs(level - target) <= 2 : ("mute".equals(action) || "unmute".equals(action)) && muted == "mute".equals(action);
+    }
+
+    // ---- the end -------------------------------------------------------------------------------------------
+
+    @Override public String playback() { return owned ? contentUrl : ""; }
+
+    @Override public void leave() { handler.post(() -> { if (!finished.get()) { stopping = true; finish(); } }); }
 
     @Override public void stop() {
         handler.post(() -> {
-            if (finished.get() || stopping) return;
-            stopping = true; handler.removeCallbacks(statusTick);
-            boolean canStop = owned && mediaSessionId > 0 && SystemClock.elapsedRealtime() - statusAt <= STATUS_FRESH_MS;
-            if (!canStop) { unconfirmed.run(); finish(false); return; }
-            try {
-                stopDeadline = SystemClock.elapsedRealtime() + 3000;
-                send(new JSONObject().put("type", "STOP").put("requestId", ++requestId).put("mediaSessionId", mediaSessionId));
-                pollStopStatus();
-            } catch (Exception invalid) { unconfirmed.run(); finish(false); }
+            if (over()) return;
+            stopping = true; handler.removeCallbacks(look);
+            if (!owned || mediaSessionId <= 0) { if (loadRequest >= 0) unconfirmed.run(); finish(); return; }
+            stopDeadline = SystemClock.elapsedRealtime() + STOP_MS;
+            try { send(new JSONObject().put("type", "STOP").put("requestId", ++requestId).put("mediaSessionId", mediaSessionId)); }
+            catch (JSONException impossible) { throw new IllegalStateException(impossible); }
+            awaitStop();
         });
     }
 
-    private void send(JSONObject payload) {
-        if (client == null || !client.isConnected()) { fail("Cast connection is unavailable"); return; }
-        Cast.CastApi.sendMessage(client, MEDIA, payload.toString()).setResultCallback(result -> {
-            if (!result.getStatus().isSuccess() && !stopping) fail("Cast command was not delivered");
-        });
+    private void confirmStop(JSONObject payload) {
+        if (!"MEDIA_STATUS".equals(payload.optString("type"))) return;
+        JSONArray states = payload.optJSONArray("status");
+        JSONObject item = states == null ? null : states.optJSONObject(0);
+        if (item == null || item.optLong("mediaSessionId", -1) != mediaSessionId || "IDLE".equals(item.optString("playerState"))) finish();
     }
 
-    private void fail(String message) {
+    private void awaitStop() {
         if (finished.get()) return;
-        observer.update(StreamScreens.State.FAILED, message);
-        unconfirmed.run(); finish(false);
+        if (SystemClock.elapsedRealtime() >= stopDeadline) { unconfirmed.run(); finish(); return; }
+        handler.postDelayed(() -> { if (!finished.get()) { askStatus(++requestId); awaitStop(); } }, 500);
     }
 
-    private void finish(boolean confirmed) {
+    private void fail(String why) { fail(why, ""); }
+    private void fail(String why, String shown) {
+        if (finished.get()) return;
+        Log.w(TAG, "Cast screen failed: " + why);
+        observer.update(StreamScreens.State.FAILED, shown);
+        if (loadRequest >= 0) unconfirmed.run();
+        finish();
+    }
+
+    private void finish() {
         if (!finished.compareAndSet(false, true)) return;
         handler.removeCallbacksAndMessages(null);
-        GoogleApiClient ownedClient = client; client = null;
-        if (ownedClient != null) {
-            try { if (ownedClient.isConnected() || ownedClient.isConnecting()) ownedClient.disconnect(); }
-            catch (RuntimeException ignored) { }
-        }
+        link.disconnect();
         release.run();
     }
 }

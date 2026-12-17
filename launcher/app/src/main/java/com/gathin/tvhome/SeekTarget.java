@@ -57,7 +57,7 @@ final class SeekTarget {
 
     private void begin(long to, long now) { target = to; startedAt = now; nearSeen = false; }
 
-    private static long clamp(long ms, long lengthMs) {
+    static long clamp(long ms, long lengthMs) {
         long top = lengthMs > 0 ? Math.max(0, lengthMs - END_MARGIN_MS) : Long.MAX_VALUE;
         return Math.max(0, Math.min(ms, top));
     }

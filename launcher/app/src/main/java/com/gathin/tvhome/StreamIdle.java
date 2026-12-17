@@ -10,8 +10,6 @@ final class StreamIdle {
     static final long IDLE_STOP_MS = 120_000;
     /** The TV never asked for the file within this long of the start. */
     static final long NEVER_ASKED_MS = 60_000;
-    /** Polls of the TV in a row that fail before it no longer counts as showing the file (it was switched off or left the network). */
-    static final int UNREACHABLE_POLLS = 120;
 
     private StreamIdle() { }
 

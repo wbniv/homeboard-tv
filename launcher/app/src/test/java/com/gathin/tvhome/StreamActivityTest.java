@@ -1,0 +1,99 @@
+package com.gathin.tvhome;
+
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.TextView;
+import java.util.List;
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.util.ReflectionHelpers;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
+import static org.junit.Assert.*;
+
+/** The one phone page: choosing screens, and a row with its own controls for each screen a video plays on. */
+@RunWith(RobolectricTestRunner.class) @Config(sdk = 34)
+public class StreamActivityTest {
+    private final StreamServiceTest.Screens screens = new StreamServiceTest.Screens();
+    private StreamService service; private StreamActivity page;
+    private ScreenApprovals approvals;
+    @Before public void open() {
+        service = Robolectric.buildService(StreamService.class).create().get();
+        page = Robolectric.buildActivity(StreamActivity.class, new Intent()).create().get();
+        approvals = new ScreenApprovals(SystemClock::elapsedRealtime, Runnable::run,
+            (address, port, id, token) -> new LocalHttp.Answer(200, new JSONObject().put("tvId", id).put("status", "approved").put("remaining", 60_000).toString()));
+        approvals.offer("a", "Kitchen", "http://192.168.1.2:8080", "secret-a"); approvals.offer("b", "Bedroom", "http://192.168.1.3:8080", "secret-b");
+        ReflectionHelpers.setField(page, "finder", new ScreenFinder(page, approvals, () -> { }));
+        ReflectionHelpers.setField(page, "remote", service.onBind(new Intent())); show();
+    }
+    @After public void close() { service.onDestroy(); ReflectionHelpers.setStaticField(StreamService.class, "state", StreamState.NONE); }
+    private void show() { ReflectionHelpers.callInstanceMethod(page, "show"); Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ZERO); }
+    private void run(String... names) throws Exception { StreamServiceTest.running(service, screens, names); show(); }
+    private static View find(View root, String value, boolean description) {
+        if (root.getVisibility() != View.VISIBLE) return null;
+        CharSequence words = description ? root.getContentDescription() : root instanceof TextView t ? t.getText() : null;
+        if (words != null && words.toString().contains(value)) return root;
+        if (root instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) { View found = find(g.getChildAt(i), value, description); if (found != null) return found; }
+        return null;
+    }
+    private View named(String description) { return find(page.getWindow().getDecorView(), description, true); }
+    private View words(String text) { return find(page.getWindow().getDecorView(), text, false); }
+
+    @Test public void screensAndAVideoAreChosenInEitherOrderAndNoCredentialIsSaved() {
+        named("Choose a screen").performClick();
+        AlertDialog list = ShadowAlertDialog.getLatestAlertDialog(); View root = list.getWindow().getDecorView();
+        assertFalse("nothing is ticked yet", list.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled());
+        ((CheckBox) find(root, "Kitchen", false)).performClick(); ((CheckBox) find(root, "Bedroom", false)).performClick();
+        list.getButton(AlertDialog.BUTTON_POSITIVE).performClick(); Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertNotNull(words("Ready to stream to 2 screens")); assertNull("a video is still needed", named("Stream to 2 screens"));
+        ReflectionHelpers.setField(page, "video", Uri.parse("content://fixture/video")); ReflectionHelpers.setField(page, "videoName", "film.mp4"); show();
+        assertTrue(named("Stream to 2 screens").isEnabled());
+        Bundle saved = new Bundle(); ReflectionHelpers.callInstanceMethod(page, "onSaveInstanceState", ClassParameter.from(Bundle.class, saved));
+        assertEquals(List.of("homeboard:a", "homeboard:b"), saved.getStringArrayList("selected")); assertFalse(saved.toString().contains("secret"));
+    }
+    @Test public void eachScreenHasItsOwnVolumeAndTheTransportReachesAll() throws Exception {
+        run("Kitchen", "Bedroom");
+        named("Mute Kitchen").performClick(); assertEquals(List.of("mute=0"), screens.get("Kitchen").commands); assertEquals(List.of(), screens.get("Bedroom").commands);
+        assertNotNull(named("Unmute Kitchen")); assertNotNull(words("Playing · Muted"));
+        named("Pause").performClick(); assertTrue(screens.get("Kitchen").commands.contains("pause:0")); assertTrue(screens.get("Bedroom").commands.contains("pause:0"));
+    }
+    @Test public void removeStopsThatScreenOnlyAndOneScreenAloneHasNoRemove() throws Exception {
+        run("Kitchen", "Bedroom"); assertNull("not while there are two", named("Change screen"));
+        named("Remove Bedroom").performClick(); show();
+        assertEquals(List.of("stop"), screens.get("Bedroom").commands); assertEquals(List.of(), screens.get("Kitchen").commands);
+        assertNull(words("Bedroom")); assertNull("Stop does that job", named("Remove Kitchen")); assertNotNull(named("Change screen")); assertNotNull(named("Add a screen"));
+    }
+    @Test public void aScreenJoinsFromTheListAndThoseAlreadyPlayingCannotBeTicked() throws Exception {
+        StreamSession session = StreamServiceTest.running(service, screens, "homeboard:a"); show();
+        named("Add a screen").performClick(); AlertDialog list = ShadowAlertDialog.getLatestAlertDialog(); View root = list.getWindow().getDecorView();
+        assertFalse(find(root, "Kitchen", false).isEnabled()); assertNotNull(find(root, "Already playing this video", false));
+        ((CheckBox) find(root, "Bedroom", false)).performClick(); list.getButton(AlertDialog.BUTTON_POSITIVE).performClick(); Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(2, session.statuses().size()); assertEquals("homeboard:b", session.statuses().get(1).id);
+        assertEquals("the first screen is sent nothing", List.of(), screens.get("homeboard:a").commands);
+    }
+    @Test public void aBusyScreenOffersReplaceAndAFailedOneRetry() throws Exception {
+        run("Kitchen", "Bedroom"); screens.get("Kitchen").observer.update(StreamScreens.State.BUSY, ""); screens.get("Bedroom").observer.update(StreamScreens.State.FAILED, "This screen couldn’t play this video");
+        StreamServiceTest.look(service); show();
+        assertNotNull(words("Already playing something else")); assertEquals("Replace", ((Button) named("Replace what Kitchen")).getText().toString());
+        assertNotNull(words("couldn’t play this video")); assertEquals("Retry", ((Button) named("Retry Bedroom")).getText().toString());
+    }
+    @Test public void afterAStreamThePageSaysHowItEndedAndCanStartAgain() throws Exception {
+        run("Kitchen"); named("Stop").performClick(); Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); show();
+        assertNotNull(words("The stream ended")); assertNull(named("Remove Kitchen")); assertNotNull(named("Choose a screen"));
+    }
+}

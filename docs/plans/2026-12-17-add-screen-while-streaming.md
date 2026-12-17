@@ -200,9 +200,11 @@ Will, 2026‑12‑17. The first two were typed into another session and passed o
    6. Delete the single-screen code, `CastDestinations` and `StreamBroadcastServers`. The word "broadcast" goes from the names.
    7. One set of words, English and Thai.
    8. Install it and repeat today's streaming on real screens.
-2. **Add and remove.** `StreamActivity` shows the list, with **Add a screen**, **Change screen**, **Remove**, **Put it back**, **Unmute** and **Go to a time**. Screens load at a position, and muted, as above. `BroadcastActivity` is deleted. The notification says "Streaming to Project Room and 1 more". English and Thai together.
+2. **Add and remove, done right.** `StreamActivity` has shown the list since stage 1 (see the note below). This stage finishes it, with **Add a screen**, **Change screen**, **Remove**, **Put it back**, **Unmute** and **Go to a time**. Screens load at a position, and muted, as above. English and Thai together.
 3. **Scan to add.** Scanning another TV's code during a stream offers to add it.
 4. **Check on real screens,** and measure how far apart they are.
+
+**Changed while building, 2026‑12‑17:** stage 1 merges the two phone pages as well, because the page had to be rewritten to read `StreamState` anyway. So stage 1 already has **Add a screen** and **Remove** on the normal page and deletes `BroadcastActivity`; its added screens still join with sound, from the start and then jump, as on the old page. The Google SDK calls for Cast sit alone in `CastLink`, so the same tests (`ScreenContractTest`) run against both kinds of screen. Missed replies are one rule for both (`Patience`): 5 s until the row says so, 2 minutes until the screen is given up.
 
 Stage 2 does not start until step 8 passes, and every row of the feature table matches its last column. That way the streaming you use today doesn't lose anything, and if something breaks we know it was the refactor.
 

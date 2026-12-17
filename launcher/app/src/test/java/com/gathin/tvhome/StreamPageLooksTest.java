@@ -1,0 +1,68 @@
+package com.gathin.tvhome;
+
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.net.Uri;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+import java.io.File;
+import java.io.FileOutputStream;
+import org.junit.After;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.util.ReflectionHelpers;
+import static org.junit.Assert.*;
+
+/** Draws the stream page the size it has on a phone, for a person to look at (build/reports/stream-page), and checks no button loses its words. */
+@RunWith(RobolectricTestRunner.class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = 34, qualifiers = "w412dp-h915dp-xxhdpi")
+public class StreamPageLooksTest {
+    private final StreamServiceTest.Screens screens = new StreamServiceTest.Screens();
+    private StreamService service;
+    @After public void close() { if (service != null) service.onDestroy(); ReflectionHelpers.setStaticField(StreamService.class, "state", StreamState.NONE); }
+
+    private StreamActivity page() {
+        StreamActivity page = Robolectric.buildActivity(StreamActivity.class, new Intent()).create().get();
+        ReflectionHelpers.setField(page, "remote", service.onBind(new Intent()));
+        ReflectionHelpers.setField(page, "video", Uri.parse("content://fixture/video")); ReflectionHelpers.setField(page, "videoName", "The.Traitors.US.S05E09.1080p.mp4"); ReflectionHelpers.setField(page, "videoSize", 2_400_000_000L);
+        ReflectionHelpers.callInstanceMethod(page, "show"); return page;
+    }
+    private void draw(StreamActivity page, String name) throws Exception {
+        View content = ((ViewGroup) page.findViewById(android.R.id.content)).getChildAt(0);
+        int w = page.getResources().getDisplayMetrics().widthPixels, h = page.getResources().getDisplayMetrics().heightPixels;
+        content.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); content.layout(0, 0, w, h);
+        whole(content, name);
+        Bitmap shot = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); content.draw(new Canvas(shot));
+        File out = new File("build/reports/stream-page"); out.mkdirs();
+        try (FileOutputStream png = new FileOutputStream(new File(out, name + ".png"))) { shot.compress(Bitmap.CompressFormat.PNG, 100, png); }
+    }
+    /** Every button shows all its words on at most two lines. */
+    private static void whole(View v, String page) {
+        if (v.getVisibility() != View.VISIBLE) return;
+        if (v instanceof android.widget.Button b && b.getLayout() != null) {
+            assertTrue(page + ": \"" + b.getText() + "\" takes " + b.getLineCount() + " lines", b.getLineCount() <= 2);
+            assertTrue(page + ": \"" + b.getText() + "\" is cut off", b.getLayout().getHeight() <= b.getHeight());
+        }
+        if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) whole(g.getChildAt(i), page);
+    }
+
+    @Test public void drawn() throws Exception {
+        for (String language : new String[]{"en", "th"}) {
+            RuntimeEnvironment.setQualifiers("+" + language);
+            service = Robolectric.buildService(StreamService.class).create().get();
+            draw(page(), language + "-1-before");
+            StreamServiceTest.running(service, screens, "Project Room"); draw(page(), language + "-2-one-screen");
+            service.onDestroy(); service = Robolectric.buildService(StreamService.class).create().get();
+            StreamSession session = StreamServiceTest.running(service, screens, "Project Room", "Bedroom TV", "Kitchen display");
+            session.volume("Bedroom TV", "mute", 0); screens.get("Kitchen display").observer.update(StreamScreens.State.BUSY, ""); StreamServiceTest.look(service);
+            draw(page(), language + "-3-three-screens");
+            service.onDestroy();
+        }
+    }
+}

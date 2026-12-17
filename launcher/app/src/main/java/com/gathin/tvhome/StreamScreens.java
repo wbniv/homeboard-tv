@@ -6,9 +6,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.LongSupplier;
 
-/** Owns independent receiver operations; receiver callbacks describe observed, not requested, state. */
+/**
+ * The screens one video plays on, one or several (docs/plans/2026-12-17-add-screen-while-streaming.md). Each screen is independent: its
+ * callbacks describe what was observed there, not what was asked for, and its failure leaves the others alone. Plain Java with the clock
+ * passed in, so every rule is a unit test.
+ */
 final class StreamScreens implements AutoCloseable {
-    enum State { CONNECTING, BUFFERING, PLAYING, PAUSED, FAILED, ENDED, BUSY, APPROVAL_EXPIRED, TAKEN_OVER, IDENTITY_CHANGED }
+    enum State {
+        PREPARING, CONNECTING, BUFFERING, PLAYING, PAUSED, NOT_ANSWERING, FAILED, ENDED, BUSY, APPROVAL_EXPIRED, TAKEN_OVER, IDENTITY_CHANGED;
+        /** The screen shows this video and takes commands. */
+        boolean ready() { return this == PLAYING || this == PAUSED; }
+        /** This screen is done with the video, whether it ended or something went wrong. */
+        boolean over() { return this == FAILED || this == ENDED || this == BUSY || this == APPROVAL_EXPIRED || this == TAKEN_OVER || this == IDENTITY_CHANGED; }
+    }
     enum SeekState { NONE, QUEUED, DISPATCHED, ARRIVED, UNCONFIRMED, EXPIRED, FAILED }
     static final int MAX_SCREENS = 8;
     static final long STARTUP_SEEK_TIMEOUT_MS = 30_000;
@@ -28,6 +38,12 @@ final class StreamScreens implements AutoCloseable {
         /** Enqueue work and return promptly; network I/O belongs to the receiver. */
         void control(String action, long positionMs);
         default void volume(String action, int level, long generation) { throw new UnsupportedOperationException("Volume unavailable"); }
+        /** While a jump is on its way: look at the screen more often, so its arrival shows at once. Must not block. */
+        default void watchClosely(boolean closely) { }
+        /** Names this receiver's own playback, so that the next video on this screen may replace it without asking; empty when it has none. */
+        default String playback() { return ""; }
+        /** Release the resources but leave the screen as it is, because another video is about to replace this one. */
+        default void leave() { stop(); }
         /** Stop only playback owned by this receiver and release its resources. */
         void stop();
     }
@@ -86,6 +102,9 @@ final class StreamScreens implements AutoCloseable {
     private boolean closed;
     private String playbackIntent = "";
     private String referenceId = "";
+    /** Counts of jumps that got there and jumps given up, so a page can play the matching animation once per change. */
+    private int arrivals, failures;
+    private boolean someArrived;
 
     StreamScreens() { this(() -> System.nanoTime() / 1_000_000); }
     StreamScreens(LongSupplier clock) { if (clock == null) throw new IllegalArgumentException("Missing clock"); this.clock = clock; }
@@ -111,7 +130,7 @@ final class StreamScreens implements AutoCloseable {
     }
 
     private void add(String id, String name, Receiver receiver, Long initialPosition) {
-        if (closed) throw new IllegalStateException("Broadcast is closed");
+        if (closed) throw new IllegalStateException("The stream is over");
         if (id == null || id.isEmpty() || name == null || receiver == null) throw new IllegalArgumentException("Missing screen");
         if (entries.containsKey(id)) throw new IllegalArgumentException("Screen already exists");
         if (entries.size() >= MAX_SCREENS) throw new IllegalStateException("Too many screens");
@@ -123,7 +142,11 @@ final class StreamScreens implements AutoCloseable {
             entry.seekDeadlineMs = clock.getAsLong() + STARTUP_SEEK_TIMEOUT_MS;
         }
         entries.put(id, entry);
-        try { receiver.start(new Observer() {
+        begin(entry);
+    }
+
+    private void begin(Entry entry) {
+        try { entry.receiver.start(new Observer() {
             public void update(State state, String detail) { StreamScreens.this.update(entry, state, detail); }
             public void position(long position, long length) { StreamScreens.this.position(entry, position, length); }
             public void seekAccepted(long position) { StreamScreens.this.seekAccepted(entry, position); }
@@ -148,11 +171,11 @@ final class StreamScreens implements AutoCloseable {
     }
 
     synchronized void volume(String id, String action, int level) {
-        if (closed) throw new IllegalStateException("Broadcast is closed");
+        if (closed) throw new IllegalStateException("The stream is over");
         if (!"set".equals(action) && !"mute".equals(action) && !"unmute".equals(action)) throw new IllegalArgumentException("Unknown volume action");
         if ("set".equals(action) && (level < 0 || level > 100)) throw new IllegalArgumentException("Invalid volume");
         Entry entry = entries.get(id);
-        if (entry == null || entry.stopped || !entry.volumeAvailable || (entry.state != State.PLAYING && entry.state != State.PAUSED))
+        if (entry == null || entry.stopped || !entry.volumeAvailable || !entry.state.ready())
             throw new IllegalStateException("Screen volume unavailable");
         long generation = ++entry.volumeGeneration;
         entry.volumePending = generation; entry.volumeFailed = false;
@@ -171,9 +194,9 @@ final class StreamScreens implements AutoCloseable {
         if (entries.get(entry.id) != entry || entry.stopped || position < 0 || length <= 0 || position > length) return;
         entry.positionMs = position; entry.lengthMs = length; entry.positionObservedAt = clock.getAsLong();
         expireSeek(entry);
-        if (entry.seekState == SeekState.DISPATCHED && entry.seekAcknowledged && (entry.state == State.PLAYING || entry.state == State.PAUSED)
+        if (entry.seekState == SeekState.DISPATCHED && entry.seekAcknowledged && entry.state.ready()
                 && entry.seek.status(position, entry.state == State.PLAYING, clock.getAsLong()) == SeekTarget.Outcome.ARRIVED) {
-            entry.seekState = SeekState.ARRIVED; entry.seekAcknowledged = false;
+            entry.seekAcknowledged = false; settle(entry, SeekState.ARRIVED);
         }
     }
 
@@ -188,7 +211,7 @@ final class StreamScreens implements AutoCloseable {
     }
 
     private boolean hasFreshPosition(Entry entry) {
-        if (entry == null || entry.stopped || (entry.state != State.PLAYING && entry.state != State.PAUSED) || entry.positionMs < 0) return false;
+        if (entry == null || entry.stopped || !entry.state.ready() || entry.positionMs < 0) return false;
         if (entry.seekState == SeekState.QUEUED || entry.seekState == SeekState.DISPATCHED || entry.seekState == SeekState.UNCONFIRMED) return false;
         long age = clock.getAsLong() - entry.positionObservedAt;
         return age >= 0 && age <= POSITION_FRESH_MS;
@@ -196,19 +219,77 @@ final class StreamScreens implements AutoCloseable {
 
     private synchronized void update(Entry entry, State state, String detail) {
         if (entries.get(entry.id) != entry || entry.stopped || state == null) return;
-        boolean wasReady = entry.state == State.PLAYING || entry.state == State.PAUSED;
-        if (!wasReady || (state != State.PLAYING && state != State.PAUSED)) entry.positionMs = -1;
+        if (!entry.state.ready() || !state.ready()) entry.positionMs = -1;
         entry.state = state; entry.detail = detail == null ? "" : detail;
         expireSeek(entry);
-        if (state == State.PLAYING || state == State.PAUSED) flush(entry);
-        else if (state == State.FAILED || state == State.ENDED || state == State.BUSY || state == State.APPROVAL_EXPIRED
-                || state == State.TAKEN_OVER || state == State.IDENTITY_CHANGED) {
+        if (state.ready()) flush(entry);
+        else if (state.over()) {
             entry.queuedPlayback = "";
             entry.volumeAvailable = false; entry.volumePending = 0;
-            if (entry.seekState == SeekState.QUEUED || entry.seekState == SeekState.DISPATCHED) entry.seekState = SeekState.FAILED;
+            if (pending(entry)) settle(entry, SeekState.FAILED);
             stop(entry);
         }
     }
+
+    private static boolean pending(Entry entry) { return entry.seekState == SeekState.QUEUED || entry.seekState == SeekState.DISPATCHED; }
+
+    /** A jump on this screen is over. The jump as a whole counts once, when the last screen is through, as arrived if any screen got there. */
+    private void settle(Entry entry, SeekState outcome) {
+        boolean wasPending = pending(entry);
+        entry.seekState = outcome;
+        if (!wasPending) return;
+        entry.receiver.watchClosely(false);
+        someArrived |= outcome == SeekState.ARRIVED;
+        if (pendingSeek() != null) return;
+        if (someArrived) arrivals++; else failures++;
+        someArrived = false;
+    }
+
+    /** The screen whose jump is still on its way: the reference first, so the target shown does not change owner. */
+    private Entry pendingSeek() {
+        Entry reference = entries.get(referenceId);
+        if (reference != null && !reference.stopped && pending(reference)) return reference;
+        for (Entry entry : entries.values()) if (!entry.stopped && pending(entry)) return entry;
+        return null;
+    }
+
+    /** Where a jump asked the screens to go, until they are there; -1 when none is on its way. */
+    synchronized long target() { for (Entry entry : entries.values()) expireSeek(entry); Entry entry = pendingSeek(); return entry == null ? -1 : entry.seekTargetMs; }
+    synchronized int seekArrivals() { return arrivals; }
+    synchronized int seekFailures() { return failures; }
+
+    /** True once there were screens and every one of them is done with the video. */
+    synchronized boolean allOver() {
+        for (Entry entry : entries.values()) if (!entry.state.over()) return false;
+        return !entries.isEmpty();
+    }
+
+    /**
+     * Skips every screen by a step. Quick taps add up, because each starts from the target still on its way; otherwise it starts from where
+     * the reference screen is. False when no position is known, so nothing was sent.
+     */
+    synchronized boolean skip(long deltaMs) {
+        long from = target(), length = 0;
+        Reference reference = reference();
+        if (reference != null) length = reference.lengthMs;
+        else for (Entry entry : entries.values()) if (!entry.stopped) length = Math.max(length, entry.lengthMs);
+        if (from < 0) { if (reference == null) return false; from = reference.positionMs; }
+        control("seek", SeekTarget.clamp(from + deltaMs, length));
+        return true;
+    }
+
+    /** The next video on a screen that is already in the list: the old receiver lets go without stopping, and the row keeps its place. */
+    synchronized void replace(String id, String name, Receiver receiver) {
+        Entry old = entries.get(id);
+        if (closed || old == null || receiver == null) throw new IllegalArgumentException("Unknown screen");
+        if (!old.stopped) { old.stopped = true; try { old.receiver.leave(); } catch (RuntimeException ignored) { } }
+        Entry next = new Entry(id, name, receiver);
+        entries.put(id, next);   // same key, so the same place in the list
+        begin(next);
+    }
+    /** A new video starts playing from its beginning, whatever the last one was told. */
+    synchronized void forgetIntent() { playbackIntent = ""; someArrived = false; }
+    synchronized String playback(String id) { Entry entry = entries.get(id); return entry == null || entry.stopped ? "" : entry.receiver.playback(); }
 
     synchronized List<Status> statuses() {
         List<Status> result = new ArrayList<>();
@@ -216,7 +297,7 @@ final class StreamScreens implements AutoCloseable {
             expireSeek(entry);
             result.add(new Status(entry.id, entry.name, entry.state, entry.detail, entry.seekState, entry.seekTargetMs, entry.queuedPlayback,
                 entry.positionMs, entry.lengthMs, entry.positionObservedAt,
-                entry.volumeAvailable && (entry.state == State.PLAYING || entry.state == State.PAUSED), entry.volumeLevel,
+                entry.volumeAvailable && entry.state.ready(), entry.volumeLevel,
                 entry.volumeMuted, entry.volumePending != 0, entry.volumeFailed, entry.playbackVolume, entry.volumeAction, entry.volumeTarget));
         }
         return result;
@@ -224,23 +305,23 @@ final class StreamScreens implements AutoCloseable {
 
     /** A command failure belongs to that screen; the remaining screens still receive the command. */
     synchronized void control(String action, long positionMs) {
-        if (closed) throw new IllegalStateException("Broadcast is closed");
+        if (closed) throw new IllegalStateException("The stream is over");
         if (!"seek".equals(action) && !"pause".equals(action) && !"play".equals(action)) throw new IllegalArgumentException("Unknown group action");
         if ("seek".equals(action) && positionMs < 0) throw new IllegalArgumentException("Negative seek position");
-        if (!"seek".equals(action)) playbackIntent = action;
+        if ("seek".equals(action)) someArrived = false; else playbackIntent = action;
         for (Entry entry : entries.values()) {
-            if (entry.stopped || entry.state == State.FAILED || entry.state == State.ENDED) continue;
+            if (entry.stopped || entry.state.over()) continue;
             if ("seek".equals(action)) {
                 entry.seekTargetMs = positionMs; entry.seekState = SeekState.QUEUED; entry.seekAcknowledged = false; entry.seek.clear();
                 entry.seekDeadlineMs = clock.getAsLong() + STARTUP_SEEK_TIMEOUT_MS;
             } else entry.queuedPlayback = action;
-            if (entry.state == State.PLAYING || entry.state == State.PAUSED) flush(entry);
+            if (entry.state.ready()) flush(entry);
         }
     }
 
     private void expireSeek(Entry entry) {
-        if (entry.seekState == SeekState.QUEUED && clock.getAsLong() >= entry.seekDeadlineMs) entry.seekState = SeekState.EXPIRED;
-        else if (entry.seekState == SeekState.DISPATCHED && clock.getAsLong() >= entry.seekDeadlineMs) entry.seekState = SeekState.UNCONFIRMED;
+        if (entry.seekState == SeekState.QUEUED && clock.getAsLong() >= entry.seekDeadlineMs) settle(entry, SeekState.EXPIRED);
+        else if (entry.seekState == SeekState.DISPATCHED && clock.getAsLong() >= entry.seekDeadlineMs) settle(entry, SeekState.UNCONFIRMED);
     }
 
     private void flush(Entry entry) {
@@ -249,6 +330,7 @@ final class StreamScreens implements AutoCloseable {
             if (entry.seekState == SeekState.QUEUED) {
                 entry.seekState = SeekState.DISPATCHED; // dispatch is not evidence of arrival
                 entry.seekDeadlineMs = clock.getAsLong() + SeekTarget.GIVE_UP_MS;
+                entry.receiver.watchClosely(true);
                 entry.receiver.control("seek", entry.seekTargetMs);
             }
             if (!entry.stopped && !entry.queuedPlayback.isEmpty()) {
@@ -256,8 +338,8 @@ final class StreamScreens implements AutoCloseable {
                 entry.receiver.control(action, 0);
             }
         } catch (RuntimeException failure) {
-            if (entry.seekState == SeekState.QUEUED || entry.seekState == SeekState.DISPATCHED) entry.seekState = SeekState.FAILED;
             entry.queuedPlayback = ""; entry.state = State.FAILED;
+            if (pending(entry)) settle(entry, SeekState.FAILED);
             entry.detail = failure.getMessage() == null ? "" : failure.getMessage();
             stop(entry);
         }

@@ -19,14 +19,16 @@ import org.json.JSONObject;
 /** In-memory, separately checked phone approvals; never put tokens in saved UI state. */
 final class ScreenApprovals {
     private static final ScheduledExecutorService EXPIRY = Executors.newSingleThreadScheduledExecutor(runnable -> {
-        Thread worker = new Thread(runnable, "broadcast-approval-expiry"); worker.setDaemon(true); return worker;
+        Thread worker = new Thread(runnable, "screen-approval-expiry"); worker.setDaemon(true); return worker;
     });
     enum State { CHECKING, READY, EXPIRED, IDENTITY_CHANGED, UNREACHABLE }
     interface Check { LocalHttp.Answer status(InetAddress address, int port, String deviceId, String token) throws Exception; }
     static final class Screen {
         final String id, name;
         final State state;
-        Screen(Entry entry) { id = entry.id; name = entry.name; state = entry.state; }
+        final InetAddress address;
+        Screen(Entry entry) { this(entry.id, entry.name, entry.state, entry.address); }
+        Screen(String id, String name, State state, InetAddress address) { this.id = id; this.name = name; this.state = state; this.address = address; }
     }
     private static final class Entry {
         final String id, name;
@@ -46,7 +48,7 @@ final class ScreenApprovals {
 
     ScreenApprovals(LongSupplier clock) {
         this(clock, new ThreadPoolExecutor(4, 4, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(16), runnable -> {
-            Thread worker = new Thread(runnable, "broadcast-approval"); worker.setDaemon(true); return worker;
+            Thread worker = new Thread(runnable, "screen-approval"); worker.setDaemon(true); return worker;
         }), (address, port, deviceId, token) -> {
             LocalHttp.Answer probe = LocalHttp.postJson(address.getHostAddress(), port, "/api/status", "", "{}");
             if (probe.status != 200) return probe;
@@ -72,6 +74,7 @@ final class ScreenApprovals {
         InetAddress address = localAddress(uri.getHost());
         Entry entry = new Entry(id, name, token, address, uri.getPort());
         synchronized (this) {
+            if (!entries.containsKey(id) && entries.size() >= StreamScreens.MAX_SCREENS) entries.values().removeIf(old -> old.state != State.READY);   // make room by forgetting approvals that no longer work
             if (!entries.containsKey(id) && entries.size() >= StreamScreens.MAX_SCREENS) throw new IllegalStateException("Too many screens");
             Entry old = entries.put(id, entry);
             if (old != null) old.token = null;

@@ -137,8 +137,8 @@ public class HomeboardScreenTest {
                 } catch (IOException ignored) { }
             });
             peer.setDaemon(true); peer.start();
-            HomeboardScreen receiver = new HomeboardScreen("127.0.0.1", server.getLocalPort(), "private-token", "expected",
-                "http://127.0.0.1/video", false, released::countDown, () -> { });
+            HomeboardScreen receiver = new HomeboardScreen(new StreamSession.Target("expected", "expected", "TV", java.net.InetAddress.getByName("127.0.0.1"), server.getLocalPort(), "private-token", false),
+                "http://127.0.0.1/video", new StreamSession.Release() { public void run() { released.countDown(); } public void unconfirmed() { } });
             receiver.start((state, detail) -> { if (state == StreamScreens.State.IDENTITY_CHANGED) changed.countDown(); });
             assertTrue(changed.await(3, TimeUnit.SECONDS)); assertTrue(released.await(3, TimeUnit.SECONDS));
             peer.join(3_000); assertEquals("", sessionHeader.get());
@@ -179,7 +179,7 @@ public class HomeboardScreenTest {
         Tv tv = new Tv(); tv.failStop = true;
         CountDownLatch playing = new CountDownLatch(1), released = new CountDownLatch(1);
         AtomicInteger unconfirmed = new AtomicInteger();
-        HomeboardScreen receiver = new HomeboardScreen(tv, "tv", "http://127.0.0.1/video", false, released::countDown, unconfirmed::incrementAndGet);
+        HomeboardScreen receiver = new HomeboardScreen(tv, "tv", "http://127.0.0.1/video", false, "", released::countDown, unconfirmed::incrementAndGet, new Patience(System::currentTimeMillis));
         receiver.start((state, detail) -> { if (state == StreamScreens.State.PLAYING) playing.countDown(); });
         assertTrue(playing.await(3, TimeUnit.SECONDS));
         receiver.stop(); assertTrue(released.await(3, TimeUnit.SECONDS));
@@ -210,7 +210,7 @@ public class HomeboardScreenTest {
         Tv one = new Tv(), two = new Tv(); one.id = "one"; two.id = "two";
         AtomicInteger closes = new AtomicInteger();
         java.net.InetAddress loopback = java.net.InetAddress.getByName("127.0.0.1");
-        StreamSession.Sources sources = () -> new StreamFileServer.Source() {
+        StreamSource.Opener sources = () -> new StreamFileServer.Source() {
             public long size() { return 3; }
             public String mime() { return "video/mp4"; }
             public int read(long position, byte[] buffer, int offset, int length) {
@@ -220,7 +220,7 @@ public class HomeboardScreenTest {
             }
             public void close() { closes.incrementAndGet(); }
         };
-        try (StreamSession runtime = new StreamSession(sources, loopback, "video.mp4", System::currentTimeMillis,
+        try (StreamSession runtime = new StreamSession(new StreamSource("video.mp4", sources, null, ""), loopback, System::currentTimeMillis,
             (target, url, release) -> new HomeboardScreen(target.id.equals("one") ? one : two, target.deviceId, url, false, release))) {
             runtime.add(new StreamSession.Target("one", "one", "One", loopback, 1, "one-approval", false));
             runtime.add(new StreamSession.Target("two", "two", "Two", loopback, 1, "two-approval", false));

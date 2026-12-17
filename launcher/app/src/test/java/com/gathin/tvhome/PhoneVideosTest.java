@@ -322,11 +322,11 @@ public class PhoneVideosTest {
         assertEquals(409, post("/api/video-control", new JSONObject().put("action", "play").put("instanceId", second)).status);
     }
 
-    @Test public void broadcastReceiverUsesTheAuthenticatedPhoneApi() throws Exception {
+    @Test public void aHomeboardScreenUsesTheAuthenticatedPhoneApi() throws Exception {
         attachOnPlay = true;
         CountDownLatch playing = new CountDownLatch(1), released = new CountDownLatch(1);
-        HomeboardScreen receiver = new HomeboardScreen("127.0.0.1", server.getListeningPort(), token,
-            "test-tv", "http://127.0.0.1:9999/test.mp4", false, released::countDown, () -> { });
+        HomeboardScreen receiver = new HomeboardScreen(new StreamSession.Target("test-tv", "test-tv", "TV", java.net.InetAddress.getByName("127.0.0.1"), server.getListeningPort(), token, false),
+            "http://127.0.0.1:9999/test.mp4", new StreamSession.Release() { public void run() { released.countDown(); } public void unconfirmed() { } });
         receiver.start((state, detail) -> { if (state == StreamScreens.State.PLAYING) playing.countDown(); });
         assertTrue(playing.await(5, TimeUnit.SECONDS));
         receiver.stop();
@@ -334,7 +334,7 @@ public class PhoneVideosTest {
         assertTrue("the conditional stop reaches the player", player.stopped);
     }
 
-    @Test public void conditionalBroadcastLoadRequiresMatchingTvIdentity() throws Exception {
+    @Test public void aConditionalLoadRequiresMatchingTvIdentity() throws Exception {
         JSONObject request = new JSONObject().put("url", "http://127.0.0.1:9999/test.mp4").put("expectedInstanceId", "");
         assertEquals(412, post("/api/video-play-conditional", request).status);
         request.put("tvId", "other-tv");

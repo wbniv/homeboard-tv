@@ -36,10 +36,10 @@ public class CastScreenFailureTest {
     }
 
     @Test public void confirmsCastStreamVolumeFromObservedMediaState() {
-        assertTrue(CastScreen.mediaVolumeConfirmed("set", 47, 48, false));
-        assertFalse(CastScreen.mediaVolumeConfirmed("set", 47, 50, false));
-        assertTrue(CastScreen.mediaVolumeConfirmed("mute", 47, 47, true));
-        assertTrue(CastScreen.mediaVolumeConfirmed("unmute", 47, 47, false));
-        assertFalse(CastScreen.mediaVolumeConfirmed("unmute", 47, 47, true));
+        assertTrue(CastScreen.volumeConfirmed("set", 47, 48, false));
+        assertFalse(CastScreen.volumeConfirmed("set", 47, 50, false));
+        assertTrue(CastScreen.volumeConfirmed("mute", 47, 47, true));
+        assertTrue(CastScreen.volumeConfirmed("unmute", 47, 47, false));
+        assertFalse(CastScreen.volumeConfirmed("unmute", 47, 47, true));
     }
 }

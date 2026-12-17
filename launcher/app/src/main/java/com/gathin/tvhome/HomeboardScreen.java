@@ -2,13 +2,15 @@ package com.gathin.tvhome;
 
 import java.io.IOException;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import org.json.JSONObject;
 
 /**
- * One paired Homeboard screen. All network work runs on this receiver's own serial worker.
- * Not wired into the product yet; the group workflow and lifecycle remain under development.
+ * One paired Homeboard TV that plays the stream. All network work runs on this screen's own serial worker, so a slow TV holds up nobody
+ * else. Details passed to the observer are for the log; the page has its own words for each state.
  */
 final class HomeboardScreen implements StreamScreens.Receiver {
     interface Transport {
@@ -17,46 +19,62 @@ final class HomeboardScreen implements StreamScreens.Receiver {
     }
     private static final class Refused extends IOException {
         final int status;
-        Refused(int status) { super("Screen refused the request"); this.status = status; }
+        Refused(int status) { super("Screen refused the request: " + status); this.status = status; }
     }
-    private static final long POLL_MS = 1000, START_TIMEOUT_MS = 30_000;
+    /** How often to look at the TV, and how often while a jump is on its way (the TV cannot push, so this is a cadence). */
+    static final long POLL_MS = 1000, CLOSE_POLL_MS = 300;
+    private static final long START_TIMEOUT_MS = 30_000, VOLUME_MS = 3_000;
+    /** Looks in a row at a TV that no longer shows this video before that is believed. */
+    private static final int GONE_LOOKS = 2;
+
     private final Transport transport;
-    private final String expectedDeviceId;
-    private final String sourceUrl;
+    private final String expectedDeviceId, sourceUrl, replaces;
     private final boolean replaceApproved;
-    private final Runnable release;
-    private final Runnable unconfirmed;
-    private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor();
+    private final Runnable release, unconfirmed;
+    private final Patience patience;
+    private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(r -> { Thread t = new Thread(r, "homeboard-screen"); t.setDaemon(true); return t; });
     private StreamScreens.Observer observer;
-    private boolean started, stopping, released, drainScheduled, seen, everReady, loading;
-    private String instance = "", desiredPlayback;
+    private boolean started, stopping, leaving, released, drainScheduled, seen, everReady, loading, closely;
+    private int notOurs;
+    private volatile String instance = "";
+    private String desiredPlayback;
     private Long desiredSeek;
     private VolumeCommand desiredVolume;
-    private long startTime;
+    private long startTime, volumeAt;
+    private ScheduledFuture<?> nextPoll;
     private static final class VolumeCommand {
         final String action; final int level; final long generation;
         VolumeCommand(String action, int level, long generation) { this.action = action; this.level = level; this.generation = generation; }
     }
 
-    HomeboardScreen(String host, int port, String token, String expectedDeviceId, String sourceUrl, boolean replaceApproved, Runnable release, Runnable unconfirmed) {
-        this(new Transport() {
-            public LocalHttp.Answer post(String path, String body) throws IOException { return LocalHttp.postJson(host, port, path, token, body); }
-            public LocalHttp.Answer probe() throws IOException { return LocalHttp.postJson(host, port, "/api/status", "", "{}"); }
-        }, expectedDeviceId, sourceUrl, replaceApproved, release, unconfirmed);
+    HomeboardScreen(StreamSession.Target target, String sourceUrl, StreamSession.Release release) {
+        this(network(target), target.deviceId, sourceUrl, target.replaceApproved, target.replaces, release, release::unconfirmed, new Patience(HomeboardScreen::now));
+    }
+
+    private static Transport network(StreamSession.Target target) {
+        String host = target.peer.getHostAddress();
+        return new Transport() {
+            public LocalHttp.Answer post(String path, String body) throws IOException { return LocalHttp.postJson(host, target.port, path, target.token, body); }
+            public LocalHttp.Answer probe() throws IOException { return LocalHttp.postJson(host, target.port, "/api/status", "", "{}"); }   // who is there, before any credential is sent
+        };
     }
 
     HomeboardScreen(Transport transport, String expectedDeviceId, String sourceUrl, boolean replaceApproved, Runnable release) {
-        this(transport, expectedDeviceId, sourceUrl, replaceApproved, release, () -> { });
+        this(transport, expectedDeviceId, sourceUrl, replaceApproved, "", release, () -> { }, new Patience(HomeboardScreen::now));
     }
 
-    HomeboardScreen(Transport transport, String expectedDeviceId, String sourceUrl, boolean replaceApproved, Runnable release, Runnable unconfirmed) {
-        if (transport == null || expectedDeviceId == null || expectedDeviceId.isEmpty() || sourceUrl == null || sourceUrl.isEmpty() || release == null || unconfirmed == null) throw new IllegalArgumentException("Missing receiver input");
-        this.transport = transport; this.expectedDeviceId = expectedDeviceId; this.sourceUrl = sourceUrl; this.replaceApproved = replaceApproved; this.release = release; this.unconfirmed = unconfirmed;
+    HomeboardScreen(Transport transport, String expectedDeviceId, String sourceUrl, boolean replaceApproved, String replaces, Runnable release, Runnable unconfirmed, Patience patience) {
+        if (transport == null || expectedDeviceId == null || expectedDeviceId.isEmpty() || sourceUrl == null || sourceUrl.isEmpty() || replaces == null
+                || release == null || unconfirmed == null || patience == null) throw new IllegalArgumentException("Missing receiver input");
+        this.transport = transport; this.expectedDeviceId = expectedDeviceId; this.sourceUrl = sourceUrl; this.replaceApproved = replaceApproved;
+        this.replaces = replaces; this.release = release; this.unconfirmed = unconfirmed; this.patience = patience;
     }
+
+    private static long now() { return System.nanoTime() / 1_000_000; }
 
     @Override public synchronized void start(StreamScreens.Observer observer) {
         if (started || stopping || observer == null) throw new IllegalStateException("Receiver already started");
-        started = true; this.observer = observer; startTime = System.nanoTime();
+        started = true; this.observer = observer; startTime = now();
         worker.execute(this::open);
     }
 
@@ -73,14 +91,15 @@ final class HomeboardScreen implements StreamScreens.Receiver {
             if (isStopping()) { cleanup(); return; }
             JSONObject current = request("/api/video-status", new JSONObject());
             if (isStopping()) { cleanup(); return; }
-            if (current.optBoolean("active") && !replaceApproved) { fail(StreamScreens.State.BUSY, "Screen is already playing"); return; }
-            String expected = current.optBoolean("active") ? current.optString("instanceId", "") : "";
-            if (current.optBoolean("active") && expected.isEmpty()) throw new IOException("Screen did not identify existing playback");
+            boolean active = current.optBoolean("active");
+            String expected = active ? current.optString("instanceId", "") : "";
+            if (active && expected.isEmpty()) throw new IOException("Screen did not identify existing playback");
+            if (active && !replaceApproved && !expected.equals(replaces)) { fail(StreamScreens.State.BUSY, "Screen is already playing"); return; }
             loading = true;
             JSONObject result = request("/api/video-play-conditional", new JSONObject().put("url", sourceUrl).put("expectedInstanceId", expected).put("tvId", expectedDeviceId));
             instance = result.optString("instanceId", "");
             if (instance.isEmpty()) throw new IOException("Screen did not identify the playback");
-            loading = false;
+            loading = false; patience.answered();
             if (isStopping()) { stopOwned(); cleanup(); return; }
             poll();
         } catch (Exception failure) {
@@ -89,38 +108,64 @@ final class HomeboardScreen implements StreamScreens.Receiver {
             else if (failure instanceof Refused && ((Refused) failure).status == 403) fail(StreamScreens.State.APPROVAL_EXPIRED, "Screen approval expired");
             else if (failure instanceof Refused && ((Refused) failure).status == 412) fail(StreamScreens.State.IDENTITY_CHANGED, "Screen identity changed");
             else if (failure instanceof Refused && ((Refused) failure).status == 409) fail(StreamScreens.State.TAKEN_OVER, "Screen playback changed");
-            else fail("Unable to start playback");
+            else fail(StreamScreens.State.FAILED, "");
         }
     }
 
     private void poll() {
         if (isStopping()) { stopOwned(); cleanup(); return; }
         try {
-            JSONObject status = request("/api/video-status", new JSONObject().put("keepAlive", true));
+            JSONObject status = request("/api/video-status", new JSONObject().put("keepAlive", true));   // a stream the user started is activity, so the TV does not drop the phone link while the video is paused
             if (isStopping()) { stopOwned(); cleanup(); return; }
-            boolean ours = status.optBoolean("active") && instance.equals(status.optString("instanceId", ""));
-            if (ours) {
-                seen = true;
-                boolean ready = status.optBoolean("ready", false);
-                if (!ready && !everReady && TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime) >= START_TIMEOUT_MS) {
-                    fail("Playback did not become ready"); return;
-                }
-                if (!ready) report(StreamScreens.State.BUFFERING, "");
-                else {
-                    everReady = true; report(status.optBoolean("playing") ? StreamScreens.State.PLAYING : StreamScreens.State.PAUSED, "");
-                    StreamScreens.Observer target;
-                    synchronized (this) { target = stopping ? null : observer; }
-                    if (target != null) target.position(status.optLong("positionMs", -1), status.optLong("lengthMs", -1));
-                    pollVolume();
-                }
-            } else if (seen) { fail(StreamScreens.State.TAKEN_OVER, "Playback was replaced"); return; }
-            else if (TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime) >= START_TIMEOUT_MS) { fail("Playback did not start"); return; }
-            worker.schedule(this::poll, POLL_MS, TimeUnit.MILLISECONDS);
+            patience.answered();
+            if (!observe(status)) return;
+            retryCommands();
         } catch (Exception failure) {
-            if (isStopping()) { stopOwned(); cleanup(); }
-            else if (failure instanceof Refused && ((Refused) failure).status == 403) fail(StreamScreens.State.APPROVAL_EXPIRED, "Screen approval expired");
-            else fail("Screen disconnected");
+            if (isStopping()) { stopOwned(); cleanup(); return; }
+            if (failure instanceof Refused && ((Refused) failure).status == 403) { fail(StreamScreens.State.APPROVAL_EXPIRED, "Screen approval expired"); return; }
+            switch (patience.missed()) {
+                case GONE: fail(StreamScreens.State.FAILED, ""); return;
+                case QUIET: report(StreamScreens.State.NOT_ANSWERING, ""); break;
+                default: break;
+            }
         }
+        schedulePoll();
+    }
+
+    private synchronized void schedulePoll() {
+        if (stopping || released) return;
+        if (nextPoll != null) nextPoll.cancel(false);
+        try { nextPoll = worker.schedule(this::poll, closely ? CLOSE_POLL_MS : POLL_MS, TimeUnit.MILLISECONDS); } catch (RejectedExecutionException over) { /* released meanwhile */ }
+    }
+
+    @Override public synchronized void watchClosely(boolean closely) {
+        if (this.closely == closely) return;
+        this.closely = closely;
+        if (closely && nextPoll != null) schedulePoll();
+    }
+
+    /** Takes one look at the TV's player. False when this screen is done. */
+    private boolean observe(JSONObject status) {
+        boolean active = status.optBoolean("active"), ours = active && instance.equals(status.optString("instanceId", ""));
+        if (!ours) {
+            if (seen && ++notOurs >= GONE_LOOKS) {
+                if (active) fail(StreamScreens.State.TAKEN_OVER, "Playback was replaced"); else fail(StreamScreens.State.ENDED, "");
+                return false;
+            }
+            if (!seen && now() - startTime >= START_TIMEOUT_MS) { fail(StreamScreens.State.FAILED, ""); return false; }
+            return true;
+        }
+        seen = true; notOurs = 0;
+        if (!status.optBoolean("ready", false)) {
+            if (!everReady && now() - startTime >= START_TIMEOUT_MS) { fail(StreamScreens.State.FAILED, ""); return false; }
+            report(StreamScreens.State.BUFFERING, ""); return true;
+        }
+        everReady = true;
+        report(status.optBoolean("playing") ? StreamScreens.State.PLAYING : StreamScreens.State.PAUSED, "");
+        StreamScreens.Observer target = listener();
+        if (target != null) target.position(status.optLong("positionMs", -1), status.optLong("lengthMs", -1));
+        if (!closely && (volumeAt == 0 || now() - volumeAt >= VOLUME_MS)) { volumeAt = now(); pollVolume(); }
+        return true;
     }
 
     /** Coalesce pending seeks and play/pause commands instead of growing a queue while the screen is slow. */
@@ -129,15 +174,19 @@ final class HomeboardScreen implements StreamScreens.Receiver {
         if ("seek".equals(action)) desiredSeek = Math.max(0, positionMs);
         else if ("play".equals(action) || "pause".equals(action)) desiredPlayback = action;
         else throw new IllegalArgumentException("Unknown playback action");
-        if (!drainScheduled) { drainScheduled = true; worker.execute(this::drain); }
+        drainSoon();
     }
 
     @Override public synchronized void volume(String action, int level, long generation) {
         if (stopping || !started) throw new IllegalStateException("Screen disconnected");
         if (!"set".equals(action) && !"mute".equals(action) && !"unmute".equals(action)) throw new IllegalArgumentException("Unknown volume action");
         desiredVolume = new VolumeCommand(action, level, generation);
-        if (!drainScheduled) { drainScheduled = true; worker.execute(this::drain); }
+        drainSoon();
     }
+
+    private synchronized void drainSoon() { if (!drainScheduled && !stopping) { drainScheduled = true; worker.execute(this::drain); } }
+    /** A jump, pause or play the TV did not answer is sent again once it answers, unless a newer one replaced it. */
+    private synchronized void retryCommands() { if (desiredSeek != null || desiredPlayback != null) drainSoon(); }
 
     private void pollVolume() {
         try { reportVolume(volumeRequest("get", 0), 0, false); }
@@ -151,8 +200,7 @@ final class HomeboardScreen implements StreamScreens.Receiver {
     }
 
     private void reportVolume(JSONObject result, long generation, boolean failed) {
-        StreamScreens.Observer target;
-        synchronized (this) { target = stopping ? null : observer; }
+        StreamScreens.Observer target = listener();
         if (target != null) target.volume(result != null && result.optBoolean("available", false),
             result == null ? -1 : result.optInt("level", -1), result != null && result.optBoolean("muted", false), generation, failed, true);
     }
@@ -161,23 +209,29 @@ final class HomeboardScreen implements StreamScreens.Receiver {
         while (true) {
             Long seek; String playback; VolumeCommand volume;
             synchronized (this) {
-                if (stopping) { drainScheduled = false; return; }
                 seek = desiredSeek; playback = desiredPlayback; volume = desiredVolume;
                 desiredSeek = null; desiredPlayback = null; desiredVolume = null;
-                if (seek == null && playback == null && volume == null) { drainScheduled = false; return; }
+                if (stopping || (seek == null && playback == null && volume == null)) { drainScheduled = false; return; }
             }
             try {
                 if (seek != null) {
-                    command("seek", seek);
-                    StreamScreens.Observer target;
-                    synchronized (this) { target = stopping ? null : observer; }
+                    JSONObject after = command("seek", seek);
+                    StreamScreens.Observer target = listener();
                     if (target != null) target.seekAccepted(seek);
+                    seek = null;
+                    if (!took(after)) return;
                 }
-                if (playback != null && !isStopping()) command(playback, 0);
+                if (playback != null && !isStopping()) { JSONObject after = command(playback, 0); playback = null; if (!took(after)) return; }
             } catch (Exception failure) {
-                if (failure instanceof Refused && ((Refused) failure).status == 403) fail(StreamScreens.State.APPROVAL_EXPIRED, "Screen approval expired");
-                else if (failure instanceof Refused && ((Refused) failure).status == 409) fail(StreamScreens.State.TAKEN_OVER, "Playback was replaced");
-                else fail("Playback control failed");
+                if (isStopping()) { synchronized (this) { drainScheduled = false; } return; }
+                if (failure instanceof Refused && ((Refused) failure).status == 403) { fail(StreamScreens.State.APPROVAL_EXPIRED, "Screen approval expired"); return; }
+                if (failure instanceof Refused && ((Refused) failure).status == 409) { fail(StreamScreens.State.TAKEN_OVER, "Playback was replaced"); return; }
+                synchronized (this) {   // one missed reply is not the end of a stream: the next answered look sends it again
+                    if (desiredSeek == null) desiredSeek = seek;
+                    if (desiredPlayback == null) desiredPlayback = playback;
+                    drainScheduled = false;
+                }
+                if (volume != null) reportVolume(null, volume.generation, true);
                 return;
             }
             if (volume != null && !isStopping()) {
@@ -187,10 +241,13 @@ final class HomeboardScreen implements StreamScreens.Receiver {
         }
     }
 
-    private void command(String action, long positionMs) throws Exception {
+    /** The TV answers a command with its state after it, so a pause shows at once and not at the next look. */
+    private boolean took(JSONObject after) { patience.answered(); return !after.has("active") || observe(after); }
+
+    private JSONObject command(String action, long positionMs) throws Exception {
         JSONObject body = new JSONObject().put("action", action).put("instanceId", instance);
         if (action.equals("seek")) body.put("positionMs", positionMs);
-        request("/api/video-control-conditional", body);
+        return request("/api/video-control-conditional", body);
     }
 
     private JSONObject request(String path, JSONObject body) throws Exception {
@@ -198,6 +255,10 @@ final class HomeboardScreen implements StreamScreens.Receiver {
         if (answer.status / 100 != 2) throw new Refused(answer.status);
         return new JSONObject(answer.body);
     }
+
+    @Override public String playback() { return instance; }
+
+    @Override public synchronized void leave() { leaving = true; stop(); }
 
     @Override public synchronized void stop() {
         if (stopping) return;
@@ -207,6 +268,7 @@ final class HomeboardScreen implements StreamScreens.Receiver {
 
     private void stopOwned() {
         if (instance.isEmpty()) return;
+        synchronized (this) { if (leaving) return; }
         try { command("stop", 0); }
         catch (Refused refused) { if (refused.status != 409) unconfirmed.run(); }
         catch (Exception ignored) { unconfirmed.run(); /* never send an unguarded stop */ }
@@ -214,13 +276,14 @@ final class HomeboardScreen implements StreamScreens.Receiver {
     }
 
     private synchronized boolean isStopping() { return stopping; }
+    private synchronized StreamScreens.Observer listener() { return stopping ? null : observer; }
     private void report(StreamScreens.State state, String detail) {
-        StreamScreens.Observer target;
-        synchronized (this) { target = stopping ? null : observer; }
+        StreamScreens.Observer target = listener();
         if (target != null) target.update(state, detail);
     }
-    private void fail(String detail) { fail(StreamScreens.State.FAILED, detail); }
+    /** This screen is done. A video that ended by itself, or was closed or replaced on the TV, has nothing left to stop. */
     private void fail(StreamScreens.State state, String detail) {
+        if (state == StreamScreens.State.ENDED || state == StreamScreens.State.TAKEN_OVER) instance = "";
         report(state, detail);
         synchronized (this) { stopping = true; }
         stopOwned();
