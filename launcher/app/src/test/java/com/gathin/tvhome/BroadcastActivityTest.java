@@ -29,8 +29,8 @@ import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 34)
 public class BroadcastActivityTest {
-    private static BroadcastApprovals approvals() {
-        BroadcastApprovals result = new BroadcastApprovals(SystemClock::elapsedRealtime, Runnable::run,
+    private static ScreenApprovals approvals() {
+        ScreenApprovals result = new ScreenApprovals(SystemClock::elapsedRealtime, Runnable::run,
             (address, port, id, token) -> new LocalHttp.Answer(200, new JSONObject().put("tvId", id).put("status", "approved").put("remaining", 60_000).toString()));
         result.offer("a", "Kitchen", "http://192.168.1.2:8080", "secret-a");
         result.offer("b", "Bedroom", "http://192.168.1.3:8080", "secret-b");
@@ -67,12 +67,12 @@ public class BroadcastActivityTest {
         } finally { service.onDestroy(); }
     }
 
-    private static final class Receiver implements StreamBroadcast.Receiver {
+    private static final class Receiver implements StreamScreens.Receiver {
         final Runnable release; final CountDownLatch ready; final CopyOnWriteArrayList<String> controls = new CopyOnWriteArrayList<>();
-        StreamBroadcast.Observer observer; volatile int volumeCalls, stops;
+        StreamScreens.Observer observer; volatile int volumeCalls, stops;
         Receiver(Runnable release, CountDownLatch ready) { this.release = release; this.ready = ready; }
-        public void start(StreamBroadcast.Observer observer) {
-            this.observer = observer; observer.update(StreamBroadcast.State.PLAYING, ""); observer.position(10_000, 90_000);
+        public void start(StreamScreens.Observer observer) {
+            this.observer = observer; observer.update(StreamScreens.State.PLAYING, ""); observer.position(10_000, 90_000);
             observer.volume(true, 50, false, 0, false); ready.countDown();
         }
         public void control(String action, long position) { controls.add(action); }
@@ -84,7 +84,7 @@ public class BroadcastActivityTest {
         StreamService service = Robolectric.buildService(StreamService.class).create().get();
         InetAddress address = InetAddress.getByName("127.0.0.1"); CountDownLatch ready = new CountDownLatch(2);
         Map<String, Receiver> receivers = new ConcurrentHashMap<>();
-        StreamBroadcastRuntime runtime = new StreamBroadcastRuntime(() -> new StreamFileServer.Source() {
+        StreamSession runtime = new StreamSession(() -> new StreamFileServer.Source() {
             public long size() { return 1; } public String mime() { return "video/mp4"; }
             public int read(long position, byte[] buffer, int offset, int length) { return -1; } public void close() { }
         }, address, "video", SystemClock::elapsedRealtime, (target, url, release) -> {
@@ -92,8 +92,8 @@ public class BroadcastActivityTest {
         });
         BroadcastActivity activity = Robolectric.buildActivity(BroadcastActivity.class, new Intent()).create().get();
         try {
-            runtime.add(new StreamBroadcastRuntime.Target("homeboard:a", "a", "Kitchen", address, 1, "secret-a", false));
-            runtime.add(new StreamBroadcastRuntime.Target("homeboard:b", "b", "Bedroom", address, 1, "secret-b", false));
+            runtime.add(new StreamSession.Target("homeboard:a", "a", "Kitchen", address, 1, "secret-a", false));
+            runtime.add(new StreamSession.Target("homeboard:b", "b", "Bedroom", address, 1, "secret-b", false));
             assertTrue(ready.await(5, TimeUnit.SECONDS));
             ReflectionHelpers.setField(service, "broadcast", runtime); StreamService.broadcasting = true; StreamService.currentName = "video.mp4";
             ReflectionHelpers.setField(activity, "approvals", approvals());

@@ -1,9 +1,15 @@
 | Date | Change |
 |------|--------|
+| [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/58e8584) | Add-a-screen plan: unplayable files are not always known in advance |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/694059e) | Add-a-screen plan: refactor first, one set of features, muted joins |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/c8dde63) | Plan: add a screen to a video that is already playing |
 
 <!--history-meta v1
+58e8584	author	Will Norris
+58e8584	added	1
+58e8584	deleted	1
+58e8584	files	1
+58e8584	body	Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPkvbQYRXDg4Q3ikhX
 694059e	author	Will Norris
 694059e	added	114
 694059e	deleted	49

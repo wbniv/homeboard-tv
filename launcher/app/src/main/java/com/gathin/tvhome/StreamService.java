@@ -109,8 +109,8 @@ public final class StreamService extends Service {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private volatile StreamFileServer server;
-    private StreamBroadcastRuntime broadcast;
-    private List<StreamBroadcastRuntime.Target> stagedBroadcast;
+    private StreamSession broadcast;
+    private List<StreamSession.Target> stagedBroadcast;
     private boolean broadcastStopping, singleActive;
     private final BroadcastBinder broadcastBinder = new BroadcastBinder();
     private final java.util.concurrent.atomic.AtomicInteger generation = new java.util.concurrent.atomic.AtomicInteger();
@@ -137,25 +137,25 @@ public final class StreamService extends Service {
         boolean isBroadcast() { checkThread(); return broadcast != null; }
         boolean isStopping() { checkThread(); return broadcastStopping; }
         boolean canStart() { checkThread(); return broadcast == null && !singleActive && server == null && stagedBroadcast == null; }
-        void stage(List<StreamBroadcastRuntime.Target> targets) {
+        void stage(List<StreamSession.Target> targets) {
             checkThread();
             if (!canStart()) throw new IllegalStateException("A stream is already active");
-            if (targets == null || targets.isEmpty() || targets.size() > StreamBroadcast.MAX_SCREENS) throw new IllegalArgumentException("Choose screens");
+            if (targets == null || targets.isEmpty() || targets.size() > StreamScreens.MAX_SCREENS) throw new IllegalArgumentException("Choose screens");
             java.util.HashSet<String> ids = new java.util.HashSet<>();
-            for (StreamBroadcastRuntime.Target target : targets) if (target == null || !ids.add(target.id)) throw new IllegalArgumentException("Duplicate screen");
+            for (StreamSession.Target target : targets) if (target == null || !ids.add(target.id)) throw new IllegalArgumentException("Duplicate screen");
             stagedBroadcast = new java.util.ArrayList<>(targets);
         }
         void unstage() { checkThread(); stagedBroadcast = null; }
-        void add(StreamBroadcastRuntime.Target target) { activeBroadcast().add(target); }
-        void addAtReference(StreamBroadcastRuntime.Target target) { activeBroadcast().addAtReference(target); }
-        void retry(StreamBroadcastRuntime.Target target, boolean atReference) { activeBroadcast().retry(target, atReference); }
+        void add(StreamSession.Target target) { activeBroadcast().add(target); }
+        void addAtReference(StreamSession.Target target) { activeBroadcast().addAtReference(target); }
+        void retry(StreamSession.Target target, boolean atReference) { activeBroadcast().retry(target, atReference); }
         void remove(String id) { activeBroadcast().remove(id); }
         void control(String action, long positionMs) { activeBroadcast().control(action, positionMs); }
         void volume(String id, String action, int level) { activeBroadcast().volume(id, action, level); }
         void stop() { checkThread(); if (broadcast != null) stopBroadcast(); }
-        List<StreamBroadcast.Status> statuses() { checkThread(); return broadcast == null ? Collections.emptyList() : broadcast.statuses(); }
-        StreamBroadcast.Reference reference() { checkThread(); return broadcast == null ? null : broadcast.reference(); }
-        private StreamBroadcastRuntime activeBroadcast() {
+        List<StreamScreens.Status> statuses() { checkThread(); return broadcast == null ? Collections.emptyList() : broadcast.statuses(); }
+        StreamScreens.Reference reference() { checkThread(); return broadcast == null ? null : broadcast.reference(); }
+        private StreamSession activeBroadcast() {
             checkThread();
             if (broadcast == null || broadcastStopping) throw new IllegalStateException("Broadcast is unavailable");
             return broadcast;
@@ -222,7 +222,7 @@ public final class StreamService extends Service {
     private void prepareBroadcast(Intent intent) {
         if (broadcast != null || server != null || singleActive) return;
         if (intent == null || intent.getData() == null || stagedBroadcast == null) { stagedBroadcast = null; stopSelf(); return; }
-        List<StreamBroadcastRuntime.Target> targets = stagedBroadcast; stagedBroadcast = null;
+        List<StreamSession.Target> targets = stagedBroadcast; stagedBroadcast = null;
         Uri uri = intent.getData();
         String name = intent.getStringExtra(EXTRA_NAME);
         if (name == null || name.isEmpty()) name = "video";
@@ -231,13 +231,13 @@ public final class StreamService extends Service {
         currentName = name; currentSize = 0; tvName = getString(R.string.hb_broadcast_screens);
         state = "starting"; detail = "";
         broadcastStopping = false;
-        broadcast = new StreamBroadcastRuntime(this, () -> new ContentSource(getContentResolver(), uri), mine, name, SystemClock::elapsedRealtime);
+        broadcast = new StreamSession(this, () -> new ContentSource(getContentResolver(), uri), mine, name, SystemClock::elapsedRealtime);
         broadcasting = true;
         Notification first = notification(name, getString(R.string.hb_stream_starting));
         if (android.os.Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC); else startForeground(NOTIFICATION, first);
         holdLocks();
         startBroadcastSession();
-        for (StreamBroadcastRuntime.Target target : targets) broadcast.add(target);
+        for (StreamSession.Target target : targets) broadcast.add(target);
         handler.post(broadcastMonitor);
     }
 
@@ -245,7 +245,7 @@ public final class StreamService extends Service {
         if (broadcast == null || broadcastStopping) return;
         broadcastStopping = true;
         update(currentName, getString(R.string.hb_group_stopping));
-        StreamBroadcastRuntime stopping = broadcast;
+        StreamSession stopping = broadcast;
         Runnable timeout = () -> finishBroadcast(stopping, true);
         handler.postDelayed(timeout, BROADCAST_STOP_TIMEOUT_MS);
         stopping.close(() -> handler.post(() -> {
@@ -254,7 +254,7 @@ public final class StreamService extends Service {
         }));
     }
 
-    private void finishBroadcast(StreamBroadcastRuntime stopping, boolean timedOut) {
+    private void finishBroadcast(StreamSession stopping, boolean timedOut) {
         if (broadcast != stopping) return;
         broadcast = null; broadcastStopping = false; broadcasting = false;
         finish(timedOut ? "failed" : "ended", timedOut ? getString(R.string.hb_broadcast_stop_unconfirmed) : "");
@@ -519,7 +519,7 @@ public final class StreamService extends Service {
     @Override public void onDestroy() {
         synchronized (lifecycleLock) { generation.incrementAndGet(); }
         singleActive = false;
-        StreamBroadcastRuntime runningBroadcast = broadcast; broadcast = null; broadcastStopping = false; broadcasting = false; stagedBroadcast = null;
+        StreamSession runningBroadcast = broadcast; broadcast = null; broadcastStopping = false; broadcasting = false; stagedBroadcast = null;
         if (runningBroadcast != null) {
             runningBroadcast.close();
             state = "failed"; detail = getString(R.string.hb_broadcast_stop_unconfirmed);
@@ -594,12 +594,12 @@ public final class StreamService extends Service {
 
     private boolean anyBroadcastPlaying() {
         if (broadcast == null) return false;
-        for (StreamBroadcast.Status item : broadcast.statuses()) if (item.state == StreamBroadcast.State.PLAYING) return true;
+        for (StreamScreens.Status item : broadcast.statuses()) if (item.state == StreamScreens.State.PLAYING) return true;
         return false;
     }
     private boolean anyBroadcastReady() {
         if (broadcast == null) return false;
-        for (StreamBroadcast.Status item : broadcast.statuses()) if (item.state == StreamBroadcast.State.PLAYING || item.state == StreamBroadcast.State.PAUSED) return true;
+        for (StreamScreens.Status item : broadcast.statuses()) if (item.state == StreamScreens.State.PLAYING || item.state == StreamScreens.State.PAUSED) return true;
         return false;
     }
     private void broadcastControl(String action, long position) {
@@ -608,7 +608,7 @@ public final class StreamService extends Service {
     }
     private void broadcastSkip(long delta) {
         if (broadcast == null || broadcastStopping) return;
-        StreamBroadcast.Reference ref = broadcast.reference();
+        StreamScreens.Reference ref = broadcast.reference();
         if (ref != null) broadcastControl("seek", Math.max(0, Math.min(Math.max(0, ref.lengthMs - 1_000), ref.positionMs + delta)));
     }
 
@@ -617,8 +617,8 @@ public final class StreamService extends Service {
             if (broadcast == null || broadcastStopping || mediaSession == null) return;
             boolean ready = anyBroadcastReady(), playing = anyBroadcastPlaying();
             boolean pending = false;
-            for (StreamBroadcast.Status item : broadcast.statuses()) pending |= item.state == StreamBroadcast.State.CONNECTING || item.state == StreamBroadcast.State.BUFFERING;
-            StreamBroadcast.Reference ref = broadcast.reference();
+            for (StreamScreens.Status item : broadcast.statuses()) pending |= item.state == StreamScreens.State.CONNECTING || item.state == StreamScreens.State.BUFFERING;
+            StreamScreens.Reference ref = broadcast.reference();
             long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP;
             if (ref != null) actions |= PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_REWIND | PlaybackState.ACTION_FAST_FORWARD;
             int observed = !ready ? (pending ? PlaybackState.STATE_BUFFERING : PlaybackState.STATE_ERROR) : playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;

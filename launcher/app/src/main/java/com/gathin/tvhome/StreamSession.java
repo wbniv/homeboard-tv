@@ -12,10 +12,10 @@ import java.util.function.LongSupplier;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Owns one source and independent, peer-restricted endpoints for a broadcast generation. */
-final class StreamBroadcastRuntime implements AutoCloseable {
+final class StreamSession implements AutoCloseable {
     interface Sources { StreamFileServer.Source open() throws IOException; }
     interface Release extends Runnable { void unconfirmed(); }
-    interface Receivers { StreamBroadcast.Receiver create(Target target, String url, Release release); }
+    interface Receivers { StreamScreens.Receiver create(Target target, String url, Release release); }
 
     static final class Target {
         final String id, deviceId, name, token;
@@ -46,7 +46,7 @@ final class StreamBroadcastRuntime implements AutoCloseable {
         }
     }
 
-    private final StreamBroadcast group;
+    private final StreamScreens group;
     private final Sources sources;
     private final Receivers receivers;
     private final InetAddress bind;
@@ -54,22 +54,22 @@ final class StreamBroadcastRuntime implements AutoCloseable {
     private final LongSupplier clock;
     private final Drain drain = new Drain();
     private final AtomicBoolean unconfirmedStop = new AtomicBoolean();
-    private final ExecutorService preparation = new ThreadPoolExecutor(StreamBroadcast.MAX_SCREENS,
-        StreamBroadcast.MAX_SCREENS, 0, TimeUnit.MILLISECONDS,
-        new ArrayBlockingQueue<>(StreamBroadcast.MAX_SCREENS), runnable -> {
+    private final ExecutorService preparation = new ThreadPoolExecutor(StreamScreens.MAX_SCREENS,
+        StreamScreens.MAX_SCREENS, 0, TimeUnit.MILLISECONDS,
+        new ArrayBlockingQueue<>(StreamScreens.MAX_SCREENS), runnable -> {
             Thread worker = new Thread(runnable, "broadcast-prepare"); worker.setDaemon(true); return worker;
         });
     private boolean closed;
 
-    StreamBroadcastRuntime(Sources sources, InetAddress bind, String name, LongSupplier clock) {
+    StreamSession(Sources sources, InetAddress bind, String name, LongSupplier clock) {
         this(null, sources, bind, name, clock, defaultReceivers(null, name));
     }
 
-    StreamBroadcastRuntime(android.content.Context context, Sources sources, InetAddress bind, String name, LongSupplier clock) {
+    StreamSession(android.content.Context context, Sources sources, InetAddress bind, String name, LongSupplier clock) {
         this(context, sources, bind, name, clock, defaultReceivers(context, name));
     }
 
-    StreamBroadcastRuntime(Sources sources, InetAddress bind, String name, LongSupplier clock, Receivers receivers) {
+    StreamSession(Sources sources, InetAddress bind, String name, LongSupplier clock, Receivers receivers) {
         this(null, sources, bind, name, clock, receivers);
     }
 
@@ -78,17 +78,17 @@ final class StreamBroadcastRuntime implements AutoCloseable {
         return (target, url, release) -> {
             if (target.castDevice != null) {
                 if (appContext == null) throw new IllegalStateException("Cast receiver requires an Android context");
-                return new CastBroadcastReceiver(appContext, target.castDevice, url, name, target.replaceApproved, release, release::unconfirmed);
+                return new CastScreen(appContext, target.castDevice, url, name, target.replaceApproved, release, release::unconfirmed);
             }
-            return new HomeboardBroadcastReceiver(target.peer.getHostAddress(), target.port, target.token, target.deviceId,
+            return new HomeboardScreen(target.peer.getHostAddress(), target.port, target.token, target.deviceId,
                 url, target.replaceApproved, release, release::unconfirmed);
         };
     }
 
-    private StreamBroadcastRuntime(android.content.Context context, Sources sources, InetAddress bind, String name, LongSupplier clock, Receivers receivers) {
+    private StreamSession(android.content.Context context, Sources sources, InetAddress bind, String name, LongSupplier clock, Receivers receivers) {
         if (sources == null || bind == null || clock == null || receivers == null) throw new IllegalArgumentException("Missing broadcast input");
         this.sources = sources; this.bind = bind; this.name = name; this.clock = clock; this.receivers = receivers;
-        group = new StreamBroadcast(clock);
+        group = new StreamScreens(clock);
     }
 
     synchronized void add(Target target) {
@@ -111,8 +111,8 @@ final class StreamBroadcastRuntime implements AutoCloseable {
     synchronized void remove(String id) { if (!closed) group.remove(id); }
     synchronized void control(String action, long positionMs) { if (!closed) group.control(action, positionMs); }
     synchronized void volume(String id, String action, int level) { if (!closed) group.volume(id, action, level); }
-    synchronized List<StreamBroadcast.Status> statuses() { return group.statuses(); }
-    synchronized StreamBroadcast.Reference reference() { return group.reference(); }
+    synchronized List<StreamScreens.Status> statuses() { return group.statuses(); }
+    synchronized StreamScreens.Reference reference() { return group.reference(); }
     boolean stopUnconfirmed() { return unconfirmedStop.get(); }
 
     @Override public void close() { close(null); }
@@ -144,15 +144,15 @@ final class StreamBroadcastRuntime implements AutoCloseable {
         }
     }
 
-    private final class EndpointReceiver implements StreamBroadcast.Receiver {
+    private final class EndpointReceiver implements StreamScreens.Receiver {
         private final Target target;
-        private StreamBroadcast.Observer observer;
-        private StreamBroadcast.Receiver delegate;
+        private StreamScreens.Observer observer;
+        private StreamScreens.Receiver delegate;
         private StreamFileServer endpoint;
         private boolean stopped, starting, released, releaseRequested;
 
         EndpointReceiver(Target target) { this.target = target; }
-        @Override public synchronized void start(StreamBroadcast.Observer observer) {
+        @Override public synchronized void start(StreamScreens.Observer observer) {
             this.observer = observer;
             drain.add();
             try { preparation.execute(this::prepare); }
@@ -171,7 +171,7 @@ final class StreamBroadcastRuntime implements AutoCloseable {
                 if (cancelled) { StreamFileServer.Source owned = source; source = null; owned.close(); return; }
                 opened = new StreamFileServer(source, bind, target.peer, name, clock);
                 source = null; // the endpoint owns it
-                StreamBroadcast.Receiver receiver;
+                StreamScreens.Receiver receiver;
                 synchronized (this) {
                     if (stopped) { opened.close(); return; }
                     endpoint = opened;
@@ -196,24 +196,24 @@ final class StreamBroadcastRuntime implements AutoCloseable {
                 if (source != null) try { source.close(); } catch (IOException ignored) { }
                 if (opened != null) opened.close();
                 synchronized (this) { if (stopped) return; }
-                observer.update(StreamBroadcast.State.FAILED, "Could not prepare this screen");
+                observer.update(StreamScreens.State.FAILED, "Could not prepare this screen");
             } finally {
                 if (!handedOff) release();
             }
         }
         @Override public void control(String action, long positionMs) {
-            StreamBroadcast.Receiver receiver;
+            StreamScreens.Receiver receiver;
             synchronized (this) { receiver = stopped ? null : delegate; }
             if (receiver != null) receiver.control(action, positionMs);
         }
         @Override public void volume(String action, int level, long generation) {
-            StreamBroadcast.Receiver receiver;
+            StreamScreens.Receiver receiver;
             synchronized (this) { receiver = stopped ? null : delegate; }
             if (receiver == null) throw new IllegalStateException("Screen volume unavailable");
             receiver.volume(action, level, generation);
         }
         @Override public void stop() {
-            StreamBroadcast.Receiver receiver;
+            StreamScreens.Receiver receiver;
             synchronized (this) {
                 if (stopped) return;
                 stopped = true;
@@ -221,7 +221,7 @@ final class StreamBroadcastRuntime implements AutoCloseable {
             }
             if (receiver != null) stopDelegate(receiver);
         }
-        private void stopDelegate(StreamBroadcast.Receiver receiver) {
+        private void stopDelegate(StreamScreens.Receiver receiver) {
             try { receiver.stop(); } catch (RuntimeException failure) { unconfirmedStop.set(true); release(); }
         }
         private void release() {

@@ -16,7 +16,7 @@ import org.json.JSONObject;
 
 /** One independently owned default-media-receiver connection inside a broadcast group. */
 @SuppressWarnings("deprecation")
-final class CastBroadcastReceiver implements StreamBroadcast.Receiver, GoogleApiClient.ConnectionCallbacks,
+final class CastScreen implements StreamScreens.Receiver, GoogleApiClient.ConnectionCallbacks,
         GoogleApiClient.OnConnectionFailedListener, Cast.MessageReceivedCallback {
     private static final String TAG = "HomeboardCast";
     private static final String MEDIA = "urn:x-cast:com.google.cast.media";
@@ -26,12 +26,12 @@ final class CastBroadcastReceiver implements StreamBroadcast.Receiver, GoogleApi
     private final String contentUrl;
     private final String contentType;
     private final boolean replaceApproved;
-    private final StreamBroadcastRuntime.Release release;
+    private final StreamSession.Release release;
     private final Runnable unconfirmed;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final AtomicBoolean finished = new AtomicBoolean();
     private GoogleApiClient client;
-    private StreamBroadcast.Observer observer;
+    private StreamScreens.Observer observer;
     private String appSession = "";
     private CastPlaybackOwnership ownership;
     private long requestId = 10, mediaSessionId = -1, statusAt, lastPosition = -1, duration;
@@ -45,8 +45,8 @@ final class CastBroadcastReceiver implements StreamBroadcast.Receiver, GoogleApi
     private boolean owned, stopping;
     private boolean sawPlayback;
 
-    CastBroadcastReceiver(android.content.Context context, CastDevice device, String contentUrl, String filename, boolean replaceApproved,
-                          StreamBroadcastRuntime.Release release, Runnable unconfirmed) {
+    CastScreen(android.content.Context context, CastDevice device, String contentUrl, String filename, boolean replaceApproved,
+                          StreamSession.Release release, Runnable unconfirmed) {
         if (context == null || device == null || contentUrl == null || contentUrl.isEmpty() || release == null || unconfirmed == null)
             throw new IllegalArgumentException("Missing Cast receiver input");
         this.context = context.getApplicationContext(); this.device = device; this.contentUrl = contentUrl;
@@ -56,10 +56,10 @@ final class CastBroadcastReceiver implements StreamBroadcast.Receiver, GoogleApi
         this.release = release; this.unconfirmed = unconfirmed;
     }
 
-    @Override public void start(StreamBroadcast.Observer observer) {
+    @Override public void start(StreamScreens.Observer observer) {
         if (this.observer != null) throw new IllegalStateException("Cast receiver already started");
         this.observer = observer;
-        observer.update(StreamBroadcast.State.CONNECTING, "Connecting to Cast screen");
+        observer.update(StreamScreens.State.CONNECTING, "Connecting to Cast screen");
         Cast.CastOptions options = Cast.CastOptions.builder(device, new Cast.Listener() {
             @Override public void onVolumeChanged() { handler.post(() -> reportVolume()); }
             @Override public void onApplicationDisconnected(int statusCode) {
@@ -83,7 +83,7 @@ final class CastBroadcastReceiver implements StreamBroadcast.Receiver, GoogleApi
         try {
             com.google.android.gms.cast.ApplicationMetadata current = Cast.CastApi.getApplicationMetadata(client);
             if (current != null && !replaceApproved) {
-                observer.update(StreamBroadcast.State.BUSY, "A Cast receiver application is already active");
+                observer.update(StreamScreens.State.BUSY, "A Cast receiver application is already active");
                 finish(true);
                 return;
             }
@@ -173,14 +173,14 @@ final class CastBroadcastReceiver implements StreamBroadcast.Receiver, GoogleApi
                 observer.seekAccepted(requestedSeek); requestedSeek = -1;
             }
             switch (state) {
-                case "PLAYING": sawPlayback = true; observer.update(StreamBroadcast.State.PLAYING, ""); break;
-                case "PAUSED": sawPlayback = true; observer.update(StreamBroadcast.State.PAUSED, ""); break;
-                case "BUFFERING": sawPlayback = true; observer.update(StreamBroadcast.State.BUFFERING, ""); break;
+                case "PLAYING": sawPlayback = true; observer.update(StreamScreens.State.PLAYING, ""); break;
+                case "PAUSED": sawPlayback = true; observer.update(StreamScreens.State.PAUSED, ""); break;
+                case "BUFFERING": sawPlayback = true; observer.update(StreamScreens.State.BUFFERING, ""); break;
                 case "IDLE":
-                    if ("FINISHED".equals(idleReason) || sawPlayback) observer.update(StreamBroadcast.State.ENDED, "");
-                    else observer.update(StreamBroadcast.State.CONNECTING, "Waiting for Cast playback");
+                    if ("FINISHED".equals(idleReason) || sawPlayback) observer.update(StreamScreens.State.ENDED, "");
+                    else observer.update(StreamScreens.State.CONNECTING, "Waiting for Cast playback");
                     break;
-                default: observer.update(StreamBroadcast.State.CONNECTING, "Waiting for Cast playback");
+                default: observer.update(StreamScreens.State.CONNECTING, "Waiting for Cast playback");
             }
         } catch (Exception invalid) {
             Log.w(TAG, "Invalid Cast playback status", invalid);
@@ -221,7 +221,7 @@ final class CastBroadcastReceiver implements StreamBroadcast.Receiver, GoogleApi
 
     private void takenOver() {
         owned = false; mediaSessionId = -1;
-        observer.update(StreamBroadcast.State.TAKEN_OVER, "Cast playback was replaced");
+        observer.update(StreamScreens.State.TAKEN_OVER, "Cast playback was replaced");
         finish(true);
     }
 
@@ -346,7 +346,7 @@ final class CastBroadcastReceiver implements StreamBroadcast.Receiver, GoogleApi
 
     private void fail(String message) {
         if (finished.get()) return;
-        observer.update(StreamBroadcast.State.FAILED, message);
+        observer.update(StreamScreens.State.FAILED, message);
         unconfirmed.run(); finish(false);
     }
 

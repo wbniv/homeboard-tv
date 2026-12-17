@@ -7,7 +7,7 @@ import java.util.Map;
 import java.util.function.LongSupplier;
 
 /** Owns independent receiver operations; receiver callbacks describe observed, not requested, state. */
-final class StreamBroadcast implements AutoCloseable {
+final class StreamScreens implements AutoCloseable {
     enum State { CONNECTING, BUFFERING, PLAYING, PAUSED, FAILED, ENDED, BUSY, APPROVAL_EXPIRED, TAKEN_OVER, IDENTITY_CHANGED }
     enum SeekState { NONE, QUEUED, DISPATCHED, ARRIVED, UNCONFIRMED, EXPIRED, FAILED }
     static final int MAX_SCREENS = 8;
@@ -87,8 +87,8 @@ final class StreamBroadcast implements AutoCloseable {
     private String playbackIntent = "";
     private String referenceId = "";
 
-    StreamBroadcast() { this(() -> System.nanoTime() / 1_000_000); }
-    StreamBroadcast(LongSupplier clock) { if (clock == null) throw new IllegalArgumentException("Missing clock"); this.clock = clock; }
+    StreamScreens() { this(() -> System.nanoTime() / 1_000_000); }
+    StreamScreens(LongSupplier clock) { if (clock == null) throw new IllegalArgumentException("Missing clock"); this.clock = clock; }
 
     synchronized void add(String id, String name, Receiver receiver) {
         add(id, name, receiver, null);
@@ -124,11 +124,11 @@ final class StreamBroadcast implements AutoCloseable {
         }
         entries.put(id, entry);
         try { receiver.start(new Observer() {
-            public void update(State state, String detail) { StreamBroadcast.this.update(entry, state, detail); }
-            public void position(long position, long length) { StreamBroadcast.this.position(entry, position, length); }
-            public void seekAccepted(long position) { StreamBroadcast.this.seekAccepted(entry, position); }
+            public void update(State state, String detail) { StreamScreens.this.update(entry, state, detail); }
+            public void position(long position, long length) { StreamScreens.this.position(entry, position, length); }
+            public void seekAccepted(long position) { StreamScreens.this.seekAccepted(entry, position); }
             public void volume(boolean available, int level, boolean muted, long generation, boolean failed, boolean playbackVolume) {
-                StreamBroadcast.this.volumeObserved(entry, available, level, muted, generation, failed, playbackVolume);
+                StreamScreens.this.volumeObserved(entry, available, level, muted, generation, failed, playbackVolume);
             }
         }); }
         catch (RuntimeException failure) { update(entry, State.FAILED, failure.getMessage()); stop(entry); }

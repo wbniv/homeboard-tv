@@ -325,9 +325,9 @@ public class PhoneVideosTest {
     @Test public void broadcastReceiverUsesTheAuthenticatedPhoneApi() throws Exception {
         attachOnPlay = true;
         CountDownLatch playing = new CountDownLatch(1), released = new CountDownLatch(1);
-        HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver("127.0.0.1", server.getListeningPort(), token,
+        HomeboardScreen receiver = new HomeboardScreen("127.0.0.1", server.getListeningPort(), token,
             "test-tv", "http://127.0.0.1:9999/test.mp4", false, released::countDown, () -> { });
-        receiver.start((state, detail) -> { if (state == StreamBroadcast.State.PLAYING) playing.countDown(); });
+        receiver.start((state, detail) -> { if (state == StreamScreens.State.PLAYING) playing.countDown(); });
         assertTrue(playing.await(5, TimeUnit.SECONDS));
         receiver.stop();
         assertTrue(released.await(5, TimeUnit.SECONDS));

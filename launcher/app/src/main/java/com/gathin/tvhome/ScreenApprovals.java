@@ -17,7 +17,7 @@ import java.util.function.LongSupplier;
 import org.json.JSONObject;
 
 /** In-memory, separately checked phone approvals; never put tokens in saved UI state. */
-final class BroadcastApprovals {
+final class ScreenApprovals {
     private static final ScheduledExecutorService EXPIRY = Executors.newSingleThreadScheduledExecutor(runnable -> {
         Thread worker = new Thread(runnable, "broadcast-approval-expiry"); worker.setDaemon(true); return worker;
     });
@@ -44,7 +44,7 @@ final class BroadcastApprovals {
     private final Check check;
     private final LongSupplier clock;
 
-    BroadcastApprovals(LongSupplier clock) {
+    ScreenApprovals(LongSupplier clock) {
         this(clock, new ThreadPoolExecutor(4, 4, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(16), runnable -> {
             Thread worker = new Thread(runnable, "broadcast-approval"); worker.setDaemon(true); return worker;
         }), (address, port, deviceId, token) -> {
@@ -55,7 +55,7 @@ final class BroadcastApprovals {
         });
     }
 
-    BroadcastApprovals(LongSupplier clock, Executor executor, Check check) {
+    ScreenApprovals(LongSupplier clock, Executor executor, Check check) {
         if (clock == null || executor == null || check == null) throw new IllegalArgumentException("Missing approval input");
         this.clock = clock; this.executor = executor; this.check = check;
     }
@@ -72,7 +72,7 @@ final class BroadcastApprovals {
         InetAddress address = localAddress(uri.getHost());
         Entry entry = new Entry(id, name, token, address, uri.getPort());
         synchronized (this) {
-            if (!entries.containsKey(id) && entries.size() >= StreamBroadcast.MAX_SCREENS) throw new IllegalStateException("Too many screens");
+            if (!entries.containsKey(id) && entries.size() >= StreamScreens.MAX_SCREENS) throw new IllegalStateException("Too many screens");
             Entry old = entries.put(id, entry);
             if (old != null) old.token = null;
         }
@@ -120,7 +120,7 @@ final class BroadcastApprovals {
             if (state == State.READY) {
                 long lifetime = Math.min(remaining, PhoneEditorSession.IDLE);
                 entry.deadline = clock.getAsLong() + lifetime;
-                EXPIRY.schedule(() -> { synchronized (BroadcastApprovals.this) { if (entries.get(entry.id) == entry) expire(entry); } }, lifetime, TimeUnit.MILLISECONDS);
+                EXPIRY.schedule(() -> { synchronized (ScreenApprovals.this) { if (entries.get(entry.id) == entry) expire(entry); } }, lifetime, TimeUnit.MILLISECONDS);
             } else entry.token = null;
         }
     }
@@ -131,12 +131,12 @@ final class BroadcastApprovals {
         return result;
     }
 
-    synchronized StreamBroadcastRuntime.Target target(String id, boolean replaceApproved) {
+    synchronized StreamSession.Target target(String id, boolean replaceApproved) {
         Entry entry = entries.get(id);
         if (entry == null) throw new IllegalArgumentException("Unknown screen");
         expire(entry);
         if (entry.state != State.READY) throw new IllegalStateException("Screen approval unavailable");
-        return new StreamBroadcastRuntime.Target("homeboard:" + entry.id, entry.id, entry.name, entry.address, entry.port, entry.token, replaceApproved);
+        return new StreamSession.Target("homeboard:" + entry.id, entry.id, entry.name, entry.address, entry.port, entry.token, replaceApproved);
     }
 
     synchronized void remove(String id) { Entry removed = entries.remove(id); if (removed != null) removed.token = null; }

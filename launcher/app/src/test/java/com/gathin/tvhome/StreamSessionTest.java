@@ -12,7 +12,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-public class StreamBroadcastRuntimeTest {
+public class StreamSessionTest {
     private static final byte[] DATA = "abcdef".getBytes(StandardCharsets.US_ASCII);
     private static final class Source implements StreamFileServer.Source {
         final AtomicInteger closes;
@@ -26,8 +26,8 @@ public class StreamBroadcastRuntimeTest {
         }
         public void close() { closes.incrementAndGet(); }
     }
-    private static StreamBroadcastRuntime.Target target(String id) throws Exception {
-        return new StreamBroadcastRuntime.Target(id, id, id, InetAddress.getByName("127.0.0.1"), 1234, "approval", false);
+    private static StreamSession.Target target(String id) throws Exception {
+        return new StreamSession.Target(id, id, id, InetAddress.getByName("127.0.0.1"), 1234, "approval", false);
     }
     private static void await(CountDownLatch latch) throws Exception { assertTrue(latch.await(5, TimeUnit.SECONDS)); }
     private static String read(String url) throws Exception {
@@ -45,7 +45,7 @@ public class StreamBroadcastRuntimeTest {
         AtomicInteger calls = new AtomicInteger(), closes = new AtomicInteger();
         CountDownLatch opening = new CountDownLatch(1), proceed = new CountDownLatch(1), ready = new CountDownLatch(1);
         Map<String, String> urls = new ConcurrentHashMap<>();
-        StreamBroadcastRuntime.Sources sources = () -> {
+        StreamSession.Sources sources = () -> {
             if (calls.incrementAndGet() == 1) {
                 opening.countDown();
                 try { if (!proceed.await(5, TimeUnit.SECONDS)) throw new IOException("timed out"); }
@@ -53,9 +53,9 @@ public class StreamBroadcastRuntimeTest {
             }
             return new Source(closes);
         };
-        try (StreamBroadcastRuntime runtime = new StreamBroadcastRuntime(sources, InetAddress.getByName("127.0.0.1"), "video.mp4", System::currentTimeMillis,
-            (screen, url, release) -> new StreamBroadcast.Receiver() {
-                public void start(StreamBroadcast.Observer observer) { urls.put(screen.id, url); observer.update(StreamBroadcast.State.PLAYING, ""); ready.countDown(); }
+        try (StreamSession runtime = new StreamSession(sources, InetAddress.getByName("127.0.0.1"), "video.mp4", System::currentTimeMillis,
+            (screen, url, release) -> new StreamScreens.Receiver() {
+                public void start(StreamScreens.Observer observer) { urls.put(screen.id, url); observer.update(StreamScreens.State.PLAYING, ""); ready.countDown(); }
                 public void control(String action, long position) { }
                 public void stop() { release.run(); }
             })) {
@@ -64,7 +64,7 @@ public class StreamBroadcastRuntimeTest {
             assertEquals("abcdef", read(urls.get("fast")));
             runtime.remove("slow"); proceed.countDown();
             awaitCloses(closes, 1);
-            assertEquals(StreamBroadcast.State.PLAYING, runtime.statuses().get(0).state);
+            assertEquals(StreamScreens.State.PLAYING, runtime.statuses().get(0).state);
             assertEquals("abcdef", read(urls.get("fast")));
         } finally { proceed.countDown(); }
         awaitCloses(closes, 2);
@@ -73,13 +73,13 @@ public class StreamBroadcastRuntimeTest {
     @Test public void removeDuringReceiverStartDefersStopUntilStartReturns() throws Exception {
         AtomicInteger closes = new AtomicInteger(), stops = new AtomicInteger();
         CountDownLatch starting = new CountDownLatch(1), proceed = new CountDownLatch(1), stopped = new CountDownLatch(1);
-        try (StreamBroadcastRuntime runtime = new StreamBroadcastRuntime(() -> new Source(closes), InetAddress.getByName("127.0.0.1"), "video", System::currentTimeMillis,
-            (screen, url, release) -> new StreamBroadcast.Receiver() {
-                public void start(StreamBroadcast.Observer observer) {
+        try (StreamSession runtime = new StreamSession(() -> new Source(closes), InetAddress.getByName("127.0.0.1"), "video", System::currentTimeMillis,
+            (screen, url, release) -> new StreamScreens.Receiver() {
+                public void start(StreamScreens.Observer observer) {
                     starting.countDown();
                     try { if (!proceed.await(5, TimeUnit.SECONDS)) throw new IllegalStateException("timed out"); }
                     catch (InterruptedException e) { throw new IllegalStateException(e); }
-                    observer.update(StreamBroadcast.State.PLAYING, "");
+                    observer.update(StreamScreens.State.PLAYING, "");
                 }
                 public void control(String action, long position) { }
                 public void stop() { stops.incrementAndGet(); release.run(); stopped.countDown(); }
@@ -97,14 +97,14 @@ public class StreamBroadcastRuntimeTest {
     @Test public void receiverFailureAndStaleCallbackDoNotAffectReplacement() throws Exception {
         AtomicInteger closes = new AtomicInteger(), created = new AtomicInteger();
         CountDownLatch firstReady = new CountDownLatch(1), secondReady = new CountDownLatch(1);
-        StreamBroadcast.Observer[] old = new StreamBroadcast.Observer[1];
-        try (StreamBroadcastRuntime runtime = new StreamBroadcastRuntime(() -> new Source(closes), InetAddress.getByName("127.0.0.1"), "video", System::currentTimeMillis,
+        StreamScreens.Observer[] old = new StreamScreens.Observer[1];
+        try (StreamSession runtime = new StreamSession(() -> new Source(closes), InetAddress.getByName("127.0.0.1"), "video", System::currentTimeMillis,
             (screen, url, release) -> {
                 int generation = created.incrementAndGet();
-                return new StreamBroadcast.Receiver() {
-                    public void start(StreamBroadcast.Observer observer) {
-                        if (generation == 1) { old[0] = observer; observer.update(StreamBroadcast.State.PLAYING, ""); firstReady.countDown(); }
-                        else { observer.update(StreamBroadcast.State.PLAYING, ""); secondReady.countDown(); }
+                return new StreamScreens.Receiver() {
+                    public void start(StreamScreens.Observer observer) {
+                        if (generation == 1) { old[0] = observer; observer.update(StreamScreens.State.PLAYING, ""); firstReady.countDown(); }
+                        else { observer.update(StreamScreens.State.PLAYING, ""); secondReady.countDown(); }
                     }
                     public void control(String action, long position) { }
                     public void stop() { release.run(); }
@@ -113,8 +113,8 @@ public class StreamBroadcastRuntimeTest {
             runtime.add(target("same")); await(firstReady);
             runtime.remove("same");
             runtime.add(target("same")); await(secondReady);
-            old[0].update(StreamBroadcast.State.FAILED, "old session");
-            assertEquals(StreamBroadcast.State.PLAYING, runtime.statuses().get(0).state);
+            old[0].update(StreamScreens.State.FAILED, "old session");
+            assertEquals(StreamScreens.State.PLAYING, runtime.statuses().get(0).state);
             awaitCloses(closes, 1);
         }
         awaitCloses(closes, 2);
@@ -125,7 +125,7 @@ public class StreamBroadcastRuntimeTest {
         CountDownLatch opening = new CountDownLatch(1), finishOpen = new CountDownLatch(1);
         CountDownLatch receiverReady = new CountDownLatch(1), stopCalled = new CountDownLatch(1), drained = new CountDownLatch(1);
         Runnable[] finishStop = new Runnable[1];
-        StreamBroadcastRuntime runtime = new StreamBroadcastRuntime(() -> {
+        StreamSession runtime = new StreamSession(() -> {
             if (opens.incrementAndGet() == 1) {
                 opening.countDown();
                 try { if (!finishOpen.await(5, TimeUnit.SECONDS)) throw new IOException("timed out"); }
@@ -133,8 +133,8 @@ public class StreamBroadcastRuntimeTest {
             }
             return new Source(closes);
         }, InetAddress.getByName("127.0.0.1"), "video", System::currentTimeMillis,
-            (screen, url, release) -> new StreamBroadcast.Receiver() {
-                public void start(StreamBroadcast.Observer observer) { receiverReady.countDown(); }
+            (screen, url, release) -> new StreamScreens.Receiver() {
+                public void start(StreamScreens.Observer observer) { receiverReady.countDown(); }
                 public void control(String action, long position) { }
                 public void stop() { finishStop[0] = release; stopCalled.countDown(); }
             });

@@ -15,12 +15,12 @@ import org.robolectric.util.ReflectionHelpers;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class) @Config(sdk = 34)
-public class StreamBroadcastServiceTest {
+public class StreamServiceTest {
     @Test public void stagingKeepsTargetsInsideServiceAndRejectsDuplicateScreens() throws Exception {
         StreamService service = Robolectric.buildService(StreamService.class).create().get();
         StreamService.BroadcastBinder binder = (StreamService.BroadcastBinder) service.onBind(new Intent());
         InetAddress address = InetAddress.getByName("127.0.0.1");
-        StreamBroadcastRuntime.Target target = new StreamBroadcastRuntime.Target("homeboard:one", "one", "One", address, 1, "approval", false);
+        StreamSession.Target target = new StreamSession.Target("homeboard:one", "one", "One", address, 1, "approval", false);
         try {
             assertTrue(binder.canStart());
             assertThrows(IllegalArgumentException.class, () -> binder.stage(java.util.List.of(target, target)));
@@ -35,16 +35,16 @@ public class StreamBroadcastServiceTest {
         StreamService service = Robolectric.buildService(StreamService.class).create().get();
         InetAddress address = InetAddress.getByName("127.0.0.1"); CountDownLatch ready = new CountDownLatch(1);
         java.util.concurrent.CopyOnWriteArrayList<String> commands = new java.util.concurrent.CopyOnWriteArrayList<>();
-        StreamBroadcastRuntime runtime = new StreamBroadcastRuntime(() -> new StreamFileServer.Source() {
+        StreamSession runtime = new StreamSession(() -> new StreamFileServer.Source() {
             public long size() { return 1; } public String mime() { return "video/mp4"; }
             public int read(long position, byte[] buffer, int offset, int length) { return -1; } public void close() { }
-        }, address, "video", android.os.SystemClock::elapsedRealtime, (target, url, release) -> new StreamBroadcast.Receiver() {
-            public void start(StreamBroadcast.Observer observer) { observer.update(StreamBroadcast.State.PLAYING, ""); observer.position(20_000, 90_000); ready.countDown(); }
+        }, address, "video", android.os.SystemClock::elapsedRealtime, (target, url, release) -> new StreamScreens.Receiver() {
+            public void start(StreamScreens.Observer observer) { observer.update(StreamScreens.State.PLAYING, ""); observer.position(20_000, 90_000); ready.countDown(); }
             public void control(String action, long position) { commands.add(action + ":" + position); }
             public void stop() { release.run(); }
         });
         try {
-            runtime.add(new StreamBroadcastRuntime.Target("one", "one", "One", address, 1, "approval", false));
+            runtime.add(new StreamSession.Target("one", "one", "One", address, 1, "approval", false));
             assertTrue(ready.await(5, TimeUnit.SECONDS));
             ReflectionHelpers.setField(service, "broadcast", runtime); StreamService.currentName = "video";
             ReflectionHelpers.callInstanceMethod(service, "startBroadcastSession");
@@ -60,20 +60,20 @@ public class StreamBroadcastServiceTest {
     @Test public void stopTimeoutReportsUnconfirmedAndIgnoresLateCleanup() throws Exception {
         StreamService service = Robolectric.buildService(StreamService.class).create().get();
         CountDownLatch ready = new CountDownLatch(1), stopped = new CountDownLatch(1);
-        StreamBroadcastRuntime.Release[] release = new StreamBroadcastRuntime.Release[1];
+        StreamSession.Release[] release = new StreamSession.Release[1];
         InetAddress address = InetAddress.getByName("127.0.0.1");
-        StreamBroadcastRuntime runtime = new StreamBroadcastRuntime(() -> new StreamFileServer.Source() {
+        StreamSession runtime = new StreamSession(() -> new StreamFileServer.Source() {
             public long size() { return 1; }
             public String mime() { return "video/mp4"; }
             public int read(long position, byte[] buffer, int offset, int length) { return -1; }
             public void close() { }
-        }, address, "video", System::currentTimeMillis, (target, url, done) -> new StreamBroadcast.Receiver() {
-            public void start(StreamBroadcast.Observer observer) { ready.countDown(); }
+        }, address, "video", System::currentTimeMillis, (target, url, done) -> new StreamScreens.Receiver() {
+            public void start(StreamScreens.Observer observer) { ready.countDown(); }
             public void control(String action, long position) { }
             public void stop() { release[0] = done; stopped.countDown(); }
         });
         try {
-            runtime.add(new StreamBroadcastRuntime.Target("one", "one", "One", address, 1, "approval", false));
+            runtime.add(new StreamSession.Target("one", "one", "One", address, 1, "approval", false));
             assertTrue(ready.await(5, TimeUnit.SECONDS));
             ReflectionHelpers.setField(service, "broadcast", runtime); StreamService.state = "starting";
             service.onStartCommand(new Intent(service, StreamService.class).setAction(StreamService.ACTION_STOP), 0, 1);
@@ -90,17 +90,17 @@ public class StreamBroadcastServiceTest {
         StreamService service = Robolectric.buildService(StreamService.class).create().get();
         CountDownLatch ready = new CountDownLatch(1), stopped = new CountDownLatch(1);
         InetAddress address = InetAddress.getByName("127.0.0.1");
-        StreamBroadcastRuntime runtime = new StreamBroadcastRuntime(() -> new StreamFileServer.Source() {
+        StreamSession runtime = new StreamSession(() -> new StreamFileServer.Source() {
             public long size() { return 1; }
             public String mime() { return "video/mp4"; }
             public int read(long position, byte[] buffer, int offset, int length) { return -1; }
             public void close() { }
-        }, address, "video", System::currentTimeMillis, (target, url, done) -> new StreamBroadcast.Receiver() {
-            public void start(StreamBroadcast.Observer observer) { ready.countDown(); }
+        }, address, "video", System::currentTimeMillis, (target, url, done) -> new StreamScreens.Receiver() {
+            public void start(StreamScreens.Observer observer) { ready.countDown(); }
             public void control(String action, long position) { }
             public void stop() { done.run(); stopped.countDown(); }
         });
-        runtime.add(new StreamBroadcastRuntime.Target("one", "one", "One", address, 1, "approval", false));
+        runtime.add(new StreamSession.Target("one", "one", "One", address, 1, "approval", false));
         assertTrue(ready.await(5, TimeUnit.SECONDS));
         ReflectionHelpers.setField(service, "broadcast", runtime);
         try {
@@ -115,20 +115,20 @@ public class StreamBroadcastServiceTest {
     @Test public void stopKeepsServiceUntilReceiverReleasesAndReportsUnconfirmedStop() throws Exception {
         StreamService service = Robolectric.buildService(StreamService.class).create().get();
         CountDownLatch ready = new CountDownLatch(1), stopped = new CountDownLatch(1);
-        StreamBroadcastRuntime.Release[] release = new StreamBroadcastRuntime.Release[1];
+        StreamSession.Release[] release = new StreamSession.Release[1];
         InetAddress address = InetAddress.getByName("127.0.0.1");
-        StreamBroadcastRuntime runtime = new StreamBroadcastRuntime(() -> new StreamFileServer.Source() {
+        StreamSession runtime = new StreamSession(() -> new StreamFileServer.Source() {
             public long size() { return 1; }
             public String mime() { return "video/mp4"; }
             public int read(long position, byte[] buffer, int offset, int length) { return -1; }
             public void close() { }
-        }, address, "video", System::currentTimeMillis, (target, url, done) -> new StreamBroadcast.Receiver() {
-            public void start(StreamBroadcast.Observer observer) { ready.countDown(); }
+        }, address, "video", System::currentTimeMillis, (target, url, done) -> new StreamScreens.Receiver() {
+            public void start(StreamScreens.Observer observer) { ready.countDown(); }
             public void control(String action, long position) { }
             public void stop() { release[0] = done; stopped.countDown(); }
         });
         try {
-            runtime.add(new StreamBroadcastRuntime.Target("one", "one", "One", address, 1, "approval", false));
+            runtime.add(new StreamSession.Target("one", "one", "One", address, 1, "approval", false));
             assertTrue(ready.await(5, TimeUnit.SECONDS));
             ReflectionHelpers.setField(service, "broadcast", runtime); StreamService.state = "starting";
             service.onStartCommand(new Intent(service, StreamService.class).setAction(StreamService.ACTION_STOP), 0, 1);

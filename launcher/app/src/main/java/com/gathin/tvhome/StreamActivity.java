@@ -33,8 +33,8 @@ import android.widget.Button;
  */
 public final class StreamActivity extends Activity {
     private static final int PICK = 41, NOTIFICATIONS = 42, PICK_FOLDER = 43;
-    private static final BroadcastApprovals BROADCAST_APPROVALS = new BroadcastApprovals(SystemClock::elapsedRealtime);
-    static BroadcastApprovals broadcastApprovals() { return BROADCAST_APPROVALS; }
+    private static final ScreenApprovals BROADCAST_APPROVALS = new ScreenApprovals(SystemClock::elapsedRealtime);
+    static ScreenApprovals broadcastApprovals() { return BROADCAST_APPROVALS; }
     private String tv = "", token = "", tvName = "";
     private String tvId = "";
     private static final class ScreenLink {

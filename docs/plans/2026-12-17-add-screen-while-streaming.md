@@ -1,6 +1,6 @@
 # Add a screen to a video that is already playing
 
-**Status: plan, not built.** It builds on the [multi-screen broadcast plan](2026-12-14-multi-screen-broadcast.md) and replaces its separate "Play on multiple screens" page.
+**Status: being built** (stage 1), from 2026‑12‑17. It builds on the [multi-screen broadcast plan](2026-12-14-multi-screen-broadcast.md) and replaces its separate "Play on multiple screens" page.
 
 ## Why
 
@@ -33,7 +33,13 @@ Play, pause, skip and the scrubber act on every screen. **Stop** ends them all.
 6. A screen that can't join gives the reason and offers **Replace** or **Retry**. The others keep playing.
 7. After a removal, **Put it back** stays for 10 seconds. With one screen left, the page is as it was in picture 1, and there is no **Remove**: **Stop** does that job.
 
-**Change screen** stays, and gets better: the new screen starts at the current position, and the old one stops once the new one is playing. The new screen has its sound on, because it takes over from the old one. The button shows only while one screen is playing.
+[![The time under the scrubber, the keypad, and a time past the end](2026-12-17-add-screen-while-streaming/jump-to-time.png)](2026-12-17-add-screen-while-streaming/jump-to-time.html)
+
+8. Tapping the time under the scrubber opens **Go to a time**.
+9. Digits fill in from the right, as on a microwave: 3, 1, 0, 7 is 31:07. **Go** moves every screen there, like the scrubber.
+10. A time past the end says how long the video is, and **Go** stays off.
+
+**Change screen** stays, has an icon like the other buttons, and gets better: the new screen starts at the current position, and the old one stops once the new one is playing. The new screen has its sound on, because it takes over from the old one. The button shows only while one screen is playing.
 
 ## Approach
 
@@ -48,8 +54,8 @@ Will, 2026‑12‑17: "sounds like some refactoring is called for?" Yes. Almost 
 | Job | Single screen | Multiple screens | After |
 | --- | --- | --- | --- |
 | The phone page | `StreamActivity` | `BroadcastActivity` | `StreamActivity` |
-| Finding screens | `CastDestinations` | A second search in `BroadcastActivity`, and `BroadcastApprovals` | `ScreenFinder`, which uses `BroadcastApprovals` |
-| Play, pause, jump, stop | Inside `StreamService` | `StreamBroadcast`, `StreamBroadcastRuntime` | `StreamSession` |
+| Finding screens | `CastDestinations` | A second search in `BroadcastActivity`, and `BroadcastApprovals` | `ScreenFinder`, which uses `ScreenApprovals` |
+| Play, pause, jump, stop | Inside `StreamService` | `StreamBroadcast`, `StreamBroadcastRuntime` | `StreamScreens` (the list) inside `StreamSession` |
 | Talking to a Homeboard TV | Inside `StreamService` | `HomeboardBroadcastReceiver` | `HomeboardScreen` |
 | Talking to a Cast screen | Inside `StreamService`, by Google's managed session | `CastBroadcastReceiver`, by a direct connection | `CastScreen` |
 | The file and MKV preparation | Inside `StreamService` | The file only | `StreamSource` |
@@ -175,6 +181,14 @@ stateDiagram-v2
 - **A TV that is both** appears once, matched by its network address. It is added as a Homeboard TV if approved, otherwise by Cast.
 - Cast2 refused connections on the usual Cast port (8009) on 2026‑12‑17, so it may only be addable by scanning. Stage 4 checks this.
 
+### Asked for while this was being built
+
+Will, 2026‑12‑17. The first two were typed into another session and passed on:
+
+- "update plan: add option to jump to specific time": **Go to a time**, above.
+- "let's add an icon to the change screen button, too, eh?": done in the pictures above.
+- On **Change screen** stopping the video first: "that seems ok as long as it continues playing (from the same point) on the chosen screen to change to". It continues from the same point, and the old screen plays until the new one does, so a change that fails loses nothing.
+
 ## Stages
 
 1. **Refactor into one system with one set of features.** No new buttons. Each step is its own commit, with the app working after it:
@@ -186,7 +200,7 @@ stateDiagram-v2
    6. Delete the single-screen code, `CastDestinations` and `StreamBroadcastServers`. The word "broadcast" goes from the names.
    7. One set of words, English and Thai.
    8. Install it and repeat today's streaming on real screens.
-2. **Add and remove.** `StreamActivity` shows the list, with **Add a screen**, **Change screen**, **Remove**, **Put it back** and **Unmute**. Screens load at a position, and muted, as above. `BroadcastActivity` is deleted. The notification says "Streaming to Project Room and 1 more". English and Thai together.
+2. **Add and remove.** `StreamActivity` shows the list, with **Add a screen**, **Change screen**, **Remove**, **Put it back**, **Unmute** and **Go to a time**. Screens load at a position, and muted, as above. `BroadcastActivity` is deleted. The notification says "Streaming to Project Room and 1 more". English and Thai together.
 3. **Scan to add.** Scanning another TV's code during a stream offers to add it.
 4. **Check on real screens,** and measure how far apart they are.
 
@@ -210,19 +224,20 @@ On the TV, stage 2 changes `PhoneVideos` and `VideoPlayerActivity`. Everything e
 
 ## Verification
 
-1. `task broadcast:check` passes, with new tests: every row of the feature table on both kinds of screen, a load that carries a position, a load that starts muted on each kind of screen, one missed reply, a shared prepared MKV, and replacing the video on all screens.
+1. `task stream:check` passes, with new tests: every row of the feature table on both kinds of screen, a load that carries a position, a load that starts muted on each kind of screen, one missed reply, a shared prepared MKV, and replacing the video on all screens.
 2. Test: start on one screen, then add a second. The first screen receives no command at all.
 3. Test: **Add a screen** starts muted, and **Change screen** starts with sound. A screen that cannot confirm the mute does not start. A device that was muted as a whole gets its earlier setting back after Unmute, Remove and Stop.
-4. Test: remove the second screen. Only that screen is stopped, and the first receives no command.
-5. Test: the added screen is refused, busy or never answers. The first plays on, and the row gives the reason.
-6. Test: scan a second TV's code while streaming. The stream's own screen is unchanged and the offer to add appears.
-7. `task check` passes, English and Thai included.
-8. On real screens, stream to Project Room, then add the Nest. The first picture does not pause, the Nest makes no sound until it is unmuted, and the gap between the two is measured.
-9. On real screens, the same with a Homeboard TV added by scanning its code.
-10. On real screens, remove the added screen, put it back, then use **Change screen**.
-11. On real screens, add a Cast screen while an MKV plays on a Homeboard TV.
-12. After stage 1, on real screens: stream to a Homeboard TV, to the Nest and to Project Room, one at a time. Play, pause, jump, volume, an MKV, choosing another video, the lock screen controls and Stop all match the last column of the feature table.
-13. With two screens playing a high-bitrate file for 10 minutes, neither buffers.
+4. Test: **Go to a time** turns typed digits into the right position, refuses a time past the end, and moves every screen.
+5. Test: remove the second screen. Only that screen is stopped, and the first receives no command.
+6. Test: the added screen is refused, busy or never answers. The first plays on, and the row gives the reason.
+7. Test: scan a second TV's code while streaming. The stream's own screen is unchanged and the offer to add appears.
+8. `task check` passes, English and Thai included.
+9. On real screens, stream to Project Room, then add the Nest. The first picture does not pause, the Nest makes no sound until it is unmuted, and the gap between the two is measured.
+10. On real screens, the same with a Homeboard TV added by scanning its code.
+11. On real screens, remove the added screen, put it back, then use **Change screen**.
+12. On real screens, add a Cast screen while an MKV plays on a Homeboard TV.
+13. After stage 1, on real screens: stream to a Homeboard TV, to the Nest and to Project Room, one at a time. Play, pause, jump, volume, an MKV, choosing another video, the lock screen controls and Stop all match the last column of the feature table.
+14. With two screens playing a high-bitrate file for 10 minutes, neither buffers.
 
 ### Checklist
 
