@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/0dd3c97) | Index the add-a-screen plan and park its two deferrals |
 | [2026-12-15](https://github.com/wbniv/homeboard-tv/commit/1e6072a) | Implement multi-screen casting and state-based volume |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/9d5fde9) | Add phone volume controls and document Cast2 limitation |
 | [2026-12-14](https://github.com/wbniv/homeboard-tv/commit/ec840c8) | Add folder video browsing and initial MKV preparation |
@@ -97,6 +98,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+0dd3c97	author	Will Norris
+0dd3c97	added	1
+0dd3c97	deleted	0
+0dd3c97	files	1
+0dd3c97	body	Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPkvbQYRXDg4Q3ikhX
 1e6072a	author	Will Norris
 1e6072a	added	1
 1e6072a	deleted	1
