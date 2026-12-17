@@ -35,10 +35,13 @@ public class PodcastTvUiTest {
         assertTrue("the qualifier makes this a TV",TouchUi.television(activity.get()));
         content=build();
     }
+    private boolean refreshedOnOpen;
     private PodcastExpanded build(){
         var a=activity.get();a.setTheme(android.R.style.Theme_DeviceDefault_NoActionBar);
         var host=new WidgetExpansion(a,HomeLayout.PODCAST,"Podcasts",PaletteColors.from(0xff101a23),100,0,null,(h,b)->null,()->{},()->{});
         var built=new PodcastExpanded(host,new Bundle(),false);
+        // Read before the looper runs: the refresh of an unreachable feed can fail so fast that the idle() below already clears busy.
+        refreshedOnOpen=ReflectionHelpers.getField(built,"busy");
         a.setContentView(built.view());if(!shown){activity.start().resume().visible();shown=true;}shadowOf(Looper.getMainLooper()).idle();
         return built;
     }
@@ -114,9 +117,9 @@ public class PodcastTvUiTest {
         assertNull("no search box",ReflectionHelpers.getField(content,"find"));assertNull("no Earlier row",tagged("earlier"));
     }
     @Test public void aFreshFeedIsNotFetchedAndAStaleOneIs(){
-        assertFalse("fetched just now: no refresh on open",ReflectionHelpers.<Boolean>getField(content,"busy"));
+        assertFalse("fetched just now: no refresh on open",refreshedOnOpen);
         content.close();try(var store=new PodcastStore(RuntimeEnvironment.getApplication())){store.fetched(FEED,System.currentTimeMillis()-31*60_000L);}
-        content=build();assertTrue("older than 30 minutes: refreshed on open",ReflectionHelpers.<Boolean>getField(content,"busy"));
+        content=build();assertTrue("older than 30 minutes: refreshed on open",refreshedOnOpen);
     }
     private void press(View v,int key){v.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,key));v.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP,key));shadowOf(Looper.getMainLooper()).idle();}
     private long today(){return PodcastTimeline.epochDay(System.currentTimeMillis(),java.time.ZoneId.systemDefault());}
