@@ -85,7 +85,12 @@ android {
         }
     }
 
-    testOptions { unitTests.includeAndroidResources = true }
+    testOptions {
+        unitTests.includeAndroidResources = true
+        // Robolectric closes a ParcelFileDescriptor by moving FileDescriptor.fd, which JDK 17 forbids
+        // without this; MkvPreparationFixturesTest opens real files through the ContentResolver.
+        unitTests.all { jvmArgs '--add-opens', 'java.base/java.io=ALL-UNNAMED' }
+    }
 
     sourceSets { debug.java.srcDir "../tester/shared" }
 
