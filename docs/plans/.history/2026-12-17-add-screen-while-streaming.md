@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/29cceb2) | Add-a-screen plan: two real screens under 1 s apart by eye |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/9ba9500) | Add-a-screen plan: first real screens together; TODO: say which screens cannot play a video |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/eee81a2) | Stream page: remember approved TVs, and one name per screen |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/ab4af95) | Go to a time: guard the sheet title's heading role for API 26 and 27 |
@@ -18,6 +19,11 @@
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/c8dde63) | Plan: add a screen to a video that is already playing |
 
 <!--history-meta v1
+29cceb2	author	Will Norris
+29cceb2	added	1
+29cceb2	deleted	1
+29cceb2	files	1
+29cceb2	body	Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 9ba9500	author	Will Norris
 9ba9500	added	4
 9ba9500	deleted	0

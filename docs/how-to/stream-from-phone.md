@@ -17,6 +17,11 @@ until the video ends.
    in the list after the app closes, as "Approval expired" until you scan it again.
    A Cast screen on a Homeboard TV has the TV's name, its Cast name after
    "Cast · Available".
+   A screen that cannot decode the video says so and can't be ticked, for
+   example "Can't play H.265 video" on a Nest Hub Max. It is judged from the
+   Cast screen's model and
+   [Google's list of what each Cast device plays](https://developers.google.com/cast/docs/media);
+   a screen of another model, and every Homeboard TV, is offered as before.
 3. Tap **Choose a video** if you haven't already, then **Stream to …**.
 
 If something else is playing on a screen, its row says so. **Replace** takes the
@@ -63,6 +68,9 @@ Screens play close together, but not exactly in step.
 | Preparing video | An MKV is being made ready for a Cast screen. The others play on |
 | Not answering | The screen has missed several replies. The phone waits two minutes |
 | Couldn't play | Tap **Retry**. Cast screens play MP4, WebM and some MKV files |
+| This screen couldn't decode this video | The screen tried and could not decode the picture or the sound. Choose another screen |
+| This screen doesn't support this video's format | The screen does not play this kind of file. Choose another screen |
+| This screen lost the video over the network | Tap **Retry** |
 | Couldn't mute this screen | It did not start, so it makes no noise. **Play with sound** starts it anyway |
 | Approval expired | Scan the QR code on that TV's top row again |
 | Something else is playing there now | Somebody used the screen. Their video is left alone |
