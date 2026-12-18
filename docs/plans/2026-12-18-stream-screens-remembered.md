@@ -197,6 +197,9 @@ Homeboard, a setting or the coordinator:
     | J‑2944268c932a (saved in the coordinator's `docs/diagnostics/`) | Cast1, 2026‑12‑16 | pid 4325: a 300 s summary with `CastV2.Transport.Accept=15` and no `Cast.Discovery` line |
     | J‑2f35b0461cf9, J‑2a7b3738f613 | Cast1 | Remote: Cast settings at their defaults; force stop of Google Cast at 12:23:43 UTC; Home, Cast settings, Google Home and Audio output did not restart it; both sessions ended with no unresolved effects |
     | J‑e952fd373b4d | Cast1 | after the force stop: no `cast_core` or `mediashell` line in the log |
+    | J‑6572b8c89c9a | Cast1, 2026‑12‑19 | restart approved by Will (`readd REBOOT=true`, 06:2x +07:00); came back `ready` with Wireless debugging still on |
+
+    After the restart, two mDNS scans from the host (`mdns2.py`, 8 s each, 2026‑12‑18T23:24:45Z and about 23:27Z, 2 and 4 minutes after `ready`) saw 192.168.4.61 answer only `_androidtvremote2._tcp` and `_adb-tls-connect._tcp`, with **no `_googlecast`**; Project Room (192.168.4.27) and kitchen (192.168.4.39) announced as before. `cast-receiver-status` is not supported for Cast1's enrollment. **Still FAIL after a fresh boot**, so the cause is not only the receiver's restart path: either the receiver does not start at boot on Cast1, or it starts without discovery. The receiver's start-up log is inside the last 1,000 lines only shortly after a boot; reading it is the next step.
 
     mDNS scan before the experiment (`~/tmp/cast1-cast/mdns2.py`, which queries both unicast and multicast and keeps
     every record):
