@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/00fe997) | Add-a-screen plan: results for 0.1.344 |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/32c06df) | Stream page: fit a screen the size of an iPhone 12's; write up resume |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/1fdef21) | Record the first real-TV run of joining, and bump to 0.1.343 |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/bff3ffa) | Streaming: added screens join in place and muted; Change, Put it back, scan to add |
@@ -11,6 +12,11 @@
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/c8dde63) | Plan: add a screen to a video that is already playing |
 
 <!--history-meta v1
+00fe997	author	Will Norris
+00fe997	added	31
+00fe997	deleted	0
+00fe997	files	1
+00fe997	body	The page-fit numbers at both sizes, the resume tests, the full suite\nand where 0.1.344 is installed.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPkvbQYRXDg4Q3ikhX
 32c06df	author	Will Norris
 32c06df	added	59
 32c06df	deleted	1

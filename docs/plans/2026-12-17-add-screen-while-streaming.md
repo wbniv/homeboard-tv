@@ -1,6 +1,6 @@
 # Add a screen to a video that is already playing
 
-**Status: stages 1 to 3 built, 2026‑12‑18; not yet tried on real screens** (stage 4). **Continue where it stopped** is built too and not yet tried on a phone. **Go to a time** and bookmarks wait for Will's choice. It builds on the [multi-screen broadcast plan](2026-12-14-multi-screen-broadcast.md) and replaces its separate "Play on multiple screens" page.
+**Status: stages 1 to 3 built and merged to `main`, 2026‑12‑18 (build 0.1.344); not yet tried on real screens** (stage 4). **Continue where it stopped** is built too and not yet tried on a phone. **Go to a time** and bookmarks wait for Will's choice. It builds on the [multi-screen broadcast plan](2026-12-14-multi-screen-broadcast.md) and replaces its separate "Play on multiple screens" page.
 
 ## Why
 
@@ -279,7 +279,9 @@ Bookmarks would be kept on the phone, for each video by its name and size, so th
 
 Stage 2 does not start until step 8 passes, and every row of the feature table matches its last column. That way the streaming you use today doesn't lose anything, and if something breaks we know it was the refactor.
 
-**Will, 2026‑12‑18:** "implement stage 2 now, i suppose", before step 8 had been done. So stages 2 and 3 are built on a stage 1 that has not been checked on real screens. Stage 1 is on its own as build 0.1.341 (branch `stream-one-system`), so a fault can still be traced to one stage or the other.
+**Will, 2026‑12‑18:** "implement stage 2 now, i suppose", before step 8 had been done. So stages 2 and 3 are built on a stage 1 that has not been checked on real screens. Stage 1 is on its own as build 0.1.341 (commit `df5d0ee`; its frozen build is in `artifacts/deployments/0.1.341`), so a fault can still be traced to one stage or the other.
+
+**Will, 2026‑12‑18:** "merge to main", before stage 4. Both branches are on `main` at merge `7dcbf90`; the try-out on real screens is still open and now runs from `main`.
 
 On the TV, stage 2 changes `PhoneVideos` and `VideoPlayerActivity`. Everything else is on the phone.
 
@@ -329,8 +331,8 @@ On the TV, stage 2 changes `PhoneVideos` and `VideoPlayerActivity`. Everything e
 - [ ] **Shared state restored.** Volumes, selections and device modes put back and read back.
 - [ ] **Docs.** The how-to pages, README and the broadcast plan match the new page.
 - [ ] **TODO.** The item is moved to Done or marked `[verify T<n>]`, and related items are updated.
-- [ ] **Commits.** Only own files staged. List the commits and push.
-- [ ] **Cleanup.** Worktrees, branches, scratch files and test builds removed, or kept with a reason.
+- [x] **Commits.** Only own files staged. Stage 1 ends at `df5d0ee`, stages 2 and 3 at `00fe997`; merged with `main` at `7dcbf90` (one conflict, a `TODO.md` line) and pushed, 2026‑12‑18. The whole app unit suite and lint passed on the merged tree: `./gradlew :app:testDebugUnitTest :app:lintDebug`, 1310 tests, 0 failures, 1 skipped.
+- [x] **Cleanup.** Worktrees `stream-one-system` and `stream-add-screen` and both branches (local and remote) removed, 2026‑12‑18. Kept, in the main checkout's ignored `artifacts/`: the frozen builds 0.1.339 to 0.1.344, the full-suite results under `background-check/` and the `stream-join` run, because the results above cite them. The 0.1.342 launch check still queued for Cast2 was cancelled as out of date; the 0.1.344 one stays queued behind the personal-use hold.
 
 **Results so far, 2026‑12‑18** (build container; steps 9 to 14 need real screens and are open):
 
