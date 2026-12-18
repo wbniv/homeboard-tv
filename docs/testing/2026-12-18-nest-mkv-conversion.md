@@ -22,7 +22,7 @@ streaming rewrite (`stream-one-system`, `stream-add-screen`) is on `main`; on 20
 | 2e | The same, for an ffmpeg stand-in of each conversion | host | see [the host table](#3-host-stand-in-conversions-and-desktop-chrome) |
 | 3 | Desktop Chrome playback over HTTP ranges, moov at start and at end | host, headless Chrome | see [the host table](#3-host-stand-in-conversions-and-desktop-chrome) |
 | 4 | Engines for what MkvPreparation refuses | sources | [comparison](#4-engines-for-the-refused-cases) |
-| 5 | Pixel preparation, Nest playback and seeking | Pixel + Nest via the coordinator | BLOCKED: 0.1.347 with all six fixtures is installed and both devices are ready, but the Pixel stayed locked for the whole 30-minute group window ([resumed](#resumed-1754-onward)); it needs Will to unlock it |
+| 5 | Pixel preparation, Nest playback and seeking | Pixel + Nest via the coordinator | PARTLY: the 30 s clip was prepared on the Pixel and played to its end on the Nest (19:06, Will's taps inside group `G‑a2295638c149`); seeking, the long clip, refusals of the fixtures and cancel are not run ([evening](#evening-1900-onward)) |
 
 ## What real MKV files contain
 
@@ -287,9 +287,11 @@ Coordinator and client 0.1.413 (`d5fbe39f`).
 |---|---|---|
 | 1. Preflight | PASS | Nest ready, unowned, `cast-status`, `cast-media` and `cast-app` ready. Pixel: all phone workflows ready, Cast workflows unsupported as expected, upload cap 64 MiB with `LARGE_APK`. Nest before anything played (`J‑cc603e150398` and earlier reads): **76 %, not muted**, Backdrop; the device list's cached "35 % · Muted" was 5,055 minutes old. The policy matrix has no rows for `phone-cast-start`, `cast-session` or `cast-control`; only `cast-status` is listed (Conditional, passive reads). |
 | 2. Forwarding | PASS | Commit `34a5df0`: `cast:receiver-status`, `cast:session`, `cast:control`, and `VALUE`, `JSON`, `URL`, `CONTENT_TYPE` |
-| 3. Fixtures on the Pixel | PARTLY | 0.1.347 (APK SHA‑256 `e9d9d6e2…4b5c`, 76,004,975 bytes, so above the 64 MiB cap and sent with `LARGE_APK`) carries all six fixtures and a six-row manifest; install `J‑063718456845` verified those bytes on the Pixel. Seeding `J‑6b3ba78640c5` launched `FixtureInstallActivity` (process alive, activity created) but collected no app log, so its `HB_FIXTURES` line is unseen. 0.1.345 seeded only five ([why](#resumed-1754-onward)). |
-| 4.–9. Pixel steps | NOT RUN | the group's phone member waits for the Pixel to be unlocked ([resumed](#resumed-1754-onward)) |
-| 10. Restore | PASS so far, repeat after 5–9 | Morning: in owned session `J‑367b961939e2` (a silent black clip served from the host): `volume 0.35` and `mute true` confirmed, read back as level 0.35, muted, `PLAYING`. After `finish`, the coordinator's cleanup restored the session's starting volume, as its receipt says (`restored: 1`): the Nest reads **76 %, not muted** again. Target changed 2026‑12‑18 to "as found". Evening: group `G‑337ac20e24b0` cleanup verified (after the automatic readd `J‑663202c54194`), Nest 76 %, not muted (`J‑39cb15c941a7`), matching the 17:58 baseline `J‑254d6908d673`. Nothing played in that group, so the check repeats after steps 5–9. |
+| 3. Fixtures on the Pixel | PASS | 0.1.347 (APK SHA‑256 `e9d9d6e2…4b5c`, 76,004,975 bytes, sent with `LARGE_APK`), install `J‑063718456845` verified. Seeding `J‑3a201495ef4e` at 19:02: `HB_FIXTURES: installed: added 0, already there 6, failed 0 of 6; library now holds 6 videos` (so the 18:01 seeding had copied all six before Home was pressed). |
+| 4. Labels | PARTLY | Per file only: `h264_aac.mkv` showed "Appears suitable for preparation · playback unverified". Will's own MKVs (x264 video with Dolby Digital Plus 5.1 audio, going by their names) each showed "Cannot prepare: unsupported tracks" in the folder list. The six fixtures' folder labels were not read. |
+| 5. Prepare and play, 30 s | PASS, person-driven | Group `G‑a2295638c149` (phone `J‑30b4ab3a1bd2`, Nest `J‑98e8acc9e428`). Will chose the kitchen and pressed Stream at about 19:06:23.7 (phone recording, 1‑s frames); "Preparing video" at 19:06:24; Nest `PLAYING` at 19:06:29 at 1.36 s, 27.31 s at 19:06:55 (26 s apart, so advancing in real time); media gone at 19:07:00, the clip's end. Stream to first frame about 4–5 s. Picture and sound unverified. The `HB_MKV prepared` line was not collected ([why](#evening-1900-onward)). |
+| 6.–9. Seek, long clip, refusals, cancel | NOT RUN | the Pixel left the coordinator again after the group ([evening](#evening-1900-onward)) |
+| 10. Restore | PASS after a readd; repeat after 6–9 | Morning: in owned session `J‑367b961939e2` (a silent black clip served from the host): `volume 0.35` and `mute true` confirmed, read back as level 0.35, muted, `PLAYING`. After `finish`, the coordinator's cleanup restored the session's starting volume, as its receipt says (`restored: 1`): the Nest reads **76 %, not muted** again. Target changed 2026‑12‑18 to "as found". Evening: group `G‑337ac20e24b0` cleanup verified (after the automatic readd `J‑663202c54194`), Nest 76 %, not muted (`J‑39cb15c941a7`), matching the 17:58 baseline `J‑254d6908d673`. Nothing played in that group, so the check repeats after steps 5–9. After Will's 19:06 stream the Nest kept the Default Media Receiver (`CC1AD845`) loaded with no media from 19:07:00 to at least 19:09:46, so the group ended `external-session-ownership-unknown`; after readd `J‑243a8f687942` it read Backdrop, 76 %, not muted (`J‑ac6fddde426e`). |
 
 **Step 10 cannot end at 35 % and muted through the coordinator.** `cast-control` volume and mute are
 temporary by design: the Cast runner records the volume at session start and puts it back during cleanup.
@@ -320,6 +322,20 @@ Times are local (+07:00).
 
 The 0.1.346 bump (`5891e0b`) had no deployment: its deploy stopped before submitting. 0.1.347 replaces it.
 
+### Evening, 19:00 onward
+
+| Time | Job | What happened |
+|---|---|---|
+| 19:00 | `J‑a6014b866163` Pixel readd | Failed `device-not-found-on-network`: no Wireless debugging advertisement, though the phone answered at its address. Last battery 11 % at 18:38. |
+| 19:02 | `J‑df4f8599a145` connection probe | Advertised again, health ready. |
+| 19:02 | `J‑3a201495ef4e` seeding | Completed: all six fixtures already there (step 3). |
+| 19:04–19:09 | `G‑a2295638c149` group | The alias opened the stream page with `h264_aac.mkv`. From then on **Will drove the phone himself**: he chose the kitchen, streamed the 30 s clip (step 5 above), added a screen, opened the Files folder picker, then chose two of his own MKVs (both "Cannot prepare") with the kitchen and the Project Room selected. Seen in the coordinator's screen recording (`capture-001.mp4`, `capture-002.mp4`), not by coordinator taps. |
+| 19:07:31 | frame `input-frame-001.png` | My first frame came after Will's changes and showed his own video. An alias relaunch (`input:launch`, sequence 2) was "delivered to currently running top-most instance" and did not re-choose the fixture. **Bug fixed** (debug only): `StreamFixtureActivity` now applies the alias's fixture in `onNewIntent` and over saved state. `StreamFixtureActivityTest`: before the fix 1 of 3 passed (relaunch and restored state: `expected …/media/42 but was …/media/7`); after it 3 of 3. |
+| 19:09 | app logs | 18 lines collected, all from 19:08:44 on, though collection asked for everything since 19:04:47. The Pixel's log buffer had already dropped the earlier lines, including the `HB_MKV prepared` line and the 19:05 window creation for the first launch. Row 2d still has no device numbers. |
+| 19:07–19:09 | `J‑98e8acc9e428` Nest observer | The Default Media Receiver stayed loaded and idle after the clip ended. `CastScreen.ended()` calls `finish()`, which disconnects but does not stop the receiver app, so the Nest stays on the receiver's idle screen instead of returning to Backdrop. The coordinator cannot attribute that session and fences the Nest. Open: [TODO](../../TODO.md). |
+| 19:20 | `J‑243a8f687942` Nest readd, `J‑ac6fddde426e` status | Readd completed; Nest Backdrop, 76 %, not muted. Whether the readd or the receiver's own idle timeout closed the receiver app is not recorded. |
+| 19:20 | `task chromecast:devices` | Pixel disconnected again, last battery 11 %. Stopped here, as instructed, rather than retrying. |
+
 **Made for the Pixel steps.** The 15 December runs failed when the system picker took the foreground
 (`target-process-unverified`) and when a tap changed activity (`target-process-changed`). The debug build
 now has one activity alias per fixture (`StreamFixture_H264Aac`, `_H264AacLive`, `_LongH264Aac`,
@@ -333,18 +349,21 @@ substitutes for row 2d. `boxesListsTopLevelBoxesInFileOrder` covers the box list
 **Folder labels (step 4)** need Android's folder picker, which displaces Homeboard as on 15 December. The
 aliases show the same eligibility label for each chosen file, but not the folder list itself.
 
-**To resume** (Will must unlock the Pixel and leave it unlocked while the group runs; the coordinator waits
-up to the group's duration for an unlock, and Will's own taps abort a run, as at 12:20 and 18:01):
-1. Seed: `task chromecast:submit DEVICE=phone-pixel-8-pro RECIPE=dev/device/mkv-fixtures-install-phone.json`.
-   Pass: `HB_FIXTURES: installed: added 6` or `already there 5` plus one added (the 22-minute clip).
-2. `python3 dev/mkv-phone-cast-recipe.py e9d9d6e2969949b77607db1392f7ce46f22db87a554dcf01f5d1c480c32b4b5c.apk
-   StreamFixture_H264Aac 900 > <private dir>/recipe.json`, then `task chromecast:phone-cast:start RECIPE=…`. A
-   shorter duration than 1,800 s bounds how long a locked phone holds the Nest.
-3. Once the phone member is `interacting`: `input-frame` for a screenshot, `input:tap` on the screen chooser
-   and on Start. `input:launch` opens the other aliases in the same session (steps 7–9).
+**To resume** steps 6–9 and 2d (the fixtures are seeded; the Pixel must be connected and unlocked, and either
+Will leaves it alone or he drives the steps himself while the group records, as at 19:06):
+1. Build and deploy a debug APK with the `StreamFixtureActivity` fix
+   (`HB_FIXTURES=1 HB_ABIS=arm64-v8a task deploy DEVICE=phone-pixel-8-pro`). Without it an alias relaunch inside a
+   running group keeps whatever video is chosen.
+2. `python3 dev/mkv-phone-cast-recipe.py <new sha256>.apk StreamFixture_H264Aac 900 > <private dir>/recipe.json`,
+   then `task chromecast:phone-cast:start RECIPE=…`. One group per clip keeps each group short, so its app logs
+   are collected before the phone's log buffer drops the `HB_MKV prepared` line.
+3. Once the phone member is recording: `input-frame` for a screenshot, `input:tap` on the screen chooser and on
+   Stream. `input:launch` opens the other aliases in the same session (steps 7–9).
 4. Read `PLAYING` and the position from the Nest observer's `cast-observation-*.json`, sampled every 5 s.
 5. Pause and seek with Homeboard's own controls. `cast-control` acts only on a coordinator-owned session,
    not on Homeboard's.
+6. After each group, expect the Nest to need a readd while Homeboard leaves the receiver app loaded
+   ([evening](#evening-1900-onward)).
 
 ## Held: Pixel and Nest playback
 
@@ -416,7 +435,7 @@ and keep the evidence the same.
 - [x] Baseline failures: none; the one skip is `StreamBroadcastVideoHarnessTest`, unchanged.
 - [x] Generated files: tiny fixtures committed (132 KB); samples, the 22‑minute clip and host outputs stay in
   `artifacts/` (ignored).
-- [ ] Real target: steps 1, 2 and 10 ran (10 twice: the morning session and the evening group both left the Nest as found, 76 %, not muted). Step 3 is installed but its seeding log is unseen; steps 4–9 wait for an unlocked Pixel ([resumed](#resumed-1754-onward)).
+- [ ] Real target: steps 1, 2, 3 and 5 pass (5 person-driven), 4 partly, 10 passes after a readd; 6–9 not run ([evening](#evening-1900-onward)).
   coordinator queue for the phone to reconnect ([device run](#device-run-18-december)).
 - [x] Evidence: raw outputs in this record; `artifacts/mkv-host-check/results.json` locally.
 - n/a Shared state restored: no device was touched.
