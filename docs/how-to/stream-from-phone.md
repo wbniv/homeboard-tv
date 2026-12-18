@@ -13,7 +13,10 @@ until the video ends.
      opens, find **Stream a video from this phone** and tap **Open Homeboard to choose
      a video**.
 2. Tap **Choose a screen** and tick one or more. Cast screens appear by
-   themselves. A TV running Homeboard appears after you scan its code.
+   themselves. A TV running Homeboard appears after you scan its code, and stays
+   in the list after the app closes, as "Approval expired" until you scan it again.
+   A Cast screen on a Homeboard TV has the TV's name, its Cast name after
+   "Cast · Available".
 3. Tap **Choose a video** if you haven't already, then **Stream to …**.
 
 If something else is playing on a screen, its row says so. **Replace** takes the
