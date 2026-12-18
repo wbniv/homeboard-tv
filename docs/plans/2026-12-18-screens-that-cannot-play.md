@@ -45,6 +45,9 @@ The first step of the build draws them in [the bundle](2026-12-18-screens-that-c
 mockups: the screen list with the kitchen marked for an H.265 video, Add a screen with the same, and a failure that names
 its reason; English and Thai, 384 × 790 dp. Nothing in the code changes before they exist.
 
+[![The screen list, Add a screen and a named failure, in English](2026-12-18-screens-that-cannot-play/cannot-play.png)](2026-12-18-screens-that-cannot-play/cannot-play.html)
+[![The same three states in Thai](2026-12-18-screens-that-cannot-play/cannot-play-th.png)](2026-12-18-screens-that-cannot-play/cannot-play-th.html)
+
 ## Out of scope
 
 Re-encoding H.265 to H.264, or Dolby Digital Plus to AAC, on the phone.
