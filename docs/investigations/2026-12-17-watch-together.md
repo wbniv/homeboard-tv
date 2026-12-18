@@ -1,6 +1,6 @@
 # Watch together: the same show, with friends, over the internet
 
-17 December 2026 · Homeboard TV · design for review, nothing built
+17 December 2026 · Homeboard TV · design for review, nothing built · step 1 Part 1 measured 2026‑12‑18
 
 Will, 2026‑12‑17: "i want to be able to watch a tv show with friend(s) on a regular schedule and/or ad-hoc. for first implementation, host will already have the video to share with the group (we'll add integration with netflix/etc and youtube later). consider group mechanics, invitations, keeping track of tv shows show/season", then "this would be about watching same show/video with multiple people OVER THE INTERNET".
 
@@ -10,7 +10,7 @@ Everyone is in their own home, on their own connection and their own screen. Thi
 
 - **A group** has people, a show, and optionally a regular time. Will sends one link to the chat the friends already use. They open it, type a name, and Will lets them in. They need no app and no account.
 - **The video** is sent once from the host to a small online service, and everyone plays it from there. Watching can start while it is still being sent, if the host's connection is faster than the video.
-- **Whoever hosts runs the service**, and connects it in Homeboard's settings. Nothing of Will's is built in. Storage is optional: with it, friends can watch a missed episode later. Without it, the group's devices [pass the video to each other](#friends-pass-it-on-magnet-links), as BitTorrent does, and the service keeps nothing.
+- **Whoever hosts runs the service**, and connects it in Homeboard's settings. Nothing of Will's is built in. Storage is optional: with it, friends can watch a missed episode later. Without it, the service passes the video through as it plays and keeps only the last minute or so. Before a regular night, the group's devices can also [pass the video to each other](#friends-pass-it-on-magnet-links), as BitTorrent does, but not while everyone watches: [measured](#what-step-1-measured), that stalls half the time.
 - **It should cost nothing** for a weekly show with three friends, and about $0.24 a month for heavy use. One limit could make it $5 a month, see [What it costs](#what-it-costs).
 - **Friends watch** in a web browser, or on a TV that runs Homeboard.
 - **One shared clock** keeps everyone at the same moment. Anyone can pause, and it pauses for everyone.
@@ -22,11 +22,11 @@ Homeboard already has a player whose speed can be changed while it plays, resume
 
 **Decided, Will, 2026‑12‑17:** the service is a setting, "not hard-code my r2 setup/credentials. then other people can also connect and host if they want to". See [The watch service is a setting](#the-watch-service-is-a-setting).
 
-**Added, Will, 2026‑12‑18:** "you should totally consider bittorrent magnet links to distribute to/within group". I did, and I recommend it as the way to host without storage, if build step 1 shows it works. See [Friends pass it on](#friends-pass-it-on-magnet-links).
+**Added, Will, 2026‑12‑18:** "you should totally consider bittorrent magnet links to distribute to/within group". I did, and recommended it as the way to host without storage, if build step 1 showed it works. **Step 1 changed that.** Friends passing pieces on works for spreading a file before a regular night, and fails for watching at once, where passing through the service did best. See [What step 1 measured](#what-step-1-measured) and [Friends pass it on](#friends-pass-it-on-magnet-links).
 
 **Still open:**
 
-1. **Should your own service store copies?** I recommend yes, for up to 14 days. It costs nothing at your scale, your phone can leave once the file is sent, and a friend who misses a night can catch up. Without storage, a missed episode depends on a friend still having it and being online. The catch is that a copy of the episode sits online for a while.
+1. **Should your own service store copies?** I recommend yes, for up to 14 days. It costs nothing at your scale, your phone can leave once the file is sent, and a friend who misses a night can catch up. Without storage, the video is passed through while you watch, so your phone has to stay for the whole evening, and a missed episode can be watched later only if a friend still has a copy. The catch is that a copy of the episode sits online for a while.
 2. **What will your friends watch on, and does anyone need subtitles?** I assumed laptops, phones and some TVs, with no subtitles. Homeboard's player [can't draw subtitles today](2026-12-10-video-subtitles.md), and nobody knows why yet. If a friend needs them on a TV, that has to be solved first. A browser can show them if we have them as a separate text file.
 
 I chose the rest, and it is easy to change: anyone can pause but only the host can jump, and nothing starts by itself.
@@ -179,17 +179,35 @@ sequenceDiagram
 
 The video is always cut into pieces, and each player asks for the pieces it needs. The question is who it asks.
 
+### What step 1 measured
+
+Part 1 of [the measurements](../plans/2026-12-18-watch-together-measurements.md#verification) ran on 2026‑12‑18 on the desktop: a local copy of the service, four browsers in four simulated homes behind their own routers, each home's upload limited (10 Mbit/s unless stated), and a 10-minute, 4.8 Mbit/s test video of 362 MB. One browser is the host, three are friends. Nothing has run on Cloudflare, Cast1 or a real second network yet: that is Parts 2 and 3.
+
+| | With storage | Passed through | Friends pass it on, while watching | Friends pass it on, before the evening |
+| --- | --- | --- | --- | --- |
+| A friend's first picture | 3 s, once the host's upload is done (305 s) | 1 s | 6 to 7 s | From their own copy on the night |
+| Stalls in 10 minutes | None | None | 64 to 67 per friend, about 5 minutes in all | None on the night |
+| The host's home sent | 1 copy, before | 1 copy, while watching | 3.1 copies, while watching | 1.8 to 2.0 copies, before |
+| Each friend's home sent | Almost nothing | Almost nothing | Under a sixth of a copy | A third of a copy, before |
+| The service held | The file | At most 65 MB, in memory | Nothing | Nothing |
+
+- **Passing through is the best way to watch at once without storage.** The picture came in about a second with no stalls, the host sent exactly one copy, and the service needed at most 65 MB of memory for three viewers. Whether that fits Cloudflare's free plan is Part 2's question.
+- **Friends passing pieces on while everyone watches does not work.** Friends at the same minute all want the same piece at the same moment, so none has a piece the others lack: the host passed on 2.83 copies and each friend 0.03 to 0.08, even with 10 Mbit/s of upload each. The host needed 3 × 4.8 Mbit/s from 10, so each friend spent half the evening waiting. The first version of this design expected it to "help less", not to fail.
+- **Before the evening, friends do pass pieces on**, but well short of the arithmetic: the host still sent 1.8 to 2.0 copies, because friends often asked it for the same pieces, and each friend passed on only a third of a copy. The last friend had the whole file after 1.5 to 2.1 times the arithmetic limit, and friends' upload above 2 Mbit/s hardly mattered: 10.2 minutes at 5 Mbit/s, 10.1 at 10. For the 2.0 GiB episode from a 10 Mbit/s host, that is about an hour. Since passing through needs only one copy from the host, spreading first is worth it only when the host's upload is slower than the video.
+- **A home that can't connect directly gets nothing,** and sees an empty black player with no message. With the relay, it played like the others. The page has to notice within seconds that nobody connected, and switch that viewer to passing through.
+- **Nothing else was contacted.** Friends passing it on reached only the service, the relay and the other homes: no public trackers and no name lookups.
+
 | | With storage | Friends pass it on | Passed through | Everyone has their own copy |
 | --- | --- | --- | --- | --- |
 | The service keeps | The whole file, until it is deleted | Nothing | The last minute or two, in memory | Nothing |
-| The host's connection carries | One copy, at any time before | One copy at least, more if friends' uploads are slow | One copy, while you watch | Nothing |
+| The host's connection carries | One copy, at any time before | About two copies for three friends (measured 1.8 to 2.0), at any time before. One per friend if they fetch while watching | One copy, while you watch | Nothing |
 | The host can leave | Once it is sent | Once the others online hold all of it between them | No. If the host goes, everyone waits | Yes |
 | The host's connection must be | Any speed, if sent early | Any speed, if sent early | Faster than the video | Any speed |
 | A missed episode | Can be watched later | If someone who has it is online | No | Can be watched later |
 | Friends' connections carry | Only what they watch | That, plus what they pass on | Only what they watch | Nothing |
-| **Use it** | **Recommended** | **When no storage is set up** | **For a device that can't connect to the others** | Offered in all |
+| **Use it** | **Recommended** | **Only before a regular night, and only if the host's upload is slower than the video** | **Watch now without storage, and any device that can't connect** | Offered in all |
 
-So the answer to "what are we doing if no r2 hosting?" is the second column, with the third behind it. Friends get the same link, the same page and the same shared clock. Homeboard tells the host what they give up before the evening, not during it.
+So the answer to "what are we doing if no r2 hosting?" is now the third column, with the second as an option for a regular night when the host's upload is too slow to pass the video through. Friends get the same link, the same page and the same shared clock. Homeboard tells the host what they give up before the evening, not during it.
 
 **"Everyone has their own copy"** needs only the shared clock. Each person picks their own file, and the lengths are compared so that nobody has a different cut.
 
@@ -207,6 +225,14 @@ This is how BitTorrent works: the file is cut into pieces, and whoever has a pie
 
 These are arithmetic limits, not measurements, and real ones will be slower. Sending one copy to storage at 10 Mbit/s takes 29 min.
 
+**Measured on 2026‑12‑18,** with the 362 MB test file and three friends who only download, as when the file spreads before the evening, the real times were 1.1 times these limits when friends passed nothing on, and 1.5 to 2.1 times when they did, because the host still sent about two copies ([details](#what-step-1-measured)). Applied to the 2.0 GiB episode:
+
+| Host uploads at | Friends pass nothing on | Friends each upload at 5 Mbit/s |
+| --- | --- | --- |
+| 5 Mbit/s | about 190 min, from 1.1 times measured at 10 Mbit/s | over 2 hours: the test file was 86 to 87% complete after twice the limit |
+| 10 Mbit/s | 96 min (1.12 times) | 60 min (1.76 times) |
+| 20 Mbit/s | about 48 min, from 1.1 times measured at 10 Mbit/s | 40 min (1.60 times) |
+
 ```mermaid
 flowchart LR
   H["Host<br/>has the whole file"]
@@ -221,7 +247,7 @@ flowchart LR
   S --> T
 ```
 
-**It fits a regular night best.** The file can spread over the days before, and then nobody's evening depends on the host's upload. For **Watch now** it helps less: everyone wants the same piece at the same moment, so there is little to swap.
+**It fits a regular night only.** The file can spread over the days before, and then nobody's evening depends on the host's upload. For **Watch now** it fails: everyone wants the same piece at the same moment, so there is nothing to swap, and the host sends one copy per friend while they wait ([measured](#what-step-1-measured)).
 
 **It works together with storage.** BitTorrent lets an ordinary web address [act as one more source](https://www.bittorrent.org/beps/bep_0019.html). So a stored copy is simply a member who is always online, and players need one way of fetching, not two.
 
@@ -250,7 +276,7 @@ flowchart LR
 - **A copy can't be taken back.** Removing a member stops new pieces, but not what they already have.
 - **Friends are then sending the episode too,** not only receiving it. That can matter legally, see [Privacy and copyright](#privacy-and-copyright).
 
-**My recommendation:** use it for hosting without storage, starting with browsers. Keep passing through the service for TVs and for devices that can't connect. With storage, the stored copy alone is simpler and already free at this scale, so adding friends' copies there can wait. If step 1 shows that direct connections fail too often between these homes, passing through stays the only way without storage.
+**My recommendation, changed by step 1:** without storage, pass the video through the service, for Watch now, for TVs and for any device that can't connect. That needs a host whose upload is faster than the video, and it sends exactly one copy. Offer friends passing it on later, and only to spread the file before a regular night when the host's upload is slower than the video; on the night everyone plays their own copy on the shared clock. Never fetch pieces from other friends while watching. With storage, the stored copy alone is simpler and already free at this scale. How often real homes can connect directly is still Part 3's question; it now matters less, because passing through no longer depends on it.
 
 ### Sending and starting
 
@@ -349,7 +375,7 @@ flowchart TD
   Q2 -->|"no"| N["Set one up, or ask someone<br/>to let you host on theirs"]
   Q2 -->|"yes"| Q3{"Does it have<br/>storage?"}
   Q3 -->|"yes"| S["Send any time before<br/>missed episodes can be watched"]
-  Q3 -->|"no"| P["Friends pass it on<br/>the service keeps nothing"]
+  Q3 -->|"no"| P["Passed through as you watch<br/>the service keeps nothing"]
 ```
 
 **Setting one up** is one command, such as `task watch:deploy`. It ends with a QR code that connects the phone. These settings belong to the service and never reach Homeboard or the repository:
@@ -418,8 +444,8 @@ The countdown is worth building early. It is small, works with every service, an
 | The TV's player may dislike files served in pieces, or jump badly over the internet | Test first, on Cast1 |
 | Constant small speed changes may be audible | Test first, by ear |
 | Will's upload may be too slow to start at once | Measure it. With storage, scheduled nights can send the file hours before |
-| Passing the video through may need more memory or time than the free plan allows | Test first, with four viewers |
-| Homes that can't connect directly, or friends with slow uploads | Test first, between real homes. Passing through the service is the way out |
+| Passing the video through may need more memory or time than the free plan allows | Part 1: at most 65 MB of memory for three viewers, locally. Part 2 measures processor time on Cloudflare |
+| Homes that can't connect directly, or friends with slow uploads | Part 1: a blocked home sees a black player with no message. Detect it within seconds and pass the video through instead |
 | A friend closes the page before the file has arrived | Show who has it and how much, and remind them while there is still time |
 | Supporting many kinds of storage | Test R2 and one other. The rest are "should work" |
 | Friends' files or browsers don't match | Check while sending. Ask for MP4 in the first version |
@@ -429,19 +455,19 @@ The countdown is worth building early. It is small, works with every service, an
 ## Build order
 
 1. **Measure.** One fixed video, a bare room, two browsers on different networks, and Cast1. Try it three ways: from R2, passed through, and browsers passing pieces to each other. Find out how far apart they really are, whether the speed changes are audible, Will's upload speed, and whether the free plan is enough. Stop here if the TV can't hold step.
-2. **Watch now, in browsers.** The service with its settings, with R2 and without. Without it, the way that did best in step 1. One group, the link, Let in, sending a file from a web page, the lobby, shared pause, and waiting for a stalled friend. This is already usable with friends.
+2. **Watch now, in browsers.** The service with its settings, with R2 and without. Without it, passing through, which did best in step 1. One group, the link, Let in, sending a file from a web page, the lobby, shared pause, and waiting for a stalled friend. This is already usable with friends.
 3. **Homeboard TV joins in.** Scan a code on the TV to make it one of your devices. Lobby, playing, names and reactions on the TV. It gets the video from the service.
 4. **Regular nights and shows.** Schedule, answers, calendar, TVmaze, the group's place, who is behind, and watching a missed episode.
 5. **Host from the Homeboard phone app.** Sends with the screen locked, and prepares MKV files.
 6. **More ways to run it:** other S3-style storage, and the container.
-7. **The TV passes pieces on too,** if step 1 shows it is worth the extra library.
+7. **Friends pass it on, before a regular night,** for hosts whose upload is slower than the video. A TV passing pieces on is dropped: it holds only a few minutes, so it could pass pieces on only while watching, which step 1 showed does not work.
 8. **Countdown, then YouTube, then the rest.**
 
 Steps 2 and 4 could swap, but a schedule is no use until the watching works.
 
 ## Design check
 
-Checked against the [shared design filter](/home/will/docs/howtos/alan-cooper-design-filter.md). Result: **conditional**, until the two open questions are answered and step 1 is measured.
+Checked against the [shared design filter](/home/will/docs/howtos/alan-cooper-design-filter.md). Result: **conditional**, until the two open questions are answered and step 1's Parts 2 and 3 (Cloudflare, Cast1, a second network, by ear) are measured.
 
 - **Who and why:** Will wants an evening with friends who are far away. The friends want to turn up and watch. That they won't install anything is my assumption.
 - **Work removed:** no accounts or app for friends, no time-zone sums, no typing episode numbers, no "ready? 3, 2, 1".
@@ -451,7 +477,7 @@ Checked against the [shared design filter](/home/will/docs/howtos/alan-cooper-de
 
 ## Sources
 
-Checked 2026‑12‑17, and the BitTorrent part 2026‑12‑18. The calendar delay, the Jellyfin reports, the relay figure and Amazon's prices come from third parties. Cast1's free space comes from an earlier session's log. All other prices are from the providers' own pages. Everything about Homeboard comes from reading its code and documents at `58e8584`. Nothing was run on a device.
+Checked 2026‑12‑17, and the BitTorrent part 2026‑12‑18. The calendar delay, the Jellyfin reports, the relay figure and Amazon's prices come from third parties. Cast1's free space comes from an earlier session's log. All other prices are from the providers' own pages. Everything about Homeboard comes from reading its code and documents at `58e8584`. [What step 1 measured](#what-step-1-measured) comes from Part 1 of [the measurements](../plans/2026-12-18-watch-together-measurements.md), run on the desktop on 2026‑12‑18 with [WebTorrent](https://github.com/webtorrent/webtorrent) in headless Chrome and a local copy of the service. Nothing was run on a device or on Cloudflare.
 
 | Source | Code |
 | --- | --- |
