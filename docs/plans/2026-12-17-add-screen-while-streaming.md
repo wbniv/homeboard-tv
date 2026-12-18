@@ -368,4 +368,35 @@ RESULT: PASS
 - A joining screen starts cold, as round 1 does. Three cold starts took 2.1, 2.6 and 2.6 s, so the 3 s head start leaves a Homeboard TV well inside the 2 s aim. A Cast screen is not measured yet.
 - The first run failed, and found an older fault: a video that replaced another on a Homeboard TV stood still at its start, because the player's second request for the sound paused it. Fixed in 0.1.343 with a regression test, so **Choosing another video** was less of a "Yes" for a Homeboard TV than the table says.
 
+**0.1.344, 2026‑12‑18: the page that fits, and Continue where it stopped** (steps 15 and 17; step 16 is open).
+
+```text
+$ dev/container.sh run ./gradlew --no-daemon :app:testDebugUnitTest --tests 'com.gathin.tvhome.Stream*' --tests 'com.gathin.tvhome.*ScreenContractTest' --tests 'com.gathin.tvhome.ScrubberViewTest' :app:lintDebug
+BUILD SUCCESSFUL in 4m 39s        (140 tests, 0 failures)
+stream page, phone, en, 1 screen(s): needs 680 dp of 790
+stream page, phone, en, 2 screen(s): needs 738 dp of 790
+stream page, phone, th, 1 screen(s): needs 667 dp of 790
+stream page, phone, th, 2 screen(s): needs 725 dp of 790
+stream page, iphone12, en, 1 screen(s): needs 685 dp of 763
+stream page, iphone12, en, 2 screen(s): needs 743 dp of 763
+stream page, iphone12, th, 1 screen(s): needs 673 dp of 763
+stream page, iphone12, th, 2 screen(s): needs 730 dp of 763
+
+the same fit test on the old page (63e047d's parent):
+StreamPageLooksTest > oneOrTwoScreensFitThePhoneWithoutScrolling FAILED     en, 1 screen(s): the page needs 1036 dp
+
+$ task check:status
+{"version_code": "344", "commit": "a5982b6", "dir": "artifacts/background-check/20261218T011202Z", "status": "passed", "failures": []}
+```
+
+| Step | Result |
+| --- | --- |
+| 15 | PASS: `StreamResumeTest` (8), four tests in `StreamServiceTest`, one each in `StreamSessionTest` and `StreamActivityTest` |
+| 16 | Open: nobody has stopped and continued a video on the phone yet |
+| 17 | PASS, numbers above. The iPhone 12 size failed first (two screens needed 765 dp of 763) and passes after the gaps between cards went from 12 to 8 dp |
+
+Installed 0.1.344: the phone (J‑774002a9e61b, after a reconnect), Cast1 (J‑82668cd237a2, launch verified) and Cast2 (J‑2a9993707c5f: the installed file's hash matches; its launch check is held by personal use).
+
+**Seen on the phone, 0.1.343, 2026‑12‑18, 07:18 and 07:44:** two screenshots show the page streaming an MKV to "Project Room · 0d19", Playing, at 1:25:47 and then 1:52:20. That is the phone's side only; nobody recorded what the TV showed.
+
 **Not verified:** the phone streaming to any real screen, how far apart two screens really are, MKV on Cast beside a Homeboard TV, the phone's volume keys, the lock screen card, and two screens' worth of Wi‑Fi. The 3 s head start for a joining screen is a guess until it is measured. The "today" columns come from reading the code at `b734021`, not from a device.

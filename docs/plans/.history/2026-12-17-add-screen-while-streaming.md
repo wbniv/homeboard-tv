@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/32c06df) | Stream page: fit a screen the size of an iPhone 12's; write up resume |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/1fdef21) | Record the first real-TV run of joining, and bump to 0.1.343 |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/bff3ffa) | Streaming: added screens join in place and muted; Change, Put it back, scan to add |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/8a61114) | Add-a-screen plan: mockups for bookmarks, next to Go to a time |
@@ -10,6 +11,11 @@
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/c8dde63) | Plan: add a screen to a video that is already playing |
 
 <!--history-meta v1
+32c06df	author	Will Norris
+32c06df	added	59
+32c06df	deleted	1
+32c06df	files	1
+32c06df	body	Will, 2026-12-18: "check size on iPhone 12, too". At 390 x 763 dp (its\n390 x 844 points less the notch and the home bar) two screens needed\n765 dp. The cards are now 8 dp apart and the page's own padding is\nsmaller: 743 dp there, 738 dp of 790 on the Pixel. The fit test runs at\nboth sizes, in English and Thai, with one screen and with two, and\nprints what the page needs.\n\nThe plan and the how-to now describe "Continue where it stopped" and\nthe page that fits, with pictures drawn from the real page.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPkvbQYRXDg4Q3ikhX
 1fdef21	author	Will Norris
 1fdef21	added	21
 1fdef21	deleted	1
