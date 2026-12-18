@@ -1,6 +1,8 @@
 | Date | Change |
 |------|--------|
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/eee81a2) | Stream page: remember approved TVs, and one name per screen |
+| [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/ab4af95) | Go to a time: guard the sheet title's heading role for API 26 and 27 |
+| [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/03f56a8) | Go to a time: plan results for steps 4 and 17, how-to, TODO |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/98fc795) | Add-a-screen plan: Will chose Go to a time over bookmarks |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/bb6dd13) | Add-a-screen plan: merged to main, worktrees and branches removed |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/00fe997) | Add-a-screen plan: results for 0.1.344 |
@@ -20,6 +22,16 @@ eee81a2	added	2
 eee81a2	deleted	1
 eee81a2	files	1
 eee81a2	body	ScreenApprovals keeps each approved TV's id, name, address and last\napproval time (never its token) and lists them as expired in a new\nprocess; at most eight, the oldest approval replaced, and a different\nTV at a remembered address replaces it. ScreenFinder.merge names a Cast\nrow after the Homeboard TV at its address, with the Cast name in the\nrow's second line.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
+ab4af95	author	Will Norris
+ab4af95	added	4
+ab4af95	deleted	0
+ab4af95	files	1
+ab4af95	body	task check's lint caught setAccessibilityHeading, which needs API 28.\nPlan records the full check: 1319 tests, 0 failures, lint clean.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
+03f56a8	author	Will Norris
+03f56a8	added	32
+03f56a8	deleted	4
+03f56a8	files	1
+03f56a8	body	Built and tested in the container; not yet tried on the phone.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 98fc795	author	Will Norris
 98fc795	added	5
 98fc795	deleted	3
