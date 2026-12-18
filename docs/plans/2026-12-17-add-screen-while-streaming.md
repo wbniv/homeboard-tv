@@ -290,7 +290,7 @@ On the TV, stage 2 changes `PhoneVideos` and `VideoPlayerActivity`. Everything e
 
 ### First real screens together, 2026‑12‑18 (0.1.349)
 
-Will streamed a 47‑minute H.265 MP4 from the Pixel to **Project Room** (Cast2, over Cast) and added **Bedroom TV · 8c39** (Cast1, as a Homeboard TV after scanning its code): both played, the added one muted, as designed (coordinator screenshot J‑fc9d23bdd18b, 20:57). Adding **kitchen** (the Nest Hub Max) failed with "This screen couldn't play this video". The Hub has no H.265 decoder (see [the MKV record](../testing/2026-12-18-nest-mkv-conversion.md)), so the failure is expected; the page should have said why before trying. The gap between the two playing screens was not measured.
+Will streamed a 47‑minute H.265 MP4 from the Pixel to **Project Room** (Cast2, over Cast) and added **Bedroom TV · 8c39** (Cast1, as a Homeboard TV after scanning its code): both played, the added one muted, as designed (coordinator screenshot J‑fc9d23bdd18b, 20:57). Adding **kitchen** (the Nest Hub Max) failed with "This screen couldn't play this video". The Hub has no H.265 decoder (see [the MKV record](../testing/2026-12-18-nest-mkv-conversion.md)), so the failure is expected; the page should have said why before trying. By eye, the two playing screens were less than 1 s apart (Will: "yes, less than 1 second difference"); not measured with an instrument.
 
 ## Risks
 
