@@ -22,7 +22,7 @@ streaming rewrite (`stream-one-system`, `stream-add-screen`) is on `main`; on 20
 | 2e | The same, for an ffmpeg stand-in of each conversion | host | see [the host table](#3-host-stand-in-conversions-and-desktop-chrome) |
 | 3 | Desktop Chrome playback over HTTP ranges, moov at start and at end | host, headless Chrome | see [the host table](#3-host-stand-in-conversions-and-desktop-chrome) |
 | 4 | Engines for what MkvPreparation refuses | sources | [comparison](#4-engines-for-the-refused-cases) |
-| 5 | Pixel preparation, Nest playback and seeking | Pixel + Nest via the coordinator | BLOCKED: the rewrite is on `main` and 0.1.345 is built and queued, but the Pixel stayed unreachable ([device run](#device-run-18-december)) |
+| 5 | Pixel preparation, Nest playback and seeking | Pixel + Nest via the coordinator | BLOCKED: 0.1.347 with all six fixtures is installed and both devices are ready, but the Pixel stayed locked for the whole 30-minute group window ([resumed](#resumed-1754-onward)); it needs Will to unlock it |
 
 ## What real MKV files contain
 
@@ -289,7 +289,7 @@ Coordinator and client 0.1.413 (`d5fbe39f`).
 | 2. Forwarding | PASS | Commit `34a5df0`: `cast:receiver-status`, `cast:session`, `cast:control`, and `VALUE`, `JSON`, `URL`, `CONTENT_TYPE` |
 | 3. Fixtures on the Pixel | PARTLY | 0.1.347 (APK SHA‑256 `e9d9d6e2…4b5c`, 76,004,975 bytes, so above the 64 MiB cap and sent with `LARGE_APK`) carries all six fixtures and a six-row manifest; install `J‑063718456845` verified those bytes on the Pixel. Seeding `J‑6b3ba78640c5` launched `FixtureInstallActivity` (process alive, activity created) but collected no app log, so its `HB_FIXTURES` line is unseen. 0.1.345 seeded only five ([why](#resumed-1754-onward)). |
 | 4.–9. Pixel steps | NOT RUN | the group's phone member waits for the Pixel to be unlocked ([resumed](#resumed-1754-onward)) |
-| 10. Restore | PARTLY | Morning: in owned session `J‑367b961939e2` (a silent black clip served from the host): `volume 0.35` and `mute true` confirmed, read back as level 0.35, muted, `PLAYING`. After `finish`, the coordinator's cleanup restored the session's starting volume, as its receipt says (`restored: 1`): the Nest reads **76 %, not muted** again. Target changed 2026‑12‑18 to "as found"; the evening group's finish is the check. |
+| 10. Restore | PASS so far, repeat after 5–9 | Morning: in owned session `J‑367b961939e2` (a silent black clip served from the host): `volume 0.35` and `mute true` confirmed, read back as level 0.35, muted, `PLAYING`. After `finish`, the coordinator's cleanup restored the session's starting volume, as its receipt says (`restored: 1`): the Nest reads **76 %, not muted** again. Target changed 2026‑12‑18 to "as found". Evening: group `G‑337ac20e24b0` cleanup verified (after the automatic readd `J‑663202c54194`), Nest 76 %, not muted (`J‑39cb15c941a7`), matching the 17:58 baseline `J‑254d6908d673`. Nothing played in that group, so the check repeats after steps 5–9. |
 
 **Step 10 cannot end at 35 % and muted through the coordinator.** `cast-control` volume and mute are
 temporary by design: the Cast runner records the volume at session start and puts it back during cleanup.
@@ -314,7 +314,9 @@ Times are local (+07:00).
 | 17:58 | `J‑254d6908d673` Nest status | **Baseline for step 10: 76 %, not muted**, Backdrop, no media. |
 | 18:00 | `J‑063718456845` install 0.1.347 | Installed and verified `e9d9d6e2…`, then failed `device-locked` at the launch check. |
 | 18:01 | `J‑6b3ba78640c5` seeding | Failed `target-left-foreground` 5 s after `am start -W` returned. Before the job Google Translate was in front; at failure the Pixel launcher was, with Homeboard's task alive behind it. A crash would have returned to Translate, not Home, so a person pressed Home. |
-| 18:02 | `G‑337ac20e24b0` group (`J‑6285e350d1c4` phone, `J‑330c3a77b793` Nest) | 30 s clip, `StreamFixture_H264Aac`. The phone member reports "phone-pixel-8-pro is locked; unlock it to start" and gives up at 18:32. |
+| 18:02 | `G‑337ac20e24b0` group (`J‑6285e350d1c4` phone, `J‑330c3a77b793` Nest) | 30 s clip, `StreamFixture_H264Aac`. The phone member reported "phone-pixel-8-pro is locked; unlock it to start" from 18:03 and was cancelled at 18:33 (`group-member-unavailable`): recording not started, app logs not attempted, cleanup verified-restored. Nothing was sent to the Nest; its observer's 353 samples all read `no-active-application`. |
+| 18:33 | `J‑330c3a77b793` Nest observer | Ended `recovery-required`, `cleanup-unverified`. Cause, from its receipt: the observer's 1,800 s ran out at 18:32:36, and its cleanup then waits for the group's senders to stop (`diagnostics.cast-cleanup.stage: wait-for-group-senders`). The phone member was still queued for the lock until its own 18:32:41 deadline and was cancelled only at about 18:33, so the 30 s cleanup budget ran out first (`cleanup_consumed` 30.15, `DeadlineExpired` at `plugin_core/authority.py:125`). The coordinator's automatic readd `J‑663202c54194` then verified cleanup. A coordinator interleaving, not a Homeboard fault: a group whose phone never starts holds the Nest for the full duration and ends this way. |
+| 18:34 | `J‑39cb15c941a7` Nest status | **76 %, not muted**, Backdrop, no media: as found at 17:58. Both devices idle and ready, nothing of this run queued. |
 
 The 0.1.346 bump (`5891e0b`) had no deployment: its deploy stopped before submitting. 0.1.347 replaces it.
 
@@ -331,11 +333,15 @@ substitutes for row 2d. `boxesListsTopLevelBoxesInFileOrder` covers the box list
 **Folder labels (step 4)** need Android's folder picker, which displaces Homeboard as on 15 December. The
 aliases show the same eligibility label for each chosen file, but not the folder list itself.
 
-**To resume**, once `task chromecast:devices` shows the Pixel connected:
-1. The queued install and seeding run on their own.
-2. `task chromecast:phone-cast:start` with a recipe from `dev/mkv-phone-cast-recipe.py`, which names
-   the frozen APK, the alias for the fixture, the Nest and `app_logs: required`.
-3. Choose the Nest and start, using taps on frames.
+**To resume** (Will must unlock the Pixel and leave it unlocked while the group runs; the coordinator waits
+up to the group's duration for an unlock, and Will's own taps abort a run, as at 12:20 and 18:01):
+1. Seed: `task chromecast:submit DEVICE=phone-pixel-8-pro RECIPE=dev/device/mkv-fixtures-install-phone.json`.
+   Pass: `HB_FIXTURES: installed: added 6` or `already there 5` plus one added (the 22-minute clip).
+2. `python3 dev/mkv-phone-cast-recipe.py e9d9d6e2969949b77607db1392f7ce46f22db87a554dcf01f5d1c480c32b4b5c.apk
+   StreamFixture_H264Aac 900 > <private dir>/recipe.json`, then `task chromecast:phone-cast:start RECIPE=…`. A
+   shorter duration than 1,800 s bounds how long a locked phone holds the Nest.
+3. Once the phone member is `interacting`: `input-frame` for a screenshot, `input:tap` on the screen chooser
+   and on Start. `input:launch` opens the other aliases in the same session (steps 7–9).
 4. Read `PLAYING` and the position from the Nest observer's `cast-observation-*.json`, sampled every 5 s.
 5. Pause and seek with Homeboard's own controls. `cast-control` acts only on a coordinator-owned session,
    not on Homeboard's.
@@ -410,7 +416,7 @@ and keep the evidence the same.
 - [x] Baseline failures: none; the one skip is `StreamBroadcastVideoHarnessTest`, unchanged.
 - [x] Generated files: tiny fixtures committed (132 KB); samples, the 22‑minute clip and host outputs stay in
   `artifacts/` (ignored).
-- [ ] Real target: not run. Steps 1, 2 and 10 ran; the Pixel's install and every Pixel step wait in the
+- [ ] Real target: steps 1, 2 and 10 ran (10 twice: the morning session and the evening group both left the Nest as found, 76 %, not muted). Step 3 is installed but its seeding log is unseen; steps 4–9 wait for an unlocked Pixel ([resumed](#resumed-1754-onward)).
   coordinator queue for the phone to reconnect ([device run](#device-run-18-december)).
 - [x] Evidence: raw outputs in this record; `artifacts/mkv-host-check/results.json` locally.
 - n/a Shared state restored: no device was touched.
