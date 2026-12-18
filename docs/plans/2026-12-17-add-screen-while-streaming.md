@@ -1,6 +1,6 @@
 # Add a screen to a video that is already playing
 
-**Status: stages 1 to 3 built and merged to `main`, 2026‑12‑18 (build 0.1.344); not yet tried on real screens** (stage 4). **Continue where it stopped** is built too and not yet tried on a phone. **Go to a time** is being built (Will chose it on 2026‑12‑18); bookmarks are not. It builds on the [multi-screen broadcast plan](2026-12-14-multi-screen-broadcast.md) and replaces its separate "Play on multiple screens" page.
+**Status: stages 1 to 3 built and merged to `main`, 2026‑12‑18 (build 0.1.344); not yet tried on real screens** (stage 4). **Continue where it stopped** is built too and not yet tried on a phone. **Go to a time** is built too (Will chose it on 2026‑12‑18), and not yet tried on a phone; bookmarks are not built. It builds on the [multi-screen broadcast plan](2026-12-14-multi-screen-broadcast.md) and replaces its separate "Play on multiple screens" page.
 
 ## Why
 
@@ -232,9 +232,9 @@ flowchart TD
 
 | Rule | Why |
 | --- | --- |
-| The place is written while the video plays, at most every 5 seconds, and at once at **Stop** | A closed app or a lost Wi‑Fi gives no warning, so waiting for a stop would lose it |
+| The place is written while the video plays, at most every 5 seconds, and at once at **Stop** | A closed app or a lost Wi‑Fi gives no warning, so waiting for a stop would lose it |
 | A video is known by its name and size | The place survives moving the file, and two files with one name don't share it |
-| The first 30 seconds and the last minute mean "start over" | A video barely begun or watched to the credits should not ask |
+| The first 30 seconds and the last minute mean "start over" | A video barely begun or watched to the credits should not ask |
 | The place is not moved until a screen has got to it | A TV that could not start there, such as one with an older Homeboard, plays from the start and would otherwise wipe it out |
 | Choosing another video during a stream also continues that video from its place | One rule for every start. There is no **Start over** on that path; drag the scrubber back |
 | The 40 most recent videos are kept | The list must not grow for ever |
@@ -349,7 +349,7 @@ after correcting that test: StreamActivity, page drawings, both contract suites 
 | 1 | `ScreenContractTest` on both kinds of screen, `StreamSourceTest`, `StreamSessionTest` |
 | 2 | `aJoiningScreenStartsALittleAheadAndTheFirstIsSentNothing`, `theFirstScreenStartsWithSoundAndAnAddedOneJoinsWithout` |
 | 3 | `aJoiningScreenStartsAtThePlaceAndMakesNoSoundUntilItIsUnmuted`, `aScreenThatCannotBeMutedIsNotLeftPlaying`, `aDeviceMutedForAJoinGetsItsSoundBackWhenTheScreenLeaves` |
-| 4 | Not built: waits for Will's choice |
+| 4 | Built 2026‑12‑18: see **Go to a time** below |
 | 5, 6, 7 | `StreamActivityTest`, `StreamSessionTest`, `StreamScreensTest` |
 | 8 | The full suite has not run on this code yet |
 
@@ -401,6 +401,38 @@ $ task check:status
 | 17 | PASS, numbers above. The iPhone 12 size failed first (two screens needed 765 dp of 763) and passes after the gaps between cards went from 12 to 8 dp |
 
 Installed 0.1.344: the phone (J‑774002a9e61b, after a reconnect), Cast1 (J‑82668cd237a2, launch verified) and Cast2 (J‑2a9993707c5f: the installed file's hash matches; its launch check is held by personal use).
+
+**Go to a time, 2026‑12‑18** (steps 4 and 17; not built into a release yet, and not tried on the phone).
+
+The time under the scrubber is dotted-underlined and opens a sheet from the bottom: the time typed so far as h:mm:ss with its untyped places dimmed, the screens it moves and the video's length, a keypad with delete beside 0, and **Cancel** and **Go**. Five digits reach 9:59:59, so a video over an hour is typed the same way (1, 3, 1, 0, 7 is 1:31:07). As on a microwave, a pair above 59 still counts (9, 9 is 1:39), and a sixth digit is ignored. **Go** sends the scrubber's own `seek`, so Homeboard and Cast screens, one or several, all move. The time's touch area is 48 dp but rises 12 dp into the scrubber's strip, below its track, so the page grew by 12 dp, not 24.
+
+```text
+$ task stream:check
+BUILD SUCCESSFUL in 2m 26s        (282 tests, 0 failures, 0 skipped)
+stream page, phone, en, 1 screen(s): needs 693 dp of 790
+stream page, phone, en, 2 screen(s): needs 750 dp of 790
+stream page, phone, th, 1 screen(s): needs 680 dp of 790
+stream page, phone, th, 2 screen(s): needs 738 dp of 790
+stream page, iphone12, en, 1 screen(s): needs 698 dp of 763
+stream page, iphone12, en, 2 screen(s): needs 755 dp of 763
+stream page, iphone12, th, 1 screen(s): needs 685 dp of 763
+stream page, iphone12, th, 2 screen(s): needs 742 dp of 763
+go to a time, en-phone-goto: needs 443 dp of 790
+go to a time, th-phone-goto: needs 444 dp of 790
+go to a time, en-iphone12-goto: needs 446 dp of 763
+go to a time, th-iphone12-goto: needs 447 dp of 763
+$ task check
+first run: lintDebug FAILED, StreamActivity.java:673: Call requires API level 28 (current min is 26): android.view.View#setAccessibilityHeading [NewApi]
+after guarding that call with Build.VERSION.SDK_INT >= 28:
+BUILD SUCCESSFUL in 5m 7s        (1319 tests, 0 failures, 1 skipped; lint clean)
+```
+
+| Step | Result |
+| --- | --- |
+| 4 | PASS: `StreamGoToTest` (6: digits from the right, the hour as a fifth digit, delete, past the end refused, an unknown length refuses nothing, a lone 0 and a pair above 59) and `StreamActivityTest.goToATimeMovesEveryScreenAndRefusesATimePastTheEnd` (2:00 in a 1:30 video says "This video is only 1:30 long" and Go sends nothing; 1:07 sends `seek:67000` to both screens; Cancel sends nothing), with `oneScreenIsNamedInGoToATime` |
+| 17 | PASS, numbers above. The page with the tappable time still fits at both sizes in both languages, and the sheet, with the longer "only … long" line showing, fits under it. Drawn as `launcher/app/build/reports/stream-page/<en or th>-<phone or iphone12>-goto.png` |
+
+Still needs the phone: tapping the time, typing and **Go** on a real screen or two, and TalkBack reading the keypad.
 
 **Seen on the phone, 0.1.343, 2026‑12‑18, 07:18 and 07:44:** two screenshots show the page streaming an MKV to "Project Room · 0d19", Playing, at 1:25:47 and then 1:52:20. That is the phone's side only; nobody recorded what the TV showed.
 

@@ -2,6 +2,7 @@ package com.gathin.tvhome;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -20,9 +21,14 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.OpenableColumns;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.FrameLayout;
@@ -82,6 +88,7 @@ public class StreamActivity extends Activity {
     private int seenArrivals, seenFailures;
     private long failedUntil;
     private Chooser chooser;
+    private GoToSheet goTo;
     /** A TV whose code was scanned while a stream runs and that the user wants in it, until its approval has been checked. */
     private String joining = "";
     private LinearLayout removedBar; private TextView removedWords;
@@ -174,7 +181,7 @@ public class StreamActivity extends Activity {
         if (bound) { unbindService(connection); bound = false; remote = null; }
         super.onStop();
     }
-    @Override protected void onDestroy() { selectionRevision++; if (chooser != null) chooser.dialog.dismiss(); super.onDestroy(); }
+    @Override protected void onDestroy() { selectionRevision++; if (chooser != null) chooser.dialog.dismiss(); if (goTo != null) goTo.dialog.dismiss(); super.onDestroy(); }
 
     /** {@code homeboard://stream?tv=http://IP:PORT&token=...&name=Bedroom TV&tvId=...}, sent by the paired page to this app only. */
     private void readLink(Intent intent) {
@@ -579,9 +586,14 @@ public class StreamActivity extends Activity {
     private void buildVtr() {
         vtr = new LinearLayout(this); vtr.setOrientation(LinearLayout.VERTICAL);
         scrubber = new ScrubberView(this); scrubber.setContentDescription(getString(R.string.hb_stream_scrubber));
-        elapsed = line("", 13, false); remaining = line("", 13, false); remaining.setGravity(Gravity.END);
+        elapsed = line("", 13, false); remaining = line("", 13, false); remaining.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        // The time under the scrubber opens Go to a time. It is dotted-underlined, as in the mockup, and its touch area is a finger's 48 dp: the
+        // row is 48 dp tall but rises 12 dp into the scrubber's strip, below its track, so the page grows by 12 dp and not 24.
+        elapsed.setGravity(Gravity.CENTER_VERTICAL); elapsed.setPadding(0, 0, dp(24), 0); elapsed.setMinWidth(dp(72));
+        elapsed.setPaintFlags(elapsed.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        elapsed.setOnClickListener(v -> goToTime());
         LinearLayout times = new LinearLayout(this);
-        times.addView(elapsed, new LinearLayout.LayoutParams(0, -2, 1)); times.addView(remaining, new LinearLayout.LayoutParams(0, -2, 1));
+        times.addView(elapsed, new LinearLayout.LayoutParams(-2, -1)); times.addView(remaining, new LinearLayout.LayoutParams(0, -1, 1));
         LinearLayout keys = new LinearLayout(this); keys.setGravity(Gravity.CENTER_VERTICAL);
         keyStop = vtrKey(R.drawable.ic_vtr_stop, R.string.hb_stream_stop, 48, TEXT, DISC);   // a plain square: a red one reads as record on a VTR (Will, 2026-12-13)
         keyBack = vtrKey(R.drawable.ic_vtr_back, R.string.hb_stream_vtr_back, 52, TEXT, DISC);
@@ -602,7 +614,7 @@ public class StreamActivity extends Activity {
             @Override public void onCancel() { scrubbing = false; }
         };
         vtr.setClipChildren(false);
-        vtr.addView(scrubber, new LinearLayout.LayoutParams(-1, dp(SCRUBBER_DP))); vtr.addView(times, new LinearLayout.LayoutParams(-1, -2)); vtr.addView(keys, spaced(4));
+        vtr.addView(scrubber, new LinearLayout.LayoutParams(-1, dp(SCRUBBER_DP))); LinearLayout.LayoutParams timesLp = new LinearLayout.LayoutParams(-1, dp(48)); timesLp.topMargin = -dp(12); vtr.addView(times, timesLp); vtr.addView(keys, spaced(4));
         vtr.setVisibility(View.GONE);
     }
 
@@ -616,6 +628,7 @@ public class StreamActivity extends Activity {
     /** The keys are live while a screen shows the stream; before that, or after it is closed there, they are dimmed and do nothing. Stop always works. */
     private void showVtr(StreamState now) {
         show(vtr, now.running());
+        if (goTo != null) { if (now.running()) goTo.update(); else goTo.dialog.dismiss(); }
         if (!now.running()) return;
         boolean live = now.seekable() && now.phase != StreamState.Phase.STOPPING;
         for (View k : new View[]{keyBack, keyPlay, keyForward}) { k.setEnabled(live); k.setAlpha(live ? 1f : 0.4f); }
@@ -630,7 +643,97 @@ public class StreamActivity extends Activity {
         if (scrubbing) return;
         boolean couldNot = SystemClock.uptimeMillis() < failedUntil;
         elapsed.setText(length <= 0 ? "" : now.targetMs >= 0 ? clock(position) + " \u2192 " + clock(now.targetMs) : clock(position));
+        boolean canGoTo = live && length > 0; elapsed.setClickable(canGoTo); elapsed.setEnabled(canGoTo);
+        elapsed.setContentDescription(length <= 0 ? null : getString(R.string.hb_stream_goto_open, clock(position)));
         remaining.setText(length <= 0 || now.targetMs >= 0 ? "" : couldNot ? getString(R.string.hb_stream_jump_failed) : "\u2212" + clock(length - position));
+    }
+
+    // ---- go to a time ----------------------------------------------------------------------------------------
+
+    private void goToTime() {
+        StreamState now = StreamService.state();
+        if (goTo == null && !isFinishing() && now.running() && now.seekable() && now.lengthMs > 0) goTo = new GoToSheet();
+    }
+
+    /** The screens a jump moves, as the sheet names them: one or two by name, more by count. */
+    private String screenNames(List<StreamScreens.Status> screens) {
+        if (screens.size() == 1) return screens.get(0).name;
+        if (screens.size() == 2) return getString(R.string.hb_stream_goto_two, screens.get(0).name, screens.get(1).name);
+        return getString(R.string.hb_stream_count, screens.size());
+    }
+
+    /**
+     * Go to a time (plan items 8 to 10, docs/plans/2026-12-17-add-screen-while-streaming/jump-to-time.html): a sheet from the bottom with the
+     * time typed so far, the screens it moves and the video's length, a keypad, and Cancel and Go. Go sends the same seek as the scrubber, so
+     * every screen moves. A time past the end says how long the video is, and Go stays off.
+     */
+    private final class GoToSheet {
+        final Dialog dialog = new Dialog(StreamActivity.this);
+        final StreamGoTo typed = new StreamGoTo();
+        final TextView time, where; final Button go;
+
+        GoToSheet() {
+            LinearLayout sheet = new LinearLayout(StreamActivity.this); sheet.setOrientation(LinearLayout.VERTICAL); sheet.setPadding(dp(18), dp(16), dp(18), dp(18));
+            GradientDrawable shape = new GradientDrawable(); float r = dp(24); shape.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0}); shape.setColor(0xFF1A2834); shape.setStroke(dp(1), 0xFF3A4D5C);
+            sheet.setBackground(shape);
+            TextView title = text(getString(R.string.hb_stream_goto_title), 20, true); title.setPadding(0, 0, 0, dp(4)); if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
+            time = text("", 40, true); time.setGravity(Gravity.CENTER); time.setLetterSpacing(0.04f); time.setPadding(0, dp(2), 0, 0);
+            time.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            where = text("", 13, false); where.setTextColor(MUTED); where.setGravity(Gravity.CENTER); where.setPadding(0, dp(2), 0, dp(8));
+            where.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            sheet.addView(title); sheet.addView(time); sheet.addView(where);
+            String[][] rows = {{"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"\u232B", "0", ""}};   // the mockup's keypad: delete beside 0
+            for (String[] row : rows) {
+                LinearLayout line = new LinearLayout(StreamActivity.this);
+                for (String key : row) {
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 1); lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+                    if (key.isEmpty()) { line.addView(new View(StreamActivity.this), lp); continue; }
+                    Button b = key(key, false);
+                    if (key.equals("\u232B")) { b.setContentDescription(getString(R.string.hb_stream_goto_delete)); b.setOnClickListener(v -> { typed.delete(); update(); }); }
+                    else { int digit = key.charAt(0) - '0'; b.setOnClickListener(v -> { typed.type(digit); update(); }); }
+                    line.addView(b, lp);
+                }
+                sheet.addView(line, new LinearLayout.LayoutParams(-1, -2));
+            }
+            LinearLayout two = new LinearLayout(StreamActivity.this);
+            Button cancel = key(getString(android.R.string.cancel), false); cancel.setTextSize(16); cancel.setOnClickListener(v -> dialog.dismiss());
+            go = key(getString(R.string.hb_stream_goto_go), true); go.setTextSize(16);
+            go.setOnClickListener(v -> { StreamState now = StreamService.state(); if (!typed.canGo(now.lengthMs) || !now.seekable()) return; dialog.dismiss(); control("seek", typed.positionMs()); });
+            for (Button b : new Button[]{cancel, go}) { LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(48), 1); lp.setMargins(dp(4), dp(10), dp(4), 0); two.addView(b, lp); }
+            sheet.addView(two, new LinearLayout.LayoutParams(-1, -2));
+
+            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE); dialog.setContentView(sheet);
+            Window w = dialog.getWindow();
+            if (w != null) {
+                w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+                w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT); w.setGravity(Gravity.BOTTOM); w.setDimAmount(0.6f);
+            }
+            dialog.setOnDismissListener(d -> goTo = null);
+            update(); dialog.show();
+        }
+
+        /** The typed time, its untyped places dimmed; the screens and the length, or that the time is past the end; Go on only inside the video. */
+        void update() {
+            StreamState now = StreamService.state(); long length = now.lengthMs;
+            String shown = typed.shown(); SpannableString styled = new SpannableString(shown);
+            styled.setSpan(new ForegroundColorSpan(0xFF5D7280), 0, typed.untypedChars(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            time.setText(styled); time.setContentDescription(shown);
+            boolean past = typed.pastTheEnd(length);
+            where.setText(past ? getString(R.string.hb_stream_goto_too_long, clock(length))
+                : length > 0 ? getString(R.string.hb_stream_goto_where, screenNames(now.screens), clock(length)) : screenNames(now.screens));
+            where.setTextColor(past ? TROUBLE : MUTED);
+            boolean on = typed.canGo(length) && now.seekable() && now.phase != StreamState.Phase.STOPPING;
+            go.setEnabled(on); go.setAlpha(on ? 1f : 0.55f);
+        }
+
+        private Button key(String words, boolean primary) {
+            Button b = new Button(StreamActivity.this); b.setAllCaps(false); b.setText(words); b.setTextSize(20); b.setTextColor(primary ? ACCENT_DARK : TEXT);
+            if (primary) b.setTypeface(Typeface.DEFAULT_BOLD);
+            b.setMinHeight(dp(48)); b.setMinimumHeight(dp(48)); b.setMinWidth(0); b.setMinimumWidth(0); b.setPadding(0, 0, 0, 0);
+            GradientDrawable shape = new GradientDrawable(); shape.setCornerRadius(dp(12)); shape.setColor(primary ? ACCENT : 0xFF101A23); shape.setStroke(dp(1), primary ? ACCENT : LINE);
+            b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), shape, null));
+            return b;
+        }
     }
 
     // ---- looks ---------------------------------------------------------------------------------------------

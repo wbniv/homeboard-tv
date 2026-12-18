@@ -22,6 +22,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlertDialog;
+import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.util.ReflectionHelpers;
 import org.robolectric.util.ReflectionHelpers.ClassParameter;
 import static org.junit.Assert.*;
@@ -146,5 +147,36 @@ public class StreamActivityTest {
     @Test public void aScreenThatCannotBeMutedOffersToPlayWithSound() throws Exception {
         run("Kitchen", "Bedroom"); screens.get("Bedroom").observer.update(StreamScreens.State.CANNOT_MUTE, ""); StreamServiceTest.look(service); show();
         assertNotNull(words("mute this screen")); assertNotNull(words("Play with sound"));
+    }
+    /** Verification step 4: the time under the scrubber opens Go to a time; typed digits become the position, a time past the end is refused, Go moves every screen. */
+    @Test public void goToATimeMovesEveryScreenAndRefusesATimePastTheEnd() throws Exception {
+        run("Kitchen", "Bedroom");   // the pretend screens are at 0:20 of a 1:30 video
+        named("Go to a time").performClick(); android.app.Dialog sheet = ShadowDialog.getLatestDialog(); View root = sheet.getWindow().getDecorView();
+        assertTrue(sheet.isShowing()); assertNotNull(find(root, "Kitchen and Bedroom · 1:30 long", false));
+        Button go = (Button) key(root, "Go"); assertFalse("nothing typed yet", go.isEnabled());
+        for (String digit : new String[]{"2", "0", "0"}) ((Button) key(root, digit)).performClick();
+        assertEquals("0:02:00", ((TextView) find(root, "0:02:00", false)).getText().toString());
+        assertNotNull("says how long the video is", find(root, "This video is only 1:30 long", false)); assertFalse(go.isEnabled());
+        go.performClick(); assertTrue(sheet.isShowing()); assertFalse(screens.get("Kitchen").commands.stream().anyMatch(c -> c.startsWith("seek")));
+        for (int i = 0; i < 3; i++) find(root, "Delete the last digit", true).performClick();
+        for (String digit : new String[]{"1", "0", "7"}) ((Button) key(root, digit)).performClick();
+        assertNotNull(find(root, "0:01:07", false)); assertTrue(go.isEnabled());
+        go.performClick(); show();
+        assertFalse(sheet.isShowing());
+        assertEquals(List.of("seek:67000"), screens.get("Kitchen").commands); assertEquals(List.of("seek:67000"), screens.get("Bedroom").commands);
+        named("Go to a time").performClick(); android.app.Dialog again = ShadowDialog.getLatestDialog(); assertNotSame("a fresh sheet starts empty", sheet, again);
+        assertNotNull(find(again.getWindow().getDecorView(), "0:00:00", false));
+        find(again.getWindow().getDecorView(), "Cancel", false).performClick(); assertFalse(again.isShowing());
+        assertEquals("Cancel sends nothing", List.of("seek:67000"), screens.get("Kitchen").commands);
+    }
+    @Test public void oneScreenIsNamedInGoToATime() throws Exception {
+        run("Kitchen"); named("Go to a time").performClick();
+        assertNotNull(find(ShadowDialog.getLatestDialog().getWindow().getDecorView(), "Kitchen · 1:30 long", false));
+    }
+    /** A keypad key: a button whose words are exactly the digit. */
+    private static View key(View root, String digit) {
+        if (root instanceof Button b && b.getText().toString().equals(digit)) return b;
+        if (root instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) { View found = key(g.getChildAt(i), digit); if (found != null) return found; }
+        return null;
     }
 }

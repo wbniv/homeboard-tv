@@ -136,9 +136,37 @@ public class StreamPageLooksTest {
                 System.out.println("stream page, " + device + ", " + language + ", " + names.length + " screen(s): needs " + needs + " dp of " + heightDp);
                 assertEquals("the page is as tall as the screen", heightDp, Math.round(h / d));
                 assertTrue(device + ", " + language + ", " + names.length + " screen(s): the page needs " + needs + " dp of the screen's " + heightDp, column.getMeasuredHeight() <= h);
+                if (names.length == 2) sheet(page, language + "-" + device + "-goto", heightDp);
                 service.onDestroy();
             }
         }
+    }
+
+    /**
+     * Go to a time's sheet fits under the same page, with 1:31:07 typed into a 45:25 video so the longer "only ... long" line shows, and is drawn
+     * over the dimmed page as build/reports/stream-page/&lt;language&gt;-&lt;device&gt;-goto.png.
+     */
+    private void sheet(StreamActivity page, String name, int heightDp) throws Exception {
+        ReflectionHelpers.callInstanceMethod(page, "goToTime");
+        android.app.Dialog dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog(); assertTrue(name + ": the sheet opens", dialog.isShowing());
+        Object open = ReflectionHelpers.getField(page, "goTo"); StreamGoTo typed = ReflectionHelpers.getField(open, "typed");
+        for (int d : new int[]{1, 3, 1, 0, 7}) typed.type(d);
+        long was = StreamService.state().lengthMs; ReflectionHelpers.setField(StreamService.state(), "lengthMs", 2_725_000L);
+        ReflectionHelpers.callInstanceMethod(open, "update");
+        View sheet = ((ViewGroup) dialog.findViewById(android.R.id.content)).getChildAt(0);
+        float d = page.getResources().getDisplayMetrics().density;
+        int w = page.getResources().getDisplayMetrics().widthPixels, h = page.getResources().getDisplayMetrics().heightPixels;
+        sheet.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int sh = sheet.getMeasuredHeight(); sheet.layout(0, 0, w, sh); whole(sheet, name);
+        System.out.println("go to a time, " + name + ": needs " + Math.round(sh / d) + " dp of " + heightDp);
+        assertTrue(name + ": the sheet needs " + Math.round(sh / d) + " dp of the screen's " + heightDp, sh <= h);
+        View content = ((ViewGroup) page.findViewById(android.R.id.content)).getChildAt(0);
+        content.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); content.layout(0, 0, w, h);
+        Bitmap shot = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); Canvas canvas = new Canvas(shot);
+        content.draw(canvas); canvas.drawColor(0x99000000); canvas.translate(0, h - sh); sheet.draw(canvas);
+        File out = new File("build/reports/stream-page"); out.mkdirs();
+        try (FileOutputStream png = new FileOutputStream(new File(out, name + ".png"))) { shot.compress(Bitmap.CompressFormat.PNG, 100, png); }
+        ReflectionHelpers.setField(StreamService.state(), "lengthMs", was); dialog.dismiss();
     }
 
     @Test public void drawn() throws Exception {
