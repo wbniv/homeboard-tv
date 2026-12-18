@@ -75,6 +75,7 @@ public class StreamActivity extends Activity {
     private LinearLayout nowCard, screensCard, screenRows;
     private final Map<String, ScreenRow> rows = new LinkedHashMap<>();
     private View hint;
+    private LinearLayout resumeRow; private TextView resumeWords; private Button resumeToggle; private StreamResume resume; private boolean fromStart;
     private LinearLayout vtr; private ScrubberView scrubber; private TextView elapsed, remaining;
     private ImageButton keyStop, keyBack, keyPlay, keyForward;
     private boolean scrubbing;
@@ -115,6 +116,11 @@ public class StreamActivity extends Activity {
         chooseAnother = new ActionButton(R.drawable.ic_stream_choose, false); chooseAnother.setLabel(getString(R.string.hb_stream_choose_another)); chooseAnother.setOnClickListener(v -> pick());   // works while streaming: the new video replaces the old
         fileName = line("", 18, true); fileName.setMaxLines(2); fileName.setEllipsize(TextUtils.TruncateAt.MIDDLE);   // a long name keeps its start and its extension
         fileMeta = line("", 14, false); fileMeta.setTextColor(MUTED);
+        resume = new StreamResume(this);
+        resumeRow = new LinearLayout(this); resumeRow.setGravity(Gravity.CENTER_VERTICAL);   // a video that stopped part-way: where it picks up, and the way to start over
+        resumeWords = line("", 14, false); resumeWords.setTextColor(ACCENT);
+        resumeToggle = small(v -> { fromStart = !fromStart; show(); });
+        resumeRow.addView(resumeWords, new LinearLayout.LayoutParams(0, -2, 1)); resumeRow.addView(resumeToggle);
         buildVtr();
         start = new ActionButton(R.drawable.ic_stream_cast, true); start.setOnClickListener(v -> begin());
         status = text("", 15, false);
@@ -122,7 +128,7 @@ public class StreamActivity extends Activity {
         cardHeader = heading("");
         nowCard = card();
         nowCard.setClipChildren(false);   // the scrubber's time bubble rises over the line above it
-        for (View v : new View[]{cardHeader, fileName, fileMeta, vtr, start}) nowCard.addView(v, spaced(v == start ? 12 : 0));
+        for (View v : new View[]{cardHeader, fileName, fileMeta, resumeRow, vtr, start}) nowCard.addView(v, spaced(v == start ? 12 : v == resumeRow ? 4 : 0));
         screensCard = card();
         screenRows = new LinearLayout(this); screenRows.setOrientation(LinearLayout.VERTICAL);
         add = new ActionButton(R.drawable.ic_stream_add, false); add.setLabel(getString(R.string.hb_stream_add)); add.setOnClickListener(v -> chooseScreens(Choosing.ADD));
@@ -264,7 +270,7 @@ public class StreamActivity extends Activity {
     }
 
     private void setVideo(Uri selected) {
-        video = selected; videoName = "video"; videoSize = 0; inputError = 0;
+        video = selected; videoName = "video"; videoSize = 0; inputError = 0; fromStart = false;
         try (Cursor c = getContentResolver().query(video, null, null, null, null)) {
             if (c != null && c.moveToFirst()) {
                 int n = c.getColumnIndex(OpenableColumns.DISPLAY_NAME), s = c.getColumnIndex(OpenableColumns.SIZE);
@@ -290,7 +296,9 @@ public class StreamActivity extends Activity {
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
                 requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATIONS);   // the service runs without it, but its notification (and Stop) would be hidden
             startForegroundService(new Intent(this, StreamService.class).setAction(StreamService.ACTION_PLAY).setData(video)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).putExtra(StreamService.EXTRA_NAME, videoName));
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).putExtra(StreamService.EXTRA_NAME, videoName)
+                .putExtra(StreamService.EXTRA_SIZE, videoSize).putExtra(StreamService.EXTRA_FROM_START, fromStart && !running));
+            fromStart = false;
         } catch (RuntimeException unavailable) {
             if (!running) remote.unstage();
             toast(R.string.hb_stream_could_not_start);
@@ -317,6 +325,10 @@ public class StreamActivity extends Activity {
         fileName.setText(shownName);
         fileMeta.setText(!running && castInvolved() && CastPlaybackRules.mkv(shownName) ? getString(R.string.hb_stream_mkv_notice, size(shownSize))
             : running && now.sent > 0 ? getString(R.string.hb_stream_size_sent, size(shownSize), size(now.sent)) : size(shownSize));
+        long stoppedAt = running || video == null ? 0 : resume.at(StreamResume.key(videoName, videoSize));
+        show(resumeRow, stoppedAt > 0);
+        resumeWords.setText(fromStart ? getString(R.string.hb_stream_from_start) : getString(R.string.hb_stream_resumes_at, clock(stoppedAt)));
+        resumeToggle.setText(fromStart ? getString(R.string.hb_stream_resume_at, clock(stoppedAt)) : getString(R.string.hb_stream_start_over));
         start.setLabel(getString(R.string.hb_stream_start, chosenNames()));
         show(start, !running && !selected.isEmpty());
         start.setEnabled(remote != null && remote.canStart() && video != null && allReady() && !checkingSelection && selectionAssessment != R.string.hb_folder_unsupported);

@@ -49,6 +49,10 @@ public final class StreamService extends Service {
     /** The notification's keys, handled by this service while it streams. */
     static final String ACTION_BACK = "com.gathin.tvhome.STREAM_BACK", ACTION_FORWARD = "com.gathin.tvhome.STREAM_FORWARD", ACTION_PLAY_PAUSE = "com.gathin.tvhome.STREAM_PLAY_PAUSE";
     static final String EXTRA_NAME = "name";
+    /** The file's size, which with its name says which video it is, and whether to start it from the beginning though it stopped part-way. */
+    static final String EXTRA_SIZE = "size", EXTRA_FROM_START = "fromStart";
+    /** A resumed video counts as there once a screen is within this much of where it was to start. */
+    private static final long RESUME_REACH_MS = 15_000;
     static final long BACK_MS = -10_000, FORWARD_MS = 30_000;
     private static final String CHANNEL = "stream";
     private static final int NOTIFICATION = 7301, VOLUME_STEP = 5;
@@ -65,6 +69,7 @@ public final class StreamService extends Service {
     private StreamSession session;
     private List<StreamSession.Target> staged;
     private boolean stopping;
+    private StreamResume resume; private String resumeKey = ""; private long resumeAt; private boolean resumeReached;
     private WifiManager.WifiLock wifi;
     private PowerManager.WakeLock wake;
     private MediaSession mediaSession;
@@ -129,8 +134,11 @@ public final class StreamService extends Service {
         String name = intent.getStringExtra(EXTRA_NAME);
         StreamSource source = new StreamSource(name, () -> new ContentSource(getContentResolver(), video),
             cancelled -> MkvPreparation.remux(this, video, size(video), cancelled), getString(R.string.hb_stream_compatible));
+        String key = StreamResume.key(name, intent.getLongExtra(EXTRA_SIZE, 0));
+        boolean fromStart = intent.getBooleanExtra(EXTRA_FROM_START, false);
         if (session != null) {   // another video for the screens this stream already has
-            session.play(source); allOverSince = 0; look(); return;
+            remember(true);
+            session.play(source, resumeFrom(key, fromStart)); allOverSince = 0; look(); return;
         }
         state = new StreamState(StreamState.Phase.STARTING, source.name, "", 0, 0, new ArrayList<>(), 0, 0, -1, 0, 0);
         startControls();
@@ -139,8 +147,28 @@ public final class StreamService extends Service {
         InetAddress mine = wifiAddress();
         if (mine == null) { finish(StreamState.Phase.FAILED, getString(R.string.hb_stream_wifi)); return; }
         begin(new StreamSession(this, source, mine, SystemClock::elapsedRealtime));
+        session.startAt(resumeFrom(key, fromStart));
         for (StreamSession.Target target : targets) session.add(target);
         look();
+    }
+
+    /** Where this video starts: where it stopped the last time, unless it is to start over. From here on its place is remembered under {@code key}. */
+    private long resumeFrom(String key, boolean fromStart) {
+        if (resume == null) resume = new StreamResume(this);
+        if (fromStart) resume.forget(key);
+        resumeKey = key; resumeAt = resume.at(key); resumeReached = resumeAt == 0;
+        return resumeAt;
+    }
+
+    /**
+     * Keeps where the video is, so that it can pick up there after a stop, a lost connection or a closed app. Only what a screen that shows the
+     * video says counts, and not while a jump is on its way. A resumed video is not remembered until a screen has got to where it was to start:
+     * a screen that could not start there must not wipe the place out.
+     */
+    private void remember(boolean now) {
+        if (resume == null || resumeKey.isEmpty() || !state.showing() || state.lengthMs <= 0 || state.targetMs >= 0) return;
+        if (!resumeReached) { if (state.positionMs < resumeAt - RESUME_REACH_MS) return; resumeReached = true; }
+        resume.note(resumeKey, state.positionMs, state.lengthMs, now);
     }
 
     /** Takes the session on: it is watched and held awake until it is over. */
@@ -164,6 +192,7 @@ public final class StreamService extends Service {
         if (now >= quietCheckAt) { quietCheckAt = now + QUIET_CHECK_MS; session.dropQuietScreens(); }
         session.settleChange();
         state = StreamState.of(session, stopping, state);
+        if (!stopping) remember(false);
         show();
         if (!stopping && session.allOver()) {
             StreamScreens.Status trouble = null;
@@ -180,6 +209,7 @@ public final class StreamService extends Service {
     private void stopStream() {
         if (session == null) { stopSelf(); return; }
         if (stopping) return;
+        remember(true);
         stopping = true;
         StreamSession ending = session;
         Runnable timeout = () -> stopped(ending, true);
@@ -211,6 +241,7 @@ public final class StreamService extends Service {
     @Override public void onDestroy() {
         staged = null;
         boolean interrupted = session != null;
+        if (interrupted && !stopping) remember(true);
         release();
         if (interrupted) state = state.over(StreamState.Phase.FAILED, getString(R.string.hb_stream_stop_unconfirmed));
         super.onDestroy();

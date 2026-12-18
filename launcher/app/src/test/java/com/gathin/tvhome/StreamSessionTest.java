@@ -249,6 +249,22 @@ public class StreamSessionTest {
             }
         }
     }
+    @Test public void aVideoThatStoppedPartWayStartsThereWithSoundAndSoDoesTheNextOne() throws Exception {
+        Made made = new Made();
+        try (StreamSession session = made.session()) {
+            session.startAt(5_147_000); session.add(target("a")); made.count(1);
+            StreamSession.Joining first = made.last().target.joining;
+            assertEquals(5_147_000, first.positionMs()); assertFalse("with sound", first.muted()); assertFalse("and playing", first.paused());
+            until(() -> session.reference() != null); session.join(target("b"), true); made.count(2); made.last().observer.volume(true, 0, true, 0, false);
+            session.play(video("two.mp4", () -> new Source(new AtomicInteger())), 600_000); made.count(4);
+            for (Playing p : made.all.subList(2, 4)) {
+                assertEquals("the next video where it stopped, on " + p.target.id, 600_000, p.target.joining.positionMs());
+                assertEquals("the muted screen stays silent", p.target.id.equals("b"), p.target.joining.muted());
+            }
+            session.play(video("three.mp4", () -> new Source(new AtomicInteger()))); made.count(6);
+            for (Playing p : made.all.subList(4, 6)) if (p.target.id.equals("a")) assertNull("a video never streamed starts plainly", p.target.joining); else assertEquals(0, p.target.joining.positionMs());
+        }
+    }
     @Test public void theNextVideoStaysSilentOnAScreenThatIsMuted() throws Exception {
         Made made = new Made();
         try (StreamSession session = made.session()) {

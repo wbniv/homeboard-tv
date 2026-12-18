@@ -93,6 +93,23 @@ public class StreamActivityTest {
         assertNotNull(words("Already playing something else")); assertEquals("Replace", ((Button) named("Replace what Kitchen")).getText().toString());
         assertNotNull(words("couldn’t play this video")); assertEquals("Retry", ((Button) named("Retry Bedroom")).getText().toString());
     }
+    @Test public void aVideoThatStoppedPartWayOffersToContinueOrToStartOver() throws Exception {
+        new StreamResume(page).note(StreamResume.key("film.mp4", 700), 5_147_000, 7_703_000, true);
+        named("Choose a screen").performClick(); tick("Kitchen");
+        ReflectionHelpers.setField(page, "video", Uri.parse("content://fixture/video")); ReflectionHelpers.setField(page, "videoName", "other.mp4"); ReflectionHelpers.setField(page, "videoSize", 700L); show();
+        assertNull("another video has no place to continue from", words("Continues from"));
+        ReflectionHelpers.setField(page, "videoName", "film.mp4"); show();
+        assertNotNull(words("Continues from 1:25:47"));
+        ((Button) words("Start over")).performClick(); show();
+        assertNotNull(words("Starts from the beginning")); assertNull(words("Continues from"));
+        ((Button) words("Continue from 1:25:47")).performClick(); show();
+        assertNotNull(words("Continues from 1:25:47")); ((Button) words("Start over")).performClick(); show();
+        android.app.Application app = org.robolectric.RuntimeEnvironment.getApplication(); while (Shadows.shadowOf(app).getNextStartedService() != null) { }
+        named("Stream to Kitchen").performClick();
+        Intent started = Shadows.shadowOf(app).getNextStartedService();
+        assertEquals(StreamService.ACTION_PLAY, started.getAction()); assertEquals(700L, started.getLongExtra(StreamService.EXTRA_SIZE, -1));
+        assertTrue("to start over", started.getBooleanExtra(StreamService.EXTRA_FROM_START, false));
+    }
     @Test public void afterAStreamThePageSaysHowItEndedAndCanStartAgain() throws Exception {
         run("Kitchen"); named("Stop").performClick(); Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100)); show();
         assertNotNull(words("The stream ended")); assertNull(named("Remove Kitchen")); assertNotNull(named("Choose a screen"));

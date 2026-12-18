@@ -90,6 +90,7 @@ final class StreamSession implements AutoCloseable {
             Thread worker = new Thread(runnable, "stream-prepare"); worker.setDaemon(true); return worker;
         });
     private boolean closed;
+    private long startMs;
 
     StreamSession(android.content.Context context, StreamSource source, InetAddress bind, LongSupplier clock) {
         this(source, bind, clock, defaultReceivers(context));
@@ -108,8 +109,11 @@ final class StreamSession implements AutoCloseable {
             : new HomeboardScreen(target, url, release);
     }
 
-    /** A screen the video starts on: from the beginning, with sound. */
-    synchronized void add(Target target) { muted.put(open(target).id, false); group.add(target.id, target.name, receiver(target, "", null)); }
+    /** Where the video starts on the screens it starts on: 0 for the beginning, or where it stopped the last time it was streamed. */
+    synchronized void startAt(long positionMs) { startMs = Math.max(0, positionMs); }
+
+    /** A screen the video starts on: with sound, from the beginning or from {@link #startAt}. */
+    synchronized void add(Target target) { muted.put(open(target).id, false); group.add(target.id, target.name, receiver(target, "", from(false))); }
 
     /** A screen that joins the running video where the others are. */
     synchronized void join(Target target, boolean silent) { join(target, silent, -1); }
@@ -154,12 +158,16 @@ final class StreamSession implements AutoCloseable {
             @Override public boolean muted() { return silent; }
         };
     }
-    /** The next video on a screen whose sound is off: from the beginning, and still silent. */
-    private static final Joining SILENT = new Joining() {
-        @Override public long positionMs() { return 0; }
-        @Override public boolean paused() { return false; }
-        @Override public boolean muted() { return true; }
-    };
+    /** How a screen starts the video for everybody: at {@link #startAt}, playing. Null for the plain start, from the beginning with sound. */
+    private Joining from(boolean silent) {
+        long at = startMs;
+        if (at == 0 && !silent) return null;
+        return new Joining() {
+            @Override public long positionMs() { return at; }
+            @Override public boolean paused() { return false; }
+            @Override public boolean muted() { return silent; }
+        };
+    }
 
     private Target open(Target target) {
         if (closed) throw new IllegalStateException("The stream is over");
@@ -175,16 +183,18 @@ final class StreamSession implements AutoCloseable {
     }
 
     /** Another video for the same screens. A screen somebody else has taken, or that needs a new approval, stays as it is. */
-    synchronized void play(StreamSource next) {
+    synchronized void play(StreamSource next) { play(next, 0); }
+    /** As above, starting at a position: where this video stopped the last time. A screen whose sound is off stays silent. */
+    synchronized void play(StreamSource next, long positionMs) {
         if (closed || next == null) throw new IllegalStateException("The stream is over");
-        StreamSource old = source; source = next;
+        StreamSource old = source; source = next; startAt(positionMs);
         group.forgetIntent();
         sentBefore = 0;
         for (StreamScreens.Status status : group.statuses()) {
             if (status.state.over() && status.state != StreamScreens.State.FAILED && status.state != StreamScreens.State.ENDED) continue;
             Target target = targets.get(status.id);
             boolean silent = status.volumeAvailable ? status.volumeMuted : muted.getOrDefault(status.id, false);
-            group.replace(status.id, status.name, receiver(target, group.playback(status.id), silent ? SILENT : null), status.volumeAvailable && !silent ? status.volumeLevel : -1);
+            group.replace(status.id, status.name, receiver(target, group.playback(status.id), from(silent)), status.volumeAvailable && !silent ? status.volumeLevel : -1);
         }
         sentBefore = 0;
         old.close();

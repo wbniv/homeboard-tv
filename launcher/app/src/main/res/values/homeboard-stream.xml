@@ -98,4 +98,8 @@
     <string name="hb_stream_put_back">"Put it back"</string>
     <string name="hb_stream_cannot_mute">"Couldn’t mute this screen, so it didn’t start"</string>
     <string name="hb_stream_with_sound">"Play with sound"</string>
+    <string name="hb_stream_resumes_at">"Continues from %1$s"</string>
+    <string name="hb_stream_start_over">"Start over"</string>
+    <string name="hb_stream_from_start">"Starts from the beginning"</string>
+    <string name="hb_stream_resume_at">"Continue from %1$s"</string>
 </resources>

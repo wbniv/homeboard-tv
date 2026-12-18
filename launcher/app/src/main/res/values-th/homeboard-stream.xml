@@ -97,4 +97,8 @@
     <string name="hb_stream_put_back">"นำกลับมา"</string>
     <string name="hb_stream_cannot_mute">"ปิดเสียงหน้าจอนี้ไม่ได้ จึงยังไม่เริ่มเล่น"</string>
     <string name="hb_stream_with_sound">"เล่นพร้อมเสียง"</string>
+    <string name="hb_stream_resumes_at">"จะเล่นต่อจาก %1$s"</string>
+    <string name="hb_stream_start_over">"เริ่มใหม่"</string>
+    <string name="hb_stream_from_start">"จะเริ่มจากต้น"</string>
+    <string name="hb_stream_resume_at">"เล่นต่อจาก %1$s"</string>
 </resources>

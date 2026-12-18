@@ -84,6 +84,10 @@ public class StreamPageLooksTest {
             RuntimeEnvironment.setQualifiers("+" + language);
             service = Robolectric.buildService(StreamService.class).create().get();
             draw(page(), language + "-1-before");
+            new StreamResume(RuntimeEnvironment.getApplication()).note(StreamResume.key("The.Traitors.US.S05E09.1080p.mp4", 2_400_000_000L), 5_147_000, 7_703_000, true);
+            StreamActivity again = page(); ReflectionHelpers.callInstanceMethod(again, "select", ReflectionHelpers.ClassParameter.from(String.class, "homeboard:a"), ReflectionHelpers.ClassParameter.from(String.class, "Project Room"));
+            ReflectionHelpers.callInstanceMethod(again, "show"); draw(again, language + "-1-continue");
+            new StreamResume(RuntimeEnvironment.getApplication()).forget(StreamResume.key("The.Traitors.US.S05E09.1080p.mp4", 2_400_000_000L));
             StreamServiceTest.running(service, screens, "Project Room"); draw(page(), language + "-2-one-screen");
             service.onDestroy(); service = Robolectric.buildService(StreamService.class).create().get();
             StreamSession session = StreamServiceTest.running(service, screens, "Project Room", "Bedroom TV", "Kitchen display");
