@@ -13,6 +13,7 @@ const room = q.get('room') || 'probe'
 const name = q.get('name') || `${role}-${Math.random().toString(36).slice(2, 6)}`
 const friendsExpected = Number(q.get('friends') || 3)
 const share = role === 'host' || q.get('share') !== '0' // the host always passes the video on
+const playing = q.get('play') !== '0' // play=0: a friend only downloads, rarest piece first, as when the file spreads before the evening
 const windowSeconds = Number(q.get('windowSeconds') || 90)
 const PIECE = 1024 * 1024 // route B piece size
 const PART = 16 * 1024 * 1024 // route A multipart part size
@@ -20,7 +21,7 @@ const video = document.getElementById('video')
 const wsBase = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`
 
 const probe = (window.probe = {
-  route, role, room, name, share, startedAt: Date.now(), events: [], stalls: [], peers: [],
+  route, role, room, name, share, playing: q.get('play') !== '0', startedAt: Date.now(), events: [], stalls: [], peers: [],
   clock: { offsetMs: null, rttMs: null }, firstFrameAt: null, sourceAt: null, finished: false, error: null,
   bytes: {}, torrent: null, relay: null,
 })
@@ -262,12 +263,13 @@ async function friendC() {
   const { magnet } = await waitFor(() => announcements.C)
   log('magnet', { magnet })
   const torrent = await new Promise((resolve) => {
-    const t = client.add(magnet, { announce: [trackerUrl] })
+    const t = client.add(magnet, { announce: [trackerUrl], strategy: playing ? 'sequential' : 'rarest' })
     watchTorrent(t)
     t.on('metadata', () => resolve(t))
   })
   log('metadata', { private: torrent.private, announce: torrent.announce, pieceLength: torrent.pieceLength })
-  play(torrent.files[0].streamURL, 'torrent')
+  if (playing) play(torrent.files[0].streamURL, 'torrent')
+  else probe.sourceAt = Date.now()
 }
 
 // ── Sampling, every second ─────────────────────────────────────────────────────────
@@ -296,7 +298,7 @@ async function main() {
     if (route === 'A') { const a = await waitFor(() => announcements.A); play(`/a/${a.key}`, 'storage') }
     if (route === 'B') { await waitFor(() => announcements.B); play(`/b/${room}/video?v=${encodeURIComponent(name)}`, 'relay') }
     if (route === 'C') await friendC()
-    await ended
+    if (route !== 'C' || playing) await ended
     if (route === 'C') await waitFor(() => probe.torrent?.done)
     log('friend-done')
     announce(`done:${name}`, { at: Date.now() })

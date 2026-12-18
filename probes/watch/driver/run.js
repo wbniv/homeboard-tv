@@ -1,5 +1,5 @@
 // Drives one headless Chrome through the probe page and writes what it measures (throwaway).
-// Environment: NAME, ROLE (host|friend), ROUTE (A|B|C), ROOM, FRIENDS, SHARE (0|1), VIDEO (host's file), CAP_S (give up
+// Environment: NAME, ROLE (host|friend), ROUTE (A|B|C), ROOM, FRIENDS, SHARE (0|1), PLAY (0|1), VIDEO (host's file), CAP_S (give up
 // after this many seconds), SERVICE (origin, e.g. http://watch.test:8787), RESULTS (directory).
 // Writes $RESULTS/$NAME-events.jsonl (page events), $NAME-samples.jsonl (one a second), $NAME-summary.json, and
 // screenshots in $RESULTS/shots/. Exits 0 when the page finishes, 2 when CAP_S passes first, 1 on an error.
@@ -51,7 +51,7 @@ async function shot(label) {
   return file
 }
 
-const query = new URLSearchParams({ route: ROUTE, role: ROLE, room: ROOM, name: NAME, friends: env('FRIENDS', '3'), share: env('SHARE', '1'), windowSeconds: env('WINDOW_S', '90') })
+const query = new URLSearchParams({ route: ROUTE, role: ROLE, room: ROOM, name: NAME, friends: env('FRIENDS', '3'), share: env('SHARE', '1'), play: env('PLAY', '1'), windowSeconds: env('WINDOW_S', '90') })
 await page.goto(`${SERVICE}/?${query}`)
 if (ROLE === 'host') {
   const input = await page.$('#file')
@@ -70,6 +70,7 @@ while (Date.now() - started < CAP_S * 1000) {
   if (p.finished) { outcome = 0; break }
 }
 await firstFrameShot
+await page.screenshot({ path: path.join(RESULTS, 'shots', `${NAME}-end-page.png`) }) // what the viewer sees at the end
 const summary = await page.evaluate(() => window.probe)
 summary.outcome = outcome === 0 ? 'finished' : 'cap reached'
 summary.capS = CAP_S

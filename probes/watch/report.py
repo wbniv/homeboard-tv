@@ -127,7 +127,7 @@ def run_table(run_dir):
         if host and host['relay']:
             rl = host['relay']
             if rl.get('doneAt'):
-                notes.append(f"Host finished sending after {secs(rl['doneAt'] - rl['startedAt'])}, of which it waited {secs(rl['waitedMs'])} for the window to move.")
+                notes.append(f"Host finished sending after {secs(rl['doneAt'] - rl['startedAt'])}; its two sending lanes together spent {secs(rl['waitedMs'])} held back until the memory window moved on.")
     if run['route'] == 'C':
         if host and host['seed_ms'] is not None:
             notes.append(f"Host hashed the file in {secs(host['seed_ms'])} before it could share it.")
@@ -144,23 +144,32 @@ def run_table(run_dir):
 
 
 def step2(results, runs):
-    picked = [(results / n, runs[n]) for n in ('2-c-share0', '2-c-up2', '2-c-up5', '1-c') if n in runs]
-    if not picked:
+    names = [n for n in runs if n.startswith('2') or n in ('1-c',)]
+    names.sort(key=lambda n: (runs[n][0].get('play', 1), runs[n][0]['hostUpMbit'], runs[n][0]['friendUpMbit'] if runs[n][0]['share'] else 0))
+    if not names:
         return
     print('\n### Step 2 against the design\'s best possible times\n')
-    print('Best possible: the host sends at least one copy, and all uploads together send one copy per friend. '
-          'Measured: from the moment the host could share (hashing done) until the last friend had the whole file.\n')
-    print('| Run | Host up | Friends up | Best possible, this file | Measured, last friend complete | Measured ÷ best | Same arithmetic for the design\'s 2.0 GiB |')
-    print('| --- | --- | --- | --- | --- | --- | --- |')
-    for run_dir, (run, rows) in picked:
+    print('Best possible: the host sends at least one copy, and all uploads together send one copy per friend '
+          '(the design\'s arithmetic, applied to this file). Measured: from the moment the host could share (hashing done) '
+          'until the last friend had the whole file. "Watching" friends stream from the start (WebTorrent\'s sequential '
+          'order); "download only" friends take the rarest piece first and play nothing, as when the file spreads before the evening.\n')
+    print('| Run | Friends | Host up | Friends up | Best possible, this file | Measured, last friend complete | Measured ÷ best | Friends\' stalls (count, total) | Same arithmetic for the design\'s 2.0 GiB |')
+    print('| --- | --- | --- | --- | --- | --- | --- | --- | --- |')
+    for name in names:
+        run, rows = runs[name]
         friend_up = run['friendUpMbit'] if run['share'] else 0
         best = best_time_s(run['videoBytes'], run['hostUpMbit'], friend_up)
-        host = next(r for r in rows if r['role'] == 'host')
+        host = next((r for r in rows if r['role'] == 'host'), None)
+        if host is None:
+            continue  # a run still in progress, or one that lost its host
         dones = [r['torrent_done_at'] for r in rows if r['role'] == 'friend']
-        measured = (max(dones) - host['seed_ready_at']) / 1000 if all(dones) and host['seed_ready_at'] else None
+        measured = (max(dones) - host['seed_ready_at']) / 1000 if dones and all(dones) and host['seed_ready_at'] else None
         design = best_time_s(2 * 1024 ** 3, run['hostUpMbit'], friend_up) / 60
-        print(f"| `{run['label']}` | {run['hostUpMbit']}{NBSP}Mbit/s | {friend_up}{NBSP}Mbit/s | {best / 60:.1f}{NBSP}min | "
-              f"{f'{measured / 60:.1f}{NBSP}min' if measured else 'not complete'} | {f'{measured / best:.2f}' if measured else '–'} | {design:.0f}{NBSP}min |")
+        friends = [r for r in rows if r['role'] == 'friend']
+        stalls = f"{sum(r['stalls'] for r in friends)}, {secs(sum(r['stall_ms'] for r in friends))}" if run.get('play', 1) else '–'
+        mode = 'watching' if run.get('play', 1) else 'download only'
+        print(f"| `{run['label']}` | {mode} | {run['hostUpMbit']}{NBSP}Mbit/s | {friend_up}{NBSP}Mbit/s | {best / 60:.1f}{NBSP}min | "
+              f"{f'{measured / 60:.1f}{NBSP}min' if measured else 'not complete'} | {f'{measured / best:.2f}' if measured else '–'} | {stalls} | {design:.0f}{NBSP}min |")
 
 
 def census(results, names):

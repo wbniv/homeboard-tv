@@ -68,14 +68,33 @@ async function routeA(request, env, parts) {
     headers.set('content-length', String(size))
     return new Response(null, { headers })
   }
-  const object = await env.STORE.get(key, range ? { range } : {})
+  const body = r2Stream(env, key, range ? range.offset : 0, range ? range.length : size)
   if (!range) {
     headers.set('content-length', String(size))
-    return new Response(object.body, { headers })
+    return new Response(body, { headers })
   }
   headers.set('content-length', String(range.length))
   headers.set('content-range', `bytes ${range.offset}-${range.offset + range.length - 1}/${size}`)
-  return new Response(object.body, { status: 206, headers })
+  return new Response(body, { status: 206, headers })
+}
+
+// Reads a long range as a series of bounded 4 MiB R2 reads, one ahead of the viewer. Local R2 (wrangler dev's
+// simulator) holds back an open-ended range at a non-zero offset until it has read the whole range, about 16 ms per MB
+// (2026-12-18: `bytes=9000000-` of the 362 MB test file took 5.7 s to its first megabyte, `bytes=9000000-10048575`
+// 66 ms), and browsers ask for media with exactly such open-ended ranges. Real R2 streams; Part 2 checks that.
+const R2_STEP = 4 * 1024 * 1024
+function r2Stream(env, key, offset, length) {
+  let pos = offset
+  const end = offset + length
+  return new ReadableStream({
+    async pull(controller) {
+      if (pos >= end) return controller.close()
+      const n = Math.min(R2_STEP, end - pos)
+      const object = await env.STORE.get(key, { range: { offset: pos, length: n } })
+      controller.enqueue(new Uint8Array(await object.arrayBuffer()))
+      pos += n
+    },
+  }, { highWaterMark: 1 })
 }
 
 const CHUNK = 64 * 1024

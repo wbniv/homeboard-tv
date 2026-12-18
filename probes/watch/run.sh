@@ -9,18 +9,20 @@
 #
 # Usage: probes/watch/run.sh LABEL --route A|B|C [--video end|start] [--host-up MBIT] [--friend-up MBIT] [--share 0|1]
 #                            [--strict HOME] [--relay 0|1] [--cap SECONDS] [--window SECONDS]
+#                            [--play 0|1]
 #   --strict N   home N may reach only the service and the relay (direct connections blocked)
 #   --relay 1    pages get the local TURN server as well as STUN
 #   --share 0    friends pass nothing on (route C)
+#   --play 0     route C friends only download, rarest piece first (the file spreading before the evening)
 set -euo pipefail
-case "${1:-}" in -h|--help|'') sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
+case "${1:-}" in -h|--help|'') sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 label=$1; shift
-route=C video=end host_up=10 friend_up=10 share=1 strict=0 relay=0 cap=1800 window=90
+route=C video=end host_up=10 friend_up=10 share=1 strict=0 relay=0 cap=1800 window=90 play=1
 while (($#)); do
   case $1 in
     --route) route=$2 ;; --video) video=$2 ;; --host-up) host_up=$2 ;; --friend-up) friend_up=$2 ;;
-    --share) share=$2 ;; --strict) strict=$2 ;; --relay) relay=$2 ;; --cap) cap=$2 ;; --window) window=$2 ;;
+    --share) share=$2 ;; --strict) strict=$2 ;; --relay) relay=$2 ;; --cap) cap=$2 ;; --window) window=$2 ;; --play) play=$2 ;;
     *) echo "unknown option $1" >&2; exit 64 ;;
   esac
   shift 2
@@ -71,7 +73,7 @@ if [[ $relay == 1 ]]; then
   ice='[{"urls":"stun:'$turn_ip':3478"},{"urls":["turn:'$turn_ip':3478?transport=udp","turn:'$turn_ip':3478?transport=tcp"],"username":"'$turn_user'","credential":"'$turn_pass'"}]'
 fi
 cat > "$res/run.json" <<EOF
-{"label":"$label","route":"$route","video":"watch-$video.mp4","hostUpMbit":$host_up,"friendUpMbit":$friend_up,"share":$share,"strictHome":$strict,"relay":$relay,"capS":$cap,"windowS":$window,"started":"$(date -u +%Y-%m-%dT%H:%M:%SZ)","videoBytes":$(stat -c %s "$videodir/watch-$video.mp4")}
+{"label":"$label","route":"$route","video":"watch-$video.mp4","hostUpMbit":$host_up,"friendUpMbit":$friend_up,"share":$share,"strictHome":$strict,"relay":$relay,"play":$play,"capS":$cap,"windowS":$window,"started":"$(date -u +%Y-%m-%dT%H:%M:%SZ)","videoBytes":$(stat -c %s "$videodir/watch-$video.mp4")}
 EOF
 
 docker run -d --name watch-turn "${labels[@]}" --network watch-net --ip "$turn_ip" \
@@ -99,7 +101,7 @@ for n in 1 2 3 4; do
   docker run -d --name "watch-b$n" "${labels[@]}" --network "watch-home$n" --ip "10.201.$n.10" \
     --cap-add NET_ADMIN --cap-add NET_RAW --add-host "watch.test:$svc_ip" --shm-size 1g --memory 3g --ulimit core=0 \
     -v "$res:/results" -v "$videodir:/video:ro" \
-    -e NAME="b$n" -e ROLE="$role" -e ROUTE="$route" -e ROOM="$room" -e FRIENDS=3 -e SHARE="$share" -e WINDOW_S="$window" \
+    -e NAME="b$n" -e ROLE="$role" -e ROUTE="$route" -e ROOM="$room" -e FRIENDS=3 -e SHARE="$share" -e PLAY="$play" -e WINDOW_S="$window" \
     -e VIDEO="/video/watch-$video.mp4" -e GATEWAY="10.201.$n.254" -e CAP_S="$cap" -e SERVICE=http://watch.test:8787 \
     "$img" net/browser.sh >/dev/null
 done
