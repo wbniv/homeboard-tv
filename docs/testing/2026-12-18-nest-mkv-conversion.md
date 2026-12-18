@@ -18,11 +18,11 @@ streaming rewrite (`stream-one-system`, `stream-add-screen`) is on `main`; on 20
 | 2a | `MatroskaTracks` on every real fixture's bytes | JVM (Robolectric), container | PASS: 8/8 tiny fixtures and the 22‑minute one |
 | 2b | `MkvPreparation.eligible` and `remux` accept and refuse as expected | JVM, fake extractor | PASS: 2 accepted, 6 refused, no partial output left |
 | 2c | Unreadable or partly downloaded MKV gives the localized failure | JVM | FAIL before the fix (`but was:<null>`), PASS after: [bug fixed](#bug-fixed-raw-parser-messages-reached-the-user) |
-| 2d | Validity, moov position and A/V sync of **MediaMuxer's** MP4 | — | NOT RUN: MediaMuxer is native; only a device can produce it |
+| 2d | Validity, moov position and A/V sync of **MediaMuxer's** MP4 | Pixel, pending | NOT RUN: the file cannot be pulled through the coordinator; 0.1.345 logs its box order and per-track timestamps instead ([device run](#device-run-18-december)), and the Pixel was unreachable |
 | 2e | The same, for an ffmpeg stand-in of each conversion | host | see [the host table](#3-host-stand-in-conversions-and-desktop-chrome) |
 | 3 | Desktop Chrome playback over HTTP ranges, moov at start and at end | host, headless Chrome | see [the host table](#3-host-stand-in-conversions-and-desktop-chrome) |
 | 4 | Engines for what MkvPreparation refuses | sources | [comparison](#4-engines-for-the-refused-cases) |
-| 5 | Pixel preparation, Nest playback and seeking | — | HELD: streaming rewrite not on `main` |
+| 5 | Pixel preparation, Nest playback and seeking | Pixel + Nest via the coordinator | BLOCKED: the rewrite is on `main` and 0.1.345 is built and queued, but the Pixel stayed unreachable ([device run](#device-run-18-december)) |
 
 ## What real MKV files contain
 
@@ -278,6 +278,48 @@ engine.
   using libvlc for conversion, is a cost, license and maintenance decision for Will. This record supplies the
   evidence; it does not choose.
 
+## Device run, 18 December
+
+Main at `9b653b8` (the rewrite `b72942a` and the add-a-screen merge `bb6dd13`), branch `mkv-nest-device`.
+Coordinator and client 0.1.413 (`d5fbe39f`).
+
+| Step | Result | Evidence |
+|---|---|---|
+| 1. Preflight | PASS | Nest ready, unowned, `cast-status`, `cast-media` and `cast-app` ready. Pixel: all phone workflows ready, Cast workflows unsupported as expected, upload cap 64 MiB with `LARGE_APK`. Nest before anything played (`J‑cc603e150398` and earlier reads): **76 %, not muted**, Backdrop; the device list's cached "35 % · Muted" was 5,055 minutes old. The policy matrix has no rows for `phone-cast-start`, `cast-session` or `cast-control`; only `cast-status` is listed (Conditional, passive reads). |
+| 2. Forwarding | PASS | Commit `34a5df0`: `cast:receiver-status`, `cast:session`, `cast:control`, and `VALUE`, `JSON`, `URL`, `CONTENT_TYPE` |
+| 3. Fixtures on the Pixel | PARTLY | Six fixtures (35 MB) built into 0.1.345 (`e7f0fe6`, APK SHA‑256 `318247cf…f5a5`, under the 64 MiB cap). Install `J‑00049b1ddd50` and the seeding job `J‑1ff64e708801` (`dev/device/mkv-fixtures-install-phone.json`) are queued: "coordinator control unavailable; waiting for connection". A readd (`J‑2e796664b355`) failed with `device-not-found-on-network`; the last battery sample was 75 %, so it is not the battery. |
+| 4.–9. Pixel steps | NOT RUN | waiting on step 3 |
+| 10. Restore | PARTLY | In owned session `J‑367b961939e2` (a silent black clip served from the host): `volume 0.35` and `mute true` confirmed, read back as level 0.35, muted, `PLAYING`. After `finish`, the coordinator's cleanup restored the session's starting volume, as its receipt says (`restored: 1`): the Nest reads **76 %, not muted** again. |
+
+**Step 10 cannot end at 35 % and muted through the coordinator.** `cast-control` volume and mute are
+temporary by design: the Cast runner records the volume at session start and puts it back during cleanup.
+The phone-cast group's Nest member only observes. Homeboard does not leave a Nest muted either: when the
+device volume is muted, `CastScreen.finish()` turns the sound back on ("a Nest is never left silent"). So the
+Nest ends as it was found. Ending at 35 % and muted needs one of three things: Will sets it on the Nest,
+the coordinator gains a persistent volume command, or the target becomes "as found".
+
+**Made for the Pixel steps.** The 15 December runs failed when the system picker took the foreground
+(`target-process-unverified`) and when a tap changed activity (`target-process-changed`). The debug build
+now has one activity alias per fixture (`StreamFixture_H264Aac`, `_H264AacLive`, `_LongH264Aac`,
+`_H264Ac3`, `_HevcAac`, `_H264AacSrt`). Each opens the real stream page with that file from
+`Movies/Homeboard-fixtures/` already chosen as a `content://` URI, so a group can start on that activity.
+A debug build also logs one `HB_MKV prepared` line per remux. The line gives preparation time, input and
+output size, free space before and after, the output's top-level box order with offsets (the moov
+position), and each track's sample count and first and last timestamps. Collected as app logs, that line
+substitutes for row 2d. `boxesListsTopLevelBoxesInFileOrder` covers the box list.
+
+**Folder labels (step 4)** need Android's folder picker, which displaces Homeboard as on 15 December. The
+aliases show the same eligibility label for each chosen file, but not the folder list itself.
+
+**To resume**, once `task chromecast:devices` shows the Pixel connected:
+1. The queued install and seeding run on their own.
+2. `task chromecast:phone-cast:start` with a recipe from `dev/mkv-phone-cast-recipe.py`, which names
+   the frozen APK, the alias for the fixture, the Nest and `app_logs: required`.
+3. Choose the Nest and start, using taps on frames.
+4. Read `PLAYING` and the position from the Nest observer's `cast-observation-*.json`, sampled every 5 s.
+5. Pause and seek with Homeboard's own controls. `cast-control` acts only on a coordinator-owned session,
+   not on Homeboard's.
+
 ## Held: Pixel and Nest playback
 
 Run these once `git log main` shows the `stream-one-system` and `stream-add-screen` merges. They use the
@@ -346,7 +388,8 @@ and keep the evidence the same.
 - [x] Baseline failures: none; the one skip is `StreamBroadcastVideoHarnessTest`, unchanged.
 - [x] Generated files: tiny fixtures committed (132 KB); samples, the 22‑minute clip and host outputs stay in
   `artifacts/` (ignored).
-- [ ] Real target: not run, held (see above).
+- [ ] Real target: not run. Steps 1, 2 and 10 ran; the Pixel's install and every Pixel step wait in the
+  coordinator queue for the phone to reconnect ([device run](#device-run-18-december)).
 - [x] Evidence: raw outputs in this record; `artifacts/mkv-host-check/results.json` locally.
 - n/a Shared state restored: no device was touched.
 - [x] Docs: this record; the [MKV conversion plan](../plans/2026-12-14-mkv-conversion.md) links it.
