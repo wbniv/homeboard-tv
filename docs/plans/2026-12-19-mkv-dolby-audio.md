@@ -1,6 +1,6 @@
 # MKVs with Dolby audio: sound on Cast screens
 
-**Status: plan only, waiting for Will's one decision ([below](#the-decision-for-will)). Nothing is built.** TODO: **MKV
+**Status: decided 2026‑12‑19 (Will: "ofc" to adding Media3 Transformer, option A); being built.** TODO: **MKV
 Dolby audio on Cast screens**. It answers the audio half of the older TODO item **MKV converter choice** (AC‑3 and
 E‑AC‑3 to AAC); the HEVC half is not part of this plan.
 
@@ -202,6 +202,8 @@ sequenceDiagram
   single audio track, and AAC reaches every screen.
 
 ## The decision for Will
+
+**Decided 2026‑12‑19: yes.** Will, asked whether Homeboard may add Media3 Transformer: "ofc". Option A is built; A′ and E are not. The question is kept below for the record.
 
 **May Homeboard add Google's Media3 Transformer library so that the phone converts Dolby audio to stereo AAC with its
 own Dolby decoder?** It comes from the same Media3 family and version the app already ships. It is Apache‑2.0, Java only,
