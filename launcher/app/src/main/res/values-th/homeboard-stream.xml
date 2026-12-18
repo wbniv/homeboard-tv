@@ -78,6 +78,12 @@
     <string name="hb_stream_taken_over">"มีอย่างอื่นเล่นอยู่บนหน้าจอนี้แล้ว"</string>
     <string name="hb_stream_could_not_play">"เล่นไม่ได้"</string>
     <string name="hb_stream_cannot_play_video">"หน้าจอนี้เล่นวิดีโอนี้ไม่ได้"</string>
+    <string name="hb_stream_cannot_play_codec_video">"เล่นวิดีโอ %1$s ไม่ได้"</string>
+    <string name="hb_stream_cannot_play_codec_audio">"เล่นเสียง %1$s ไม่ได้"</string>
+    <string name="hb_stream_failed_decode">"หน้าจอนี้ถอดรหัสวิดีโอนี้ไม่ได้"</string>
+    <string name="hb_stream_failed_format">"หน้าจอนี้ไม่รองรับรูปแบบของวิดีโอนี้"</string>
+    <string name="hb_stream_failed_network">"หน้าจอนี้รับวิดีโอผ่านเครือข่ายไม่ได้"</string>
+    <string name="hb_stream_named_reason">"%1$s: %2$s"</string>
     <string name="hb_stream_could_not_start">"เริ่มไม่ได้ ตรวจสอบวิดีโอและหน้าจอแล้วลองอีกครั้ง"</string>
     <string name="hb_stream_stopping">"กำลังหยุด…"</string>
     <string name="hb_stream_stop_unconfirmed">"บางหน้าจออาจยังไม่หยุด โปรดตรวจสอบแต่ละหน้าจอ"</string>

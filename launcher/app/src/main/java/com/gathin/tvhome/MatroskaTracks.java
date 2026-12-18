@@ -7,7 +7,7 @@ import java.nio.channels.FileChannel;
 
 /** Reads the Matroska Tracks declarations independently of platform codec support. */
 final class MatroskaTracks {
-    private static final long SEGMENT = 0x18538067L, TRACKS = 0x1654ae6bL, ENTRY = 0xaeL, TYPE = 0x83L;
+    private static final long SEGMENT = 0x18538067L, TRACKS = 0x1654ae6bL, ENTRY = 0xaeL, TYPE = 0x83L, CODEC = 0x86L;
     private MatroskaTracks() { }
     private static final class Element { long id, start, end; }
     private static long variable(FileChannel in, boolean id) throws IOException {
@@ -29,19 +29,49 @@ final class MatroskaTracks {
     }
     /** Accept only exactly one declared video and one declared audio; reject all other track types. */
     static boolean simpleAudioVideo(FileChannel in) throws IOException {
+        Element tracks = tracksElement(in);
+        return tracks != null && tracks(in, tracks.end);
+    }
+    /** The Tracks element, with the channel at its first child; null when the file has none. */
+    private static Element tracksElement(FileChannel in) throws IOException {
         in.position(0); long length = in.size(); Element segment = null; int elements = 0;
         while (in.position() < length && ++elements <= 100_000) {
             Element e = element(in, length, true);
             if (e.id == SEGMENT) { segment = e; break; }
             if (e.end <= e.start) throw new IOException("Empty element"); in.position(e.end);
         }
-        if (segment == null) return false;
+        if (segment == null) return null;
         while (in.position() < segment.end && ++elements <= 100_000) {
             Element e = element(in, segment.end, false);
-            if (e.id == TRACKS) return tracks(in, e.end);
+            if (e.id == TRACKS) return e;
             if (e.end <= e.start) throw new IOException("Empty element"); in.position(e.end);
         }
-        return false;
+        return null;
+    }
+    /** The CodecID of the first video track and of the first audio track, such as "V_MPEGH/ISO/HEVC" and "A_EAC3"; null where there is none. */
+    static String[] codecIds(FileChannel in) throws IOException {
+        String[] found = new String[2];
+        Element tracks = tracksElement(in);
+        if (tracks == null) return found;
+        int entries = 0;
+        while (in.position() < tracks.end && entries < 1000) {
+            Element e = element(in, tracks.end, false);
+            if (e.id == ENTRY) {
+                entries++; int type = -1; String codec = null; int elements = 0;
+                while (in.position() < e.end && ++elements <= 1000) {
+                    Element field = element(in, e.end, false); long size = field.end - field.start;
+                    if (field.id == TYPE && size == 1) { ByteBuffer b = ByteBuffer.allocate(1); if (in.read(b) != 1) throw new EOFException(); type = b.array()[0] & 255; }
+                    else if (field.id == CODEC && size > 0 && size <= 64) {
+                        ByteBuffer b = ByteBuffer.allocate((int) size); while (b.hasRemaining()) if (in.read(b) < 0) throw new EOFException();
+                        codec = new String(b.array(), java.nio.charset.StandardCharsets.US_ASCII).replace("\0", "");
+                    }
+                    in.position(field.end);
+                }
+                if (type == 1 && found[0] == null) found[0] = codec; else if (type == 2 && found[1] == null) found[1] = codec;
+            }
+            in.position(e.end);
+        }
+        return found;
     }
     private static boolean tracks(FileChannel in, long end) throws IOException {
         int video = 0, audio = 0, entries = 0;

@@ -5,6 +5,8 @@
 #
 #   launcher/app/src/test/resources/mkv-fixtures/  tiny 1 s clips, committed, read by
 #                                                  MkvPreparationFixturesTest
+#   launcher/app/src/test/resources/codec-fixtures/  the same tiny clips copied into MP4,
+#                                                  committed, read by VideoCodecsTest
 #   artifacts/mkv-fixtures/                        30 s 640x360 clips and one 22-minute
 #                                                  clip, not committed, for the host
 #                                                  remux, sync and browser checks
@@ -17,7 +19,8 @@ usage() {
   cat <<'EOF'
 usage: dev/mkv-fixtures.sh [--tiny] [--samples] [--long] [--clean]
 
-  --tiny     the committed 1 s clips under launcher/app/src/test/resources/mkv-fixtures
+  --tiny     the committed 1 s clips under launcher/app/src/test/resources/mkv-fixtures,
+             and MP4 copies of four of them under .../codec-fixtures
   --samples  30 s 640x360 clips under artifacts/mkv-fixtures
   --long     one 22-minute H.264+AAC clip under artifacts/mkv-fixtures
   --clean    delete what the chosen sets would write first
@@ -136,7 +139,22 @@ write_set() { # dir size rate seconds
   log "ok $d/h264_aac_live.mkv"
 }
 
-if (( TINY )); then write_set "$TINY_DIR" 96x54 10 1; fi
+# The same streams in MP4 (no re-encoding), for the codec reader: H.264, H.265, AAC, AC-3, E-AC-3.
+write_mp4s() { # from to
+  local from="$1" to="$2" name
+  (( CLEAN )) && rm -f "$to"/*.mp4
+  mkdir -p "$to"
+  for name in h264_aac h264_ac3 h264_eac3 hevc_aac; do
+    if [[ ! -s "$to/$name.mp4" ]]; then
+      local tag=()
+      [[ "$name" == hevc_* ]] && tag=(-tag:v hvc1)   # hvc1, as phones and Apple write H.265
+      "${F[@]}" -i "$from/$name.mkv" -map 0 -c copy "${tag[@]}" -movflags +faststart "$to/$name.mp4"
+    fi
+    log "ok $to/$name.mp4"
+  done
+}
+
+if (( TINY )); then write_set "$TINY_DIR" 96x54 10 1; write_mp4s "$TINY_DIR" "$ROOT/launcher/app/src/test/resources/codec-fixtures"; fi
 if (( SAMPLES )); then write_set "$ART_DIR" 640x360 25 30; fi
 if (( LONG )); then
   mkdir -p "$ART_DIR"

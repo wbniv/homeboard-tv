@@ -73,6 +73,9 @@ public class StreamActivity extends Activity {
     private Uri video, videoFolder;
     String videoName = "";   // the debug fixture names its packaged video, which has none
     private long videoSize;
+    /** The chosen video's codecs, read when it is chosen; unknown until then, or when they cannot be read. */
+    private VideoCodecs codecs = VideoCodecs.UNKNOWN;
+    private int codecsRevision;
     private int inputError, selectionAssessment, selectionRevision;
     private boolean checkingSelection, replaceWhenChecked;
     private TextView title, target, fileName, fileMeta, status, cardHeader;
@@ -286,6 +289,33 @@ public class StreamActivity extends Activity {
                 if (s >= 0 && !c.isNull(s)) videoSize = c.getLong(s);
             }
         } catch (RuntimeException unavailable) { video = null; inputError = R.string.hb_stream_file_unavailable; }
+        readCodecs();
+    }
+
+    /** Reads the chosen video's codecs off the main thread, so the screens that cannot decode them say so (docs/plans/2026-12-18-screens-that-cannot-play.md). */
+    private void readCodecs() {
+        int revision = ++codecsRevision; codecs = VideoCodecs.UNKNOWN;
+        if (video == null) return;
+        Uri reading = video; String name = videoName; android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            VideoCodecs read = VideoCodecs.read(app, reading, name);
+            handler.post(() -> { if (revision != codecsRevision || isDestroyed()) return; codecs = read; show(); });
+        }, "video-codecs").start();
+    }
+
+    /** What this screen certainly cannot play of the chosen video, or null. Only Cast screens are known; a Homeboard TV is unknown. */
+    private ScreenCodecs.Cannot cannot(ScreenFinder.Found found) {
+        return found.cast() ? ScreenCodecs.cast(finder.model(found.id), codecs) : null;
+    }
+
+    /** "kitchen: Can't play H.265 video" for the first chosen screen that cannot play the video, before a stream starts; null otherwise. */
+    private String chosenCannot() {
+        for (ScreenFinder.Found found : finder.screens()) {
+            if (!selected.contains(found.id)) continue;
+            ScreenCodecs.Cannot no = cannot(found);
+            if (no != null) return getString(R.string.hb_stream_named_reason, found.name, getString(no.words(), no.codec));
+        }
+        return null;
     }
 
     /** Starts the chosen video on the chosen screens or, while a stream runs, on the screens it has. */
@@ -297,6 +327,7 @@ public class StreamActivity extends Activity {
         try {
             if (!running) {
                 if (selected.isEmpty()) return;
+                if (chosenCannot() != null) { show(); return; }
                 List<StreamSession.Target> targets = new ArrayList<>();
                 for (String id : selected) targets.add(finder.target(id));
                 remote.stage(targets);
@@ -361,6 +392,8 @@ public class StreamActivity extends Activity {
         if (preparing) return getString(R.string.hb_stream_preparing);
         if (inputError != 0) return getString(inputError);
         if (selectionAssessment != 0) return getString(selectionAssessment);
+        String cannot = now.running() ? null : chosenCannot();
+        if (cannot != null) return cannot;
         if (now.phase == StreamState.Phase.ENDED) return getString(R.string.hb_stream_stopped);
         if (now.phase == StreamState.Phase.FAILED) return now.detail.isEmpty() ? getString(R.string.hb_stream_could_not_start) : now.detail;
         return "";
@@ -369,7 +402,7 @@ public class StreamActivity extends Activity {
     private String chosenNames() { return selected.size() == 1 ? selectedNames.get(selected.iterator().next()) : getString(R.string.hb_stream_count, selected.size()); }
     private boolean allReady() {
         Set<String> ready = new LinkedHashSet<>();
-        for (ScreenFinder.Found found : finder.screens()) if (found.ready()) ready.add(found.id);
+        for (ScreenFinder.Found found : finder.screens()) if (found.ready() && cannot(found) == null) ready.add(found.id);
         return !selected.isEmpty() && ready.containsAll(selected);
     }
     private static void show(View v, boolean visible) { v.setVisibility(visible ? View.VISIBLE : View.GONE); }
@@ -533,8 +566,13 @@ public class StreamActivity extends Activity {
                     boxes.put(found.id, box); list.addView(box);
                 }
                 boolean here = playing.contains(found.id);
-                box.setText(found.name + "\n" + (here ? getString(R.string.hb_stream_already_here) : found.cast() ? castWords(found) : getString(approval(found.approval))));
-                box.setEnabled(!here && (found.ready() || ticked.contains(found.id)));
+                ScreenCodecs.Cannot no = here ? null : cannot(found);   // says why, and is not offered (docs/plans/2026-12-18-screens-that-cannot-play.md)
+                if (no != null && box.isChecked()) box.setChecked(false);
+                String second = here ? getString(R.string.hb_stream_already_here) : no != null ? getString(no.words(), no.codec) : found.cast() ? castWords(found) : getString(approval(found.approval));
+                SpannableString words = new SpannableString(found.name + "\n" + second);
+                if (no != null) words.setSpan(new ForegroundColorSpan(TROUBLE), found.name.length() + 1, words.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                box.setText(words);
+                box.setEnabled(!here && no == null && (found.ready() || ticked.contains(found.id)));
             }
             for (String id : new ArrayList<>(boxes.keySet())) if (!seen.contains(id)) { list.removeView(boxes.remove(id)); ticked.remove(id); }
             show(none, boxes.isEmpty()); buttons();

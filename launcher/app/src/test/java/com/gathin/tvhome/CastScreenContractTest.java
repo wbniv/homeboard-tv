@@ -27,7 +27,7 @@ public class CastScreenContractTest extends ScreenContractTest {
         private int level = 80, looks, sessions, deviceLevel = 50; private boolean deviceMuted;
 
         public StreamScreens.Receiver receiver(String video, boolean replaceApproved, String replaces, StreamSession.Joining joining, Runnable released) {
-            return new CastScreen(this, video, replaceApproved || !replaces.isEmpty(), joining, "cannot play", released, () -> { });
+            return new CastScreen(this, video, replaceApproved || !replaces.isEmpty(), joining, code -> code == 0 ? "cannot play" : "cannot play " + code, released, () -> { });
         }
         public void turn() { Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); }
         public void pass(long ms) { Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms)); }
@@ -115,6 +115,15 @@ public class CastScreenContractTest extends ScreenContractTest {
         receiver.start(new StreamScreens.Observer() { public void update(StreamScreens.State state, String detail) { seen.update(state, detail); shown[0] = detail; } });
         screen.turn(); cast().events.message("{\"type\":\"LOAD_FAILED\",\"requestId\":11}");
         until("failed", () -> seen.now() == StreamScreens.State.FAILED); assertEquals("cannot play", shown[0]);
+    }
+    /** docs/plans/2026-12-18-screens-that-cannot-play.md, part 4: the receiver's own reason reaches the row. */
+    @Test public void aRejectedVideoNamesTheReceiversReason() throws Exception {
+        final String[] shown = {""};
+        receiver = screen.receiver(VIDEO, false, "", null, () -> released = true);
+        cast().silent = true;
+        receiver.start(new StreamScreens.Observer() { public void update(StreamScreens.State state, String detail) { seen.update(state, detail); shown[0] = detail; } });
+        screen.turn(); cast().events.message("{\"type\":\"LOAD_FAILED\",\"requestId\":11,\"detailedErrorCode\":102}");
+        until("failed", () -> seen.now() == StreamScreens.State.FAILED); assertEquals("cannot play 102", shown[0]);
     }
     @Test public void aDeviceMutedForAJoinGetsItsSoundBackWhenTheScreenLeaves() throws Exception {
         cast().videoVolume = false; join(60_000, false, true); until("playing", () -> seen.now() == StreamScreens.State.PLAYING);

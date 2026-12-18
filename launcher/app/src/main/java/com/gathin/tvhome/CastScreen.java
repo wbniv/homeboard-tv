@@ -53,7 +53,9 @@ final class CastScreen implements StreamScreens.Receiver {
     private static final long SEEK_NEAR_MS = 1_500;
 
     private final Link link;
-    private final String contentUrl, contentType, cannotPlay;
+    private final String contentUrl, contentType;
+    /** The words for a video this screen would not play, from the receiver's detailedErrorCode (0 when it gives none). */
+    private final java.util.function.IntFunction<String> cannotPlay;
     private final boolean replaceApproved;
     /** Null when the video starts here from its beginning, with sound. */
     private final StreamSession.Joining joining;
@@ -77,7 +79,7 @@ final class CastScreen implements StreamScreens.Receiver {
     private boolean quieting, silenceAsked, deviceMutedByUs;
     private long quietSince;
 
-    CastScreen(Link link, String contentUrl, boolean replaceApproved, StreamSession.Joining joining, String cannotPlay, Runnable release, Runnable unconfirmed) {
+    CastScreen(Link link, String contentUrl, boolean replaceApproved, StreamSession.Joining joining, java.util.function.IntFunction<String> cannotPlay, Runnable release, Runnable unconfirmed) {
         if (link == null || contentUrl == null || contentUrl.isEmpty() || release == null || unconfirmed == null) throw new IllegalArgumentException("Missing Cast screen input");
         this.link = link; this.contentUrl = contentUrl; this.replaceApproved = replaceApproved; this.joining = joining; this.cannotPlay = cannotPlay;
         String mime = CastPlaybackRules.mime(contentUrl);
@@ -199,7 +201,7 @@ final class CastScreen implements StreamScreens.Receiver {
                 if (sawPlayback) { ended(); return; }   // stopped on the screen itself
                 if (answers != loadRequest) return;   // the video this one replaces
             }
-            if (failure != null) { fail("the receiver rejected the video: " + failure, cannotPlay); return; }
+            if (failure != null) { fail("the receiver rejected the video: " + failure, cannotPlay.apply(payload.optInt("detailedErrorCode", 0))); return; }
             if (media) observe(payload, answers);
         } catch (JSONException invalid) {
             Log.w(TAG, "unreadable status", invalid);

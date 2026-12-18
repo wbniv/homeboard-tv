@@ -35,6 +35,8 @@ final class ScreenFinder {
     private final Map<String, CastDevice> devices = new LinkedHashMap<>();
     private final Map<String, String> names = new LinkedHashMap<>();
     private final Map<String, InetAddress> addresses = new LinkedHashMap<>();
+    /** Each Cast screen's model name, such as "Google Nest Hub Max", for {@link ScreenCodecs}. */
+    private final Map<String, String> models = new LinkedHashMap<>();
     private MediaRouter router;
     private MediaRouteSelector selector;
     private MediaRouter.Callback callback;
@@ -74,6 +76,7 @@ final class ScreenFinder {
         }
         devices.clear(); devices.putAll(now);
         addresses.clear(); for (Map.Entry<String, CastDevice> e : now.entrySet()) addresses.put(e.getKey(), e.getValue().getInetAddress());
+        models.clear(); for (Map.Entry<String, CastDevice> e : now.entrySet()) { String model = e.getValue().getModelName(); if (model != null) models.put(e.getKey(), model); }
         changed.run();
     }
 
@@ -88,6 +91,9 @@ final class ScreenFinder {
     }
 
     List<Found> screens() { return merge(approvals.screens(), addresses, names); }
+
+    /** The Cast model name of this screen; null for a Homeboard TV or a Cast screen that gave none. */
+    String model(String id) { return models.get(id); }
 
     /**
      * One row for each real screen: where a Homeboard TV and a Cast screen share an address, the one that can play now stays, under the

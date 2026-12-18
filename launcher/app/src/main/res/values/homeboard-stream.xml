@@ -79,6 +79,12 @@
     <string name="hb_stream_taken_over">"Something else is playing there now"</string>
     <string name="hb_stream_could_not_play">"Couldn’t play"</string>
     <string name="hb_stream_cannot_play_video">"This screen couldn’t play this video"</string>
+    <string name="hb_stream_cannot_play_codec_video">"Can’t play %1$s video"</string>
+    <string name="hb_stream_cannot_play_codec_audio">"Can’t play %1$s audio"</string>
+    <string name="hb_stream_failed_decode">"This screen couldn’t decode this video"</string>
+    <string name="hb_stream_failed_format">"This screen doesn’t support this video’s format"</string>
+    <string name="hb_stream_failed_network">"This screen lost the video over the network"</string>
+    <string name="hb_stream_named_reason">"%1$s: %2$s"</string>
     <string name="hb_stream_could_not_start">"Couldn’t start. Check the video and the screen, then try again."</string>
     <string name="hb_stream_stopping">"Stopping…"</string>
     <string name="hb_stream_stop_unconfirmed">"Some screens may not have stopped. Check each screen."</string>

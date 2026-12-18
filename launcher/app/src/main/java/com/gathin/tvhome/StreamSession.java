@@ -105,7 +105,7 @@ final class StreamSession implements AutoCloseable {
     private static Receivers defaultReceivers(android.content.Context context) {
         android.content.Context app = context.getApplicationContext();
         return (target, url, release) -> target.cast()
-            ? new CastScreen(new CastLink(app, target.castDevice), url, target.replaceApproved || !target.replaces.isEmpty(), target.joining, app.getString(R.string.hb_stream_cannot_play_video), release, release::unconfirmed)
+            ? new CastScreen(new CastLink(app, target.castDevice), url, target.replaceApproved || !target.replaces.isEmpty(), target.joining, code -> app.getString(ScreenCodecs.failure(code)), release, release::unconfirmed)
             : new HomeboardScreen(target, url, release);
     }
 
