@@ -9,15 +9,19 @@ import android.net.Uri;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.util.concurrent.CancellationException;
 import java.util.function.BooleanSupplier;
 import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+import android.util.Log;
 
 /** A deliberately narrow, lossless first path: one AVC video and one AAC audio track. */
 final class MkvPreparation {
     private static final int MAX_SAMPLE = 32 * 1024 * 1024;
     private static final long RESERVE = 128L * 1024 * 1024;
+    private static final String TAG = "HB_MKV";
     private MkvPreparation() { }
 
     /** Metadata check only; does not establish that any receiver will play the result. */
@@ -55,6 +59,8 @@ final class MkvPreparation {
         if (sourceSize <= 0 || dir.getUsableSpace() < sourceSize + RESERVE)
             throw new IOException(context.getString(R.string.hb_stream_prepare_space));
         File output = File.createTempFile("video-", ".mp4", dir);
+        long began = SystemClock.elapsedRealtime(), freeBefore = dir.getUsableSpace();
+        long[] first = {-1, -1}, last = {-1, -1}, samples = {0, 0};   // per output track: what the device test compares (video, audio)
         MediaExtractor extractor = new MediaExtractor(); MediaMuxer muxer = null;
         boolean started = false, completed = false;
         try {
@@ -62,16 +68,16 @@ final class MkvPreparation {
             int tracks = extractor.getTrackCount(), video = 0, audio = 0;
             if (tracks != 2) throw new IOException(context.getString(R.string.hb_stream_prepare_tracks));
             muxer = new MediaMuxer(output.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-            int[] mapped = new int[tracks];
+            int[] mapped = new int[tracks], kinds = new int[tracks];
             for (int i = 0; i < tracks; i++) {
                 MediaFormat f = extractor.getTrackFormat(i);
                 String mime = f.getString(MediaFormat.KEY_MIME);
                 if ("video/avc".equals(mime)) {
-                    video++;
+                    video++; kinds[i] = 0;
                     if ((f.containsKey(MediaFormat.KEY_COLOR_TRANSFER) && (f.getInteger(MediaFormat.KEY_COLOR_TRANSFER) == 6 || f.getInteger(MediaFormat.KEY_COLOR_TRANSFER) == 7))
                             || f.containsKey(MediaFormat.KEY_HDR_STATIC_INFO)) throw new IOException(context.getString(R.string.hb_stream_prepare_tracks));
                     if (f.containsKey(MediaFormat.KEY_ROTATION)) muxer.setOrientationHint(f.getInteger(MediaFormat.KEY_ROTATION));
-                } else if ("audio/mp4a-latm".equals(mime)) audio++;
+                } else if ("audio/mp4a-latm".equals(mime)) { audio++; kinds[i] = 1; }
                 else throw new IOException(context.getString(R.string.hb_stream_prepare_tracks));
                 mapped[i] = muxer.addTrack(f); extractor.selectTrack(i);
             }
@@ -90,11 +96,18 @@ final class MkvPreparation {
                 buffer.clear(); int size = extractor.readSampleData(buffer, 0);
                 if (size < 0 || size >= MAX_SAMPLE) throw new IOException(context.getString(R.string.hb_stream_prepare_failed));
                 info.set(0, size, extractor.getSampleTime(), (extractor.getSampleFlags() & MediaExtractor.SAMPLE_FLAG_SYNC) != 0 ? MediaCodec.BUFFER_FLAG_KEY_FRAME : 0);
-                muxer.writeSampleData(mapped[track], buffer, info); extractor.advance();
+                muxer.writeSampleData(mapped[track], buffer, info);
+                int kind = kinds[track];
+                if (first[kind] < 0) first[kind] = info.presentationTimeUs; last[kind] = Math.max(last[kind], info.presentationTimeUs); samples[kind]++;
+                extractor.advance();
             }
             muxer.stop(); started = false; muxer.release(); muxer = null;
             if (output.length() <= 0) throw new IOException(context.getString(R.string.hb_stream_prepare_failed));
-            completed = true; return output;
+            completed = true;
+            if ((context.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) Log.i(TAG, "prepared ms=" + (SystemClock.elapsedRealtime() - began) + " in=" + sourceSize + " out=" + output.length()
+                + " freeBefore=" + freeBefore + " freeAfter=" + dir.getUsableSpace() + " boxes=" + boxes(output)
+                + " video=" + samples[0] + "@" + first[0] + ".." + last[0] + " audio=" + samples[1] + "@" + first[1] + ".." + last[1]);
+            return output;
         } catch (RuntimeException failed) {
             if (failed instanceof CancellationException) throw failed;
             throw new IOException(context.getString(R.string.hb_stream_prepare_failed), failed);
@@ -117,6 +130,26 @@ final class MkvPreparation {
                 R.string.hb_stream_prepare_tracks, R.string.hb_stream_prepare_space})
             if (context.getString(id).equals(message)) return failure;
         return new IOException(context.getString(R.string.hb_stream_prepare_failed), failure);
+    }
+
+    /**
+     * The top-level MP4 boxes in file order with their offsets, such as {@code ftyp@0 free@24 mdat@32 moov@2690180}, for the
+     * device test's moov-position check (docs/testing/2026-12-18-nest-mkv-conversion.md, row 2d). Stops at a malformed size.
+     */
+    static String boxes(File file) {
+        StringBuilder out = new StringBuilder();
+        try (RandomAccessFile in = new RandomAccessFile(file, "r")) {
+            long at = 0, end = in.length();
+            for (int n = 0; at + 8 <= end && n < 32; n++) {
+                in.seek(at); long size = in.readInt() & 0xFFFFFFFFL; byte[] type = new byte[4]; in.readFully(type);
+                if (size == 1 && at + 16 <= end) size = in.readLong(); else if (size == 0) size = end - at;
+                if (out.length() > 0) out.append(' ');
+                out.append(new String(type, java.nio.charset.StandardCharsets.ISO_8859_1)).append('@').append(at);
+                if (size < 8) { out.append(" (bad size)"); break; }
+                at += size;
+            }
+        } catch (IOException unreadable) { out.append(out.length() > 0 ? " " : "").append("(unreadable)"); }
+        return out.toString();
     }
 
     /** Called on service creation, before any new job starts. */

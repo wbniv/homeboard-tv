@@ -196,6 +196,25 @@ public class MkvPreparationFixturesTest {
         }
     }
 
+    /** The debug log's box list is what the device test reads for the moov position (row 2d), so it must name boxes in file order. */
+    @Test public void boxesListsTopLevelBoxesInFileOrder() throws Exception {
+        File mp4 = File.createTempFile("boxes", ".mp4");
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(new java.io.FileOutputStream(mp4))) {
+            out.writeInt(24); out.writeBytes("ftyp"); out.write(new byte[16]);
+            out.writeInt(8); out.writeBytes("free");
+            out.writeInt(1); out.writeBytes("mdat"); out.writeLong(16 + 100); out.write(new byte[100]);   // 64-bit size, as MPEG4Writer writes for a large file
+            out.writeInt(16); out.writeBytes("moov"); out.write(new byte[8]);
+        }
+        try { assertEquals("ftyp@0 free@24 mdat@32 moov@148", MkvPreparation.boxes(mp4)); }
+        finally { mp4.delete(); }
+        File broken = File.createTempFile("boxes", ".mp4");
+        try (java.io.DataOutputStream out = new java.io.DataOutputStream(new java.io.FileOutputStream(broken))) {
+            out.writeInt(24); out.writeBytes("ftyp"); out.write(new byte[16]); out.writeInt(3); out.writeBytes("junk");
+        }
+        try { assertEquals("ftyp@0 junk@24 (bad size)", MkvPreparation.boxes(broken)); }
+        finally { broken.delete(); }
+    }
+
     @Test public void cancellationPartWayThroughDeletesTheOutput() throws Exception {
         Row row = manifest().stream().filter(r -> r.name.equals("h264_aac.mkv")).findFirst().orElseThrow();
         File file = copy(row.name);
