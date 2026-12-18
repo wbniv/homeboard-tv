@@ -26,13 +26,17 @@ never came back to, a closed app and a phone that left the Wi‑Fi. Choose the s
 video again and the card says **Continues from 1:25:47**. **Stream to …** starts
 it there. Tap **Start over** first to play it from the beginning.
 
-A video stopped in its first 30 seconds or its last minute starts from the
+A video stopped in its first 30 seconds or its last minute starts from the
 beginning. A TV running a Homeboard older than 0.1.342 also starts from the
 beginning: update it.
 
 ## While it plays
 
 - **Pause, skip and the scrubber** act on every screen.
+- **Go to a time:** tap the time under the scrubber and type it. Digits fill in
+  from the right, as on a microwave: 3, 1, 0, 7 is 31:07, and 1, 3, 1, 0, 7 is
+  1:31:07. **Go** moves every screen there. A time past the end says how long
+  the video is.
 - **Each screen has its own volume and mute.** The phone's volume keys turn every
   screen up or down that has its sound on.
 - **Add a screen** joins it where the video is now. It comes up **muted**, so two
