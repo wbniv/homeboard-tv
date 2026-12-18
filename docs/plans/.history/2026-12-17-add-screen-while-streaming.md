@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/03f56a8) | Go to a time: plan results for steps 4 and 17, how-to, TODO |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/98fc795) | Add-a-screen plan: Will chose Go to a time over bookmarks |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/bb6dd13) | Add-a-screen plan: merged to main, worktrees and branches removed |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/00fe997) | Add-a-screen plan: results for 0.1.344 |
@@ -14,6 +15,11 @@
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/c8dde63) | Plan: add a screen to a video that is already playing |
 
 <!--history-meta v1
+03f56a8	author	Will Norris
+03f56a8	added	32
+03f56a8	deleted	4
+03f56a8	files	1
+03f56a8	body	Built and tested in the container; not yet tried on the phone.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 98fc795	author	Will Norris
 98fc795	added	5
 98fc795	deleted	3

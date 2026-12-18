@@ -420,6 +420,10 @@ go to a time, en-phone-goto: needs 443 dp of 790
 go to a time, th-phone-goto: needs 444 dp of 790
 go to a time, en-iphone12-goto: needs 446 dp of 763
 go to a time, th-iphone12-goto: needs 447 dp of 763
+$ task check
+first run: lintDebug FAILED, StreamActivity.java:673: Call requires API level 28 (current min is 26): android.view.View#setAccessibilityHeading [NewApi]
+after guarding that call with Build.VERSION.SDK_INT >= 28:
+BUILD SUCCESSFUL in 5m 7s        (1319 tests, 0 failures, 1 skipped; lint clean)
 ```
 
 | Step | Result |

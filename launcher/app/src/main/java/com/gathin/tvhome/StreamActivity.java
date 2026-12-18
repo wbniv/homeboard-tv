@@ -670,7 +670,7 @@ public class StreamActivity extends Activity {
             LinearLayout sheet = new LinearLayout(StreamActivity.this); sheet.setOrientation(LinearLayout.VERTICAL); sheet.setPadding(dp(18), dp(16), dp(18), dp(18));
             GradientDrawable shape = new GradientDrawable(); float r = dp(24); shape.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0}); shape.setColor(0xFF1A2834); shape.setStroke(dp(1), 0xFF3A4D5C);
             sheet.setBackground(shape);
-            TextView title = text(getString(R.string.hb_stream_goto_title), 20, true); title.setPadding(0, 0, 0, dp(4)); title.setAccessibilityHeading(true);
+            TextView title = text(getString(R.string.hb_stream_goto_title), 20, true); title.setPadding(0, 0, 0, dp(4)); if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
             time = text("", 40, true); time.setGravity(Gravity.CENTER); time.setLetterSpacing(0.04f); time.setPadding(0, dp(2), 0, 0);
             time.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             where = text("", 13, false); where.setTextColor(MUTED); where.setGravity(Gravity.CENTER); where.setPadding(0, dp(2), 0, dp(8));
