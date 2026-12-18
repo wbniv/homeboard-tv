@@ -52,6 +52,9 @@ final class CastLink implements CastScreen.Link, GoogleApiClient.ConnectionCallb
         Cast.CastApi.joinApplication(client, CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID, session)
             .setResultCallback(result -> joined.accept(result.getStatus().isSuccess() && result.getSessionId() != null ? result.getSessionId() : ""));
     }
+    @Override public void closeApp(String session, Consumer<Boolean> closed) {
+        Cast.CastApi.stopApplication(client, session).setResultCallback(result -> closed.accept(result.isSuccess()));
+    }
     @Override public boolean openChannel() {
         try { Cast.CastApi.setMessageReceivedCallbacks(client, MEDIA, (from, namespace, message) -> { if (events != null && MEDIA.equals(namespace)) events.message(message); }); return true; }
         catch (Exception unavailable) { return false; }

@@ -20,6 +20,9 @@ public class CastScreenContractTest extends ScreenContractTest {
 
     private static final class Cast implements Rig, CastScreen.Link {
         private final List<String> commands = new ArrayList<>();
+        /** What the screen was told about its apps and the connection, in order. */
+        private final List<String> calls = new ArrayList<>();
+        private boolean closeAnswers = true;
         private CastScreen.Events events;
         private boolean silent, connected, playing, channel, muted, videoVolume = true, heard, stuck;
         private String app = "", content = "", idle = "";
@@ -45,10 +48,16 @@ public class CastScreenContractTest extends ScreenContractTest {
 
         public void connect(CastScreen.Events to) { events = to; connected = true; to.connected(false); }
         public boolean connected() { return connected; }
-        public void disconnect() { connected = false; events = null; channel = false; }
+        public void disconnect() { calls.add("disconnect"); connected = false; events = null; channel = false; }
         public String openApp() { return app; }
         public void launch(Consumer<String> done) { if (!app.equals(CastScreen.RECEIVER)) { app = CastScreen.RECEIVER; content = ""; } done.accept("app-session"); }
         public void join(String wanted, Consumer<String> joined) { joined.accept(app.equals(CastScreen.RECEIVER) ? wanted : ""); }
+        public void closeApp(String which, Consumer<Boolean> closed) {
+            calls.add("close " + which);
+            if (!closeAnswers) return;
+            app = CastScreen.IDLE_APP; content = ""; closed.accept(true);
+            if (events != null) events.appClosed();
+        }
         public boolean openChannel() { channel = true; return true; }
         public void setVolume(int to) { deviceLevel = to; }
         public void setMuted(boolean to) { if (!stuck) deviceMuted = to; }
@@ -83,6 +92,46 @@ public class CastScreenContractTest extends ScreenContractTest {
                 reply(in.getLong("requestId"));
             } catch (Exception bad) { throw new AssertionError(bad); }
         }
+    }
+
+    // ---- docs/testing/2026-12-18-nest-mkv-conversion.md, evening: a Nest left on the receiver's idle screen after the video ended ----
+
+    private void endsOnTheScreen(String reason) throws Exception {
+        cast().events.message(new JSONObject().put("type", "MEDIA_STATUS").put("requestId", 0).put("status", new JSONArray().put(new JSONObject()
+            .put("mediaSessionId", cast().session).put("playerState", "IDLE").put("idleReason", reason).put("media", new JSONObject().put("contentId", VIDEO)))).toString());
+    }
+    @Test public void aVideoThatEndsClosesTheReceiverBeforeLettingGo() throws Exception {
+        play(); screen.videoEnds();
+        until("released", () -> released);
+        assertEquals(StreamScreens.State.ENDED, seen.now());
+        assertEquals(List.of("close app-session", "disconnect"), cast().calls);
+        assertEquals("the screen is back on its own display", CastScreen.IDLE_APP, cast().app);
+    }
+    @Test public void aVideoStoppedOnTheScreenClosesTheReceiverItLeftOpen() throws Exception {
+        play(); endsOnTheScreen("CANCELLED");
+        until("released", () -> released);
+        assertEquals(StreamScreens.State.ENDED, seen.now()); assertEquals(List.of("close app-session", "disconnect"), cast().calls);
+    }
+    @Test public void aReceiverAlreadyClosedOnTheScreenIsNotClosedAgain() throws Exception {
+        play(); cast().app = CastScreen.IDLE_APP; endsOnTheScreen("CANCELLED");
+        until("released", () -> released);
+        assertEquals(StreamScreens.State.ENDED, seen.now()); assertEquals(List.of("disconnect"), cast().calls);
+    }
+    @Test public void aVideoInterruptedBySomebodyElsesLeavesTheReceiverToThem() throws Exception {
+        play(); endsOnTheScreen("INTERRUPTED");
+        until("released", () -> released);
+        assertEquals(StreamScreens.State.ENDED, seen.now()); assertEquals(List.of("disconnect"), cast().calls);
+    }
+    @Test public void aTakenScreenIsNotClosed() throws Exception {
+        play(); screen.somebodyElsePlays();
+        until("released", () -> released);
+        assertEquals(StreamScreens.State.TAKEN_OVER, seen.now()); assertFalse(cast().calls.toString(), cast().calls.stream().anyMatch(call -> call.startsWith("close")));
+        assertEquals("YOUTUBE", cast().app);
+    }
+    @Test public void aReceiverThatNeverConfirmsClosingIsStillLetGo() throws Exception {
+        cast().closeAnswers = false; play(); screen.videoEnds();
+        until("released", () -> released);
+        assertEquals(List.of("close app-session", "disconnect"), cast().calls);
     }
 
     @Test public void anIdleNestIsNotBusy() throws Exception { cast().app = CastScreen.IDLE_APP; play(); }

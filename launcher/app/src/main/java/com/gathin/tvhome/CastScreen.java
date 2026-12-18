@@ -27,6 +27,8 @@ final class CastScreen implements StreamScreens.Receiver {
         /** Opens the media receiver, or joins the one that is open; hands over its session, empty when it failed. */
         void launch(Consumer<String> session);
         void join(String session, Consumer<String> joined);
+        /** Closes the receiver app, so the screen goes back to its own display; says whether the screen confirmed it. */
+        void closeApp(String session, Consumer<Boolean> closed);
         boolean openChannel();
         void send(String message, Consumer<Boolean> delivered);
         /** The device's own volume, 0 to 100. */
@@ -75,6 +77,8 @@ final class CastScreen implements StreamScreens.Receiver {
     private boolean videoVolume, videoMute;
     private volatile boolean owned;
     private boolean stopping, sawPlayback, closely, rejoin;
+    /** Closing the receiver after the video ended: nothing more to read from it. */
+    private boolean closing;
     /** Loaded paused and not yet known to be silent; when that began; and whether silence had to be asked of the whole device, which is undone at the end. */
     private boolean quieting, silenceAsked, deviceMutedByUs;
     private long quietSince;
@@ -178,7 +182,7 @@ final class CastScreen implements StreamScreens.Receiver {
     }
 
     private void status(String message) {
-        if (finished.get()) return;
+        if (finished.get() || closing) return;
         try {
             JSONObject payload = new JSONObject(message);
             if (stopping) { confirmStop(payload); return; }
@@ -198,7 +202,7 @@ final class CastScreen implements StreamScreens.Receiver {
                 return;
             }
             if ("IDLE_CANCELLED".equals(failure)) {
-                if (sawPlayback) { ended(); return; }   // stopped on the screen itself
+                if (sawPlayback) { ended(mediaSessionId > 0 && firstStatus(payload).optLong("mediaSessionId", -1) == mediaSessionId); return; }   // stopped on the screen itself
                 if (answers != loadRequest) return;   // the video this one replaces
             }
             if (failure != null) { fail("the receiver rejected the video: " + failure, cannotPlay.apply(payload.optInt("detailedErrorCode", 0))); return; }
@@ -230,7 +234,7 @@ final class CastScreen implements StreamScreens.Receiver {
             case "PLAYING": sawPlayback = true; observer.update(StreamScreens.State.PLAYING, ""); break;
             case "PAUSED": sawPlayback = true; observer.update(StreamScreens.State.PAUSED, ""); break;
             case "BUFFERING": observer.update(StreamScreens.State.BUFFERING, ""); break;
-            case "IDLE": if ("FINISHED".equals(item.optString("idleReason", "")) || sawPlayback) { ended(); break; }
+            case "IDLE": { boolean finishedHere = "FINISHED".equals(item.optString("idleReason", "")); if (finishedHere || sawPlayback) { ended(finishedHere); break; } }
             default: observer.update(StreamScreens.State.CONNECTING, "");
         }
     }
@@ -279,8 +283,28 @@ final class CastScreen implements StreamScreens.Receiver {
         return "ERROR".equals(reason) ? "IDLE_ERROR" : "CANCELLED".equals(reason) ? "IDLE_CANCELLED" : null;
     }
 
-    /** The video is over, so there is nothing to stop. */
-    private void ended() { stopping = true; observer.update(StreamScreens.State.ENDED, ""); finish(); }
+    private static JSONObject firstStatus(JSONObject payload) {
+        JSONArray states = payload.optJSONArray("status");
+        JSONObject item = states == null ? null : states.optJSONObject(0);
+        return item == null ? new JSONObject() : item;
+    }
+
+    /**
+     * The video is over, so there is nothing to stop; but the receiver it played in is closed, so the screen goes straight back to its own
+     * display (a Nest's clock or photos) instead of the receiver's idle screen. Only while the phone still has it ({@code ours}: our media
+     * session, finished or stopped on the screen, not replaced by somebody's video) and only when the receiver is still the open app.
+     */
+    private void ended(boolean ours) {
+        stopping = true; handler.removeCallbacks(look);
+        observer.update(StreamScreens.State.ENDED, "");
+        if (!ours || !owned || appSession.isEmpty() || !receiverOpen()) { finish(); return; }
+        closing = true;
+        handler.postDelayed(() -> { if (!finished.get()) { Log.w(TAG, "the receiver did not confirm closing"); finish(); } }, STOP_MS);   // a failure guard, not the way out
+        link.closeApp(appSession, closed -> handler.post(() -> { if (!closed) Log.w(TAG, "the receiver did not close"); finish(); }));
+    }
+    private boolean receiverOpen() {
+        try { return link.connected() && RECEIVER.equals(link.openApp()); } catch (RuntimeException unavailable) { return false; }
+    }
 
     private void takenOver() {
         owned = false; mediaSessionId = -1; stopping = true;
