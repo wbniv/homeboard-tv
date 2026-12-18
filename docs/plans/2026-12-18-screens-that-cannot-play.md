@@ -1,7 +1,7 @@
 # Say which screens cannot play a video, before trying
 
-**Status: approved by Will, 2026‑12‑18 ("build that kitchen message"); built 2026‑12‑18 for Cast screens; the Homeboard TV half
-waits on a decision (see [As built](#as-built)); step 6 waits on the phone.**
+**Status: approved by Will, 2026‑12‑18 ("build that kitchen message"); built 2026‑12‑18 for Cast screens; Homeboard TVs are always
+offered (decided 2026‑12‑18, see [As built](#as-built)); step 6 waits on the phone.**
 
 ## Context
 
@@ -50,6 +50,8 @@ its reason; English and Thai, 384 × 790 dp. Nothing in the code changes before 
 [![The same three states in Thai](2026-12-18-screens-that-cannot-play/cannot-play-th.png)](2026-12-18-screens-that-cannot-play/cannot-play-th.html)
 
 ## As built
+
+**Decided 2026‑12‑18: a Homeboard TV is never marked "can't play".** It plays through libvlc, which uses the hardware decoder when there is one and decodes in software otherwise (AC‑3 and E‑AC‑3 always, H.265 when the processor keeps up), so a codec missing from its `MediaCodecList` does not mean it cannot play the video. The same evening, Cast1 (Bedroom TV) played Will's 47‑minute H.265 MP4 in Homeboard (screenshot J‑bbc1ca79cf53). No decoder list is added to `/api/status`, and verification step 2 is replaced by this decision. If a TV is ever seen too slow for a file, that is a separate warning, measured first.
 
 ### The Cast table
 
