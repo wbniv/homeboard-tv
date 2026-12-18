@@ -37,6 +37,9 @@ The first step of the build draws them, in [the bundle](2026-12-18-stream-screen
 mockups: the list after a restart (two remembered TVs, one with Cast at its address), a TV rescanned, and a lone Cast
 screen, in English and Thai, at 384 × 790 dp. Nothing in the code changes before they exist.
 
+[![After a restart Cast1 and Cast2 are listed as expired and Cast2 plays through Cast under its own name; Cast2 scanned again; a lone Cast screen](2026-12-18-stream-screens-remembered/screens-remembered.png)](2026-12-18-stream-screens-remembered/screens-remembered.html)
+[![The same three states in Thai](2026-12-18-stream-screens-remembered/screens-remembered-th.png)](2026-12-18-stream-screens-remembered/screens-remembered-th.html)
+
 ### 1. Remember approved TVs, never their keys
 
 - Save, for each TV the phone has approved: its TV id, name and network address, and when it was last approved. Never
