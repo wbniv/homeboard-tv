@@ -1,0 +1,79 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>MKV with Dolby audio on Cast screens</title><style>*{box-sizing:border-box}body{margin:0;width:1440px;height:900px;overflow:hidden;background:#080d12;color:#edf5f7;font:15px/1.4 system-ui,"Segoe UI","Noto Sans","Noto Sans Thai",sans-serif}
+main{width:1440px;height:900px;overflow:hidden}
+h1{font-size:20px;margin:12px 30px 0}h1 small{font-weight:400;color:#b5c6cd;font-size:16px;margin-left:8px}
+.row{display:flex;gap:56px;padding:8px 60px 0}.col{width:384px;position:relative}
+.phone{width:384px;height:790px;border:2px solid #2b3a47;border-radius:30px;background:#101a23;padding:14px 18px;position:relative;overflow:hidden}
+.bar{display:flex;justify-content:space-between;font-size:12px;color:#b5c6cd;margin-bottom:10px}
+h2{font-size:20px;margin:0 0 10px}.card{background:#16222d;border:1px solid #2b3a47;border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.cap{font-size:12px;letter-spacing:.06em;color:#b5c6cd;font-weight:700;text-transform:uppercase}.name{font-size:17px;font-weight:700;margin:2px 0 4px}.meta{font-size:13px;color:#b5c6cd}
+.btn{border:1px solid #2b3a47;border-radius:14px;padding:13px;text-align:center;font-weight:600;background:#101a23;margin-top:10px}.btn.main{background:#8fe3c7;color:#06241a;border-color:#8fe3c7}.two{display:flex;gap:10px}.two .btn{flex:1}.btn.dis{opacity:.45}
+.n{position:absolute;width:28px;height:28px;border-radius:50%;background:#ffcf5c;color:#1b1400;font-weight:800;display:grid;place-items:center;z-index:5;border:2px solid #080d12}
+.dim{position:absolute;inset:0;background:#000a}.sheet{position:absolute;left:0;right:0;bottom:0;background:#1a2834;border-radius:24px 24px 0 0;padding:18px;border-top:1px solid #3a4d5c}
+.sc{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #2b3a47}.sc:first-of-type{border-top:0}.sc .t{flex:1;min-width:0}.sc .t div{font-weight:600;font-size:16px}.sc .t span{display:block;font-size:13px;color:#b5c6cd}
+.box{width:24px;height:24px;flex:none;border:2px solid #b5c6cd;border-radius:6px;display:grid;place-items:center;font-weight:800}.box.on{background:#8fe3c7;border-color:#8fe3c7;color:#06241a}.off{opacity:.55}.ok{color:#8fe3c7!important}.bad{color:#ffb4a2!important}.warn{color:#ffcf5c!important}
+.ico{width:26px;flex:none;text-align:center;font-size:20px;color:#b5c6cd}
+.track{height:6px;background:#2b3a47;border-radius:3px;position:relative;margin-top:8px}.track i{position:absolute;left:0;top:0;height:6px;border-radius:3px;background:#ffcf5c}
+.sm{border:1px solid #3a4d5c;border-radius:12px;padding:8px 12px;font-size:13px;font-weight:600;white-space:nowrap}.hint{font-size:13px;color:#b5c6cd;margin-bottom:6px}
+.path{display:flex;gap:8px;align-items:center;margin-bottom:6px}.path .sm{padding:6px 10px}
+.note{position:absolute;left:0;right:0;top:796px;font-size:13px;color:#b5c6cd;line-height:1.35}.note b{color:#edf5f7}</style></head><body><main><h1 id="h"></h1><div class="row" id="row"></div></main>
+<script>
+const th = document.documentElement.lang === 'th';
+const T = th ? {
+  h: 'MKV ที่มีเสียง Dolby บนหน้าจอ Cast', hs: 'แผน 2026-12-19 · 384 × 790 dp',
+  folder: 'เลือกวิดีโอ', up: 'ขึ้นหนึ่งระดับ', another: 'โฟลเดอร์อื่น', advisory: 'ผลตรวจเป็นเพียงการคาดการณ์ หน้าจอจะยืนยันการเล่น',
+  dolby: 'เสียง Dolby จะถูกแปลงเป็นสเตอริโอ · ยังไม่ได้ยืนยันการเล่น', aac: 'ดูเหมือนเตรียมได้ · ยังไม่ได้ยืนยันการเล่น',
+  dts: 'เตรียมไม่ได้: เสียง DTS', subs: 'เตรียมไม่ได้: มีคำบรรยาย', mp4: 'ยังไม่ทราบว่าเล่นได้หรือไม่',
+  title: 'สตรีมไปยังหน้าจอ', preparing: 'กำลังเตรียมวิดีโอ', screens: 'หน้าจอ', stop: 'หยุด',
+  convert: 'กำลังแปลงเสียง Dolby เป็นสเตอริโอ · 37% · เหลืออีกราว 3 นาที',
+  kprep: 'กำลังเตรียมวิดีโอ · 37%', playing: 'กำลังเล่น', remove: 'นำออก',
+  selected: 'วิดีโอที่เลือก', choose: 'เลือกหน้าจอ', use: 'ใช้', cancel: 'ยกเลิก',
+  phoneCant: 'โทรศัพท์นี้แปลงเสียง Dolby ไม่ได้ · ทีวี Homeboard เล่นได้',
+  kitchenCant: 'เล่นเสียง Dolby Digital Plus ไม่ได้', tv: 'ทีวี Homeboard · พร้อมใช้งาน', cast: 'Cast · พร้อมใช้งาน',
+  ready: n => 'พร้อมสตรีมไปยัง ' + n, stream: n => 'สตรีมไปยัง ' + n,
+  scan: 'มีทีวีเครื่องอื่นที่ใช้ Homeboard หรือไม่ สแกนคิวอาร์โค้ดที่แถวบนสุดของทีวีเครื่องนั้น',
+  notes: ['<b>รายการในโฟลเดอร์</b> ไฟล์ x264 กับเสียง Dolby Digital Plus บอกว่าจะแปลงเสียง ไฟล์ที่ยังเตรียมไม่ได้บอกเหตุผลข้อแรก แทน “ไม่รองรับแทร็ก”',
+          '<b>กำลังเตรียม</b> ครัวรอจนแปลงเสร็จ พร้อมเปอร์เซ็นต์และเวลาที่เหลือ ทีวี Homeboard ได้ไฟล์ต้นฉบับ 5.1 และเล่นทันที',
+          '<b>โทรศัพท์ที่ไม่มีตัวถอดรหัส Dolby</b> (ไม่ใช่ Pixel) บอกเหตุผล ครัวเลือกไม่ได้ ทีวี Homeboard ยังเลือกได้']
+} : {
+  h: 'MKVs with Dolby audio on Cast screens', hs: 'Plan 2026-12-19 · 384 × 790 dp',
+  folder: 'Choose a video', up: 'Up', another: 'Another folder', advisory: 'Video checks are estimates; the screen confirms playback.',
+  dolby: 'Dolby audio will be converted to stereo · playback unverified', aac: 'Appears suitable for preparation · playback unverified',
+  dts: 'Cannot prepare: DTS audio', subs: 'Cannot prepare: subtitles', mp4: 'Compatibility unknown until played',
+  title: 'Stream to a screen', preparing: 'Preparing video', screens: 'Screens', stop: 'Stop',
+  convert: 'Converting the Dolby audio to stereo · 37 % · about 3 min left',
+  kprep: 'Preparing video · 37 %', playing: 'Playing', remove: 'Remove',
+  selected: 'Selected video', choose: 'Choose a screen', use: 'Use', cancel: 'Cancel',
+  phoneCant: 'This phone can’t convert Dolby audio · Homeboard TVs play it',
+  kitchenCant: 'Can’t play Dolby Digital Plus audio', tv: 'Homeboard TV · Available', cast: 'Cast · Available',
+  ready: n => 'Ready to stream to ' + n, stream: n => 'Stream to ' + n,
+  scan: 'Another TV running Homeboard? Scan the QR code on its top row.',
+  notes: ['<b>The folder list.</b> An x264 file with Dolby Digital Plus says its audio will be converted. A file that still cannot be prepared names its first reason instead of “unsupported tracks”.',
+          '<b>Preparing.</b> The kitchen waits for the conversion, with a percentage and the time left. A Homeboard TV gets the original 5.1 file and plays at once.',
+          '<b>A phone without a Dolby decoder</b> (not the Pixel) says so: the kitchen cannot be ticked, a Homeboard TV still can.']
+};
+const film = 'Night Train (2019) 1080p.mkv';
+const files = [[film, T.dolby, 'ok', '▶'], ['Harbour Lights.mkv', T.aac, 'ok', '▶'], ['Concert Live.mkv', T.dts, 'bad', '▶'],
+               ['Coastline S01E03.mkv', T.subs, 'bad', '▶'], ['Garden timelapse.mp4', T.mp4, '', '▶']];
+const list = rows => rows.map(r => `<div class="sc"><div class="ico">${r[3]}</div><div class="t"><div>${r[0]}</div><span class="${r[2]}">${r[1]}</span></div></div>`).join('');
+const sheet = (title, rows, confirm) => `<div class="dim"></div><div class="sheet"><h2>${title}</h2>
+${rows.map(r => `<div class="sc${r[3] ? ' off' : ''}"><div class="box${r[2] ? ' on' : ''}">${r[2] ? '✓' : ''}</div><div class="t"><div>${r[0]}</div><span class="${r[4] || ''}">${r[1]}</span></div></div>`).join('')}
+<div class="sc"><div style="font-size:22px">▦</div><div class="t"><span>${T.scan}</span></div></div>
+<div class="two"><div class="btn">${T.cancel}</div><div class="btn main">${confirm}</div></div></div>`;
+const phones = [
+  `<h2>${T.folder}</h2><div class="path"><div class="sm">↑ ${T.up}</div><div class="meta">Movies</div><div style="flex:1"></div><div class="sm">${T.another}</div></div>
+   <div class="card">${list(files)}</div><div class="hint">${T.advisory}</div>`,
+  `<h2>${T.title}</h2><div class="card"><div class="cap warn">${T.preparing}</div><div class="name">${film}</div><div class="meta">4.6 GB · 2 h 07 min</div>
+   <div class="track"><i style="width:37%"></i></div><div class="meta" style="margin-top:8px">${T.convert}</div></div>
+   <div class="card"><div class="cap">${T.screens}</div>
+   <div class="sc"><div class="t"><div>Bedroom TV</div><span class="ok">${T.playing}</span></div><div class="sm">${T.remove}</div></div>
+   <div class="sc"><div class="t"><div>kitchen</div><span class="warn">${T.kprep}</span></div><div class="sm">${T.remove}</div></div></div>
+   <div class="btn">■ ${T.stop}</div>`,
+  `<h2>${T.title}</h2><div class="card"><div class="cap">${T.selected}</div><div class="name">${film}</div><div class="meta bad">${T.phoneCant}</div></div>
+   <div class="meta">${T.ready('Bedroom TV')}</div><div class="btn">${T.choose}</div><div class="btn main">${T.stream('Bedroom TV')}</div>`
+   + sheet(T.choose, [['Bedroom TV', T.tv, true, false], ['kitchen', T.kitchenCant, false, true, 'bad']], T.use),
+];
+const tops = [150, 150, 560];
+document.getElementById('h').innerHTML = T.h + '<small>' + T.hs + '</small>';
+document.getElementById('row').innerHTML = phones.map((p, i) => `<div class="col"><div class="n" style="left:-14px;top:${tops[i]}px">${i + 1}</div>
+<div class="phone"><div class="bar"><span>20:14</span><span>Wi-Fi ▮▮▮</span></div>${p}</div><div class="note">${T.notes[i]}</div></div>`).join('');
+</script></body></html>
