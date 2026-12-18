@@ -63,6 +63,7 @@
     <string name="hb_stream_add_confirm">"เพิ่ม"</string>
     <string name="hb_stream_already_here">"กำลังเล่นวิดีโอนี้อยู่แล้ว"</string>
     <string name="hb_stream_cast_available">"Cast · พร้อมใช้งาน"</string>
+    <string name="hb_stream_cast_available_as">"Cast · พร้อมใช้งาน · %1$s"</string>
     <string name="hb_stream_approved">"Homeboard · เชื่อมต่อแล้ว"</string>
     <string name="hb_stream_checking">"Homeboard · กำลังตรวจสอบ…"</string>
     <string name="hb_stream_unreachable">"Homeboard · เชื่อมต่อไม่ได้"</string>

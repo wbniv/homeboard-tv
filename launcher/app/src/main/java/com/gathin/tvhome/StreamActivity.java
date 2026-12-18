@@ -90,6 +90,7 @@ public class StreamActivity extends Activity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        APPROVALS.remember(ScreenApprovals.saved(this));   // the TVs approved before this process, listed as expired
         finder = new ScreenFinder(this, APPROVALS, this::show);
         StreamState now = StreamService.state();
         seenArrivals = now.seekArrivals; seenFailures = now.seekFailures;
@@ -525,7 +526,7 @@ public class StreamActivity extends Activity {
                     boxes.put(found.id, box); list.addView(box);
                 }
                 boolean here = playing.contains(found.id);
-                box.setText(found.name + "\n" + getString(here ? R.string.hb_stream_already_here : found.cast() ? R.string.hb_stream_cast_available : approval(found.approval)));
+                box.setText(found.name + "\n" + (here ? getString(R.string.hb_stream_already_here) : found.cast() ? castWords(found) : getString(approval(found.approval))));
                 box.setEnabled(!here && (found.ready() || ticked.contains(found.id)));
             }
             for (String id : new ArrayList<>(boxes.keySet())) if (!seen.contains(id)) { list.removeView(boxes.remove(id)); ticked.remove(id); }
@@ -553,6 +554,11 @@ public class StreamActivity extends Activity {
         if (remote == null || from == null) return;
         try { remote.change(from.id, finder.target(id)); } catch (RuntimeException gone) { toast(R.string.hb_stream_could_not_start); }
         show();
+    }
+
+    /** "Cast · Available", and the Cast screen's own name after it when the row is named after the Homeboard TV at its address. */
+    private String castWords(ScreenFinder.Found found) {
+        return found.castName == null ? getString(R.string.hb_stream_cast_available) : getString(R.string.hb_stream_cast_available_as, found.castName);
     }
 
     private static int approval(ScreenApprovals.State state) {

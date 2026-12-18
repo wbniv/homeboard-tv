@@ -15,13 +15,17 @@ import java.util.Map;
 
 /**
  * The screens a video can play on: Cast screens found on the network, and Homeboard TVs this phone is approved for. A TV that is both
- * appears once, as a Homeboard TV when it is approved and as a Cast screen otherwise. Main thread; looks for Cast screens only while started.
+ * appears once, as a Homeboard TV when it is approved and as a Cast screen otherwise, named after the TV either way. Main thread; looks for Cast
+ * screens only while started.
  */
 final class ScreenFinder {
     static final String HOMEBOARD = "homeboard:", CAST = "cast:";
     static final class Found {
         final String id, name; final ScreenApprovals.State approval;   // null for a Cast screen, which needs none
-        Found(String id, String name, ScreenApprovals.State approval) { this.id = id; this.name = name; this.approval = approval; }
+        /** A Cast screen named after the Homeboard TV at its address keeps its own Cast name here, when that differs; otherwise null. */
+        final String castName;
+        Found(String id, String name, ScreenApprovals.State approval) { this(id, name, approval, null); }
+        Found(String id, String name, ScreenApprovals.State approval, String castName) { this.id = id; this.name = name; this.approval = approval; this.castName = castName; }
         boolean cast() { return approval == null; }
         boolean ready() { return approval == null || approval == ScreenApprovals.State.READY; }
     }
@@ -30,6 +34,7 @@ final class ScreenFinder {
     private final Runnable changed;
     private final Map<String, CastDevice> devices = new LinkedHashMap<>();
     private final Map<String, String> names = new LinkedHashMap<>();
+    private final Map<String, InetAddress> addresses = new LinkedHashMap<>();
     private MediaRouter router;
     private MediaRouteSelector selector;
     private MediaRouter.Callback callback;
@@ -68,6 +73,7 @@ final class ScreenFinder {
             now.put(id, device); names.put(id, route.getName());
         }
         devices.clear(); devices.putAll(now);
+        addresses.clear(); for (Map.Entry<String, CastDevice> e : now.entrySet()) addresses.put(e.getKey(), e.getValue().getInetAddress());
         changed.run();
     }
 
@@ -81,22 +87,25 @@ final class ScreenFinder {
         } catch (RuntimeException unreadable) { return null; }
     }
 
-    List<Found> screens() {
-        Map<String, InetAddress> cast = new LinkedHashMap<>();
-        for (Map.Entry<String, CastDevice> e : devices.entrySet()) cast.put(e.getKey(), e.getValue().getInetAddress());
-        return merge(approvals.screens(), cast, names);
-    }
+    List<Found> screens() { return merge(approvals.screens(), addresses, names); }
 
-    /** One row for each real screen: where a Homeboard TV and a Cast screen share an address, the one that can play now stays. */
+    /**
+     * One row for each real screen: where a Homeboard TV and a Cast screen share an address, the one that can play now stays, under the
+     * Homeboard TV's name. A Cast screen with no Homeboard TV at its address keeps its Cast name.
+     */
     static List<Found> merge(List<ScreenApprovals.Screen> homeboards, Map<String, InetAddress> cast, Map<String, String> names) {
         List<Found> result = new ArrayList<>();
         Map<String, InetAddress> rest = new LinkedHashMap<>(cast);
+        Map<InetAddress, String> tvNames = new LinkedHashMap<>();
         for (ScreenApprovals.Screen tv : homeboards) {
-            if (tv.state != ScreenApprovals.State.READY && rest.containsValue(tv.address)) continue;
+            if (tv.state != ScreenApprovals.State.READY && rest.containsValue(tv.address)) { tvNames.putIfAbsent(tv.address, tv.name); continue; }
             rest.values().removeIf(address -> address.equals(tv.address));
             result.add(new Found(HOMEBOARD + tv.id, tv.name, tv.state));
         }
-        for (String id : rest.keySet()) result.add(new Found(id, names.getOrDefault(id, "Cast"), null));
+        for (Map.Entry<String, InetAddress> e : rest.entrySet()) {
+            String own = names.getOrDefault(e.getKey(), "Cast"), tv = tvNames.get(e.getValue());
+            result.add(tv == null ? new Found(e.getKey(), own, null) : new Found(e.getKey(), tv, null, tv.equals(own) ? null : own));
+        }
         return result;
     }
 
@@ -105,6 +114,8 @@ final class ScreenFinder {
         if (id.startsWith(HOMEBOARD)) return approvals.target(id.substring(HOMEBOARD.length()), false);
         CastDevice device = devices.get(id);
         if (device == null) throw new IllegalStateException("The Cast screen is no longer there");
-        return StreamSession.Target.cast(device, names.getOrDefault(id, "Cast"), false);
+        String name = names.getOrDefault(id, "Cast");
+        for (Found found : screens()) if (found.id.equals(id)) name = found.name;   // the Homeboard TV's name when one is at its address
+        return StreamSession.Target.cast(device, name, false);
     }
 }

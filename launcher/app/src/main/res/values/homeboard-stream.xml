@@ -64,6 +64,7 @@
     <string name="hb_stream_add_confirm">"Add"</string>
     <string name="hb_stream_already_here">"Already playing this video"</string>
     <string name="hb_stream_cast_available">"Cast · Available"</string>
+    <string name="hb_stream_cast_available_as">"Cast · Available · %1$s"</string>
     <string name="hb_stream_approved">"Homeboard · Connected"</string>
     <string name="hb_stream_checking">"Homeboard · Checking…"</string>
     <string name="hb_stream_unreachable">"Homeboard · Can’t reach it"</string>

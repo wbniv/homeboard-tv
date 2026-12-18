@@ -1,5 +1,6 @@
 package com.gathin.tvhome;
 
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -9,6 +10,8 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.net.InetAddress;
+import java.util.Map;
 import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -17,6 +20,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.util.ReflectionHelpers;
 import static org.junit.Assert.*;
 
@@ -64,6 +68,56 @@ public class StreamPageLooksTest {
      * the 34 at the bottom that its notch and home bar take. The app runs on Android only, so this is about the size, shorter than the Pixel's.
      */
     @Test @Config(sdk = 34, qualifiers = "w390dp-h763dp-xxhdpi") public void oneOrTwoScreensFitAScreenTheSizeOfAnIPhone12() throws Exception { fits("iphone12", 763); }
+
+    /**
+     * The list of screens after a restart: two remembered TVs, one with a Cast screen at its address, and a lone Cast screen
+     * (docs/plans/2026-12-18-stream-screens-remembered.md, verification step 5).
+     */
+    @Test @Config(sdk = 34, qualifiers = "w384dp-h790dp-420dpi") public void rememberedTvsAndCastScreensFitThePhone() throws Exception { chooserFits("phone", 790); }
+    @Test @Config(sdk = 34, qualifiers = "w390dp-h763dp-xxhdpi") public void rememberedTvsAndCastScreensFitAnIPhone12() throws Exception { chooserFits("iphone12", 763); }
+
+    /** The visible view whose description or text is exactly these words. */
+    private static View find(View root, String value) {
+        if (root.getVisibility() != View.VISIBLE) return null;
+        CharSequence words = root.getContentDescription() != null ? root.getContentDescription() : root instanceof TextView t ? t.getText() : null;
+        if (words != null && words.toString().equals(value)) return root;
+        if (root instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) { View found = find(g.getChildAt(i), value); if (found != null) return found; }
+        return null;
+    }
+
+    private void chooserFits(String device, int heightDp) throws Exception {
+        for (String language : new String[]{"en", "th"}) {
+            RuntimeEnvironment.setQualifiers("+" + language);
+            service = Robolectric.buildService(StreamService.class).create().get();
+            StreamActivity page = page();
+            ScreenApprovals approvals = new ScreenApprovals(() -> 0, () -> 1L, Runnable::run, (address, port, id, token) -> new LocalHttp.Answer(403, "{}"));
+            String json = "[{\"id\":\"c1\",\"name\":\"Cast1\",\"address\":\"192.168.4.61\",\"port\":8080,\"approved\":1},"
+                + "{\"id\":\"c2\",\"name\":\"Cast2\",\"address\":\"192.168.4.27\",\"port\":8080,\"approved\":2}]";
+            approvals.remember(new ScreenApprovals.Store() { @Override public String load() { return json; } @Override public void save(String saved) { } });
+            ScreenFinder finder = new ScreenFinder(page, approvals, () -> { });
+            Map<String, InetAddress> addresses = ReflectionHelpers.getField(finder, "addresses"); Map<String, String> names = ReflectionHelpers.getField(finder, "names");
+            addresses.put("cast:pr", InetAddress.getByName("192.168.4.27")); names.put("cast:pr", "Project Room");
+            addresses.put("cast:nest", InetAddress.getByName("192.168.4.39")); names.put("cast:nest", "kitchen");
+            ReflectionHelpers.setField(page, "finder", finder);
+            find(page.getWindow().getDecorView(), page.getString(R.string.hb_stream_destination)).performClick();
+            AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
+            View root = list.getWindow().getDecorView();
+            assertNotNull(language + ": Cast2 is named after the TV", find(root, "Cast2\n" + page.getString(R.string.hb_stream_cast_available_as, "Project Room")));
+            assertNotNull(language + ": Cast1 says why it cannot be used", find(root, "Cast1\n" + page.getString(R.string.hb_stream_approval_expired)));
+            assertNotNull(language + ": a lone Cast screen keeps its name", find(root, "kitchen\n" + page.getString(R.string.hb_stream_cast_available)));
+            float d = page.getResources().getDisplayMetrics().density;
+            int w = page.getResources().getDisplayMetrics().widthPixels, h = page.getResources().getDisplayMetrics().heightPixels;
+            root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            int needs = Math.round(root.getMeasuredHeight() / d);
+            System.out.println("screen list, " + device + ", " + language + ", 2 remembered TVs and 2 Cast screens: needs " + needs + " dp of " + heightDp);
+            assertTrue(device + ", " + language + ": the list needs " + needs + " dp of the screen's " + heightDp, root.getMeasuredHeight() <= h);
+            root.layout(0, 0, root.getMeasuredWidth(), root.getMeasuredHeight());
+            Bitmap shot = Bitmap.createBitmap(root.getMeasuredWidth(), root.getMeasuredHeight(), Bitmap.Config.ARGB_8888); root.draw(new Canvas(shot));
+            File out = new File("build/reports/stream-page"); out.mkdirs();
+            try (FileOutputStream png = new FileOutputStream(new File(out, language + "-" + device + "-remembered.png"))) { shot.compress(Bitmap.CompressFormat.PNG, 100, png); }
+            list.dismiss(); service.onDestroy();
+        }
+    }
 
     private void fits(String device, int heightDp) throws Exception {
         for (String language : new String[]{"en", "th"}) {
