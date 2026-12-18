@@ -8,6 +8,16 @@
 
 The earlier 14 December direction limited preparation to lossless remuxing and compatible packaging; that restriction is now revoked. Inspect representative failing MKV and MP4 files, including their codecs, track layout and container metadata, before expanding support or attributing buffering to a particular cause. Preserve subtitles, audio tracks and HDR or explain that the file cannot yet be prepared; never silently discard them.
 
+## Host evidence, 18 December
+
+The phone-free part of the representative MKV test is recorded in
+[the MKV conversion test record](../testing/2026-12-18-nest-mkv-conversion.md): synthetic fixtures for
+the common MKV layouts (`dev/mkv-fixtures.sh`), JVM tests that run MkvPreparation on them, a fix for raw
+parser messages reaching the user, ffmpeg stand-in conversions played in desktop Chrome with the moov at
+either end (`dev/mkv-host-check.py`), and an engine comparison. Android's Matroska extractor drops AC‑3,
+E‑AC‑3, DTS and subtitle tracks, so the independent track check is what prevents silent loss. Pixel and
+Nest acceptance is held until the streaming rewrite is on `main`; the record holds the ready-to-run steps.
+
 ## Implementation in progress
 
 Will asked for implementation, then reported being on a different network and
@@ -100,7 +110,7 @@ flowchart TD
 ## Engine decision and phases
 
 1. **Baseline and representative source.** Restore product phone-to-Nest playback acceptance first, or isolate and document any coordinator limitation. Inspect Will's actual MKV locally with an approved file access method; do not commit it, its title or private metadata. Record sanitized technical track details and a reproducible generated fixture with equivalent codecs and track structure. Test original behavior, and prepare same-content remux and genuinely encoding-required fixtures. If the actual file is already direct-playable, still test both preparation paths with representative fixtures.
-2. **Compare before choosing.** In the project build container, evaluate existing libvlc, Android Media3 Transformer and official FFmpegKitNext against the same tests. Media3 can transmux compatible samples and encode through device codecs; its actual input/track support, output and hardware availability need testing. FFmpegKitNext is source-only; do not build a replacement project. Pin exact candidate sources, enabled libraries, toolchain and ABI configuration; check packaging size, 16 KB page compatibility, security updates and redistribution obligations. Compare license terms, notices, source/relinking requirements, GPL-enabled components and codec patent questions for the *actual* shipped configuration. Refer to the [existing research](../investigations/2026-12-13-ffmpegkit-retirement-and-successors.md). Record a decision with evidence; no engine is selected by this plan.
+2. **Compare before choosing.** In the project build container, evaluate existing libvlc, Android Media3 Transformer and official FFmpegKitNext against the same tests. Media3 can transmux compatible samples and encode through device codecs; its actual input/track support, output and hardware availability need testing. FFmpegKitNext is source-only; do not build a replacement project. Pin exact candidate sources, enabled libraries, toolchain and ABI configuration; check packaging size, 16 KB page compatibility, security updates and redistribution obligations. Compare license terms, notices, source/relinking requirements, GPL-enabled components and codec patent questions for the *actual* shipped configuration. Refer to the [existing research](../investigations/2026-12-13-ffmpegkit-retirement-and-successors.md). Record a decision with evidence; no engine is selected by this plan.
 3. **Implement preparation.** Add a small inspect/prepare interface with deterministic result types and tests, integrate its worker with `StreamService`, existing storage/URI handling and phone controls. Implement complete-file remux and a tested encode path; prevent unintended transcoding or format degradation. Build with the container and preserve the original Homeboard path. If a representative encoding-required source cannot be supported within practical device, licensing or format limits, ship the verified remux subset only with clear errors and leave encoding open; do not label full conversion complete.
 4. **Acceptance and rollout.** Run container `task check`, `task build` and `task bundle`; verify license artifacts. Use coordinator-owned, complete sessions for Pixel and Nest, plus Cast1 and tablet regression. Coordinator support for a combined phone-driven Nest test is currently unproven; resolve that supported workflow or clearly record the missing acceptance rather than bypass ownership. Deploy each working build using `task deploy` and the normal versioned fleet policy. Document only verified formats and observations.
 
