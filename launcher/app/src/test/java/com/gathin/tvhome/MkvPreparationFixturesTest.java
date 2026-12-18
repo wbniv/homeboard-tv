@@ -208,6 +208,33 @@ public class MkvPreparationFixturesTest {
         assertEquals(0, prepared().length);
     }
 
+    /**
+     * A partly downloaded MKV, or one the platform extractor cannot open, must fail with the
+     * localized message: StreamService shows the exception message to the user, and before the
+     * fix it showed the parser's "Invalid element size", or "null" for an EOFException.
+     */
+    @Test public void unreadableFilesFailWithTheLocalizedMessage() throws Exception {
+        Row row = manifest().stream().filter(r -> r.name.equals("h264_aac.mkv")).findFirst().orElseThrow();
+        byte[] whole = Files.readAllBytes(copy(row.name).toPath());
+        String expected = context.getString(R.string.hb_stream_prepare_failed);
+        for (int cut : new int[] {3, whole.length / 2}) {
+            File part = File.createTempFile("fixture-cut-" + cut + "-", ".mkv"); copies.add(part);
+            Files.write(part.toPath(), Arrays.copyOf(whole, cut));
+            try {
+                MkvPreparation.remux(context, register(row, part), part.length(), () -> false);
+                fail("a file cut at " + cut + " bytes must fail");
+            } catch (IOException failure) { assertEquals("cut at " + cut + " bytes", expected, failure.getMessage()); }
+            try {
+                MkvPreparation.eligible(context, register(row, part));
+                fail("a file cut at " + cut + " bytes must fail the check");
+            } catch (IOException failure) { assertEquals("check of a file cut at " + cut + " bytes", expected, failure.getMessage()); }
+        }
+        File intact = copy(row.name); // the platform extractor refuses a file the Matroska check accepted
+        try { MkvPreparation.eligible(context, Uri.fromFile(intact)); fail("extractor failure must surface"); }
+        catch (IOException failure) { assertEquals(expected, failure.getMessage()); }
+        assertEquals(0, prepared().length);
+    }
+
     /** The 22-minute fixture is not committed: dev/mkv-fixtures.sh --long writes it. */
     @Test public void longFixtureWhenGenerated() throws Exception {
         File long22 = new File("../../artifacts/mkv-fixtures/long_h264_aac.mkv");

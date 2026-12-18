@@ -28,10 +28,11 @@ final class MkvPreparation {
             if (!MatroskaTracks.simpleAudioVideo(input.getChannel())) return false;
         } catch (SecurityException | IllegalArgumentException inaccessible) {
             throw new IOException(context.getString(R.string.hb_stream_file_unavailable), inaccessible);
-        }
+        } catch (IOException unreadable) { throw localized(context, unreadable); }
         MediaExtractor probe = new MediaExtractor();
         try {
-            probe.setDataSource(context, uri, null);
+            try { probe.setDataSource(context, uri, null); }
+            catch (IOException unreadable) { throw localized(context, unreadable); }
             if (probe.getTrackCount() != 2) return false;
             int video = 0, audio = 0;
             for (int i = 0; i < probe.getTrackCount(); i++) {
@@ -97,11 +98,25 @@ final class MkvPreparation {
         } catch (RuntimeException failed) {
             if (failed instanceof CancellationException) throw failed;
             throw new IOException(context.getString(R.string.hb_stream_prepare_failed), failed);
+        } catch (IOException failed) {
+            throw localized(context, failed);
         } finally {
             extractor.release();
             if (muxer != null) { if (started) try { muxer.stop(); } catch (RuntimeException ignored) { } try { muxer.release(); } catch (RuntimeException ignored) { } }
             if (!completed) output.delete();
         }
+    }
+
+    /**
+     * StreamService shows a failure's message to the user, so a parser, extractor or muxer
+     * IOException (an EOFException has none) becomes the localized preparation failure.
+     */
+    private static IOException localized(Context context, IOException failure) {
+        String message = failure.getMessage();
+        for (int id : new int[] {R.string.hb_stream_file_unavailable, R.string.hb_stream_prepare_failed,
+                R.string.hb_stream_prepare_tracks, R.string.hb_stream_prepare_space})
+            if (context.getString(id).equals(message)) return failure;
+        return new IOException(context.getString(R.string.hb_stream_prepare_failed), failure);
     }
 
     /** Called on service creation, before any new job starts. */
