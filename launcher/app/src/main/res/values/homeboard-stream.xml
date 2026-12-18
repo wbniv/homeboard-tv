@@ -102,4 +102,11 @@
     <string name="hb_stream_start_over">"Start over"</string>
     <string name="hb_stream_from_start">"Starts from the beginning"</string>
     <string name="hb_stream_resume_at">"Continue from %1$s"</string>
+    <string name="hb_stream_goto_title">"Go to a time"</string>
+    <string name="hb_stream_goto_open">"%1$s. Go to a time"</string>
+    <string name="hb_stream_goto_go">"Go"</string>
+    <string name="hb_stream_goto_where">"%1$s · %2$s long"</string>
+    <string name="hb_stream_goto_two">"%1$s and %2$s"</string>
+    <string name="hb_stream_goto_too_long">"This video is only %1$s long"</string>
+    <string name="hb_stream_goto_delete">"Delete the last digit"</string>
 </resources>

@@ -101,4 +101,11 @@
     <string name="hb_stream_start_over">"เริ่มใหม่"</string>
     <string name="hb_stream_from_start">"จะเริ่มจากต้น"</string>
     <string name="hb_stream_resume_at">"เล่นต่อจาก %1$s"</string>
+    <string name="hb_stream_goto_title">"ไปที่เวลา"</string>
+    <string name="hb_stream_goto_open">"%1$s ไปที่เวลา"</string>
+    <string name="hb_stream_goto_go">"ไป"</string>
+    <string name="hb_stream_goto_where">"%1$s · ยาว %2$s"</string>
+    <string name="hb_stream_goto_two">"%1$s และ %2$s"</string>
+    <string name="hb_stream_goto_too_long">"วิดีโอนี้ยาวแค่ %1$s"</string>
+    <string name="hb_stream_goto_delete">"ลบตัวเลขตัวสุดท้าย"</string>
 </resources>
