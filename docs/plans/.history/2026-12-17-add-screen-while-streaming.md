@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/1fdef21) | Record the first real-TV run of joining, and bump to 0.1.343 |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/bff3ffa) | Streaming: added screens join in place and muted; Change, Put it back, scan to add |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/8a61114) | Add-a-screen plan: mockups for bookmarks, next to Go to a time |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/b72942a) | Streaming: one system for one screen or several, with one set of features |
@@ -9,6 +10,11 @@
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/c8dde63) | Plan: add a screen to a video that is already playing |
 
 <!--history-meta v1
+1fdef21	author	Will Norris
+1fdef21	added	21
+1fdef21	deleted	1
+1fdef21	files	1
+1fdef21	body	Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPkvbQYRXDg4Q3ikhX
 bff3ffa	author	Will Norris
 bff3ffa	added	20
 bff3ffa	deleted	2

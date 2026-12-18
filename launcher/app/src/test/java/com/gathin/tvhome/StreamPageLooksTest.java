@@ -57,7 +57,15 @@ public class StreamPageLooksTest {
      * screen or two, and a name that takes two lines, nothing is below the fold (Will, 2026-12-18: "how does this not all fit on one screen?").
      * The pages drawn below are 915 dp tall, which is why they never showed it.
      */
-    @Test @Config(sdk = 34, qualifiers = "w384dp-h790dp-420dpi") public void oneOrTwoScreensFitThePhoneWithoutScrolling() throws Exception {
+    @Test @Config(sdk = 34, qualifiers = "w384dp-h790dp-420dpi") public void oneOrTwoScreensFitThePhoneWithoutScrolling() throws Exception { fits("phone", 790); }
+
+    /**
+     * A screen the size of an iPhone 12's (Will, 2026-12-18: "check size on iPhone 12, too"): 390 x 844 points at 3x, less the 47 at the top and
+     * the 34 at the bottom that its notch and home bar take. The app runs on Android only, so this is about the size, shorter than the Pixel's.
+     */
+    @Test @Config(sdk = 34, qualifiers = "w390dp-h763dp-xxhdpi") public void oneOrTwoScreensFitAScreenTheSizeOfAnIPhone12() throws Exception { fits("iphone12", 763); }
+
+    private void fits(String device, int heightDp) throws Exception {
         for (String language : new String[]{"en", "th"}) {
             RuntimeEnvironment.setQualifiers("+" + language);
             for (String[] names : new String[][]{{"Project Room"}, {"Project Room", "Bedroom TV"}}) {
@@ -65,15 +73,15 @@ public class StreamPageLooksTest {
                 StreamServiceTest.running(service, screens, names);
                 StreamActivity page = page();
                 ((TextView) ReflectionHelpers.getField(page, "fileName")).setText("Survivor.S51E13.480p.x264-mSD[EZTVx.to].mkv");
-                draw(page, language + "-phone-" + names.length);
+                draw(page, language + "-" + device + "-" + names.length);
                 float d = page.getResources().getDisplayMetrics().density;
                 int w = page.getResources().getDisplayMetrics().widthPixels, h = page.getResources().getDisplayMetrics().heightPixels;
-                View column = ((ViewGroup) ((ViewGroup) page.findViewById(android.R.id.content)).getChildAt(0)).getChildAt(0);
-                column = ((ViewGroup) column).getChildAt(0);
+                View column = ((ViewGroup) ((ViewGroup) ((ViewGroup) page.findViewById(android.R.id.content)).getChildAt(0)).getChildAt(0)).getChildAt(0);
                 column.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-                assertEquals("the page is as tall as the phone's", 790, Math.round(h / d));
-                assertTrue(language + ", " + names.length + " screen(s): the page needs " + Math.round(column.getMeasuredHeight() / d) + " dp of the phone's 790",
-                    column.getMeasuredHeight() <= h);
+                int needs = Math.round(column.getMeasuredHeight() / d);
+                System.out.println("stream page, " + device + ", " + language + ", " + names.length + " screen(s): needs " + needs + " dp of " + heightDp);
+                assertEquals("the page is as tall as the screen", heightDp, Math.round(h / d));
+                assertTrue(device + ", " + language + ", " + names.length + " screen(s): the page needs " + needs + " dp of the screen's " + heightDp, column.getMeasuredHeight() <= h);
                 service.onDestroy();
             }
         }

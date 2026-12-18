@@ -1,6 +1,6 @@
 # Add a screen to a video that is already playing
 
-**Status: stages 1 to 3 built, 2026‑12‑18; not yet tried on real screens** (stage 4). **Go to a time** and bookmarks wait for Will's choice. It builds on the [multi-screen broadcast plan](2026-12-14-multi-screen-broadcast.md) and replaces its separate "Play on multiple screens" page.
+**Status: stages 1 to 3 built, 2026‑12‑18; not yet tried on real screens** (stage 4). **Continue where it stopped** is built too and not yet tried on a phone. **Go to a time** and bookmarks wait for Will's choice. It builds on the [multi-screen broadcast plan](2026-12-14-multi-screen-broadcast.md) and replaces its separate "Play on multiple screens" page.
 
 ## Why
 
@@ -189,6 +189,59 @@ Will, 2026‑12‑17. The first two were typed into another session and passed o
 - "let's add an icon to the change screen button, too, eh?": done in the pictures above.
 - On **Change screen** stopping the video first: "that seems ok as long as it continues playing (from the same point) on the chosen screen to change to". It continues from the same point, and the old screen plays until the new one does, so a change that fails loses nothing.
 
+### The page fits one phone screen
+
+Will, 2026‑12‑18, looking at the page on his Pixel with one screen playing: "how does this not all fit on one screen? (and i have a realatively large screen)". The page needed 1036 dp and the phone gives it 790. The drawing test had used a 915 dp page, so it never showed.
+
+[![The old page on the Pixel; the new one there with one screen and with two; two screens at the iPhone 12's size, in English and in Thai](2026-12-17-add-screen-while-streaming/page-fit.png)](2026-12-17-add-screen-while-streaming/page-fit.png)
+
+| What took the room | Now |
+| --- | --- |
+| A 90 dp strip for the scrubber, kept free for the time bubble | 48 dp. The bubble is drawn above the strip while a finger drags |
+| 10 dp above and below every line of text | 3 dp inside the cards |
+| 12 dp between the cards, 40 dp above the page | 8 dp, and 10 dp |
+| The page title above a card that says the same | Hidden while streaming |
+| The "OK to turn this phone's screen off" note in the middle of the card | At the end of the page |
+| A "Play something else" heading and a divider for one button | Gone. **Choose another video** stands alone |
+| Large transport keys and 54 dp buttons | 64, 52 and 48 dp keys; 48 dp buttons |
+
+A test now measures the page at two sizes, in English and Thai, with one screen and with two: Will's Pixel (384 x 790 dp) and a screen the size of an iPhone 12's (390 x 763, asked for the same day: "check size on iPhone 12, too"; the app itself is Android only). In English the page needs 680 dp with one screen and 738 with two on the Pixel, and 685 and 743 at the iPhone's size; Thai needs a little less. With three screens the page scrolls.
+
+### Continue where it stopped
+
+Will, 2026‑12‑18: "if i decided to stop (or maybe it's paused, doesn't really matter), and for whatever reason the app/phone connection is broken and/or app is quit. i want to resume playback when i reconnect/return and play the same video". This is the "where you stopped" half of idea B below. Built the same day.
+
+[![The selected video says where it continues from, with Start over beside it](2026-12-17-add-screen-while-streaming/continue.png)](2026-12-17-add-screen-while-streaming/continue.png)
+
+1. Stream a video, then stop it, pause it and close the app, or walk out of the Wi‑Fi.
+2. Choose the same video again. The card says **Continues from 1:25:47**.
+3. **Stream to …** starts it there, with sound. **Start over** beside the time starts it from the beginning, and **Continue from 1:25:47** changes that back.
+
+```mermaid
+flowchart TD
+    play["The video plays"] -->|"every 5 seconds, and at Stop"| keep["The phone writes down where it is"]
+    keep --> gone["Stop, a closed app, or no Wi‑Fi"]
+    gone --> again["The same video is chosen again"]
+    again --> known{"Is a place written down?"}
+    known -- "no" --> zero["Starts from the beginning"]
+    known -- "yes" --> ask["Continues from 1:25:47, or Start over"]
+    ask -- "Stream to …" --> there["The screens open at 1:25:47"]
+    ask -- "Start over" --> zero
+```
+
+| Rule | Why |
+| --- | --- |
+| The place is written while the video plays, at most every 5 seconds, and at once at **Stop** | A closed app or a lost Wi‑Fi gives no warning, so waiting for a stop would lose it |
+| A video is known by its name and size | The place survives moving the file, and two files with one name don't share it |
+| The first 30 seconds and the last minute mean "start over" | A video barely begun or watched to the credits should not ask |
+| The place is not moved until a screen has got to it | A TV that could not start there, such as one with an older Homeboard, plays from the start and would otherwise wipe it out |
+| Choosing another video during a stream also continues that video from its place | One rule for every start. There is no **Start over** on that path; drag the scrubber back |
+| The 40 most recent videos are kept | The list must not grow for ever |
+
+The TV has taken a start position since stage 2, for a screen that joins. A Homeboard TV older than 0.1.342 ignores it and plays from the beginning.
+
+**Not built:** a "Continue watching" shortcut that also remembers the file and the screen, so that returning takes one tap. Today the video is chosen again by hand.
+
 ### Not decided: bookmarks and starting from one
 
 Will, 2026‑12‑17, on **Go to a time**: "and/or maybe a way to bookmark and then click to resume from bookmark? make mockups and we'll see". So neither this nor **Go to a time** is built until he has chosen.
@@ -200,6 +253,8 @@ Will, 2026‑12‑17, on **Go to a time**: "and/or maybe a way to bookmark and t
 | **A. Bookmarks on the page** | One tap saves this moment, one tap goes back to it. Yellow marks on the scrubber | A row of the page, always there |
 | **B. Start from** | A video you stream again offers where you stopped, your bookmarks, or the beginning | The phone has to remember, for each video, where it stopped |
 | **C. In the Go to sheet** | Bookmarks and the keypad in one place, and the page stays as it is | Two taps to save or use a bookmark |
+
+**2026‑12‑18:** the "where you stopped" part of B is built, see **Continue where it stopped** above. Bookmarks themselves are still undecided.
 
 They combine. I would build **B** with **A**: "resume from bookmark" needs B, and A is the quickest way to make one. The keypad can then wait until somebody misses it.
 
@@ -258,6 +313,9 @@ On the TV, stage 2 changes `PhoneVideos` and `VideoPlayerActivity`. Everything e
 12. On real screens, add a Cast screen while an MKV plays on a Homeboard TV.
 13. After stage 1, on real screens: stream to a Homeboard TV, to the Nest and to Project Room, one at a time. Play, pause, jump, volume, an MKV, choosing another video, the lock screen controls and Stop all match the last column of the feature table.
 14. With two screens playing a high-bitrate file for 10 minutes, neither buffers.
+15. Test: the place is written while the video plays, kept through a stop and a destroyed service, and the same video starts there; a video near its start or its end, or one sent to start over, starts from the beginning.
+16. On the phone and a real screen: stream a video for a few minutes and stop it. Choose it again: the card says where it continues from, and the screen opens there with sound. Repeat after force-closing the app in the middle of the video.
+17. Test: with one screen and with two, the page fits 384 x 790 dp and 390 x 763 dp without scrolling, in English and Thai.
 
 ### Checklist
 

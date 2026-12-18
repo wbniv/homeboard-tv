@@ -19,6 +19,17 @@ until the video ends.
 If something else is playing on a screen, its row says so. **Replace** takes the
 screen over.
 
+### A video you stopped part-way
+
+The phone remembers where each video stopped. That covers **Stop**, a pause you
+never came back to, a closed app and a phone that left the Wi‑Fi. Choose the same
+video again and the card says **Continues from 1:25:47**. **Stream to …** starts
+it there. Tap **Start over** first to play it from the beginning.
+
+A video stopped in its first 30 seconds or its last minute starts from the
+beginning. A TV running a Homeboard older than 0.1.342 also starts from the
+beginning: update it.
+
 ## While it plays
 
 - **Pause, skip and the scrubber** act on every screen.

@@ -108,7 +108,7 @@ public class StreamActivity extends Activity {
 
     private void build() {
         int pad = dp(20);
-        LinearLayout column = new LinearLayout(this); column.setOrientation(LinearLayout.VERTICAL); column.setPadding(pad, dp(12), pad, dp(16));
+        LinearLayout column = new LinearLayout(this); column.setOrientation(LinearLayout.VERTICAL); column.setPadding(pad, dp(10), pad, dp(12));
         title = line(getString(R.string.hb_stream_title), 22, true);
         target = text("", 15, false); target.setTextColor(MUTED);
         destination = new ActionButton(R.drawable.ic_stream_cast, false); destination.setOnClickListener(v -> chooseScreens(Choosing.START));
@@ -136,7 +136,7 @@ public class StreamActivity extends Activity {
         for (View v : new View[]{heading(getString(R.string.hb_stream_screens)), screenRows, add, change}) screensCard.addView(v, spaced(v == add || v == change ? 8 : 0));   // one above the other: side by side, "Change screen" broke over two lines
         for (View v : new View[]{title, target, destination, choose, nowCard, screensCard, status, chooseAnother, hint}) {   // what is used most comes first: the note is read once
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-            lp.topMargin = dp(v == choose || v == nowCard || v == screensCard || v == chooseAnother || v == hint ? 12 : 0);
+            lp.topMargin = dp(v == choose || v == nowCard || v == screensCard || v == chooseAnother || v == hint ? 8 : 0);
             column.addView(v, lp);
         }
         ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(0xFF101A23); scroll.setFillViewport(true); scroll.addView(column);
