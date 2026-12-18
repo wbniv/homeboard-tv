@@ -41,6 +41,8 @@ public class PhoneVideosTest {
     private String token;
     private Runnable afterPlay = () -> { };
     private boolean attachOnPlay;
+    private long startedAt = -2;
+    private boolean startedMuted;
     private final AtomicLong sessionClock = new AtomicLong();
     private final FakePlayer player = new FakePlayer();
     private int volumeLevel = 50;
@@ -76,7 +78,7 @@ public class PhoneVideosTest {
         videos = new PhoneVideos(store, new PhoneVideos.Screen() {
             public void play(Uri uri, String instanceId) { if (attachOnPlay) NowPlaying.attach(player, instanceId); played.add(uri); afterPlay.run(); playedLatch.countDown(); threePlays.countDown(); }
             public boolean reserve(String expectedId, String instanceId, java.util.function.BooleanSupplier authorized) { return NowPlaying.reserve(expectedId, instanceId, authorized); }
-            public void playReserved(Uri uri, String instanceId) { if (NowPlaying.claimReservation(instanceId)) play(uri, instanceId); }
+            public void playReserved(Uri uri, String instanceId, long startMs, boolean muted) { startedAt = startMs; startedMuted = muted; if (NowPlaying.claimReservation(instanceId)) play(uri, instanceId); }
             public void receiving(String name, int percent) { receiving.add(name == null ? "-" : name + " " + percent); }
             public JSONObject nowPlaying(String action) throws Exception { return NowPlaying.apply(action); }
             public JSONObject nowPlaying(String action, long value) throws Exception { return NowPlaying.apply(action, value); }
@@ -322,24 +324,32 @@ public class PhoneVideosTest {
         assertEquals(409, post("/api/video-control", new JSONObject().put("action", "play").put("instanceId", second)).status);
     }
 
-    @Test public void broadcastReceiverUsesTheAuthenticatedPhoneApi() throws Exception {
+    @Test public void aHomeboardScreenUsesTheAuthenticatedPhoneApi() throws Exception {
         attachOnPlay = true;
         CountDownLatch playing = new CountDownLatch(1), released = new CountDownLatch(1);
-        HomeboardBroadcastReceiver receiver = new HomeboardBroadcastReceiver("127.0.0.1", server.getListeningPort(), token,
-            "test-tv", "http://127.0.0.1:9999/test.mp4", false, released::countDown, () -> { });
-        receiver.start((state, detail) -> { if (state == StreamBroadcast.State.PLAYING) playing.countDown(); });
+        HomeboardScreen receiver = new HomeboardScreen(new StreamSession.Target("test-tv", "test-tv", "TV", java.net.InetAddress.getByName("127.0.0.1"), server.getListeningPort(), token, false),
+            "http://127.0.0.1:9999/test.mp4", new StreamSession.Release() { public void run() { released.countDown(); } public void unconfirmed() { } });
+        receiver.start((state, detail) -> { if (state == StreamScreens.State.PLAYING) playing.countDown(); });
         assertTrue(playing.await(5, TimeUnit.SECONDS));
         receiver.stop();
         assertTrue(released.await(5, TimeUnit.SECONDS));
         assertTrue("the conditional stop reaches the player", player.stopped);
     }
 
-    @Test public void conditionalBroadcastLoadRequiresMatchingTvIdentity() throws Exception {
+    @Test public void aConditionalLoadRequiresMatchingTvIdentity() throws Exception {
         JSONObject request = new JSONObject().put("url", "http://127.0.0.1:9999/test.mp4").put("expectedInstanceId", "");
         assertEquals(412, post("/api/video-play-conditional", request).status);
         request.put("tvId", "other-tv");
         assertEquals(412, post("/api/video-play-conditional", request).status);
         assertTrue(played.isEmpty());
+    }
+
+    @Test public void aJoiningScreenIsToldWhereToStartAndToBeSilent() throws Exception {
+        JSONObject load = new JSONObject().put("url", "http://192.168.1.5/a.mp4").put("expectedInstanceId", "");
+        videos.command("/api/video-play-conditional", load, Runnable::run, () -> true); assertEquals("the player's own choice", -1, startedAt); assertFalse(startedMuted);
+        NowPlaying.cancelReservation(""); 
+        assertThrows(PhoneConfiguration.Invalid.class, () -> videos.command("/api/video-play-conditional", new JSONObject(load.toString()).put("positionMs", -5), Runnable::run, () -> true));
+        videos.command("/api/video-play-conditional", load.put("positionMs", 754_000).put("muted", true), Runnable::run, () -> true); assertEquals(754_000, startedAt); assertTrue(startedMuted);
     }
 
     @Test public void deferredConditionalLoadCannotReplaceANewerPlayer() throws Exception {

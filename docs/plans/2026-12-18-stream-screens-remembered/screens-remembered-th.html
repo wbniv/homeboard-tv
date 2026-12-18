@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>Remembered TVs and one name per screen</title><style>*{box-sizing:border-box}body{margin:0;width:1440px;height:900px;overflow:hidden;background:#080d12;color:#edf5f7;font:15px/1.4 system-ui,"Segoe UI","Noto Sans","Noto Sans Thai",sans-serif}
+main{width:1440px;height:900px;overflow:hidden}
+h1{font-size:20px;margin:12px 30px 0}h1 small{font-weight:400;color:#b5c6cd;font-size:16px;margin-left:8px}
+.row{display:flex;gap:56px;padding:8px 60px 0}.col{width:384px;position:relative}
+.phone{width:384px;height:790px;border:2px solid #2b3a47;border-radius:30px;background:#101a23;padding:14px 18px;position:relative;overflow:hidden}
+.bar{display:flex;justify-content:space-between;font-size:12px;color:#b5c6cd;margin-bottom:10px}
+h2{font-size:20px;margin:0 0 10px}.card{background:#16222d;border:1px solid #2b3a47;border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.cap{font-size:12px;letter-spacing:.06em;color:#b5c6cd;font-weight:700;text-transform:uppercase}.name{font-size:17px;font-weight:700;margin:2px 0 4px}.meta{font-size:13px;color:#b5c6cd}
+.btn{border:1px solid #2b3a47;border-radius:14px;padding:13px;text-align:center;font-weight:600;background:#101a23;margin-top:10px}.btn.main{background:#8fe3c7;color:#06241a;border-color:#8fe3c7}.btn.dis{opacity:.45}.two{display:flex;gap:10px}.two .btn{flex:1}
+.n{position:absolute;width:28px;height:28px;border-radius:50%;background:#ffcf5c;color:#1b1400;font-weight:800;display:grid;place-items:center;z-index:5;border:2px solid #080d12}
+.dim{position:absolute;inset:0;background:#000a}.sheet{position:absolute;left:0;right:0;bottom:0;background:#1a2834;border-radius:24px 24px 0 0;padding:18px;border-top:1px solid #3a4d5c}
+.sc{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #2b3a47}.sc:first-of-type{border-top:0}.sc .t{flex:1;min-width:0}.sc .t div{font-weight:600;font-size:16px}.sc .t span{display:block;font-size:13px;color:#b5c6cd}
+.box{width:24px;height:24px;flex:none;border:2px solid #b5c6cd;border-radius:6px;display:grid;place-items:center;font-weight:800}.box.on{background:#8fe3c7;border-color:#8fe3c7;color:#06241a}.off{opacity:.55}.ok{color:#8fe3c7!important}
+.note{position:absolute;left:0;right:0;top:796px;font-size:13px;color:#b5c6cd;line-height:1.35}.note b{color:#edf5f7}
+mark{background:none;color:#ffcf5c;font-weight:700}</style></head><body><main><h1 id="h"></h1><div class="row" id="row"></div></main>
+<script>
+const th = document.documentElement.lang === 'th';
+const T = th ? {
+  h: 'TV ที่จำไว้ และชื่อเดียวต่อหน้าจอ', hs: 'แผน 2026-12-18 ข้อ 1–2 · 384 × 790 dp',
+  title: 'สตรีมไปยังหน้าจอ', selected: 'วิดีโอที่เลือก', choose: 'เลือกหน้าจอ', noScreen: 'เลือกหน้าจอที่จะเล่น',
+  cancel: 'ยกเลิก', use: 'ใช้', scan: 'มีทีวีเครื่องอื่นที่ใช้ Homeboard หรือไม่ สแกนคิวอาร์โค้ดที่แถวบนสุดของทีวีเครื่องนั้น',
+  expired: 'การอนุมัติหมดอายุ สแกนคิวอาร์โค้ดที่แถวบนสุดอีกครั้ง', cast: 'Cast · พร้อมใช้งาน', connected: 'Homeboard · เชื่อมต่อแล้ว',
+  ready: n => 'พร้อมสตรีมไปยัง ' + n,
+  notes: ['<b>หลังเปิดแอปใหม่</b> Cast1 และ Cast2 ยังอยู่ในรายการ หมดอายุแล้ว Cast2 เล่นได้ผ่าน Cast ใช้ชื่อ Cast2 และชื่อ Cast ต่อท้าย',
+          '<b>สแกน Cast2 อีกครั้ง</b> แถวกลายเป็น Homeboard ที่เชื่อมต่อแล้ว แถว Cast ที่มีที่อยู่เดียวกันจะหายไป',
+          '<b>หน้าจอ Cast อย่างเดียว</b> ไม่มี TV Homeboard ที่อยู่นั้น จึงใช้ชื่อ Cast เดิม']
+} : {
+  h: 'Remembered TVs and one name per screen', hs: 'Plan 2026-12-18, parts 1–2 · 384 × 790 dp',
+  title: 'Stream to a screen', selected: 'Selected video', choose: 'Choose a screen', noScreen: 'Choose the screen to play on.',
+  cancel: 'Cancel', use: 'Use', scan: 'Another TV running Homeboard? Scan the QR code on its top row.',
+  expired: 'Approval expired. Scan the QR code on its top row again.', cast: 'Cast · Available', connected: 'Homeboard · Connected',
+  ready: n => 'Ready to stream to ' + n,
+  notes: ['<b>After a restart.</b> Cast1 and Cast2 are still listed, expired. Cast2 plays through Cast, named Cast2, its Cast name after.',
+          '<b>Cast2 scanned again.</b> Its row is the Homeboard TV, connected; the Cast row at its address goes.',
+          '<b>A lone Cast screen.</b> No Homeboard TV at its address, so it keeps its Cast name.']
+};
+// Each state: the rows the chooser lists, [name, detail, ticked, disabled, detailClass]
+const states = [
+  {top: 360, rows: [['Cast1', T.expired, false, true], ['Cast2', T.cast + ' · <mark>Project Room</mark>', true, false], ['kitchen', T.cast, false, false]], picked: 'Cast2'},
+  {top: 360, rows: [['Cast1', T.expired, false, true], ['Cast2', T.connected, true, false, 'ok'], ['kitchen', T.cast, false, false]], picked: 'Cast2'},
+  {top: 430, rows: [['Project Room', T.cast, true, false], ['kitchen', T.cast, false, false]], picked: 'Project Room', fresh: true},
+];
+document.getElementById('h').innerHTML = T.h + '<small>' + T.hs + '</small>';
+document.getElementById('row').innerHTML = states.map((s, i) => `<div class="col"><div class="n" style="left:-14px;top:${s.top}px">${i + 1}</div>
+<div class="phone"><div class="bar"><span>20:14</span><span>Wi-Fi ▮▮▮</span></div><h2>${T.title}</h2>
+<div class="card"><div class="cap">${T.selected}</div><div class="name">The Traitors US S05E09.mp4</div><div class="meta">1.4 GB</div></div>
+<div class="meta">${T.ready(s.picked)}</div><div class="btn">${T.choose}</div><div class="btn main dis">${th ? 'สตรีมไปยัง ' : 'Stream to '}${s.picked}</div>
+<div class="dim"></div><div class="sheet"><h2>${T.choose}</h2>
+${s.rows.map(r => `<div class="sc${r[3] ? ' off' : ''}"><div class="box${r[2] ? ' on' : ''}">${r[2] ? '✓' : ''}</div><div class="t"><div>${r[0]}</div><span class="${r[4] || ''}">${r[1]}</span></div></div>`).join('')}
+<div class="sc"><div style="font-size:22px">▦</div><div class="t"><span>${T.scan}</span></div></div>
+<div class="two"><div class="btn">${T.cancel}</div><div class="btn main">${T.use}</div></div></div></div>
+<div class="note">${T.notes[i]}</div></div>`).join('');
+</script></body></html>

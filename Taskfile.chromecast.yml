@@ -52,6 +52,11 @@ env:
   WF_CC_MIME_TYPE: '{{.MIME_TYPE | default ""}}'
   WF_CC_EXTRAS: '{{.EXTRAS | default ""}}'
   WF_CC_APK_ARGS: '{{.CLI_ARGS | default ""}}'
+  # Cast receiver commands (cast:*): seek/volume/mute VALUE, JSON=true status, and a cast-session's media URL and type.
+  WF_CC_VALUE: '{{.VALUE | default ""}}'
+  WF_CC_JSON: '{{.JSON | default ""}}'
+  WF_CC_URL: '{{.URL | default ""}}'
+  WF_CC_CONTENT_TYPE: '{{.CONTENT_TYPE | default ""}}'
 tasks:
   verify-evidence:
     desc: Run Homeboard's offline OCR assertions on coordinator evidence
@@ -125,6 +130,15 @@ tasks:
   phone-cast:evidence:
     desc: Export private correlated evidence for an owned phone-Cast group
     cmds: ['"{{.CC_CLIENT}}" phone-cast-evidence']
+  cast:receiver-status:
+    desc: 'Read a Cast receiver: apps, media, volume and mute (DEVICE=<nest>; JSON=true for the raw observation)'
+    cmds: ['"{{.CC_CLIENT}}" cast-receiver-status']
+  cast:session:
+    desc: 'Submit an owned Cast session (DEVICE=<nest> URL=<http media> CONTENT_TYPE=<mime> [DURATION=s] or RECIPE=<file>)'
+    cmds: ['"{{.CC_CLIENT}}" cast-session']
+  cast:control:
+    desc: 'Control an owned Cast session (JOB=<id> ACTION=play|pause|status|finish|seek|volume|mute [VALUE=…])'
+    cmds: ['"{{.CC_CLIENT}}" cast-control']
   message:
     desc: 'Coordinator message'
     cmds: ['"{{.CC_CLIENT}}" message']

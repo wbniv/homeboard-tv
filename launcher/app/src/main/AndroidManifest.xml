@@ -129,7 +129,6 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
-        <activity android:name=".BroadcastActivity" android:exported="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
         <service android:name=".StreamService" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".ScopeCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection" />
         <!-- Video player (docs/plans/2026-12-10-video-player.md): Open with Homeboard for video and audio files and for

@@ -11,6 +11,7 @@ final class FakePlayback implements VideoPlayback {
     Listener listener;
     final List<String> opens = new ArrayList<>();   // "start@demux" per open
     Uri opened;
+    int openedAtVolume = -1;
     boolean playing, released, seekable = true, subtitlesAvailable = true;
     long time, length = 600_000;
     int audio = 0, subtitle = -1;
@@ -20,7 +21,7 @@ final class FakePlayback implements VideoPlayback {
 
     @Override public View view(Context context) { return new View(context); }
     @Override public void setListener(Listener l) { listener = l; }
-    @Override public void open(Uri uri, long startMs, String demux) { opened = uri; opens.add(startMs + "@" + demux); playing = true; time = startMs; }
+    @Override public void open(Uri uri, long startMs, String demux) { opened = uri; opens.add(startMs + "@" + demux); openedAtVolume = volume; playing = true; time = startMs; }
     @Override public void play() { playing = true; listener.onPlaying(); }
     @Override public void pause() { playing = false; listener.onPaused(); }
     @Override public boolean isPlaying() { return playing; }
@@ -37,6 +38,10 @@ final class FakePlayback implements VideoPlayback {
     @Override public boolean addSubtitle(Uri uri, boolean select) { return true; }
     @Override public boolean subtitlesAvailable() { return subtitlesAvailable; }
     @Override public VideoEngine.Health health() { return health; }
+
+    int volume = 100; final List<Integer> volumes = new ArrayList<>();
+    @Override public int volume() { return volume; }
+    @Override public boolean setVolume(int level) { volume = level; volumes.add(level); return true; }
 
     float rate = 1f;
     final List<Float> rates = new ArrayList<>();

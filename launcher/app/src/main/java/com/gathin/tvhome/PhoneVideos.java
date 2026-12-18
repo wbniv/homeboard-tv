@@ -31,7 +31,8 @@ final class PhoneVideos {
     interface Screen {
         void play(Uri uri, String instanceId);
         boolean reserve(String expectedId, String instanceId, java.util.function.BooleanSupplier authorized) throws Exception;
-        void playReserved(Uri uri, String instanceId);
+        /** {@code startMs} is where to start, or -1 for the player's own choice; {@code muted} opens it without sound. */
+        void playReserved(Uri uri, String instanceId, long startMs, boolean muted);
         /** {@code percent} of {@code name} received, or {@code name == null} when nothing is arriving. */
         void receiving(String name, int percent);
         /** What the TV is playing after {@code action} (pause, play, stop; null only reads), as {@link NowPlaying#apply}. */
@@ -151,8 +152,11 @@ final class PhoneVideos {
                 String instanceId = java.util.UUID.randomUUID().toString();
                 if (path.equals("/api/video-play-conditional")) {
                     String expected = PhoneConfiguration.bounded(body, "expectedInstanceId", 64);
+                    long startMs = body.has("positionMs") ? body.optLong("positionMs", -1) : -1;
+                    if (body.has("positionMs") && (startMs < 0 || startMs > 48L * 3_600_000)) throw new PhoneConfiguration.Invalid("positionMs", "A position in milliseconds");
+                    boolean muted = body.optBoolean("muted", false);
                     if (!screen.reserve(expected, instanceId, authorized)) throw new PhoneEditorServer.Rejected(409, "playbackChanged", "Playback has changed", null);
-                    after.accept(() -> screen.playReserved(uri, instanceId));
+                    after.accept(() -> screen.playReserved(uri, instanceId, startMs, muted));
                 } else after.accept(() -> screen.play(uri, instanceId));
                 return new JSONObject().put("ok", true).put("instanceId", instanceId);
             }
@@ -221,9 +225,11 @@ final class PhoneVideos {
                 }
                 catch (java.util.concurrent.TimeoutException timeout) { task.cancel(false); throw timeout; }
             }
-            public void playReserved(Uri uri, String instanceId) {
+            public void playReserved(Uri uri, String instanceId, long startMs, boolean muted) {
                 Intent intent = new Intent(Intent.ACTION_VIEW, uri).setClass(activity, VideoPlayerActivity.class)
-                    .putExtra(VideoPlayerActivity.EXTRA_PLAYBACK_INSTANCE, instanceId).putExtra(VideoPlayerActivity.EXTRA_RESERVED_PLAYBACK, true);
+                    .putExtra(VideoPlayerActivity.EXTRA_PLAYBACK_INSTANCE, instanceId).putExtra(VideoPlayerActivity.EXTRA_RESERVED_PLAYBACK, true)
+                    .putExtra(VideoPlayerActivity.EXTRA_MUTED, muted);
+                if (startMs >= 0) intent.putExtra(VideoPlayerActivity.EXTRA_START_MS, startMs);
                 activity.runOnUiThread(() -> {
                     if (!NowPlaying.hasReservation(instanceId)) return;
                     try { activity.startActivity(intent); }
