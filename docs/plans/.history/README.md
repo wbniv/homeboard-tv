@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/32a3240) | Plan index: the remembered-TVs plan; TODO: its build agent is done |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/8b8f556) | Watch together: friends pass the video on, and the measurement plan |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/694059e) | Add-a-screen plan: refactor first, one set of features, muted joins |
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/0dd3c97) | Index the add-a-screen plan and park its two deferrals |
@@ -100,6 +101,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/8e2d390) | docs: update project and device testing status |
 
 <!--history-meta v1
+32a3240	author	Will Norris
+32a3240	added	1
+32a3240	deleted	0
+32a3240	files	1
+32a3240	body	Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 8b8f556	author	Will Norris
 8b8f556	added	1
 8b8f556	deleted	0
