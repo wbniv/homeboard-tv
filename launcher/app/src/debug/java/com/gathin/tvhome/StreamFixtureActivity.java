@@ -1,5 +1,6 @@
 package com.gathin.tvhome;
 
+import android.content.ComponentName;
 import android.content.ContentUris;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
@@ -18,25 +19,38 @@ import android.util.Log;
  * chooses the file named by the alias's {@code com.gathin.tvhome.fixture} meta-data from
  * {@code Movies/Homeboard-fixtures/}, the folder {@link FixtureInstallActivity} fills through MediaStore, so the video
  * arrives as a {@code content://} URI like a person's own file (docs/testing/2026-12-18-nest-mkv-conversion.md).
+ *
+ * <p>The alias's fixture is applied to a relaunch delivered to the running page and wins over a video restored from
+ * saved state: on 2026-12-18 a coordinator relaunch reached the running page, which kept a video chosen by hand.
  */
 public final class StreamFixtureActivity extends StreamActivity {
     static final String FIXTURE = "com.gathin.tvhome.fixture";
 
     @Override protected void onCreate(Bundle state) {
-        String named = fixtureName();
-        Uri chosen = named == null ? null : library(named);
-        if (named != null) Log.i("HB_FIXTURES", "stream fixture " + named + (chosen == null ? " not found" : " found"));
-        if (state == null) {
-            Uri data = named == null ? Uri.parse("android.resource://" + getPackageName() + "/raw/stream_fixture") : chosen;
-            setIntent(data == null ? new Intent() : new Intent(Intent.ACTION_SEND).setData(data));
-        }
+        String named = fixtureName(getIntent());
+        if (named != null) setIntent(chosen(named));
+        else if (state == null) setIntent(new Intent(Intent.ACTION_SEND).setData(Uri.parse("android.resource://" + getPackageName() + "/raw/stream_fixture")));
         super.onCreate(state);
-        if (named == null) { videoName = "Stream fixture.mp4"; show(); }
+        if (named == null && state == null) { videoName = "Stream fixture.mp4"; show(); }
     }
 
-    private String fixtureName() {
+    @Override protected void onNewIntent(Intent intent) {
+        String named = fixtureName(intent);
+        super.onNewIntent(named == null ? intent : chosen(named));
+    }
+
+    /** The stream page's share intent for the named fixture, or an empty intent when the library lacks it. */
+    private Intent chosen(String named) {
+        Uri found = library(named);
+        Log.i("HB_FIXTURES", "stream fixture " + named + (found == null ? " not found" : " found"));
+        return found == null ? new Intent() : new Intent(Intent.ACTION_SEND).setData(found);
+    }
+
+    /** The launch names an alias; its meta-data names the fixture. The intent's component is the alias as launched. */
+    private String fixtureName(Intent intent) {
+        ComponentName component = intent == null || intent.getComponent() == null ? getComponentName() : intent.getComponent();
         try {
-            ActivityInfo info = getPackageManager().getActivityInfo(getComponentName(), PackageManager.GET_META_DATA);
+            ActivityInfo info = getPackageManager().getActivityInfo(component, PackageManager.GET_META_DATA);
             return info.metaData == null ? null : info.metaData.getString(FIXTURE);
         } catch (PackageManager.NameNotFoundException unknown) { return null; }
     }
