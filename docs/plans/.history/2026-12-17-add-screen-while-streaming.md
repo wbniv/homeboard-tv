@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/bb6dd13) | Add-a-screen plan: merged to main, worktrees and branches removed |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/00fe997) | Add-a-screen plan: results for 0.1.344 |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/32c06df) | Stream page: fit a screen the size of an iPhone 12's; write up resume |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/1fdef21) | Record the first real-TV run of joining, and bump to 0.1.343 |
@@ -12,6 +13,11 @@
 | [2026-12-17](https://github.com/wbniv/homeboard-tv/commit/c8dde63) | Plan: add a screen to a video that is already playing |
 
 <!--history-meta v1
+bb6dd13	author	Will Norris
+bb6dd13	added	6
+bb6dd13	deleted	4
+bb6dd13	files	1
+bb6dd13	body	Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPkvbQYRXDg4Q3ikhX
 00fe997	author	Will Norris
 00fe997	added	31
 00fe997	deleted	0

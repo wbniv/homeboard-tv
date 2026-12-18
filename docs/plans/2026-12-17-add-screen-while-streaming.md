@@ -1,6 +1,6 @@
 # Add a screen to a video that is already playing
 
-**Status: stages 1 to 3 built and merged to `main`, 2026‑12‑18 (build 0.1.344); not yet tried on real screens** (stage 4). **Continue where it stopped** is built too and not yet tried on a phone. **Go to a time** and bookmarks wait for Will's choice. It builds on the [multi-screen broadcast plan](2026-12-14-multi-screen-broadcast.md) and replaces its separate "Play on multiple screens" page.
+**Status: stages 1 to 3 built and merged to `main`, 2026‑12‑18 (build 0.1.344); not yet tried on real screens** (stage 4). **Continue where it stopped** is built too and not yet tried on a phone. **Go to a time** is being built (Will chose it on 2026‑12‑18); bookmarks are not. It builds on the [multi-screen broadcast plan](2026-12-14-multi-screen-broadcast.md) and replaces its separate "Play on multiple screens" page.
 
 ## Why
 
@@ -242,7 +242,7 @@ The TV has taken a start position since stage 2, for a screen that joins. A Home
 
 **Not built:** a "Continue watching" shortcut that also remembers the file and the screen, so that returning takes one tap. Today the video is chosen again by hand.
 
-### Not decided: bookmarks and starting from one
+### Decided: Go to a time, not bookmarks
 
 Will, 2026‑12‑17, on **Go to a time**: "and/or maybe a way to bookmark and then click to resume from bookmark? make mockups and we'll see". So neither this nor **Go to a time** is built until he has chosen.
 
@@ -256,7 +256,9 @@ Will, 2026‑12‑17, on **Go to a time**: "and/or maybe a way to bookmark and t
 
 **2026‑12‑18:** the "where you stopped" part of B is built, see **Continue where it stopped** above. Bookmarks themselves are still undecided.
 
-They combine. I would build **B** with **A**: "resume from bookmark" needs B, and A is the quickest way to make one. The keypad can then wait until somebody misses it.
+**2026‑12‑18, Will chose Go to a time** ("go to a time"), after this recommendation: with **Continue where it stopped** built, the main use of a bookmark is covered; **Go to a time** opens from the time under the scrubber, so it adds no row to a page that was just made to fit one phone screen, and it stores nothing. Bookmarks are not built. If they are missed later, they go inside the Go to sheet (**C**), so the page still does not change.
+
+The recommendation before that choice, kept for the record: they combine. I would build **B** with **A**: "resume from bookmark" needs B, and A is the quickest way to make one. The keypad can then wait until somebody misses it.
 
 Bookmarks would be kept on the phone, for each video by its name and size, so they survive closing the app and moving the file.
 
