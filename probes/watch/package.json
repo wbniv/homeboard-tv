@@ -1,0 +1,11 @@
+{
+  "name": "watch-measure-probe",
+  "private": true,
+  "description": "Throwaway probe for docs/plans/2026-12-18-watch-together-measurements.md",
+  "type": "module",
+  "dependencies": {
+    "puppeteer-core": "26.3.0",
+    "webtorrent": "3.0.21",
+    "wrangler": "4.176.0"
+  }
+}

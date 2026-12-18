@@ -1,0 +1,13 @@
+// Throwaway test service for docs/plans/2026-12-18-watch-together-measurements.md. Part 1 runs it only under
+// `wrangler dev` (workerd) inside the probe container; it holds no account, route, zone or key.
+{
+  "name": "watch-probe",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/config", "/room/*", "/a/*", "/b/*"] },
+  "r2_buckets": [{ "binding": "STORE", "bucket_name": "watch-probe" }],
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // ICE servers handed to pages. Part 1 overrides these per run with `--var` (a local coturn, credentials made up per run).
+  "vars": { "ICE_SERVERS": "[]" }
+}
