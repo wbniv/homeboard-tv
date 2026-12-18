@@ -287,16 +287,36 @@ Coordinator and client 0.1.413 (`d5fbe39f`).
 |---|---|---|
 | 1. Preflight | PASS | Nest ready, unowned, `cast-status`, `cast-media` and `cast-app` ready. Pixel: all phone workflows ready, Cast workflows unsupported as expected, upload cap 64 MiB with `LARGE_APK`. Nest before anything played (`J‑cc603e150398` and earlier reads): **76 %, not muted**, Backdrop; the device list's cached "35 % · Muted" was 5,055 minutes old. The policy matrix has no rows for `phone-cast-start`, `cast-session` or `cast-control`; only `cast-status` is listed (Conditional, passive reads). |
 | 2. Forwarding | PASS | Commit `34a5df0`: `cast:receiver-status`, `cast:session`, `cast:control`, and `VALUE`, `JSON`, `URL`, `CONTENT_TYPE` |
-| 3. Fixtures on the Pixel | PARTLY | Six fixtures (35 MB) built into 0.1.345 (`e7f0fe6`, APK SHA‑256 `318247cf…f5a5`, under the 64 MiB cap). Install `J‑00049b1ddd50` and the seeding job `J‑1ff64e708801` (`dev/device/mkv-fixtures-install-phone.json`) are queued: "coordinator control unavailable; waiting for connection". A readd (`J‑2e796664b355`) failed with `device-not-found-on-network`; the last battery sample was 75 %, so it is not the battery. |
-| 4.–9. Pixel steps | NOT RUN | waiting on step 3 |
-| 10. Restore | PARTLY | In owned session `J‑367b961939e2` (a silent black clip served from the host): `volume 0.35` and `mute true` confirmed, read back as level 0.35, muted, `PLAYING`. After `finish`, the coordinator's cleanup restored the session's starting volume, as its receipt says (`restored: 1`): the Nest reads **76 %, not muted** again. |
+| 3. Fixtures on the Pixel | PARTLY | 0.1.347 (APK SHA‑256 `e9d9d6e2…4b5c`, 76,004,975 bytes, so above the 64 MiB cap and sent with `LARGE_APK`) carries all six fixtures and a six-row manifest; install `J‑063718456845` verified those bytes on the Pixel. Seeding `J‑6b3ba78640c5` launched `FixtureInstallActivity` (process alive, activity created) but collected no app log, so its `HB_FIXTURES` line is unseen. 0.1.345 seeded only five ([why](#resumed-1754-onward)). |
+| 4.–9. Pixel steps | NOT RUN | the group's phone member waits for the Pixel to be unlocked ([resumed](#resumed-1754-onward)) |
+| 10. Restore | PARTLY | Morning: in owned session `J‑367b961939e2` (a silent black clip served from the host): `volume 0.35` and `mute true` confirmed, read back as level 0.35, muted, `PLAYING`. After `finish`, the coordinator's cleanup restored the session's starting volume, as its receipt says (`restored: 1`): the Nest reads **76 %, not muted** again. Target changed 2026‑12‑18 to "as found"; the evening group's finish is the check. |
 
 **Step 10 cannot end at 35 % and muted through the coordinator.** `cast-control` volume and mute are
 temporary by design: the Cast runner records the volume at session start and puts it back during cleanup.
 The phone-cast group's Nest member only observes. Homeboard does not leave a Nest muted either: when the
 device volume is muted, `CastScreen.finish()` turns the sound back on ("a Nest is never left silent"). So the
 Nest ends as it was found. Ending at 35 % and muted needs one of three things: Will sets it on the Nest,
-the coordinator gains a persistent volume command, or the target becomes "as found".
+the coordinator gains a persistent volume command, or the target becomes "as found". **Decided 2026‑12‑18:
+the target is "as found"** (step 10 below now says so).
+
+### Resumed, 17:54 onward
+
+Times are local (+07:00).
+
+| Time | Job | What happened |
+|---|---|---|
+| 12:20 | `J‑00049b1ddd50` install 0.1.345 | Installed and verified (`installed_sha256` `318247cf…`), then failed `install-foreground-changed`: Grab was in front and moved from its receipt screen to its transport screen during the install (`background-install.json`). Will was using his phone; the bytes stayed installed, as 0.1.347's install later read them as the previous version. |
+| 12:21 | `J‑1ff64e708801` seeding | Completed: `HB_FIXTURES: installed: added 5 … of 5`. **Five, not six:** the APK's `assets/manifest.tsv` was packed at 12:00 without the `long_h264_aac.mkv` row, which was appended at 12:23. The file itself was in the APK; the installer copies only manifest rows. |
+| 12:23 | `J‑7b794fde42cb` Nest observer | Ended `recovery-required` at 12:41: "Broker restarted during active work". The Nest stayed fenced until a readd. |
+| 12:41 | `J‑20cd8b9e2fb9` Nest readd | Failed `transport-unavailable`. |
+| 17:54 | `J‑c67848703008` Nest readd | Completed, health ready; cleaned up the observer's pending effects. |
+| 17:55 | `J‑8cb184efd276` Pixel readd | Completed, health ready. The phone's debugging port had moved (`36131` → `43075`, found by mDNS), which is why the 12:46 attempts failed `device-not-found-on-network`. |
+| 17:58 | `J‑254d6908d673` Nest status | **Baseline for step 10: 76 %, not muted**, Backdrop, no media. |
+| 18:00 | `J‑063718456845` install 0.1.347 | Installed and verified `e9d9d6e2…`, then failed `device-locked` at the launch check. |
+| 18:01 | `J‑6b3ba78640c5` seeding | Failed `target-left-foreground` 5 s after `am start -W` returned. Before the job Google Translate was in front; at failure the Pixel launcher was, with Homeboard's task alive behind it. A crash would have returned to Translate, not Home, so a person pressed Home. |
+| 18:02 | `G‑337ac20e24b0` group (`J‑6285e350d1c4` phone, `J‑330c3a77b793` Nest) | 30 s clip, `StreamFixture_H264Aac`. The phone member reports "phone-pixel-8-pro is locked; unlock it to start" and gives up at 18:32. |
+
+The 0.1.346 bump (`5891e0b`) had no deployment: its deploy stopped before submitting. 0.1.347 replaces it.
 
 **Made for the Pixel steps.** The 15 December runs failed when the system picker took the foreground
 (`target-process-unverified`) and when a tap changed activity (`target-process-changed`). The debug build
@@ -363,10 +383,12 @@ and keep the evidence the same.
 9. **Cancel.** Start `long_h264_aac.mkv`, press Cancel during "preparing". Pass: the notification goes, the
    Nest is untouched, and a later `FixtureInstallActivity` run with `remove=true` plus a fresh stream show no
    leftover (the service's `clearAbandoned` also runs at start).
-10. **Restore and finish.** `cast-control ACTION=volume VALUE=0.35` and `ACTION=mute VALUE=true` on the
-    owned Nest session, read them back with `cast-receiver-status`, then `task chromecast:phone-cast:finish`,
-    `phone-cast:watch` to a terminal state and `phone-cast:evidence OUT=<absolute private directory>`. Pass:
-    receipts verify cleanup and the Nest reads 35 % and muted. Keep URLs, tokens and QR captures private.
+10. **Restore and finish.** `task chromecast:phone-cast:finish`, `phone-cast:watch` to a terminal state and
+    `phone-cast:evidence OUT=<absolute private directory>`, then `cast-receiver-status`. Pass: receipts verify
+    cleanup and **the Nest ends as it was found**: the same volume and mute as the step 1 read, before anything
+    played. Keep URLs, tokens and QR captures private. *Target changed 2026‑12‑18:* the original target, "the Nest
+    reads 35 % and muted", cannot be reached, because the coordinator puts the starting volume back at cleanup
+    and Homeboard never leaves a Nest muted ([device run](#device-run-18-december)).
 
 ## Not run, and why
 
