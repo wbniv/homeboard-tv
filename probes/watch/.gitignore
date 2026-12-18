@@ -1,0 +1,5 @@
+# Assembled or created inside the probe container, never on the desktop; listed in case someone runs wrangler by hand.
+node_modules/
+service/public/
+service/.wrangler/
+__pycache__/

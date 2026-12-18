@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watch probe</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 12px; background: #111; color: #ddd; }
+  video { width: 640px; height: 360px; background: #000; display: block; }
+  pre { font-size: 12px; white-space: pre-wrap; }
+  label { margin-right: 1em; }
+</style>
+</head>
+<body>
+<!-- Throwaway test page for docs/plans/2026-12-18-watch-together-measurements.md. Query parameters:
+     route=A|B|C  role=host|friend  room=NAME  name=NAME  friends=N (host waits for N)  share=0 (friend passes nothing on)
+     windowSeconds=90 (route B memory window). The host picks the video file below. -->
+<p>
+  <label>Video file (host): <input type="file" id="file" accept="video/*"></label>
+  <span id="status">starting</span>
+</p>
+<video id="video" muted playsinline></video>
+<pre id="numbers"></pre>
+<script type="module" src="probe.js"></script>
+</body>
+</html>
