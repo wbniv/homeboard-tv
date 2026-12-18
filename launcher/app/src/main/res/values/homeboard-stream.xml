@@ -52,7 +52,6 @@
     <string name="hb_stream_choose_another">"Choose another video"</string>
     <string name="hb_stream_now_streaming">"Now streaming"</string>
     <string name="hb_stream_selected">"Selected video"</string>
-    <string name="hb_stream_something_else">"Play something else"</string>
     <string name="hb_stream_jump_failed">"Could not jump"</string>
     <string name="hb_stream_screens">"Screens"</string>
     <string name="hb_stream_count">"%1$d screens"</string>

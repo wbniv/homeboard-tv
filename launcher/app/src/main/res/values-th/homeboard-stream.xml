@@ -51,7 +51,6 @@
     <string name="hb_stream_choose_another">"เลือกวิดีโออื่น"</string>
     <string name="hb_stream_now_streaming">"กำลังสตรีม"</string>
     <string name="hb_stream_selected">"วิดีโอที่เลือก"</string>
-    <string name="hb_stream_something_else">"เล่นอย่างอื่น"</string>
     <string name="hb_stream_jump_failed">"ข้ามไม่สำเร็จ"</string>
     <string name="hb_stream_screens">"หน้าจอ"</string>
     <string name="hb_stream_count">"%1$d หน้าจอ"</string>

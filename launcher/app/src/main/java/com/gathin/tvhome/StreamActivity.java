@@ -69,12 +69,12 @@ public class StreamActivity extends Activity {
     private long videoSize;
     private int inputError, selectionAssessment, selectionRevision;
     private boolean checkingSelection, replaceWhenChecked;
-    private TextView target, fileName, fileMeta, status, cardHeader, sectionHeader;
+    private TextView title, target, fileName, fileMeta, status, cardHeader;
     private ActionButton choose, chooseAnother, start, destination, add, change;
     /** The chosen video and what acts on it live in one card, its screens in another; choosing a different video is a separate section below. */
     private LinearLayout nowCard, screensCard, screenRows;
     private final Map<String, ScreenRow> rows = new LinkedHashMap<>();
-    private View divider, hint;
+    private View hint;
     private LinearLayout vtr; private ScrubberView scrubber; private TextView elapsed, remaining;
     private ImageButton keyStop, keyBack, keyPlay, keyForward;
     private boolean scrubbing;
@@ -107,31 +107,30 @@ public class StreamActivity extends Activity {
 
     private void build() {
         int pad = dp(20);
-        LinearLayout column = new LinearLayout(this); column.setOrientation(LinearLayout.VERTICAL); column.setPadding(pad, pad * 2, pad, pad);
-        TextView title = text(getString(R.string.hb_stream_title), 22, true);
+        LinearLayout column = new LinearLayout(this); column.setOrientation(LinearLayout.VERTICAL); column.setPadding(pad, dp(12), pad, dp(16));
+        title = line(getString(R.string.hb_stream_title), 22, true);
         target = text("", 15, false); target.setTextColor(MUTED);
         destination = new ActionButton(R.drawable.ic_stream_cast, false); destination.setOnClickListener(v -> chooseScreens(Choosing.START));
         choose = new ActionButton(R.drawable.ic_stream_choose, false); choose.setLabel(getString(R.string.hb_stream_choose)); choose.setOnClickListener(v -> pick());
         chooseAnother = new ActionButton(R.drawable.ic_stream_choose, false); chooseAnother.setLabel(getString(R.string.hb_stream_choose_another)); chooseAnother.setOnClickListener(v -> pick());   // works while streaming: the new video replaces the old
-        fileName = text("", 18, true); fileName.setMaxLines(2); fileName.setEllipsize(TextUtils.TruncateAt.MIDDLE);   // a long name keeps its start and its extension
-        fileMeta = text("", 14, false); fileMeta.setTextColor(MUTED);
+        fileName = line("", 18, true); fileName.setMaxLines(2); fileName.setEllipsize(TextUtils.TruncateAt.MIDDLE);   // a long name keeps its start and its extension
+        fileMeta = line("", 14, false); fileMeta.setTextColor(MUTED);
         buildVtr();
         start = new ActionButton(R.drawable.ic_stream_cast, true); start.setOnClickListener(v -> begin());
         status = text("", 15, false);
-        hint = note(text(getString(R.string.hb_stream_keep), 14, false));
+        hint = note(line(getString(R.string.hb_stream_keep), 14, false));
         cardHeader = heading("");
         nowCard = card();
-        for (View v : new View[]{cardHeader, fileName, fileMeta, vtr, start, hint}) nowCard.addView(v, spaced(v == vtr || v == start || v == hint ? 12 : 0));
+        nowCard.setClipChildren(false);   // the scrubber's time bubble rises over the line above it
+        for (View v : new View[]{cardHeader, fileName, fileMeta, vtr, start}) nowCard.addView(v, spaced(v == start ? 12 : 0));
         screensCard = card();
         screenRows = new LinearLayout(this); screenRows.setOrientation(LinearLayout.VERTICAL);
         add = new ActionButton(R.drawable.ic_stream_add, false); add.setLabel(getString(R.string.hb_stream_add)); add.setOnClickListener(v -> chooseScreens(Choosing.ADD));
         change = new ActionButton(R.drawable.ic_stream_change, false); change.setLabel(getString(R.string.hb_stream_change)); change.setOnClickListener(v -> chooseScreens(Choosing.CHANGE));
-        for (View v : new View[]{heading(getString(R.string.hb_stream_screens)), screenRows, add, change}) screensCard.addView(v, spaced(v == add || v == change ? 10 : 0));
-        divider = new View(this); divider.setBackgroundColor(LINE);
-        sectionHeader = heading(getString(R.string.hb_stream_something_else));
-        for (View v : new View[]{title, target, destination, choose, nowCard, screensCard, status, divider, sectionHeader, chooseAnother}) {
-            LinearLayout.LayoutParams lp = v == divider ? new LinearLayout.LayoutParams(-1, 1) : new LinearLayout.LayoutParams(-1, -2);
-            lp.topMargin = dp(v == choose || v == nowCard || v == screensCard || v == chooseAnother ? 12 : v == divider ? 24 : 0);
+        for (View v : new View[]{heading(getString(R.string.hb_stream_screens)), screenRows, add, change}) screensCard.addView(v, spaced(v == add || v == change ? 8 : 0));   // one above the other: side by side, "Change screen" broke over two lines
+        for (View v : new View[]{title, target, destination, choose, nowCard, screensCard, status, chooseAnother, hint}) {   // what is used most comes first: the note is read once
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = dp(v == choose || v == nowCard || v == screensCard || v == chooseAnother || v == hint ? 12 : 0);
             column.addView(v, lp);
         }
         ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(0xFF101A23); scroll.setFillViewport(true); scroll.addView(column);
@@ -307,7 +306,8 @@ public class StreamActivity extends Activity {
         target.setText(running ? "" : selected.isEmpty() ? getString(R.string.hb_stream_no_screen) : getString(R.string.hb_stream_ready, chosenNames()));
         show(target, target.length() > 0);
         show(destination, !running); destination.setLabel(getString(selected.isEmpty() ? R.string.hb_stream_destination : R.string.hb_stream_destinations));
-        show(choose, !haveVideo); show(nowCard, haveVideo); show(divider, haveVideo); show(sectionHeader, haveVideo); show(chooseAnother, haveVideo);
+        show(title, !running);   // the card says what is streaming
+        show(choose, !haveVideo); show(nowCard, haveVideo); show(hint, haveVideo); show(chooseAnother, haveVideo);
         // What is shown comes from the service while it streams, so the page is right after it is left and reopened.
         String shownName = running ? now.name : videoName;
         long shownSize = running && now.size > 0 ? now.size : videoSize;
@@ -378,8 +378,8 @@ public class StreamActivity extends Activity {
         final String id; final TextView name, state, level; final SeekBar volume; final Button mute, remove, retry, loud; final LinearLayout sound;
         private boolean dragging; private StreamScreens.Status latest;
         ScreenRow(String id) {
-            super(StreamActivity.this); this.id = id; setOrientation(VERTICAL); setPadding(0, 0, 0, dp(10));
-            View line = new View(StreamActivity.this); line.setBackgroundColor(LINE); LayoutParams thin = new LayoutParams(-1, 1); thin.bottomMargin = dp(10); addView(line, thin);
+            super(StreamActivity.this); this.id = id; setOrientation(VERTICAL); setPadding(0, 0, 0, dp(2));
+            View line = new View(StreamActivity.this); line.setBackgroundColor(LINE); LayoutParams thin = new LayoutParams(-1, 1); thin.bottomMargin = dp(8); addView(line, thin);
             LinearLayout head = new LinearLayout(StreamActivity.this), words = new LinearLayout(StreamActivity.this); words.setOrientation(VERTICAL); head.setGravity(Gravity.CENTER_VERTICAL);
             name = text("", 16, true); state = text("", 14, false); name.setPadding(0, 0, 0, 0); state.setPadding(0, 0, 0, 0); words.addView(name); words.addView(state);
             retry = small(v -> tryAgain(false)); loud = small(v -> tryAgain(true)); loud.setText(R.string.hb_stream_with_sound); remove = small(v -> removeScreen(latest)); remove.setText(R.string.hb_stream_remove);
@@ -388,7 +388,7 @@ public class StreamActivity extends Activity {
             sound = new LinearLayout(StreamActivity.this); sound.setGravity(Gravity.CENTER_VERTICAL);
             volume = new SeekBar(StreamActivity.this); volume.setMax(100); level = text("", 13, false); level.setTextColor(MUTED); level.setGravity(Gravity.END);
             mute = small(v -> setVolume(latest.volumeMuted ? "unmute" : "mute", 0)); mute.setCompoundDrawablePadding(dp(6));
-            sound.addView(volume, new LayoutParams(0, dp(48), 1)); sound.addView(level, new LayoutParams(dp(44), -2)); sound.addView(mute); LayoutParams below = new LayoutParams(-1, -2); below.topMargin = dp(8); addView(sound, below);
+            sound.addView(volume, new LayoutParams(0, dp(48), 1)); sound.addView(level, new LayoutParams(dp(44), -2)); sound.addView(mute); addView(sound, new LayoutParams(-1, -2));
             volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) { if (fromUser && !dragging) setVolume("set", value); else if (fromUser) level.setText(value + "%"); }
                 @Override public void onStartTrackingTouch(SeekBar bar) { dragging = true; }
@@ -555,18 +555,21 @@ public class StreamActivity extends Activity {
 
     // ---- the transport -------------------------------------------------------------------------------------
 
+    /** The scrubber's strip is as tall as a finger needs. Its time bubble is drawn above the strip, over the file's size, only while a finger drags. */
+    static final int SCRUBBER_DP = 48;
+
     private void buildVtr() {
         vtr = new LinearLayout(this); vtr.setOrientation(LinearLayout.VERTICAL);
         scrubber = new ScrubberView(this); scrubber.setContentDescription(getString(R.string.hb_stream_scrubber));
-        elapsed = text("", 13, false); remaining = text("", 13, false); remaining.setGravity(Gravity.END);
+        elapsed = line("", 13, false); remaining = line("", 13, false); remaining.setGravity(Gravity.END);
         LinearLayout times = new LinearLayout(this);
         times.addView(elapsed, new LinearLayout.LayoutParams(0, -2, 1)); times.addView(remaining, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout keys = new LinearLayout(this); keys.setGravity(Gravity.CENTER_VERTICAL);
-        keyStop = vtrKey(R.drawable.ic_vtr_stop, R.string.hb_stream_stop, 52, TEXT, DISC);   // a plain square: a red one reads as record on a VTR (Will, 2026-12-13)
-        keyBack = vtrKey(R.drawable.ic_vtr_back, R.string.hb_stream_vtr_back, 60, TEXT, DISC);
-        keyPlay = vtrKey(R.drawable.ic_vtr_play, R.string.hb_stream_vtr_play, 76, ACCENT_DARK, ACCENT);
-        keyForward = vtrKey(R.drawable.ic_vtr_forward, R.string.hb_stream_vtr_forward, 60, TEXT, DISC);
-        View apart = new View(this); apart.setBackgroundColor(LINE); apart.setLayoutParams(new LinearLayout.LayoutParams(1, dp(46)));   // Stop sits apart from the playback keys
+        keyStop = vtrKey(R.drawable.ic_vtr_stop, R.string.hb_stream_stop, 48, TEXT, DISC);   // a plain square: a red one reads as record on a VTR (Will, 2026-12-13)
+        keyBack = vtrKey(R.drawable.ic_vtr_back, R.string.hb_stream_vtr_back, 52, TEXT, DISC);
+        keyPlay = vtrKey(R.drawable.ic_vtr_play, R.string.hb_stream_vtr_play, 64, ACCENT_DARK, ACCENT);
+        keyForward = vtrKey(R.drawable.ic_vtr_forward, R.string.hb_stream_vtr_forward, 52, TEXT, DISC);
+        View apart = new View(this); apart.setBackgroundColor(LINE); apart.setLayoutParams(new LinearLayout.LayoutParams(1, dp(40)));   // Stop sits apart from the playback keys
         for (View v : new View[]{keyStop, spacer(), apart, spacer(), keyBack, spacer(), keyPlay, spacer(), keyForward}) keys.addView(v);
         keyStop.setOnClickListener(v -> { if (remote != null) remote.stop(); show(); });   // closes the video on its screens too
         keyBack.setOnClickListener(v -> { if (remote != null && StreamService.state().running()) remote.skip(StreamService.BACK_MS); jumped(); });
@@ -580,7 +583,8 @@ public class StreamActivity extends Activity {
             @Override public void onSeek(long ms) { scrubbing = false; control("seek", ms); }
             @Override public void onCancel() { scrubbing = false; }
         };
-        vtr.addView(scrubber, new LinearLayout.LayoutParams(-1, dp(90))); vtr.addView(times, new LinearLayout.LayoutParams(-1, -2)); vtr.addView(keys, new LinearLayout.LayoutParams(-1, -2));
+        vtr.setClipChildren(false);
+        vtr.addView(scrubber, new LinearLayout.LayoutParams(-1, dp(SCRUBBER_DP))); vtr.addView(times, new LinearLayout.LayoutParams(-1, -2)); vtr.addView(keys, spaced(4));
         vtr.setVisibility(View.GONE);
     }
 
@@ -633,9 +637,9 @@ public class StreamActivity extends Activity {
 
     private int dp(int value) { return (int) (value * getResources().getDisplayMetrics().density); }
 
-    private TextView heading(String words) { TextView v = text(words, 12, true); v.setTextColor(MUTED); v.setAllCaps(true); v.setLetterSpacing(0.06f); return v; }
+    private TextView heading(String words) { TextView v = line(words, 12, true); v.setTextColor(MUTED); v.setAllCaps(true); v.setLetterSpacing(0.06f); return v; }
     private LinearLayout card() {
-        LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL); c.setPadding(dp(16), dp(8), dp(16), dp(16));
+        LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL); c.setPadding(dp(16), dp(10), dp(16), dp(12));
         GradientDrawable shape = new GradientDrawable(); shape.setCornerRadius(dp(16)); shape.setColor(0xFF16222D); shape.setStroke(dp(1), LINE); c.setBackground(shape);
         return c;
     }
@@ -661,7 +665,7 @@ public class StreamActivity extends Activity {
             super(a);
             float d = a.getResources().getDisplayMetrics().density;
             GradientDrawable bg = new GradientDrawable(); bg.setCornerRadius(12 * d); bg.setColor(0xFF16222D); bg.setStroke((int) d, LINE);
-            setBackground(bg); setPadding((int) (14 * d), (int) (6 * d), (int) (14 * d), (int) (6 * d));
+            setBackground(bg); setPadding((int) (14 * d), (int) (5 * d), (int) (14 * d), (int) (5 * d));
         }
     }
 
@@ -671,14 +675,14 @@ public class StreamActivity extends Activity {
         ActionButton(int iconRes, boolean primary) {
             super(StreamActivity.this);
             int ink = primary ? ACCENT_DARK : TEXT;
-            setOrientation(HORIZONTAL); setGravity(Gravity.CENTER); setClickable(true); setFocusable(true); setMinimumHeight(dp(54)); setPadding(dp(16), 0, dp(16), 0);
+            setOrientation(HORIZONTAL); setGravity(Gravity.CENTER); setClickable(true); setFocusable(true); setMinimumHeight(dp(48)); setPadding(dp(16), 0, dp(16), 0);
             GradientDrawable shape = new GradientDrawable(); shape.setCornerRadius(dp(14)); shape.setColor(primary ? ACCENT : DISC); shape.setStroke(dp(1), primary ? ACCENT : LINE);
             GradientDrawable mask = new GradientDrawable(); mask.setCornerRadius(dp(14)); mask.setColor(Color.WHITE);
             setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), shape, mask));
             ImageView icon = new ImageView(StreamActivity.this); icon.setImageResource(iconRes); icon.setColorFilter(ink);
             addView(icon, new LinearLayout.LayoutParams(dp(24), dp(24)));
             label = new TextView(StreamActivity.this); label.setTextColor(ink); label.setTextSize(16); label.setTypeface(Typeface.DEFAULT_BOLD); label.setGravity(Gravity.CENTER); label.setMaxLines(2);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.setMarginStart(dp(10)); addView(label, lp);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.setMarginStart(dp(8)); addView(label, lp);
         }
         void setLabel(CharSequence text) { label.setText(text); setContentDescription(text); }
         @Override public void setEnabled(boolean enabled) { super.setEnabled(enabled); setAlpha(enabled ? 1f : 0.4f); }
@@ -695,5 +699,7 @@ public class StreamActivity extends Activity {
         int gap = (int) (10 * getResources().getDisplayMetrics().density); v.setPadding(0, gap, 0, gap); v.setGravity(Gravity.START);
         return v;
     }
+    /** Text that sits close to its neighbours: the lines of a card, where ten dp above and below each one pushed the page off the screen. */
+    private TextView line(String value, int sp, boolean bold) { TextView v = text(value, sp, bold); v.setPadding(0, dp(3), 0, dp(3)); return v; }
 
 }

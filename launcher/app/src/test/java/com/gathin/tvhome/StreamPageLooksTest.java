@@ -52,6 +52,33 @@ public class StreamPageLooksTest {
         if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) whole(g.getChildAt(i), page);
     }
 
+    /**
+     * The page has 384 x 790 dp on Will's phone: a Pixel 8 Pro's 1008 x 2244 px at 420 dpi, less the status bar and the gesture bar. With one
+     * screen or two, and a name that takes two lines, nothing is below the fold (Will, 2026-12-18: "how does this not all fit on one screen?").
+     * The pages drawn below are 915 dp tall, which is why they never showed it.
+     */
+    @Test @Config(sdk = 34, qualifiers = "w384dp-h790dp-420dpi") public void oneOrTwoScreensFitThePhoneWithoutScrolling() throws Exception {
+        for (String language : new String[]{"en", "th"}) {
+            RuntimeEnvironment.setQualifiers("+" + language);
+            for (String[] names : new String[][]{{"Project Room"}, {"Project Room", "Bedroom TV"}}) {
+                service = Robolectric.buildService(StreamService.class).create().get();
+                StreamServiceTest.running(service, screens, names);
+                StreamActivity page = page();
+                ((TextView) ReflectionHelpers.getField(page, "fileName")).setText("Survivor.S51E13.480p.x264-mSD[EZTVx.to].mkv");
+                draw(page, language + "-phone-" + names.length);
+                float d = page.getResources().getDisplayMetrics().density;
+                int w = page.getResources().getDisplayMetrics().widthPixels, h = page.getResources().getDisplayMetrics().heightPixels;
+                View column = ((ViewGroup) ((ViewGroup) page.findViewById(android.R.id.content)).getChildAt(0)).getChildAt(0);
+                column = ((ViewGroup) column).getChildAt(0);
+                column.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                assertEquals("the page is as tall as the phone's", 790, Math.round(h / d));
+                assertTrue(language + ", " + names.length + " screen(s): the page needs " + Math.round(column.getMeasuredHeight() / d) + " dp of the phone's 790",
+                    column.getMeasuredHeight() <= h);
+                service.onDestroy();
+            }
+        }
+    }
+
     @Test public void drawn() throws Exception {
         for (String language : new String[]{"en", "th"}) {
             RuntimeEnvironment.setQualifiers("+" + language);
