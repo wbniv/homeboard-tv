@@ -67,6 +67,27 @@ file hashes are retained in `vendor/cleanyourtv-cleanup/LICENSE` and
 into the TV APK. The Homeboard companion uses an additional strict policy/journal
 adapter and coordinator-owned inspection; upstream direct transport is not copied.
 
+## TV cleanup's connection to its own TV
+
+TV cleanup pairs with the TV's own Wireless debugging and runs a fixed set of reviewed commands
+([plan](docs/plans/2026-12-19-tv-cleanup-on-the-tv.md)). Its ADB client is vendored as source, with each library's
+commit, SHA‑256 hashes and licence files in `vendor/<library>/provenance.json`, by `dev/vendor-adb-client.py`.
+
+- [libadb-android](https://github.com/MuntashirAkon/libadb-android/tree/c849886ebc6d48e7b46d967e78a6bb65c90c3b74) 3.1.1
+  by Muntashir Al-Islam: used under its Apache License 2.0 option (it is GPL‑3.0‑or‑later OR Apache‑2.0), retained in
+  [`vendor/libadb-android/LICENSES/Apache-2.0`](vendor/libadb-android/LICENSES/Apache-2.0).
+- [spake2-java](https://github.com/MuntashirAkon/spake2-java/tree/39dc3b803874bebbaf0237bc9d6bba2ea0b3f31b) 2.2.1 by
+  Muntashir Al-Islam, the pure-Java module, at commit 39dc3b8 (two arithmetic fixes after the tag): GNU Lesser General
+  Public License 3.0, retained in [`vendor/spake2-java/LICENSE`](vendor/spake2-java/LICENSE). Its complete source is in
+  this repository and the APK is rebuilt from it. A permissive SPAKE2 replaces it before the first public release, when
+  libvlc loses its GPL modules; only `launcher/spake2` names it.
+- [Bouncy Castle](https://www.bouncycastle.org/) `bcprov-jdk15to18` 1.81:
+  [Bouncy Castle licence](https://www.bouncycastle.org/licence.html) (MIT-style).
+- [Conscrypt for Android](https://github.com/google/conscrypt/tree/2.5.3) 2.5.3: Apache License 2.0.
+
+Homeboard's only changes to the two vendored libraries drop debug `System.out` lines (one printed SPAKE2's private
+scalar) and point libadb's `PairingAuthCtx` at Homeboard's own `Spake2` interface; each `provenance.json` lists them.
+
 ## How the APK is licensed
 
 The repository source is MIT (see [LICENSE](LICENSE)). The distributed APK is a combination:
@@ -78,7 +99,8 @@ The repository source is MIT (see [LICENSE](LICENSE)). The distributed APK is a 
 - Google Play services Cast framework 21.2.0 (`play-services-cast-framework`): closed source, under Google's
   [Android Software Development Kit License](https://developer.android.com/studio/terms.html) (its Maven POM).
 - nanohttpd 2.3.1: BSD‑3‑Clause. Outfit font: SIL Open Font License.
-- spake2-java (through libadb-android, for the TV cleanup, being added): LGPL‑3.0.
+- spake2-java (for TV cleanup, through libadb-android, which is Apache‑2.0): LGPL‑3.0. Bouncy Castle: MIT-style.
+  Conscrypt: Apache‑2.0.
 
 **The conflict, and the decision (2026‑12‑19).** The GPL cannot cover the closed-source Cast framework, which is
 packed into the APK and is not a system library, so an APK holding both GPL libvlc and the Cast framework cannot be
