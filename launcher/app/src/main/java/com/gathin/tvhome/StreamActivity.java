@@ -418,7 +418,7 @@ public class StreamActivity extends Activity {
         start.setLabel(getString(R.string.hb_stream_start, chosenNames()));
         show(start, !running && !selected.isEmpty());
         start.setEnabled(remote != null && remote.canStart() && video != null && allReady() && !checkingSelection && !refusedForCast());
-        showVtr(now); showScreens(now);
+        showVtr(now); showScreens(now); keyOrder();
         status.setText(words(now, preparing)); show(status, status.length() > 0);
         if (chooser != null) chooser.update();
         if (!joining.isEmpty()) joinScanned(now);
@@ -479,25 +479,35 @@ public class StreamActivity extends Activity {
         }
         add.setEnabled(!stopping && now.screens.size() < StreamScreens.MAX_SCREENS);
         show(change, now.screens.size() == 1); change.setEnabled(!stopping);
-        keyOrder();
     }
 
     /**
-     * The order a keyboard's Down and Up take below the transport: each screen's controls, then the buttons under them. By position alone Down
-     * went past a screen's slider or its Mute, and Left and Right on a slider turn it, so Mute could not be reached. Ids, because that is all a
-     * scrolling page asks about. It follows the order of the layout, which is also what a screen reader reads.
+     * The order a keyboard's Down and Up take through the page, with the transport's keys as one step. By position alone Down went past a screen's
+     * slider or its Mute, and Left and Right on a slider turn it, so Mute could not be reached. Ids, because that is all a scrolling page asks
+     * about. It follows the order of the layout, which is also what a screen reader reads. Made anew from what is shown now, whatever changed it:
+     * a way that leads to a control that is hidden or disabled by then holds the focus where it is.
      */
     private void keyOrder() {
-        List<View> below = new ArrayList<>();
-        for (ScreenRow row : rows.values()) for (View v : new View[]{row.retry, row.remove, row.loud, row.volume, row.mute}) below.add(v);
-        for (View v : new View[]{add, change, chooseAnother}) below.add(v);
-        View last = keyPlay.isEnabled() ? keyPlay : keyStop;
-        for (View v : below) {
-            boolean hidden = v.getVisibility() != View.VISIBLE || v.getParent() instanceof View box && box.getVisibility() != View.VISIBLE;   // a screen without volume hides the slider's whole line
-            if (hidden || !v.isEnabled()) continue;
-            for (View from : last == keyPlay || last == keyStop ? new View[]{keyStop, keyBack, keyPlay, keyForward} : new View[]{last}) from.setNextFocusDownId(keyId(v));
-            v.setNextFocusUpId(keyId(last)); last = v;
+        List<View> all = new ArrayList<>(List.of(destination, choose, resumeToggle, start, keyPlay));
+        for (ScreenRow row : rows.values()) all.addAll(List.of(row.retry, row.remove, row.loud, row.volume, row.mute));
+        all.addAll(List.of(add, change, chooseAnother));
+        List<View> transport = List.of(keyPlay, keyStop, keyBack, keyForward);
+        for (List<View> some : List.of(all, transport)) for (View v : some) { v.setNextFocusUpId(View.NO_ID); v.setNextFocusDownId(View.NO_ID); }
+        View last = null;
+        for (View v : all) {
+            if (v == keyPlay && !keyPlay.isEnabled()) v = keyStop;   // until a screen plays, Stop is the transport's only key
+            if (!v.isEnabled() || !onPage(v)) continue;
+            if (last != null) {
+                for (View from : transport.contains(last) ? transport : List.of(last)) from.setNextFocusDownId(keyId(v));
+                v.setNextFocusUpId(keyId(last));
+            }
+            last = v;
         }
+    }
+    /** Shown, with everything around it: a control keeps its own visibility when the card it is in is hidden. */
+    private static boolean onPage(View v) {
+        for (View at = v; at != null; at = at.getParent() instanceof View box ? box : null) if (at.getVisibility() != View.VISIBLE) return false;
+        return true;
     }
     /** An id made for this page only, so nothing is saved under it. */
     private static int keyId(View v) {

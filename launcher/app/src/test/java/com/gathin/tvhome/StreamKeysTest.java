@@ -159,6 +159,105 @@ public class StreamKeysTest {
         assertEquals(page.getString(R.string.hb_stream_volume, "Bedroom TV"), press(root(), DOWN, "↓")); assertEquals(page.getString(R.string.hb_stream_mute_named, "Bedroom TV"), press(root(), DOWN, "↓"));
         assertEquals(page.getString(R.string.hb_stream_add), press(root(), DOWN, "↓")); assertEquals(page.getString(R.string.hb_stream_change), press(root(), DOWN, "↓"));
     }
+    // ---- the order follows what the page shows now -----------------------------------------------------------
+
+    private StreamSession streaming(String... names) throws Exception {
+        java.util.Set<String> selected = ReflectionHelpers.getField(page, "selected"); Map<String, String> chosen = ReflectionHelpers.getField(page, "selectedNames");
+        for (String name : names) { selected.add("cast:" + name); chosen.put("cast:" + name, name); }   // as chosen before Play: they stay chosen after Stop
+        StreamSession session = StreamServiceTest.running(service, screens, names); show(); layOut(root()); return session;
+    }
+    private void now(String screen, StreamScreens.State state) { screens.get(screen).observer.update(state, ""); settled(); }
+    /** The service looks at its screens, an end that this brings is taken in, and the page draws what is true then, as it does every second. */
+    private void settled() { StreamServiceTest.look(service); Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ZERO); show(); layOut(root()); }
+    private String s(int id, Object... with) { return page.getString(id, with); }
+    private View key(String control) { View v = find(root(), control); if (v == null) { List<String> all = new ArrayList<>(); controls(root(), all); fail(control + " is not shown, only " + all); } return v; }
+    private static void controls(View v, List<String> all) {
+        if (v.getVisibility() != View.VISIBLE) return;
+        if (v.isFocusable()) all.add(name(v));
+        if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) controls(g.getChildAt(i), all);
+    }
+    /** From the first of these controls Down goes to the last, and Up goes back: nothing is passed over, and nothing holds the focus. */
+    private void walks(String state, String... controls) {
+        layOut(root()); assertTrue(state, key(controls[0]).requestFocus());
+        List<String> down = new ArrayList<>(List.of(controls[0])), up = new ArrayList<>(List.of(controls[controls.length - 1]));
+        for (int i = 1; i < controls.length; i++) down.add(press(root(), DOWN, "↓"));
+        assertEquals(state + ", down", List.of(controls), down);
+        for (int i = 1; i < controls.length; i++) up.add(press(root(), UP, "↑"));
+        java.util.Collections.reverse(up); assertEquals(state + ", up", List.of(controls), up);
+    }
+    private String volume(String screen) { return s(R.string.hb_stream_volume, screen); }
+    private String mute(String screen) { return s(R.string.hb_stream_mute_named, screen); }
+    private String remove(String screen) { return s(R.string.hb_stream_remove_named, screen); }
+    private void walksStopped(String state) {
+        walks(state, s(R.string.hb_stream_destinations), s(R.string.hb_stream_start_over), s(R.string.hb_stream_start, "kitchen"), s(R.string.hb_stream_choose_another));
+    }
+
+    /**
+     * Pixel and kitchen Nest, 2026-12-19, 0.1.365: after Stop the focus was on "Choose another video" and Up did not leave it. While a stream is
+     * stopping that is the only control left, so the focus goes there; its way up was then Stop, which is hidden once the stream has ended.
+     */
+    @Test public void afterStopUpLeadsBackToStream() throws Exception {
+        String another = s(R.string.hb_stream_choose_another);
+        stopping(); assertEquals("while it is stopping", another, name(root().findFocus()));
+        closed(); assertEquals("after it stopped", another, name(root().findFocus()));
+        assertEquals(s(R.string.hb_stream_start, "kitchen"), press(root(), UP, "↑"));
+        walksStopped("stopped");
+    }
+    /** On a page that scrolls the focus goes to the page itself; Down leads to Stream from there, and Up from the last button. */
+    @Test @Config(qualifiers = "w384dp-h360dp-420dpi") public void afterStopUpLeadsBackToStreamWhenThePageScrolls() throws Exception {
+        String stream = s(R.string.hb_stream_start, "kitchen");
+        stopping(); closed(); reach(root(), DOWN, stream);
+        stopping(); key(s(R.string.hb_stream_choose_another)).requestFocus(); closed();
+        assertEquals(stream, press(root(), UP, "↑")); walksStopped("stopped");
+    }
+    /** Stop, pressed with a key, while the screen takes a moment to close. */
+    private void stopping() throws Exception {
+        new StreamResume(page).note(StreamResume.key("film.mp4", 21_000_000L), 258_000, 1_320_000, true);   // stopped part-way, as it was there
+        streaming("kitchen"); screens.get("kitchen").holdStop = true;
+        key(s(R.string.hb_stream_stop)).requestFocus(); press(root(), OK); settled();
+        assertEquals(StreamState.Phase.STOPPING, StreamService.state().phase);
+    }
+    private void closed() { screens.get("kitchen").release.run(); settled(); assertFalse(StreamService.state().running()); }
+
+    @Test public void theOrderFollowsEveryChangeOfTheStream() throws Exception {
+        String pause = s(R.string.hb_stream_vtr_pause), play = s(R.string.hb_stream_vtr_play), add = s(R.string.hb_stream_add), change = s(R.string.hb_stream_change), another = s(R.string.hb_stream_choose_another);
+        StreamSession session = streaming("kitchen");
+        walks("started", pause, volume("kitchen"), mute("kitchen"), add, change, another);
+        now("kitchen", StreamScreens.State.PAUSED);
+        walks("paused", play, volume("kitchen"), mute("kitchen"), add, change, another);
+        now("kitchen", StreamScreens.State.PLAYING);
+        session.add(StreamServiceTest.target("Bedroom TV", "Bedroom TV"));
+        long end = System.nanoTime() + 5_000_000_000L;
+        while (session.statuses().stream().anyMatch(one -> !one.volumeAvailable)) { assertTrue(System.nanoTime() < end); Thread.onSpinWait(); }
+        settled();
+        walks("a screen added", pause, remove("kitchen"), volume("kitchen"), mute("kitchen"), remove("Bedroom TV"), volume("Bedroom TV"), mute("Bedroom TV"), add, another);
+        now("kitchen", StreamScreens.State.FAILED);
+        walks("an error on one", pause, s(R.string.hb_stream_retry_named, "kitchen"), remove("kitchen"), remove("Bedroom TV"), volume("Bedroom TV"), mute("Bedroom TV"), add, another);
+        key(remove("kitchen")).performClick(); settled();
+        walks("a screen removed", pause, volume("Bedroom TV"), mute("Bedroom TV"), add, change, another);
+    }
+    /** Every screen gone wrong, and then the stream itself given up: the way back is the same as after Stop. */
+    @Test public void theOrderIsRightAfterAnErrorAndAfterTheVideoEnded() throws Exception {
+        new StreamResume(page).note(StreamResume.key("film.mp4", 21_000_000L), 258_000, 1_320_000, true);
+        for (StreamScreens.State over : new StreamScreens.State[]{StreamScreens.State.FAILED, StreamScreens.State.CANNOT_MUTE, StreamScreens.State.ENDED}) {
+            streaming("kitchen"); key(mute("kitchen")).requestFocus(); now("kitchen", over);
+            if (over != StreamScreens.State.ENDED) {   // the page offers to try again
+                List<String> shown = new ArrayList<>(List.of(s(R.string.hb_stream_stop), s(R.string.hb_stream_retry_named, "kitchen")));
+                if (over == StreamScreens.State.CANNOT_MUTE) shown.add(s(R.string.hb_stream_with_sound));
+                shown.addAll(List.of(s(R.string.hb_stream_add), s(R.string.hb_stream_change), s(R.string.hb_stream_choose_another)));
+                walks("only " + over, shown.toArray(new String[0]));
+                key(s(R.string.hb_stream_stop)).performClick(); settled();
+            }
+            assertFalse(over + "", StreamService.state().running()); walksStopped("after " + over);
+        }
+    }
+    /** Nothing streams yet: no screen, and then one, chosen. */
+    @Test public void theOrderIsRightBeforeAnythingStreams() {
+        walks("no screen chosen", s(R.string.hb_stream_destination), s(R.string.hb_stream_choose_another));
+        java.util.Set<String> selected = ReflectionHelpers.getField(page, "selected"); Map<String, String> chosen = ReflectionHelpers.getField(page, "selectedNames");
+        selected.add("cast:kitchen"); chosen.put("cast:kitchen", "kitchen"); show();
+        walks("one chosen", s(R.string.hb_stream_destinations), s(R.string.hb_stream_start, "kitchen"), s(R.string.hb_stream_choose_another));
+    }
     /** The plan's "accessible down/up": TalkBack's volume-key gesture on the slider sends these two actions. */
     @Test public void aScreenReaderTurnsAScreenDownAndUp() throws Exception {
         StreamServiceTest.running(service, screens, "kitchen"); show(); layOut(root());
