@@ -314,4 +314,24 @@ public class StreamSessionTest {
             assertEquals(45, sound.get("b").level); assertFalse(sound.get("b").muted);
         }
     }
+    /** Pairing lets one TV play through Cast one day and in Homeboard the next (docs/plans/2026-12-19-prefer-homeboard-pairing.md). */
+    @Test public void aTvTurnedDownThroughCastStaysDownInHomeboardAndTheOtherWayRound() throws Exception {
+        ScreenSound sound = ScreenSound.inMemory();
+        Made first = new Made();
+        try (StreamSession session = first.session(sound)) {
+            session.add(target("cast:pr")); first.count(1);
+            first.last().observer.volume(true, 100, false, 0, false, true); first.last().observer.volume(true, 30, false, 0, false, true);
+        }
+        sound.same("cast:pr", "homeboard:c2");   // the TV was paired, and is connected at the same address
+        Made next = new Made();
+        try (StreamSession session = next.session(sound)) {
+            session.add(target("homeboard:c2")); next.count(1);
+            assertNotNull("not its own level", next.last().target.joining); assertEquals(30, next.last().target.joining.level());
+            next.last().observer.volume(true, 30, false, 0, false, true); next.last().observer.volume(true, 15, false, 0, false, true);
+        }
+        Made back = new Made();
+        try (StreamSession session = back.session(sound)) {   // Homeboard is not open there now: through Cast again
+            session.add(target("cast:pr")); back.count(1); assertEquals(15, back.last().target.joining.level());
+        }
+    }
 }

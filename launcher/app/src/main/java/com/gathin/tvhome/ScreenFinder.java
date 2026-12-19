@@ -54,7 +54,10 @@ final class ScreenFinder {
     private MediaRouteSelector selector;
     private MediaRouter.Callback callback;
 
-    ScreenFinder(Context context, ScreenApprovals approvals, Runnable changed) { this.context = context; this.approvals = approvals; this.changed = changed; }
+    private final ScreenSound sound;
+
+    ScreenFinder(Context context, ScreenApprovals approvals, Runnable changed) { this(context, approvals, changed, ScreenSound.of(context)); }
+    ScreenFinder(Context context, ScreenApprovals approvals, Runnable changed, ScreenSound sound) { this.context = context; this.approvals = approvals; this.changed = changed; this.sound = sound; }
 
     void start() {
         if (router != null) return;
@@ -104,7 +107,13 @@ final class ScreenFinder {
         } catch (RuntimeException unreadable) { return null; }
     }
 
-    List<Found> screens() { return merge(approvals.screens(), addresses, names); }
+    List<Found> screens() {
+        List<ScreenApprovals.Screen> tvs = approvals.screens();
+        // Connected means the TV at this address proved who it is; an address alone may have passed to another device.
+        for (ScreenApprovals.Screen tv : tvs) if (tv.state == ScreenApprovals.State.READY)
+            for (Map.Entry<String, InetAddress> cast : addresses.entrySet()) if (cast.getValue().equals(tv.address)) sound.same(cast.getKey(), HOMEBOARD + tv.id);
+        return merge(tvs, addresses, names);
+    }
 
     /** The Cast model name of this screen; null for a Homeboard TV or a Cast screen that gave none. */
     String model(String id) { return models.get(id); }

@@ -150,4 +150,33 @@ public class ScreenFinderTest {
         }
         RuntimeEnvironment.setQualifiers("+en");
     }
+
+    // ---- one screen, one sound (docs/plans/2026-12-19-stream-volume-checks.md) ----
+
+    /** A finder with this Cast screen at .27 and a Homeboard TV there that answers its check like this. */
+    private static ScreenFinder finder(ScreenSound sound, String cast, String tv, int status) {
+        ScreenApprovals approvals = new ScreenApprovals(() -> 0, () -> 1L, Runnable::run, (address, port, id, token) ->
+            new LocalHttp.Answer(status, "{\"tvId\":\"" + id + "\",\"status\":\"approved\",\"remaining\":60000}"));
+        approvals.offer(tv, "Cast2", "http://192.168.4.27:8080", "secret");
+        ScreenFinder finder = new ScreenFinder(RuntimeEnvironment.getApplication(), approvals, () -> { }, sound);
+        Map<String, InetAddress> addresses = org.robolectric.util.ReflectionHelpers.getField(finder, "addresses"); addresses.put(cast, at(27)); addresses.put("cast:nest", at(39));
+        return finder;
+    }
+    @Test public void aConnectedTvAndItsCastScreenShareOneSound() {
+        ScreenSound sound = ScreenSound.inMemory(); sound.put("cast:pr", new ScreenSound.Level(30, true)); sound.put("cast:nest", new ScreenSound.Level(7, false));
+        assertEquals("homeboard:c2", finder(sound, "cast:pr", "c2", 200).screens().get(0).id);
+        assertEquals(30, sound.get("homeboard:c2").level); assertTrue(sound.get("homeboard:c2").muted);
+        sound.put("homeboard:c2", new ScreenSound.Level(60, false)); assertEquals("and back through Cast", 60, sound.get("cast:pr").level);
+        assertEquals("another screen keeps its own", 7, sound.get("cast:nest").level);
+    }
+    @Test public void aTvThatIsNotConnectedSharesNoSound() {
+        ScreenSound sound = ScreenSound.inMemory(); sound.put("cast:pr", new ScreenSound.Level(30, false));
+        assertTrue("it plays through Cast", finder(sound, "cast:pr", "c2", 403).screens().stream().anyMatch(f -> f.id.equals("cast:pr")));
+        assertNull("the address alone proves nothing", sound.get("homeboard:c2"));
+    }
+    @Test public void aTvsOwnSoundStandsAndAResetTvTakesTheSoundWithIt() {
+        ScreenSound sound = ScreenSound.inMemory(); sound.put("cast:pr", new ScreenSound.Level(30, false)); sound.put("homeboard:c2", new ScreenSound.Level(50, false));
+        finder(sound, "cast:pr", "c2", 200).screens(); assertEquals(50, sound.get("cast:pr").level);
+        finder(sound, "cast:pr", "c2-after-reset", 200).screens(); assertEquals(50, sound.get("homeboard:c2-after-reset").level); assertEquals(50, sound.get("cast:pr").level);
+    }
 }
