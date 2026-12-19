@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/ab4dfe2) | Add native podcast player and retire external podcast experiments |
 | [2026-12-07](https://github.com/wbniv/homeboard-tv/commit/3b19bb8) | Let Android widget controls receive dashboard touches |
 | [2026-11-28](https://github.com/wbniv/homeboard-tv/commit/c818392) | test: Android widgets on the Pixel: local launch passes; lifecycle probe places tiles side by side on short screens |
 | [2026-11-28](https://github.com/wbniv/homeboard-tv/commit/3f7b881) | test: HB_WIDGET_STATS confirmed on Cast2 (0.1.186); Breezy result list not remote-focusable; Pixel unreachability was a flat battery |
@@ -12,6 +13,11 @@
 | [2026-11-19](https://github.com/wbniv/homeboard-tv/commit/e44944d) | Host Android app widgets with TV setup, full-screen controls and Undo |
 
 <!--history-meta v1
+ab4dfe2	author	Will Norris
+ab4dfe2	added	7
+ab4dfe2	deleted	1
+ab4dfe2	files	1
+ab4dfe2	body	Seed NPR once, support public-feed subscriptions, queue and resume through a Media3 service, and provide native dashboard controls and richer detail. Preserve progress across refresh and episode changes.\n\nInclude confirmed legacy-app configuration retirement, reviewed plans/mockups, and tablet evidence. Validation: 792 Android tests and debug lint passed; attended NPR audio and Home controls confirmed. Remaining fleet connection and broader UI checks are documented.
 3b19bb8	author	Will Norris
 3b19bb8	added	25
 3b19bb8	deleted	12

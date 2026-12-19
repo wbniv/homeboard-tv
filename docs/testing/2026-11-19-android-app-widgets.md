@@ -989,7 +989,7 @@ Calendar tile removed, `homeboard-tv` registered with `MainActivity` (0.1.183), 
 
 `a2fa796` counts every RemoteViews update a hosted Android widget receives
 (`AndroidWidgetHostController.SizedView.updateAppWidget`, before the Too small check)
-per widget id since process start, and logs, in release and debug builds:
+per widget id since process start, and logs, in release and debug builds (as of 2026-12-19 debug builds only: the real `WidgetUpdateStats` is in `src/debug`, a no-op is in `src/release`, so the 24-hour sampler needs a debug build):
 
 ```text
 tag HB_WIDGET_STATS
@@ -998,7 +998,7 @@ tag HB_WIDGET_STATS
 
 The first update of each widget is always logged; afterwards at most one line per widget
 per 60 s while updates continue (`WidgetUpdateStats`, JVM test
-`widgetUpdateStatsFormatAndRateLimit` with an injected clock). 755 JVM tests and lint
+`widgetUpdateStatsFormatAndRateLimit` with an injected clock; `WidgetUpdateStatsReleaseTest` pins that release logs nothing). 755 JVM tests and lint
 passed on a clean worktree.
 
 Cast2, lifecycle probe J‑1e282c3fc0fb on 0.1.186 (pass; minimum span 4×4), from the job's

@@ -59,7 +59,7 @@ public final class CensusActivity extends Activity {
             String outcome = !feature || manager == null ? "platform-unavailable" : resolver.isEmpty() ? "new-binding-unavailable" : "consent-ui-resolves";
             report.put("providers",records).put("providerCount",providers.size()).put("outcome",outcome);
             screen.append("Gate: ").append(outcome).append("\n\nRead-only probe · no widget IDs allocated\nBack returns to previous screen.");
-            // Small summary remains easy to recover from coordinator logs even with many providers.
+            // Small summary remains easy to recover from the device log even with many providers.
             JSONObject summary = new JSONObject(report.toString()); summary.remove("providers");
             Log.i(TAG,"summary="+summary);
             getFilesDir().mkdirs();

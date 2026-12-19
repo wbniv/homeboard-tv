@@ -5,9 +5,10 @@ import java.util.Map;
 import java.util.function.LongSupplier;
 
 /**
- * Counts RemoteViews updates per hosted Android widget since process start and decides when to
- * report them for the coordinator's long-exposure sampler (tag {@link #TAG}). The first update of a
- * widget is always reported; after that at most one line per widget per {@link #INTERVAL_MS}.
+ * Debug builds only (the release source set has a no-op of the same name). Counts RemoteViews
+ * updates per hosted Android widget since process start and logs them under {@link #TAG}, so a long
+ * test run can read how often each widget refreshes. The first update of a widget is always logged;
+ * after that at most one line per widget per {@link #INTERVAL_MS}.
  */
 final class WidgetUpdateStats {
     static final String TAG = "HB_WIDGET_STATS";
@@ -19,6 +20,12 @@ final class WidgetUpdateStats {
     private final Map<Integer, long[]> widgets = new HashMap<>(); // id -> {count, lastReportedAt}
 
     WidgetUpdateStats(LongSupplier clock) { this.clock = clock; }
+
+    /** Counts one update of widget {@code id} and logs the line when it is due. */
+    static void report(int id) {
+        String line = PROCESS.record(id);
+        if (line != null) android.util.Log.i(TAG, line);
+    }
 
     /** Records one update; returns the line to log now, or null while rate-limited. */
     synchronized String record(int id) {

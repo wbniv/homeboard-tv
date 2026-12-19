@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/4452c99) | Video player: record runs 2 and 3, withdraw the damaged-counter claim, queue the coverage gaps |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/60c86e0) | Move YouTube support out of the video player plan into a TODO item |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/db7f162) | Video player plan: YouTube and other sites through yt-dlp |
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/a4ff2fd) | Video player foundation: libvlc 3.7.2, engine wrapper, fixtures, coverage runner |
@@ -7,6 +8,11 @@
 | [2026-12-10](https://github.com/wbniv/homeboard-tv/commit/e5a393f) | Plan the video player (on-device files, Cast1 first) and queue its follow-ons |
 
 <!--history-meta v1
+4452c99	author	Will Norris
+4452c99	added	12
+4452c99	deleted	8
+4452c99	files	1
+4452c99	body	Run 3 on Cast1 (0.1.243): 45 pass, 4 fail, 4 info of 53; real footage plays cleanly.\ndemuxCorrupted was always 0 and demuxDiscontinuity was 2 on clean MP4s, so the\nplan no longer claims they drive a damaged chip. The runner now needs a picture\nor audio for a pass, not just a moving clock (the junk-prefixed TS was a false\npass). All eleven channel videos are downloaded; TODO tracks the matrix run and\nthe gaps.\n\nCo-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPt4TfBA2c7TP33nWM
 60c86e0	author	Will Norris
 60c86e0	added	10
 60c86e0	deleted	57

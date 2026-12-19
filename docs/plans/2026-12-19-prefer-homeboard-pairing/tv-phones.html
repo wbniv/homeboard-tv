@@ -1,0 +1,58 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Paired phones on the TV</title><style>*{box-sizing:border-box}body{margin:0;width:1440px;height:900px;overflow:hidden;background:#080d12;color:#edf5f7;font:15px/1.4 system-ui,"Segoe UI","Noto Sans","Noto Sans Thai",sans-serif}
+main{width:1440px;height:900px;overflow:hidden}
+h1{font-size:20px;margin:12px 30px 0}h1 small{font-weight:400;color:#b5c6cd;font-size:16px;margin-left:8px}
+.row{display:flex;gap:30px;padding:12px 30px 0}
+.tv{width:675px;height:380px;border:6px solid #1c2630;border-radius:10px;background:#0c141b;position:relative;overflow:hidden}
+.top{display:flex;gap:10px;align-items:center;padding:10px 14px;font-size:13px;color:#b5c6cd}.top .clock{font-size:20px;color:#edf5f7;font-weight:700}
+.qr{width:34px;height:34px;background:repeating-conic-gradient(#000 0 25%,#fff 0 50%) 0 0/8px 8px;border:3px solid #fff}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 14px}.tile{height:120px;border-radius:12px;background:#16222d;border:1px solid #2b3a47}
+.toast{position:absolute;right:14px;top:56px;width:300px;background:#203443;border:1px solid #8fe3c7;border-radius:10px;padding:8px 11px;font-size:13px}
+.dim{position:absolute;inset:0;background:#000b}
+.panel{position:absolute;left:70px;right:70px;top:22px;bottom:22px;background:#1a2834;border:1px solid #3a4d5c;border-radius:14px;padding:12px 16px;font-size:12.5px}
+.panel h3{margin:0 0 6px;font-size:16px}.sec{font-size:10.5px;letter-spacing:.06em;color:#b5c6cd;font-weight:700;text-transform:uppercase;margin-top:6px}
+.line{margin:2px 0}.muted{color:#b5c6cd}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.b{border:1px solid #3a4d5c;border-radius:8px;padding:4px 9px;font-weight:600;background:#101a23;font-size:12px}.b.f{outline:3px solid #fff;outline-offset:1px}.b.red{border-color:#f28b82;color:#f8b4ae}
+.n{display:inline-grid;width:26px;height:26px;border-radius:50%;background:#ffcf5c;color:#1b1400;font-weight:800;place-items:center;margin-right:8px;font-size:14px}
+.cap{font-size:14px;margin:8px 0 0;max-width:675px}.cap b{color:#edf5f7}.cap{color:#b5c6cd}</style></head><body><main><h1 id="h"></h1><div class="row" id="r1"></div><div class="row" id="r2"></div></main>
+<script>
+const th = document.documentElement.lang === 'th';
+const T = th ? {
+  h: 'โทรศัพท์ที่จับคู่ไว้ บนทีวี', hs: 'แผน 2026-12-19 · แผงอุปกรณ์ของ Homeboard (1920 × 1080 ย่อลง)',
+  toast: 'จับคู่ Pixel 8 แล้ว ทีวีเครื่องนี้จะจำไว้ ลบได้ที่ “อุปกรณ์”',
+  devices: 'อุปกรณ์', pairedSec: 'โทรศัพท์ที่จับคู่ไว้ (2)', nowSec: 'เชื่อมต่ออยู่ (1 จาก 5)',
+  p1: '1  Pixel 8  ·  จับคู่ 2026‑12‑19  ·  ใช้ล่าสุด 19:40', p2: '2  Pixel 6a  ·  จับคู่ 2026‑12‑02  ·  ใช้ล่าสุด 2026‑12‑03',
+  c1: '1  Pixel 8  ·  สตรีมอยู่  ·  เชื่อมต่อ 19:40',
+  hint: 'โทรศัพท์ที่จับคู่ไว้จะเชื่อมต่อเองเพื่อสตรีมและแก้ไขแดชบอร์ด โดยไม่ต้องสแกนอีก จนกว่าจะลบออก',
+  rm: n => 'ลบ ' + n, dc: n => 'ตัดการเชื่อมต่อ ' + n, rmAll: 'ลบโทรศัพท์ที่จับคู่ทั้งหมด', stop: 'ตัดการเชื่อมต่อโทรศัพท์ทั้งหมดและสร้างรหัสใหม่', back: 'กลับ',
+  confirm: 'ลบ Pixel 6a หรือไม่', confirmText: 'Pixel 6a จะใช้ทีวีเครื่องนี้ไม่ได้อีก จนกว่าจะสแกนคิวอาร์โค้ดอีกครั้ง',
+  yes: 'ลบ', no: 'ยกเลิก', empty: 'ไม่มีโทรศัพท์ที่จับคู่ไว้ โทรศัพท์ที่สแกนโค้ดจากแอป Homeboard จะจับคู่ไว้',
+  caps: ['<b>หลังสแกน</b> แอป Homeboard บนโทรศัพท์จับคู่ทันที ทีวีแจ้งที่มุมบน', '<b>อุปกรณ์</b> รายการโทรศัพท์ที่จับคู่ไว้ พร้อมปุ่มลบ แยกจากอุปกรณ์ที่เชื่อมต่ออยู่',
+         '<b>ยืนยันการลบ</b> ลบแล้วโทรศัพท์เครื่องนั้นต้องสแกนใหม่', '<b>ไม่มีโทรศัพท์ที่จับคู่</b> หลังลบทั้งหมด หรือหลังรีเซ็ตทีวี']
+} : {
+  h: 'Paired phones on the TV', hs: 'Plan 2026-12-19 · Homeboard’s Devices panel (1920 × 1080, drawn smaller)',
+  toast: 'Pixel 8 paired. This TV remembers it. Remove it under Devices.',
+  devices: 'Devices', pairedSec: 'Paired phones (2)', nowSec: 'Connected now (1 of 5)',
+  p1: '1  Pixel 8  ·  paired 2026‑12‑19  ·  last used 19:40', p2: '2  Pixel 6a  ·  paired 2026‑12‑02  ·  last used 2026‑12‑03',
+  c1: '1  Pixel 8  ·  streaming  ·  connected 19:40',
+  hint: 'Paired phones connect by themselves, to stream and to edit, with no scan, until they are removed here.',
+  rm: n => 'Remove ' + n, dc: n => 'Disconnect ' + n, rmAll: 'Remove all paired phones', stop: 'Disconnect phones · new code', back: 'Back',
+  confirm: 'Remove Pixel 6a?', confirmText: 'Pixel 6a can no longer use this TV until it scans the QR code again.',
+  yes: 'Remove', no: 'Cancel', empty: 'No paired phones. A phone that scans the code from the Homeboard app is paired.',
+  caps: ['<b>After a scan.</b> The Homeboard app on the phone pairs at once; the TV says so in the corner.', '<b>Devices.</b> Paired phones, each with Remove, apart from the devices connected now.',
+         '<b>Remove, confirmed.</b> That phone has to scan again.', '<b>No paired phones.</b> After Remove all, or after the TV is reset.']
+};
+const home = (extra) => `<div class="top"><span class="clock">19:41</span><span>Bangkok · Madrid</span><span style="flex:1"></span><div class="qr"></div><span>☾</span><span>⚙</span></div><div class="tiles"><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div></div>${extra}`;
+const panel = (body) => `<div class="dim"></div><div class="panel">${body}</div>`;
+const full = `<h3>${T.devices}</h3><div class="sec">${T.pairedSec}</div><div class="line">${T.p1}</div><div class="line">${T.p2}</div>
+<div class="sec">${T.nowSec}</div><div class="line">${T.c1}</div><div class="line muted" style="margin-top:6px">${T.hint}</div>
+<div class="btns"><span class="b f">${T.rm(1)}</span><span class="b">${T.rm(2)}</span><span class="b">${T.dc(1)}</span><span class="b red">${T.rmAll}</span><span class="b">${T.stop}</span><span class="b">${T.back}</span></div>`;
+const confirm = `<h3>${T.confirm}</h3><div class="line">${T.confirmText}</div><div class="btns"><span class="b f red">${T.yes}</span><span class="b">${T.no}</span></div>`;
+const empty = `<h3>${T.devices}</h3><div class="sec">${th ? 'โทรศัพท์ที่จับคู่ไว้ (0)' : 'Paired phones (0)'}</div><div class="line muted">${T.empty}</div>
+<div class="sec">${th ? 'เชื่อมต่ออยู่ (0 จาก 5)' : 'Connected now (0 of 5)'}</div><div class="line muted">${th ? 'ไม่มีอุปกรณ์ที่เชื่อมต่อ' : 'No device is connected.'}</div>
+<div class="btns"><span class="b">${T.stop}</span><span class="b f">${T.back}</span></div>`;
+const tvs = [home(`<div class="toast">✓ ${T.toast}</div>`), home(panel(full)), home(panel(confirm)), home(panel(empty))];
+document.getElementById('h').innerHTML = T.h + '<small>' + T.hs + '</small>';
+const cell = i => `<div><div class="tv">${tvs[i]}</div><div class="cap"><span class="n">${i + 1}</span>${T.caps[i]}</div></div>`;
+document.getElementById('r1').innerHTML = cell(0) + cell(1);
+document.getElementById('r2').innerHTML = cell(2) + cell(3);
+</script></body></html>

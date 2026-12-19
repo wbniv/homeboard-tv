@@ -572,7 +572,7 @@ reported separately; a large real provider may require a lower live-view cap.
 If these hypotheses fail, reduce the cap or fix retention before release.
 
 Run a coordinator-admitted 24-hour on-screen check on Cast1 with periodic evidence
-and update counters; do not claim uninterrupted exposure if Personal use or device
+and update counters (`HB_WIDGET_STATS`, logged by debug builds only, so install a debug build for the run); do not claim uninterrupted exposure if Personal use or device
 availability interrupts it. Record interruptions and extend/repeat the exposure.
 Sample at start, after warm-up, intermediate checkpoints and end. The coordinator
 must own the session and its policy; never hold a device awake or take foreground
