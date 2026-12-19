@@ -134,6 +134,22 @@ can hold Will's notifications and stay private (`docs/diagnostics/`, gitignored;
    `…aScreenWithoutAVideoVolumeIgnoresTheLevel`; `StreamSessionTest.theNextStreamStartsAScreenAtTheVolumeItWasLeftAt`,
    `…theNextVideoKeepsTheVolumeOfAScreenWhoseVideoEnded`, `…aScreenThatJoinedMutedIsNotRememberedMuted`;
    `StreamScreensTest.aScreenRemembersOnlyChangesAfterItStarted`).
+
+    Focused run first (2026‑12‑19, container, `:app:testDebugUnitTest` on the seven stream classes), counts from the JUnit XML:
+
+    ```text
+    BUILD SUCCESSFUL in 11m 51s
+    StreamServiceTest 15 0 0
+    HomeboardScreenContractTest 14 0 0
+    StreamActivityTest 13 0 0
+    StreamScreensTest 20 0 0
+    CastScreenFailureTest 5 0 0
+    CastScreenContractTest 39 0 0
+    StreamSessionTest 15 0 0
+    total 121 failures 0 errors 0 skipped 0
+    ```
+
+    The full suite (the `check:background` that `task deploy` starts, the same Gradle tests and lint as `task check`) is recorded below.
 2. Deploy the fix to the Pixel (`HB_FIXTURES=1 HB_ABIS=arm64-v8a task deploy DEVICE=phone-pixel-8-pro`); the installed
    SHA-256 in `apk-installations.json` equals the frozen input.
 3. Before: `task chromecast:cast:receiver-status DEVICE=nest-14cbd06f-a0d2-a5e5-b826-0acf6c04a1e4` records the Nest's
