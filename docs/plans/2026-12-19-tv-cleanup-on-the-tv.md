@@ -367,6 +367,21 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
 7. On Cast1 and Cast2: full setup from the not-paired state through the keypad to a read-only report; then Wireless
    debugging switched off from Settings, and Homeboard switches it back on and reconnects with no new code.
 
+   Cast1, first-time setup with 0.1.377 (sha256 `b28d2f3d…f955`): pairing forgotten, Homeboard's own permission taken away
+   and its helper off before it started:
+
+   ```
+   $ node dev/tv-cleanup-e2e.cjs setup
+   — setup
+   2026-12-19T14:51:38Z ok   the helper was turned on by hand and Homeboard opened the next screen by itself
+   2026-12-19T14:54:27Z ok   paired with one code; Homeboard came back by itself with the read-only report
+   RESULT: PASS
+   ```
+
+   <img src="2026-12-19-tv-cleanup-on-the-tv/cast1-setup.png" width="700" alt="On Cast1: before Set up, the keypad, and the report afterwards">
+
+   **PASS** on Cast1.
+
    Cast1, Wireless debugging switched off in Settings, with 0.1.375 (sha256 `1f1f5d60…dcea5`). The record is what
    Homeboard wrote on the TV, because the test's own remote ends with Wireless debugging:
 

@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/dba7807) | TV cleanup: offers only apps that Android's Settings can switch back on |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/83dfb78) | TV cleanup: switches an app off and back on, on a real TV |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/a3522de) | TV cleanup plan: today's unit run recorded |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/986653b) | TV cleanup: a finished command is never taken for a failed one |
@@ -8,6 +9,11 @@
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/b6a86e7) | Plan: TV cleanup on the TV itself, no computer and no coordinator |
 
 <!--history-meta v1
+dba7807	author	Will Norris
+dba7807	added	101
+dba7807	deleted	5
+dba7807	files	1
+dba7807	body	An app is offered only if it came with the TV, is not signed with the maker's\nsystem key and is not one Android calls essential. Homeboard reads that on the\nTV, again at the time of the change, and a profile that breaks the rule fails\n`task cleanup:check`. Debug builds except one rehearsal app by name.\n\nAlso: pairing again no longer asks for a helper Homeboard turns on itself, a\nTV without a list says so as a normal outcome, the cleanup test screens cannot\ntouch a TV's real Android widgets, and the Wireless debugging rehearsal passes\non Cast1. The plan holds the review of a Chromecast's own apps for Will.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 83dfb78	author	Will Norris
 83dfb78	added	41
 83dfb78	deleted	1
