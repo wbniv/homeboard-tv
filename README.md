@@ -296,7 +296,7 @@ remain in their original files; see [third-party notices](THIRD_PARTY_NOTICES.md
 
 The repository source stays MIT. The APK also bundles libvlc, Apache‑2.0 libraries, Google's closed-source Cast
 framework and, for the TV cleanup, an LGPL‑3.0 library being added. libvlc 3.7.2's binary includes GPL parts (x264),
-which cannot be combined with the Cast framework, so libvlc is being rebuilt without them (decided 2026‑12‑19);
+which cannot be combined with the Cast framework, so libvlc will be rebuilt without them before distribution (decided 2026‑12‑19);
 until then, builds should not be distributed publicly. Details are in the
 [third-party notices](THIRD_PARTY_NOTICES.md#how-the-apk-is-licensed). Its complete source is
 [this repository](https://github.com/wbniv/homeboard-tv), at the tag or commit of the build.
