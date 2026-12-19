@@ -4,7 +4,8 @@
 design: [Volume from the phone](2026-12-14-multi-screen-broadcast.md#volume-from-the-phone)
 
 **Status:** built vs designed written down (below); the reset on a new video is fixed in code with regression tests;
-device steps run on the Pixel and the kitchen Nest through the coordinator.
+installed on the Pixel as 0.1.361. The device steps 4–8 have not run: the Pixel has been stuck in coordinator recovery
+since 2026‑12‑19 07:52Z (step 4).
 
 ## Built vs designed
 
@@ -169,10 +170,39 @@ can hold Will's notifications and stay private (`docs/diagnostics/`, gitignored;
     The full suite (the `check:background` that `task deploy` starts, the same Gradle tests and lint as `task check`) is recorded below.
 2. Deploy the fix to the Pixel (`HB_FIXTURES=1 HB_ABIS=arm64-v8a task deploy DEVICE=phone-pixel-8-pro`); the installed
    SHA-256 in `apk-installations.json` equals the frozen input.
+
+    ```text
+    Deployment 0.1.361 on phone-pixel-8-pro: succeeded; J-7eb580fd7ae2
+    "input": "6a4684db3b86117fbcce6a705333c50e15e729946831e96c83f86a3e1d84593b.apk", "status": "verified",
+    "installed_sha256": "6a4684db3b86117fbcce6a705333c50e15e729946831e96c83f86a3e1d84593b"
+    ```
+
+    PASS. Built from `b542395`, which includes main's Dolby build (`8b28651`). 0.1.360 (`J‑b510c3c94a54`) was installed before
+    that merge and not tested; 352 to 359 were skipped because three other worktrees were queued to bump from 351.
 3. Before: `task chromecast:cast:receiver-status DEVICE=nest-14cbd06f-a0d2-a5e5-b826-0acf6c04a1e4` records the Nest's
    app, device volume and mute.
+
+    ```text
+    {"job": "J-7ca0160bfeb8", "observation": {"applications": [{"app_id": "E8C28D3C", "display_name": "Backdrop"}],
+     "volume": {"level": 0.7599999904632568, "muted": false}, "media": []}}
+    ```
+
+    PASS.
 4. Start a phone-cast group on `StreamFixture_LongH264Aac` with the Nest; play on Kitchen only. A frame shows the Kitchen
    row with slider, percentage and Mute with its speaker icon; the app log has the receiver's reported video volume.
+
+    ```text
+    G-ffa51ce194d5: recovery-required
+      phone-pixel-8-pro · J-f9bf58f54892 · recovery-required · cleanup-unverified
+      nest-14cbd06f-a0d2-a5e5-b826-0acf6c04a1e4 · J-94572cebfff5 · cancelled · owner-cancelled
+    step 6 (tap "Use"): 'Device touch helper did not complete', exit_code 137, reason touch-content-unavailable
+    timeline: INJECT,2 … ABORT,app-content-unavailable … CANCEL,270134286,0
+    ```
+
+    NOT RUN: no video was started. Tapping **Use** closed the chooser between finger-down and finger-up, so the coordinator's
+    touch helper aborted, and its cancel command was killed (exit 137), also in the automatic readd (`J‑4c54146ba37a`). This is a
+    known coordinator fault, not Homeboard's; a restart of the phone cleared it before, which needs Will's approval. The Nest read
+    back unchanged afterwards (`J‑38f37df53eb5`: Backdrop, 76 %, not muted).
 5. Set Kitchen to about 30 % with the slider. The frame and the log show the receiver's reported level near 30 %;
    `cast:receiver-status` shows the Nest's own volume unchanged.
 6. Mute: the row says Unmute with the muted icon and "Muted"; the log shows muted. Unmute: the level comes back to the
@@ -197,4 +227,11 @@ can hold Will's notifications and stay private (`docs/diagnostics/`, gitignored;
 - [ ] **Commits.** Only your own files are staged (`git diff --cached` checked). List the commits and push.
 - [ ] **Cleanup.** Worktrees, branches, scratch files and test builds are removed, or kept with a reason.
 
-**Not verified:** (filled in as the steps run)
+**Not verified:**
+
+- **Steps 4–8 on the fixed build.** They need the Pixel out of recovery.
+- **Kitchen against Bedroom on real screens.** Covered by `StreamScreensTest.screenVolumeIsIndependentAndIgnoresStaleReplies`;
+  needs Cast1 free as a second screen.
+- **The phone's physical volume keys.** The coordinator's interactive session can hold only D-pad keys (`HOLD_KEYS`).
+- **A change made by another remote, a failed command, TalkBack, large text and Thai** on the device.
+- **Homeboard TVs:** the remembered level and mute, only in tests.
