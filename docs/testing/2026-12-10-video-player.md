@@ -133,7 +133,7 @@ SUMMARY pass=46 fail=2 info=4 of 52 nativeHeapMb=9
 - **Plays:** every container and codec in the matrix except those below: MP4, MKV, AVI, TS, MPEG‑PS, FLV, WMV,
   OGV, WebM, 3GP, MOV; H.264, HEVC, VP8, VP9, AV1, MPEG‑2, MPEG‑4, MS‑MPEG4v3, WMV2, Theora; AAC, MP3, MP2,
   AC‑3, E‑AC‑3, DTS, FLAC, Opus, Vorbis, WMA, PCM; raw H.264, AAC and AC‑3 with no container; a Matroska
-  file named `.mp4` and an MP4 named `.avi`. 1080p H.264, HEVC and VP9 at 30 fps play with no drops.
+  file named `.mp4` and an MP4 named `.avi`. 1080p H.264, HEVC and VP9 at 30 fps play with no drops.
 - **Fail: `mov_prores_pcm.mov`** plays its sound (141 buffers) and displays no picture (0 pictures). ProRes video
   is not decoded in this libvlc build or on this device.
 - **Fail: `mangled_ts_junk_prefix.ts`** (4,000 bytes of junk before a TS) is not recovered: it ends at once with
@@ -141,10 +141,10 @@ SUMMARY pass=46 fail=2 info=4 of 52 nativeHeapMb=9
 - **Silent: `mpg_mpeg2_ac3.mpg`** shows its picture and plays no audio (0 buffers), so AC‑3 inside MPEG‑PS is
   not heard; the verdict passes it because it only checks the picture for video files.
 - **Heavy, as expected:** the four 2160p clips drop frames or show almost none (HEVC Main 10 displays 0); 1080p60
-  drops 34 of 76 pictures and the interlaced 50 fps clip 18 of 137. These need the plan's "may stutter" notice.
-- **Refused correctly:** the three files with nothing playable end at 0 ms with no picture or sound; libvlc raises
+  drops 34 of 76 pictures and the interlaced 50 fps clip 18 of 137. These need the plan's "may stutter" notice.
+- **Refused correctly:** the three files with nothing playable end at 0 ms with no picture or sound; libvlc raises
   an error only for the empty file.
-- **Weak recovery:** the cut‑off faststart MP4 shows one picture and the cut‑off fragmented MP4 about 0.16 s, so
+- **Weak recovery:** the cut‑off faststart MP4 shows one picture and the cut‑off fragmented MP4 about 0.16 s, so
   those two "partial" passes are generous.
 - **The damaged flag is not reliable yet:** clean MP4, 3GP and ladder files report `dmg=Y`, so the
   `demuxCorrupted`/`demuxDiscontinuity` test would show a false "Damaged file" chip. The next run logs the counts
@@ -161,7 +161,7 @@ libvlc 3.7.2, both ABIs, libs compressed, no fixtures 56,456,221 bytes (53.8 Mi
 coverage build: armeabi-v7a only, with fixtures       42,039,153 bytes (0.1.242)
 ```
 
-First picture appears 23 to 172 ms after Playing in the first run's logged rows; native heap after the matrix
+First picture appears 23 to 172 ms after Playing in the first run's logged rows; native heap after the matrix
 9 to 11 MB. **PASS** for size: both ABIs fit under the coordinator's 64 MiB cap with about 10 MiB of headroom
 (see the [size override request](../investigations/2026-12-10-coordinator-apk-size-override-request.md)).
 Start-up cost is only partly measured (no cold start timing yet).
@@ -176,10 +176,10 @@ What changed between runs, and what it means:
 
 | File | Run 2 | Run 3 | Reading |
 |---|---|---|---|
-| `real_TIk49kxEN4I.mp4` (your channel, 192 s) | not present | PASS: 252 pictures, 0 dropped, 215 audio buffers in 8.4 s | Real footage plays cleanly. |
-| `mangled_ts_junk_prefix.ts` | FAIL (nothing played) | "PASS via‑ps" | **False pass.** Forcing `ps` advanced the clock 1.8 s with 0 pictures and 0 audio buffers; the verdict accepted time alone. The `ts` retry also failed, partly because my junk bytes contain 0x47, the TS sync byte. Now treated as not recovered; the verdict needs output, not time. |
+| `real_TIk49kxEN4I.mp4` (your channel, 192 s) | not present | PASS: 252 pictures, 0 dropped, 215 audio buffers in 8.4 s | Real footage plays cleanly. |
+| `mangled_ts_junk_prefix.ts` | FAIL (nothing played) | "PASS via‑ps" | **False pass.** Forcing `ps` advanced the clock 1.8 s with 0 pictures and 0 audio buffers; the verdict accepted time alone. The `ts` retry also failed, partly because my junk bytes contain 0x47, the TS sync byte. Now treated as not recovered; the verdict needs output, not time. |
 | `mpg_mpeg2_ac3.mpg` | PASS (picture only) | FAIL: 62 pictures, 0 audio buffers | Real gap, now caught: AC‑3 in MPEG‑PS is silent. Could be libvlc's PS demuxer or my `ffmpeg -f mpeg` mux; re-muxing as `-f dvd` would tell. |
-| `mangled_mp4_faststart_truncated.mp4`, `mangled_mp4_fragmented_truncated.mp4` | generous PASS | FAIL | Honest: only 1 picture and 0.16 s are recovered from a cut-off MP4. |
+| `mangled_mp4_faststart_truncated.mp4`, `mangled_mp4_fragmented_truncated.mp4` | generous PASS | FAIL | Honest: only 1 picture and 0.16 s are recovered from a cut-off MP4. |
 | `mov_prores_pcm.mov` | FAIL | FAIL | Sound, no picture (ProRes). |
 
 **The damaged-file signal does not exist in the counters.** Across all files `demuxCorrupted` was 0, and
@@ -188,13 +188,62 @@ What changed between runs, and what it means:
 such as libvlc's demuxer log messages (`--file-logging`), is needed first.
 
 The 2160p clips: VP9 is flagged heavy by the new rule (29 % dropped); H.264 and HEVC 2160p are not, because the
-1.5 s clips decode fewer than the 24 pictures the rule needs, and 10‑bit HEVC displays nothing. Native heap after
-the run was 23 MB (9 MB in run 2).
+1.5 s clips decode fewer than the 24 pictures the rule needs, and 10‑bit HEVC displays nothing. Native heap after
+the run was 23 MB (9 MB in run 2).
 
-All eleven videos of the WorldFoundryGDK channel are now downloaded (21 MB, all 320×240 at 30 fps, H.264 with
-AAC), including `yrW6g6VryjQ`, which the nine‑month‑old system yt‑dlp could not fetch. Only the first has run on Cast1.
+All eleven videos of the WorldFoundryGDK channel are now downloaded (21 MB, all 320×240 at 30 fps, H.264 with
+AAC), including `yrW6g6VryjQ`, which the nine‑month‑old system yt‑dlp could not fetch. All eleven have since run in the coverage runner (section 2c).
 
-## 3b. APK above 64 MiB with the coordinator's override (0.1.244)
+## 2c. All eleven channel videos in the coverage runner (build 0.1.350, 2026‑12‑19)
+
+Build 0.1.350 (armeabi-v7a only, `HB_FIXTURES=1 HB_ABIS=armeabi-v7a`, with just the eleven `real_*` files as assets;
+APK 57,581,924 bytes, under the 64 MiB cap, so no batches were needed). One owned `check` job, **J‑25e731ffa155** (recipe
+`dev/device/video-coverage-real.json`, activity `VideoCoverageActivity`, extra `only=real_`), played all eleven from
+assets on Cast1 (`chromecast-test-01`) for 8 s each: **pass 11, fail 0, info 0, of 11**, native heap 23 MB. Raw rows are
+in that job's `logcat.txt` (`task chromecast:evidence JOB=J-25e731ffa155`). `disp` is pictures displayed, `lost` pictures
+dropped, `aud` audio buffers played.
+
+| File | Length | Result | disp (at t) | lost | aud | Notes |
+|---|---|---|---|---|---|---|
+| `real_52PXkCp3oKU.mp4` | 52.2 s | PASS | 238 (8151 ms) | 0 | 204 | 7 below the 245 the clock allows; alone (J‑3880f7e1a30a) 252 at 8401 ms, 531 decoded, 215 audio: see below |
+| `real_5OHWsrw2A5Q.mp4` | 68.5 s | PASS | 245 (8151 ms) | 0 | 209 | 30.0 pictures per second |
+| `real_A57lCTdXqMY.mp4` | 62.7 s | PASS | 245 (8152 ms) | 0 | 209 | |
+| `real_aXNZIq05c_s.mp4` | 61.2 s | PASS | 245 (8151 ms) | 0 | 209 | |
+| `real_MACy4MwqeKY.mp4` | 68.9 s | PASS | 251 (8401 ms) | 0 | 215 | |
+| `real_MFUa0ZCAS50.mp4` | 65.1 s | PASS | 251 (8402 ms) | 0 | 215 | The clip that is black for its first 5 s in the real player; the runner counts its pictures like any other |
+| `real_oXRVlcC93JI.mp4` | 46.1 s | PASS | 244 (8152 ms) | 0 | 209 | The dark clip |
+| `real_qAHeZh2yPck.mp4` | 72.5 s | PASS | 230 (8151 ms) | 0 | 199 | 15 below 245; alone (J‑f3eec590fd23) 252 at 8402 ms, 531 decoded, 215 audio: see below |
+| `real_SqUm7VD4wMY.mp4` | 46.3 s | PASS | 252 (8401 ms) | 0 | 215 | |
+| `real_TIk49kxEN4I.mp4` | 192.1 s | PASS | 252 (8401 ms) | 0 | 215 | Same 252 pictures, 0 dropped and 215 audio buffers as run 3 (0.1.243) |
+| `real_yrW6g6VryjQ.mp4` | 48.4 s | PASS | 252 (8402 ms) | 0 | 216 | The clip that needed the current yt-dlp |
+
+All eleven are H.264 320×240 at 30 fps with **AAC stereo** (`ffprobe`; the TODO said "AAC or Opus": none is Opus). Every
+row has `corrupt=0`, `jumps=2` and `dmg=true`, the same as every clean MP4 in section 2b, so the damaged flag says nothing
+here (that signal was already withdrawn). Every file shows its first picture within 155 to 202 ms of opening
+(`firstPlayingMs`). The decoder is the hardware `c2.amlogic.avc.decoder`.
+
+**Two rows show fewer pictures than the clock allows, and the cause is not established.** At `t` = 8151 ms a 30 fps clip
+has shown 245 pictures, and nine of the eleven did (or 251 to 252 at 8401 ms, which is 30.0 per second). `real_52PXkCp3oKU`
+(238) and `real_qAHeZh2yPck` (230) fell 7 and 15 pictures short with `lost=0`, `corrupt=0` and proportionally fewer
+decoded pictures (501 and 487 against 517), so the pictures were not dropped after decoding; they were not produced in
+time. `ffprobe` shows both files have exactly 245 video packets before 8.151 s, like the other nine, so it is not the file.
+Run alone on a fresh process, each gave 252 displayed, 531 decoded, 215 audio buffers at 8401 to 8402 ms (J‑3880f7e1a30a
+and J‑f3eec590fd23), the full count. So the shortfall depends on the batch run, not the file: `real_52PXkCp3oKU` was the
+first file played (decoder and surfaces cold) and `real_qAHeZh2yPck` the seventh. Evidence still missing: the batch's
+logcat rotated out the first file's lines, and the seventh's setup lines look the same as the passing files', so no
+log shows what delayed those two. Finding it would need the batch rerun with libvlc's `verbose` extra on; not done,
+because both pass and neither lost a picture.
+
+**The deploy said "uncertain", and the build did install.** `task deploy` ended `Installation unconfirmed` (install job
+**J‑7cca16592609**, `recovery-required: plugin-error: installer dump did not complete`; automatic readd J‑c42b049daa46
+completed, health ready). Cause, from the job's `commands.json`: `pm install-create`, `install-write` and the commit
+all returned 0; the following `dumpsys package installs` ran 10.4 s and printed `SERVICE 'package' DUMP TIMEOUT
+(10000ms) EXPIRED`, the package service being slow right after the Cast1 reboot, so the coordinator could not read the
+installer session and marked the install unverified, not failed. The coverage job then ran the new build (11 files, only
+`real_*`), which is the confirmation. Waiting for the shared Gradle lock before the build took about an hour: other
+agents held `/tmp/homeboard-tv-gradle-cache.lock` through their test runs.
+
+## 3b. APK above 64 MiB with the coordinator's override (0.1.244)
 
 Coordinator 0.1.389 (`1476a40b`) accepts `LARGE_APK=<bytes>` (no ceiling; 0.1.390 later removed the 512 MiB per-upload bound too, so uploads above 64 MiB are chunked and limited only by free disk). Build 0.1.244 is
 **72,734,731 bytes (69.4 MiB)**: both ABIs plus every fixture, including all eleven channel videos. `task deploy` sent
@@ -275,7 +324,7 @@ decoded on the host); until then a pass means "something was shown".
 my raw `.h264` file had a generic one, and one bad file aborted the run. Fixed (nominal `video/avc`, `audio/aac`, `audio/ac3`
 types; a failure no longer stops the rest); to be rerun.
 
-**Harness note.** The controls auto-hide after 4 s while playing, and one remote command plus a screenshot takes longer, so
+**Harness note.** The controls auto-hide after 4 s while playing, and one remote command plus a screenshot takes longer, so
 stepping through focus needs the video paused first. My earlier "Down does nothing" was this, not a bug.
 
 ### Spike, route A (build 0.1.249)
@@ -318,7 +367,7 @@ Subtitles panel still lists tracks, which would mislead, so the panel should say
 
 Probe: `SubtitleLogProbeActivity` (debug), recipe `dev/device/subtitle-log-probe.json`. It plays `sub_static_srt.mkv` with libvlc's verbose
 log on, a subtitle track selected, and libvlc's own marquee (`--sub-source=marq`, yellow "MARQUEE TEST") switched on. The marquee goes
-through the same text renderer and subpicture path as subtitles but needs no track. Each variant was captured 7 s in.
+through the same text renderer and subpicture path as subtitles but needs no track. Each variant was captured 7 s in.
 
 | Variant (software decoding) | Marquee drawn | Subtitle drawn |
 |---|---|---|
@@ -329,7 +378,7 @@ through the same text renderer and subpicture path as subtitles but needs no tra
 
 What libvlc's log says in every variant: the track is decoded by `subsdec` (UTF-8; the ffmpeg decoder's "refusing to decode non validated
 subtitle codec" is its fallback skipping), the `freetype` text renderer loads and reads `/system/etc/fonts.xml`, the `marq` filter joins
-the subpicture chain, and the picture plays (218 to 231 frames in 9 s). One warning, "subpicture: original picture size is undefined",
+the subpicture chain, and the picture plays (218 to 231 frames in 9 s). One warning, "subpicture: original picture size is undefined",
 appears each time. No error names the text renderer. "can't get Subtitles Surface" appears only with the overlay surface on.
 
 **Conclusion:** overlay surface, video output module and font are ruled out. libvlc's own marquee is invisible too, so on Cast1 (armeabi-v7a)
@@ -340,7 +389,7 @@ Evidence frames: `docs/diagnostics/subtitle-variants.png` (git-ignored).
 ### Full matrix through the real player on Cast1 (build 0.1.252, `dev/player-probe.py matrix`)
 
 82 files with a video track, opened over HTTP in the real player and checked for a picture. After the probe was fixed to wait up to
-30 s and to accept a dark video (0.1.257): **79 show a picture, 3 do not**. The earlier first run had stopped after 49 files when the
+30 s and to accept a dark video (0.1.257): **79 show a picture, 3 do not**. The earlier first run had stopped after 49 files when the
 remote session expired; the probe now resumes and restarts the session.
 
 | File | Result | Notes |
@@ -349,11 +398,11 @@ remote session expired; the probe now resumes and restarts the session.
 | `sync_flash_beep.mp4` | black | not investigated |
 | `mangled_ts_junk_prefix.ts` | black | junk-prefix recovery does not work yet |
 | `real_oXRVlcC93JI.mp4` | **picture** (was a false failure) | a dark demo video, not a uniform fill |
-| `real_MFUa0ZCAS50.mp4` | black in the matrix, **picture in a direct run** | black for its first 5 s by design; see below |
+| `real_MFUa0ZCAS50.mp4` | black in the matrix, **picture in a direct run** | black for its first 5 s by design; see below |
 
 `real_MFUa0ZCAS50.mp4` in isolation: the coverage runner plays it from assets and over HTTP (245 frames shown, 0 lost). The real player
-run from a recipe (`dev/device/video-player-one.json`) shows a picture at 8 s and 20 s, then **the player activity is gone before 32 s**
-(`target-left-foreground`; no key was sent). So the file plays, but the player closes itself about 25 s in. Cause not yet known: the
+run from a recipe (`dev/device/video-player-one.json`) shows a picture at 8 s and 20 s, then **the player activity is gone before 32 s**
+(`target-left-foreground`; no key was sent). So the file plays, but the player closes itself about 25 s in. Cause not yet known: the
 failed-job evidence carries no logcat. Suspect the end-of-media or error path closing the screen early.
 
 **TextureView variants (build 0.1.258).** After a web search found VLC-Android [issue 2984](https://code.videolan.org/videolan/vlc-android/-/issues/2984)
@@ -364,7 +413,7 @@ discriminator is the Pixel (arm64): if libvlc draws the marquee there, the cause
 
 **Pixel 8 Pro (arm64-v8a, Android 17), build 0.1.259, baseline variant (SurfaceView, software decoding, marquee on, subtitle track selected).**
 Recipe `dev/device/subtitle-log-probe-phone.json` (a phone profile cannot take timed captures, so it keeps the final screenshot only). The picture
-plays (229 frames in 9 s) and **neither the marquee nor the subtitle is drawn**, as on Cast1. So the cause is not the armeabi-v7a build or
+plays (229 frames in 9 s) and **neither the marquee nor the subtitle is drawn**, as on Cast1. So the cause is not the armeabi-v7a build or
 Cast1: libvlc 3.7.2 draws nothing over the video in this app on either device. Suspects left: how this app sets libvlc up (options, the
 layout and surface order) or libvlc 3.7.2 itself. Cheapest reference test: official VLC for Android playing `sub_static_srt.mkv` on Cast1.
 
@@ -421,7 +470,7 @@ clock past 500&nbsp;ms as output, so it showed about 5&nbsp;s of black and close
 only with the file's own demuxer, so the remaining demuxers are tried and the screen then says "Nothing playable" (unit test
 `aForcedDemuxerThatOnlyMovesTheClockIsNotPlayback`, which fails on the old rule). **Not verified on Cast1 yet:** a deploy of the
 fix needs a build, and the working tree now carries another session's unfinished phone-video work, which I did not ship. The
-file is still **not recovered, and desktop VLC cannot play it either** (corrected 2026‑12‑11: an earlier note said desktop VLC skips the junk; its log shows the same "lost synchro" and "skipping 1728 bytes of garbage" lines but no stream is ever created). Evidence: the fixture is 4000 junk bytes plus a valid TS, so the real packets start at byte 4000 (alignment 52 of 188); both Android libvlc 3.7.2 (Cast1, `--verbose=2`, J‑6066da56a11e) and desktop VLC 3.0.23 resync at byte 9349, a wrong alignment, lose the PAT and PMT and reach end of file with no elementary stream. Control on the PC: `cvlc … --sout '#std{access=file,mux=mp4}'` writes 160 bytes for this file and a 111 KB MP4 with H.264 and AAC for the clean `ts_h264_aac.ts`; `ffprobe` and `ffmpeg` read the junk file fine. So the player matches VLC here; recovering it would go beyond VLC (strip the junk before libvlc sees it).
+file is still **not recovered, and desktop VLC cannot play it either** (corrected 2026‑12‑11: an earlier note said desktop VLC skips the junk; its log shows the same "lost synchro" and "skipping 1728 bytes of garbage" lines but no stream is ever created). Evidence: the fixture is 4000 junk bytes plus a valid TS, so the real packets start at byte 4000 (alignment 52 of 188); both Android libvlc 3.7.2 (Cast1, `--verbose=2`, J‑6066da56a11e) and desktop VLC 3.0.23 resync at byte 9349, a wrong alignment, lose the PAT and PMT and reach end of file with no elementary stream. Control on the PC: `cvlc … --sout '#std{access=file,mux=mp4}'` writes 160 bytes for this file and a 111 KB MP4 with H.264 and AAC for the clean `ts_h264_aac.ts`; `ffprobe` and `ffmpeg` read the junk file fine. So the player matches VLC here; recovering it would go beyond VLC (strip the junk before libvlc sees it).
 
 **3. `mov_prores_pcm.mov`: no picture, a ProRes decode gap.** The player plays the 3&nbsp;s clip and closes at its end
 (`ended at=2702 length=3000 output=true`, J‑88a98c9641a4), which is why every scripted capture shows Home. The coverage runner
