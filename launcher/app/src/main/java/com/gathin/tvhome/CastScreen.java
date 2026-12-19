@@ -297,7 +297,14 @@ final class CastScreen implements StreamScreens.Receiver {
     private void ended(boolean ours) {
         stopping = true; handler.removeCallbacks(look);
         observer.update(StreamScreens.State.ENDED, "");
-        if (!ours || !owned || appSession.isEmpty() || !receiverOpen()) { finish(); return; }
+        if (ours) closeAndFinish(); else finish();
+    }
+    /**
+     * Closes the receiver app, then lets the screen go: the screen goes back to its own display instead of sitting on an idle receiver
+     * nobody owns. Only while the phone still has the screen and the receiver is still the open app; never after a takeover.
+     */
+    private void closeAndFinish() {
+        if (!owned || appSession.isEmpty() || !receiverOpen()) { finish(); return; }
         closing = true;
         handler.postDelayed(() -> { if (!finished.get()) { Log.w(TAG, "the receiver did not confirm closing"); finish(); } }, STOP_MS);   // a failure guard, not the way out
         link.closeApp(appSession, closed -> handler.post(() -> { if (!closed) Log.w(TAG, "the receiver did not close"); finish(); }));
@@ -433,15 +440,17 @@ final class CastScreen implements StreamScreens.Receiver {
         });
     }
 
+    /** Our video is off the screen: close the receiver it played in. Somebody else's video in its place is theirs, and stays. */
     private void confirmStop(JSONObject payload) {
         if (!"MEDIA_STATUS".equals(payload.optString("type"))) return;
         JSONArray states = payload.optJSONArray("status");
         JSONObject item = states == null ? null : states.optJSONObject(0);
-        if (item == null || item.optLong("mediaSessionId", -1) != mediaSessionId || "IDLE".equals(item.optString("playerState"))) finish();
+        if (item != null && item.optLong("mediaSessionId", -1) != mediaSessionId) { owned = false; finish(); return; }
+        if (item == null || "IDLE".equals(item.optString("playerState"))) closeAndFinish();
     }
 
     private void awaitStop() {
-        if (finished.get()) return;
+        if (finished.get() || closing) return;
         if (SystemClock.elapsedRealtime() >= stopDeadline) { unconfirmed.run(); finish(); return; }
         handler.postDelayed(() -> { if (!finished.get()) { askStatus(++requestId); awaitStop(); } }, 500);
     }
