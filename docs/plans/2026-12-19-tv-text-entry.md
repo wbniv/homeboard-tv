@@ -135,7 +135,7 @@ The third run (0.1.383, 2026‑12‑20 01:34–01:47) covered the ordinary 1080p
 | Finding | Which TVs | Cause | Result |
 |---|---|---|---|
 | **A field across the whole screen was passed by** when a small button sat beyond it. Seen on the test screen only: Up from its first button passed the field above. | Every TV | The first fix above. Android prefers the control whose *centre* is nearest, and the middle of a wide field is far from a small button at the left. No real screen had that layout: `arrowsReachEveryField` tries every control beside every field on 12 screens, at both sizes. | Fixed. The field now answers with the part of it above or below the focused control. `arrowsVisitAWideFieldBetweenSmallButtons` fails without it. |
-| **A selected number is still added to** (1 makes 7 into 71) in calendar days. | Cast1, forced 4K and ordinary 1080p alike | Not proven. It also happens at 1080p, where Homeboard does nothing to the selection, so the TV's keyboard probably moves the cursor to the end when it opens. | Open. The typing window does take over the selection (tested), but on Cast1 that changes nothing. |
+| **A selected number is still added to** (1 makes 7 into 71) in calendar days. | Cast1, forced 4K and ordinary 1080p alike | The TV's keyboard. The test screen in 0.1.384 reports who moves the selection: "0–6 by the app", and once the keyboard is open, "6–6 by the keyboard". | Left alone: Homeboard doesn't fight the keyboard. What to do for short numbers is a design question in the [sweep](#interface-sweep). |
 | **A popup on the 4K drawing gets no keys.** Back closed the screen under the test popup, and the popup stayed. | 4K | The same one as the keyboard: the embedded window never has the focus. "Podcast options" and the icon picker in widget appearance are popups of this kind. Neither was opened. | Not part of this change: its own item in [TODO.md](../../TODO.md), "Pop-up menus get no remote keys on a 4K TV". |
 
 **What Will saw was probably the first defect.** It needs no 4K TV: after OK on "Feed address", the natural next press, Down,
@@ -210,6 +210,18 @@ device, and also finds places where a person needs to type and has no field at a
 8. Would picking be better than typing here (a number stepper, a list, or finishing on the phone)?
 9. **Missing:** is there something the person must name, search for or enter, with no way to type it?
 
+**Design question: replacing a short number.** The TV's keyboard puts the cursor after the old number, so a person must delete it
+before typing a new one. Calendar days is the only field that selects its text, but timer minutes and seconds behave the same.
+
+| Option | For the person | Cost |
+|---|---|---|
+| **Steps: − 7 +** (proposed for calendar days) | Left and Right change the number, with no keyboard at all. OK on the number still types. | A new control with its own layout, in English and Thai. Large numbers take many presses. |
+| Start empty, with the old number as the hint | Type 1 and it is 1. Back keeps the old number. | At 1080p the field itself is emptied and must be put back on Back. |
+| A Clear button beside the field | Plain to see, but one more stop for the arrows on every number field. | Small. |
+| Leave it | Delete, then type. | None. |
+
+It needs a mockup and Will's choice before it is built.
+
 **Output:** one table in this plan with a row per place and a column per device. Each cell says *works*, *broken*, *missing* or
 *not applicable*, with how it was checked (device, test or code), or *not checked*. A cell read only from code says so.
 
@@ -272,16 +284,17 @@ The sweep doesn't hold back the 4K fix, which can land first.
 
     ```
     $ git rev-parse HEAD; git status --short | wc -l
-    9127eddf833802420f17b04a1a4b5462d990907a
+    1d616339f616e98e19888f53ea8fad8d13c56cd3
     0
     $ task check; echo "check exit $?"
-    BUILD SUCCESSFUL in 15m 33s
+    BUILD SUCCESSFUL in 4m 33s
     check exit 0
-    (unit tests, summed from launcher/app/build/test-results) tests 1439 failures 0 errors 0 skipped 2
+    $ task build; echo "build exit $?"
+    build exit 0
+    (unit tests, summed from launcher/app/build/test-results) tests 1454 failures 0 errors 0 skipped 2
     ```
 
-    **PASS** on `9127edd`. The run before the commit had failed lint on `AppCompatCustomView`; `TextEntry.Field` now has the
-    same exemption as the app's other custom views.
+    **PASS** on `1d61633` (0.1.384), the code that was installed on Cast1. The commit after it changes the end-to-end script and this plan only.
 
 5. Cast1, debug probe, embedded path: OK on a plain field opens no keyboard; OK on a `TextEntry` field opens the typing window and Android's keyboard; typing and ✓ return the text.
 
@@ -295,7 +308,21 @@ The sweep doesn't hold back the 4K fix, which can land first.
 
     <a href="2026-12-19-tv-text-entry/cast1-4k-feed.png"><img src="2026-12-19-tv-text-entry/cast1-4k-feed.png" width="480" alt="Cast1, forced 4K drawing: the typing window for the feed address with Android's keyboard"></a>
 
-    **PASS** by hand.
+    The same on 0.1.384, session J‑96db17fc3c69, by the script:
+
+    ```
+    $ JOB=J-96db17fc3c69 node dev/tv-text-entry-e2e.cjs; echo "e2e exit $?"
+    ok   the dashboard is drawn through the embedded 3840×2160 surface
+    ok   an ordinary EditText there gets no keyboard: its window has no focus
+    ok   OK on a TextEntry field opens the typing window and Android's keyboard
+    ok   Back closes only the keyboard
+    ok   OK on Done puts the text in the field
+    ok   Back again cancels and keeps the old text
+    e2e exit 0
+    ```
+
+    **PASS.** The run just before it stopped after the fourth line: the field said "afterq", but the script read only the top 45% of
+    the frame, and the field is now lower than that. It reads 57% now. The app was not changed between the two runs.
 
 6. Cast1, debug probe, Add podcast → Discover: type a name with the remote, accept, reach Search.
 
@@ -327,6 +354,15 @@ The sweep doesn't hold back the 4K fix, which can land first.
     **PASS.**
 
 9. The release build has no `TextEntryProbeActivity`.
+
+    ```
+    $ dev/container.sh run ./gradlew --no-daemon :app:processReleaseMainManifest :app:compileReleaseJavaWithJavac; echo "release exit $?"
+    release exit 0
+    release manifests with the probe: 0 of 3
+    release classes: TextEntry$TypingWindow.class TextEntry$Field.class TextEntry.class
+    ```
+
+    **PASS** on `1d61633`.
 
 10. On a 4K TV: step 6 on the real dashboard.
 
@@ -414,22 +450,24 @@ The sweep doesn't hold back the 4K fix, which can land first.
     The TV had no Android widgets before or after, and was left on Google TV Home. One slip in the first run started the TV's
     podcast, as noted above.
 
-    **PASS,** except the selected number.
+    The wide field on 0.1.384: Down from "Before" and Up from "Podcasts" both land on "After" (both passed it by on 0.1.383).
+
+    **PASS,** except the selected number, which is the TV keyboard's doing.
 
 ### Checklist
 
-- [ ] **Steps recorded.**
+- [x] **Steps recorded.** 1 to 9, 12 and 13. Step 10 was not run, and step 11 is the sweep, which follows this landing.
 - [x] **Tests.** 33 new: `TextEntryTest` (31) and `TextEntryGuardTest` (2). Counts under steps 2 and 12.
 - [x] **Regression guard.** Fails on `main`, passes here (steps 1 to 3 and 12).
-- [ ] **Baseline failures.**
+- [x] **Baseline failures.** None in `task check`. `task release` fails on `main` on a lint error in `ScopeCaptureService`, which has its own TODO item; here the release code was compiled instead.
 - [x] **Generated files fresh.** n/a: nothing generated ships. The mockups were rendered again after their last change.
-- [ ] **Real target.**
-- [ ] **Before and after evidence.**
-- [ ] **Shared state restored.**
+- [x] **Real target.** Cast1, 0.1.380 to 0.1.384, four runs. Not a 4K TV.
+- [x] **Before and after evidence.** Test output in steps 1 and 12, frames in steps 5 and 8. Frames that show the home's location are not in the repository.
+- [x] **Shared state restored.** Cast1 is on Google TV Home, with no session open. It had no Android widgets before or after. The podcast position moved in the first run, as noted above.
 - [x] **Docs.** A rule in [AGENTS.md](../../AGENTS.md), this plan and the [plan index](README.md).
-- [ ] **TODO.**
-- [ ] **Commits.**
-- [ ] **Cleanup.**
+- [ ] **TODO.** The item on `main` stays in progress until the sweep is done. The pop-ups and the debug probe screens have their own items there.
+- [x] **Commits.** On `tv-keyboard`: `9127edd` (0.1.380), `6f92b64` (0.1.381), `0b1f52d` (0.1.383), `1d61633` (0.1.384), then the end-to-end script and this record. 0.1.382 is another build's number.
+- [ ] **Cleanup.** After the landing: the worktree and branch, and the frames saved from Cast1.
 
 ### Not verified
 

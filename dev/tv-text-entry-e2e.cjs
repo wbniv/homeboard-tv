@@ -16,7 +16,7 @@ let job=process.env.JOB,started=false,shots=0;
 // One area of the frame, light text made dark: read whole, the typing window, the keyboard and the screen behind get mixed up.
 const area=(file,crop,mode)=>execFileSync('tesseract',['-','stdout','--psm',mode],{input:execFileSync('ffmpeg',['-v','error','-i',file,'-vf',`crop=${crop},negate`,'-f','image2pipe','-c:v','png','-'],{maxBuffer:1<<26}),encoding:'utf8',stdio:['pipe','pipe','ignore']}).replace(/\s+/g,' ');
 const frame=()=>{const out=task('chromecast:remote-frame','JOB='+job),m=out.match(/"path": "([^"]+)"/);if(!m)fail('no frame from the session: '+out.slice(-200));
-  const top=area(m[1],'iw*11/16:ih*3/10:iw*5/32:ih*3/100','11'),bottom=area(m[1],'iw*7/16:ih*35/100:iw*9/32:ih*65/100','6'),page=area(m[1],'iw:ih*45/100:0:0','6');
+  const top=area(m[1],'iw*11/16:ih*3/10:iw*5/32:ih*3/100','11'),bottom=area(m[1],'iw*7/16:ih*35/100:iw*9/32:ih*65/100','6'),page=area(m[1],'iw:ih*57/100:0:0','6');
   const window=/fter: TextEntry/.test(top)&&!/Before/.test(top),typed=(window?top:page).match(/fter: TextEntry\s+\S?fter(q*)/);   // the cursor may hide the a
   return {file:m[1],text:page,window,keyboard:/z ?x ?c ?v/i.test(bottom),typed:typed?'after'+typed[1]:null};};
 const keys=list=>{const out=task('chromecast:remote-sequence','JOB='+job,'KEYS='+list);if(!/"state": "applied"/.test(out))fail('keys not applied: '+out.slice(-200));};

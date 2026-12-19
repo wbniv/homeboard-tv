@@ -1,10 +1,16 @@
 | Date | Change |
 |------|--------|
+| [2026-12-20](https://github.com/wbniv/homeboard-tv/commit/1d61633) | TV text entry: a field as wide as the screen is no longer skipped (0.1.384) |
 | [2026-12-20](https://github.com/wbniv/homeboard-tv/commit/0b1f52d) | Dialogs always show where the focus is, and arrows leave a line of text at once |
 | [2026-12-20](https://github.com/wbniv/homeboard-tv/commit/6f92b64) | Text entry: arrows reach every field, and open 4K screens keep their focus and size |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/9127edd) | Text fields: the remote gets Android's keyboard on a 4K TV too (0.1.380) |
 
 <!--history-meta v1
+1d61633	author	Will Norris
+1d61633	added	76
+1d61633	deleted	3
+1d61633	files	1
+1d61633	body	Android prefers the next control whose centre is nearest, so a full-width\nfield lost to a small button beyond it. The field now answers with the part\nof it above or below the focused control. Seen on Cast1 on the test screen;\na new test fails without it, and the way out of every field is checked too.\n\nThe test screen also says who moved a field's selection. The plan records\nthe third Cast1 run.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 0b1f52d	author	Will Norris
 0b1f52d	added	30
 0b1f52d	deleted	3
