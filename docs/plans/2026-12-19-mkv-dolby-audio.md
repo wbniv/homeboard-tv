@@ -367,7 +367,7 @@ follow-up. The last one depends on the time measured in step 4.
   [MKV test record](../testing/2026-12-18-nest-mkv-conversion.md)'s engine table (Pixel decoders now known): all three updated
 - [x] TODO: this item, and the audio half of **MKV converter choice**: marked `[verify T3]`; the H.265 half is left open
 - [x] Commits: on main: `8b28651` (build), `6f5b42a` (merge of main), `68adc1b` (TODO), pushed
-- [x] Cleanup: worktree and branch removed (`dolby-audio` and the detached baseline worktree; `artifacts/mkv-fixtures` left on purpose for step 4)
+- [x] Cleanup: worktree and branch removed (`dolby-audio` and the detached baseline worktree; its generated `artifacts/mkv-fixtures` went with it, and step 4 regenerates them with `dev/mkv-fixtures.sh --samples --long`)
 
 **Built differently from the plan, and why:**
 

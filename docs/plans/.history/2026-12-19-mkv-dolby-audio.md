@@ -1,10 +1,16 @@
 | Date | Change |
 |------|--------|
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/c3e2635) | Dolby audio plan: commits and cleanup recorded |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/8b28651) | MKVs with Dolby audio play with sound on Cast screens |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/a6d3294) | Dolby audio plan: decided, Will said yes to Media3 Transformer |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/65a1730) | Plan: MKVs with Dolby audio play with sound on Cast screens |
 
 <!--history-meta v1
+c3e2635	author	Will Norris
+c3e2635	added	2
+c3e2635	deleted	2
+c3e2635	files	1
+c3e2635	body	Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 8b28651	author	Will Norris
 8b28651	added	137
 8b28651	deleted	11
