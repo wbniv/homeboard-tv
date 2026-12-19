@@ -268,6 +268,18 @@ both fixes on: Stream*, *Screen*, Pairing*, Cast* -> 400 tests, 0 failures, 0 er
 
 PASS. TalkBack itself was not run: the test checks that the layout's order is the same order and that nothing overrides it.
 
+### The build for the device steps: 0.1.365
+
+```text
+commit 0072f4d (main 8cb6092 + stream-volume), 2026-12-19T09:20:52Z
+task check exit 0 · tests 1445, failures 0, errors 0, skipped 2 · 190 classes · lintDebug in the same run
+task build exit 0 · versionCode 365
+sha256 e4103ce212769cdad411a9c92dc4eb0925293f3f8fb22482dbe3603cf5bc66f5  artifacts/frozen/0.1.365/homeboard.apk
+earlier: background check 20261219T074802Z on b542395 (0.1.361): passed, 8 shards and lint, no failures
+```
+
+PASS. Frozen, not installed.
+
 ### The key run: steps 4–9 without touch
 
 The Pixel must be left alone for the whole run: a person who opens another app ends the session (`G-3d092b880ff4`, 2026‑12‑19
