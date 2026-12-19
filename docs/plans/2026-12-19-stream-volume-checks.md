@@ -3,9 +3,9 @@
 19 December 2026 · Verification plan and one fix · TODO item **Phone streaming volume** ([TODO.md](../../TODO.md)) ·
 design: [Volume from the phone](2026-12-14-multi-screen-broadcast.md#volume-from-the-phone)
 
-**Status:** built vs designed written down (below); the reset on a new video is fixed in code with regression tests;
-installed on the Pixel as 0.1.361. The device steps 4–8 have not run: the Pixel has been stuck in coordinator recovery
-since 2026‑12‑19 07:52Z (step 4).
+**Status:** built vs designed written down (below). Three defects are fixed in code with regression tests: the reset on a new video,
+Mute and the sliders out of a keyboard's reach, and a sound kept for only one of a paired TV's two routes. The build for the device
+steps is 0.1.365, on top of pairing. Steps 4–9 have not run: they need about 25 minutes in which nobody touches the Pixel.
 
 ## Built vs designed
 
@@ -111,6 +111,34 @@ reports). It does not change the sound on Project Room's built-in receiver (Will
 trial), and it changes the Nest's volume for everything else too: alarms, the Assistant, other apps.
 
 No screen looks different, so this fix has no mockup: the row is the same; only the number it starts at changes.
+
+## The second finding: Mute cannot be reached with a keyboard
+
+The page was laid out at the Pixel's size in a test and walked with the arrow keys (`StreamKeysTest`, 2026‑12‑19). By position
+alone, with no order set:
+
+- **One screen:** Down goes from the volume slider to "Add a screen", past Mute. Left and Right on a slider turn it, so they do not
+  lead to Mute either, unless the slider is at its end.
+- **Two screens:** Down reaches both Mutes but passes both sliders.
+
+A screen reader is not affected: it goes by the order of the layout, and its volume actions step the slider by 5. For a keyboard or a
+switch it breaks the design's accessible volume control, so it is fixed: `StreamActivity.keyOrder` links each screen's controls with
+`nextFocus` ids, in the layout's order, every time the rows change. Down from the transport passes each screen's Remove (with two or
+more screens), slider and Mute, then "Add a screen", "Change screen" (with one) and "Choose another video"; Up goes back the same way.
+
+Rejected: overriding `focusSearch` on the page. A `ScrollView` that can scroll moves the focus itself and asks only for the ids, so
+the order would be lost on exactly the pages that are too long for the screen.
+
+## The third finding: pairing gives one TV two routes, and the sound was kept for only one
+
+Found while merging [pairing](2026-12-19-prefer-homeboard-pairing.md) (0.1.364) on 2026‑12‑19. A paired TV plays in Homeboard when it
+is connected and through Cast when Homeboard is not open there, so the same TV is `homeboard:…` one time and `cast:…` another. The
+remembered sound was kept under that id: a TV turned down to 30 % through Cast would have played at full volume in Homeboard, and the
+other way round. The merge had no conflict here and no test failed.
+
+`ScreenSound.same` now records that the two ids are one screen, and both read and write one sound. `ScreenFinder.screens` calls it
+only while the TV is connected, because only then has the TV at that address proved who it is. If both already had a sound, the
+Homeboard TV's stands.
 
 ## Question for Will: which volume should a Cast row name?
 
@@ -225,6 +253,63 @@ can hold Will's notifications and stay private (`docs/diagnostics/`, gitignored;
    level, then PLAY, with no PLAYING status at 100 %; the row shows the step 5 level. (Regression for the finding.)
 8. Let a screen end or stop it: its row loses the volume controls (hidden when unavailable).
 9. After: finish the group inside its duration; `cast:receiver-status` shows the Nest as found in step 3.
+
+### Regression tests for the second and third findings
+
+2026‑12‑19, on the merge with pairing (`a69d852` plus the two fixes, now `36fb67f` and `3173aac`), in the build container:
+
+```text
+both fixes switched off: StreamKeysTest, ScreenFinderTest, StreamSessionTest -> 9 FAILED
+  StreamKeysTest (6): order for one screen, two screens, Thai, a scrolling page, a removed screen; slider then Mute
+    one screen: expected [Volume · kitchen, Mute kitchen, Add a screen, ...] but was [Mute kitchen, Add a screen, ...]
+  ScreenFinderTest (2), StreamSessionTest (1): "not its own level"
+both fixes on: Stream*, *Screen*, Pairing*, Cast* -> 400 tests, 0 failures, 0 errors, 1 skipped; BUILD SUCCESSFUL
+```
+
+PASS. TalkBack itself was not run: the test checks that the layout's order is the same order and that nothing overrides it.
+
+### The key run: steps 4–9 without touch
+
+The Pixel must be left alone for the whole run: a person who opens another app ends the session (`G-3d092b880ff4`, 2026‑12‑19
+08:57Z: one key was sent, then another app came to the front, and the job ended as `target-process-unverified`, cleanup verified).
+Keys go through `task -d ~/chromecast-coordinator chromecast:input:sequence JOB=… KEYS='…'`; `input-hold` is refused in a phone
+session. Every row is one sequence, then one frame that is opened before the next row. If the focus is not where the row says,
+stop there. Never tick or use Project Room.
+
+| # | Keys | Expected afterwards | Step |
+|---|---|---|---|
+| 0 | install 0.1.365, start the group, first frame | the job's installed hash is the frozen APK's; "Choose a screen", nothing chosen | 2 |
+| 1 | `DOWN` | focus on **Choose a screen** (the first arrow only shows the focus) | – |
+| 2 | `CENTER` | the list is open, nothing ticked; note kitchen's row number *n* and the number of rows *m* | – |
+| 3 | `BACK` | the list is closed, still nothing chosen: the harmless rehearsal | – |
+| 4 | `CENTER` | the list is open again; read *n* and *m* from this frame, not from row 2 | – |
+| 5 | `DOWN` × *n* (one fewer if a row already has the focus) | focus on **kitchen** | – |
+| 6 | `CENTER` | only kitchen is ticked, Use is enabled | – |
+| 7 | `DOWN` × (*m* − *n* + 1), then `RIGHT` | focus on **Use** (Down lands on Cancel) | – |
+| 8 | `CENTER` | list closed, "Ready to stream to kitchen" | – |
+| 9 | `DOWN` | focus on **Stream to kitchen** | – |
+| 10 | `CENTER`, frames until "Playing" | kitchen's row shows slider, percentage and Mute with its icon | 4 |
+| 11 | `DOWN`, one at a time, at most 8 | focus on **Volume · kitchen** | – |
+| 12 | `LEFT*14` (from 100 %; otherwise one press per 5 %) | the row says 30 %, the slider keeps the focus | 5 |
+| 13 | `DOWN` | focus on **Mute** | – |
+| 14 | `CENTER` | "Unmute" with the muted icon, "Playing · Muted" | 6 |
+| 15 | `CENTER` | "Mute" again, 30 % | 6 |
+| 16 | `UP*2` | focus on **Pause** | – |
+| 17 | `LEFT*2` | focus on **Stop** | – |
+| 18 | `CENTER` | the stream has stopped, no volume controls, kitchen still chosen | 8 |
+| 19 | `DOWN`, one at a time, at most 4 | focus on **Stream to kitchen** | – |
+| 20 | `CENTER`, frames until "Playing" | the row says 30 %, never 100 % | 7 |
+| 21 | `DOWN`, one at a time, at most 8 | focus on **Volume · kitchen** | – |
+| 22 | `UP`, then `LEFT*2` | focus on **Stop** | – |
+| 23 | `CENTER` | stopped, no volume controls | 8 |
+| 24 | finish the group, read its log, `cast:receiver-status` | paused LOAD, `start volume`, PLAY at 30 %; Backdrop, 76 %, not muted | 5, 7, 9 |
+
+The Nest's own volume is read at row 24 and not during play, because the group owns the Nest until it ends. If kitchen's slider
+does not start at 100 %, a level is already remembered; that is expected from the second run on.
+
+**Time: 25 min.** About 23 rows at about 30 s (measured: a sequence 15 s, a frame 7 s, the check in between) is 12 min. The
+install takes 2 min 30 s with its queueing (it ran 29 s), the group's start 1 min, the two video starts about 1 min each and the
+finish with the Nest's read-back 2 min. That is 20 min, plus 5 min for rows that need a second frame.
 
 ### Checklist
 

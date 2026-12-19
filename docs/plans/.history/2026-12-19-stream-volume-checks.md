@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/d412c8a) | Stream volume plan: second touch fault recorded, cause of the first corrected |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/c95c9ef) | Stream volume checks: steps 2 and 3 pass, step 4 stopped by the coordinator's touch fault |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/c9d17df) | Version 0.1.361: Pixel install of the stream volume fix with main's Dolby build (J-7eb580fd7ae2) |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/b542395) | Stream volume: a mute reported as level 0 keeps the level, and a device's own volume is never given back |
@@ -7,6 +8,11 @@
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/44cd3bc) | Phone streaming volume: built vs designed, the reset finding, device checks plan |
 
 <!--history-meta v1
+d412c8a	author	Will Norris
+d412c8a	added	18
+d412c8a	deleted	4
+d412c8a	files	1
+d412c8a	body	Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 c95c9ef	author	Will Norris
 c95c9ef	added	39
 c95c9ef	deleted	2
