@@ -59,4 +59,6 @@
     <string name="hb_cleanup_title">TV cleanup</string>
     <string name="hb_cleanup_intro">Soon Homeboard will switch off TV apps you don\'t use, and switch them back on whenever you like, right here with the remote.</string>
     <string name="hb_cleanup_setup">It isn\'t ready yet. Nothing on this TV has been changed.</string>
+    <!-- Screen reader: "Double-tap to type", on a text field (TextEntry). -->
+    <string name="hb_text_type">type</string>
 </resources>

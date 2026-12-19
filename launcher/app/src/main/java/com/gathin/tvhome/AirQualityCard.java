@@ -254,7 +254,7 @@ final class AirQualityCard {
         LinearLayout.LayoutParams captionLp = new LinearLayout.LayoutParams(-1, -2);
         captionLp.topMargin = dp(14);
         form.addView(caption, captionLp);
-        EditText input = new EditText(activity);
+        EditText input = TextEntry.field(activity, palette, label);
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL
                 | InputType.TYPE_NUMBER_FLAG_SIGNED);

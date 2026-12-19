@@ -224,7 +224,7 @@ final class RainWidgetController {
         TextView privacy = new TextView(activity); privacy.setText(s(R.string.hb_rain_privacy)); form.addView(privacy); return form;
     }
     private EditText field(LinearLayout form, String label, String value, boolean number) {
-        EditText e = new EditText(activity); e.setSingleLine(true); e.setHint(label); e.setContentDescription(label);
+        EditText e = TextEntry.field(activity, PaletteColors.from(0xff101824), label); e.setSingleLine(true); e.setHint(label); e.setContentDescription(label);
         e.setInputType(number ? InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED : InputType.TYPE_CLASS_TEXT);
         e.setText(value); form.addView(e, new LinearLayout.LayoutParams(-1,-2)); return e;
     }

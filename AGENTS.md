@@ -35,6 +35,9 @@ docs/plans/2026-11-15-project-foundation.md and docs/upstream/README.md first.
   Other network integrations, scheduled scenes and Play release signing remain future work.
 - Apply the shared [Alan Cooper design filter](/home/will/docs/howtos/alan-cooper-design-filter.md) to every new or revised UI design. Record its application in the relevant project plan; reuse the shared guidance instead of reconstructing it.
 - Keep mockups and the workflow diagram current before implementing a new UI workflow.
+- Make every text field with `TextEntry.field`, never `new EditText`: on a 4K TV the dashboard
+  has no window focus, so Android opens no keyboard for an ordinary field. A test enforces it;
+  see [the text entry plan](docs/plans/2026-12-19-tv-text-entry.md).
 - Every current and future widget type must provide a full-screen presentation with
   more data and/or more detailed data, opened from the widget with click/short OK.
   Back and a visible Restore dashboard action must restore the original Home page,
