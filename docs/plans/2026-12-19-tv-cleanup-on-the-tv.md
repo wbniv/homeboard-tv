@@ -234,7 +234,10 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
   ask people to grant it with `adb`; it is what lets Homeboard switch Wireless debugging and the helper back off.
 - **Wireless debugging left as found**; Developer options and the 7‑day limit never changed by Homeboard.
 - **The client library:** libadb-android under Apache‑2.0, with its LGPL‑3.0 SPAKE2 dependency, vendored. Homeboard's
-  source is public under MIT, so the LGPL's relinking terms are met by rebuilding.
+  source is public under MIT, so the LGPL's relinking terms are met by rebuilding. Will, 2026‑12‑19: "A, as long as the
+  APK stays GPL because of libvlc anyway." The APK is distributed under GPL‑3.0‑or‑later terms already (see
+  [third-party notices](../../THIRD_PARTY_NOTICES.md)); if libvlc is ever rebuilt without its GPL parts, revisit this
+  choice and use a permissive SPAKE2 implementation.
 - **Profiles ship in the APK**, from the same JSON the companion reads; no download, no brand-level fallback.
 - **The interim screen stays reachable** with an honest "not ready yet", rather than hiding the entry.
 - **The companion and coordinator transport stay** as developer and test tools; the app never talks to the coordinator.

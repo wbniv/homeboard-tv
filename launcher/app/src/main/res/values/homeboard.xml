@@ -145,6 +145,7 @@
     <string name="hb_version">"Version "</string>
     <string name="hb_a_customizable_home_screen_for_your_tv_built_on_cleanyourtv">"A customizable home screen for your TV, built on CleanYourTV."</string>
     <string name="hb_project_sources_licenses">"PROJECT SOURCES &amp; LICENSES"</string>
+    <string name="hb_license_notice">"The source code is MIT. The installed app includes the VLC engine (GPL-2.0 or later), so the app as a whole is distributed under GPL-3.0 or later. Complete source: github.com/wbniv/homeboard-tv"</string>
     <string name="hb_homeboard_tv_source">"Homeboard TV source"</string>
     <string name="hb_project_repository">"Project repository"</string>
     <string name="hb_cleanyourtv_source">"CleanYourTV source"</string>

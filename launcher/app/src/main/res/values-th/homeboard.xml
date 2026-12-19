@@ -145,6 +145,7 @@
     <string name="hb_version">"เวอร์ชัน "</string>
     <string name="hb_a_customizable_home_screen_for_your_tv_built_on_cleanyourtv">"หน้าหลักสำหรับทีวีที่ปรับแต่งได้ สร้างจาก CleanYourTV"</string>
     <string name="hb_project_sources_licenses">"ซอร์สโครงการและใบอนุญาต"</string>
+    <string name="hb_license_notice">"ซอร์สโค้ดใช้สัญญาอนุญาต MIT แต่แอปที่ติดตั้งรวมเอนจิน VLC (GPL-2.0 หรือใหม่กว่า) จึงเผยแพร่แอปทั้งชุดภายใต้ GPL-3.0 หรือใหม่กว่า ซอร์สโค้ดฉบับสมบูรณ์: github.com/wbniv/homeboard-tv"</string>
     <string name="hb_homeboard_tv_source">"ซอร์ส Homeboard TV"</string>
     <string name="hb_project_repository">"คลังซอร์สโครงการ"</string>
     <string name="hb_cleanyourtv_source">"ซอร์ส CleanYourTV"</string>

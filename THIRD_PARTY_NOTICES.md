@@ -66,3 +66,23 @@ file hashes are retained in `vendor/cleanyourtv-cleanup/LICENSE` and
 `3ece7766ad5d6af79a2c4dd73e77b4b9623dfeca`. These computer-side files are not bundled
 into the TV APK. The Homeboard companion uses an additional strict policy/journal
 adapter and coordinator-owned inspection; upstream direct transport is not copied.
+
+## How the APK is licensed
+
+The repository source is MIT (see [LICENSE](LICENSE)). The distributed APK is a combination:
+
+- Homeboard's own source: MIT.
+- libvlc-all 3.7.2 (VideoLAN): GPL‑2.0‑or‑later. Its Maven POM says LGPL‑2.1, but the shipped `libvlc.so`
+  includes x264 and states "Licensed under the terms of the GNU General Public License, version 2 or later."
+- Apache‑2.0 libraries: AndroidX, Media3, ZXing, Lottie and the Projectivy API.
+- nanohttpd 2.3.1: BSD‑3‑Clause. Outfit font: SIL Open Font License.
+- spake2-java (through libadb-android, for the TV cleanup, being added): LGPL‑3.0.
+
+Because of the GPL parts, the APK as a whole is distributed under GPL‑3.0‑or‑later terms (GPL‑2.0‑or‑later
+permits version 3, and Apache‑2.0 and LGPL‑3.0 code can be combined under it). The complete corresponding source,
+including the build files, is the [Homeboard TV repository](https://github.com/wbniv/homeboard-tv) at the tag or
+commit the APK was built from. libvlc's own source is in VideoLAN's
+[libvlcjni](https://code.videolan.org/videolan/libvlcjni) and VLC repositories.
+
+If libvlc is ever rebuilt without its GPL parts, revisit the ADB client choice for the TV cleanup and use a
+permissive SPAKE2 library.

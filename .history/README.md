@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/bff3ffa) | Streaming: added screens join in place and muted; Change, Put it back, scan to add |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/d4efc8f) | Add noticeboards, shared widget appearance and touch sizing fix |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/9d4f891) | Add touch navigation and adaptive phone and tablet settings |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/62abdb3) | Polish podcast cards and add feed discovery and phone subscriptions |
@@ -36,6 +37,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/b2c5553) | homeboard: initialize TV dashboard project |
 
 <!--history-meta v1
+bff3ffa	author	Will Norris
+bff3ffa	added	1
+bff3ffa	deleted	0
+bff3ffa	files	1
+bff3ffa	body	A screen added to a running video loads where the others are, a little\nahead for the time loading takes, and is moved once, alone, if it is more\nthan 2 s off. The others are sent nothing. It makes no sound until it is\nunmuted: a Homeboard TV opens the video silent, a Cast screen loads it\npaused, mutes it and then plays. A screen that cannot confirm the mute\ndoes not start. A device muted as a whole gets its sound back at the end.\n\nChange screen carries on from the same point with sound, and the old\nscreen plays until the new one does. Remove offers Put it back for 10 s.\nScanning another TV's code during a stream offers to add it. The next\nvideo stays silent on a screen that is muted.\n\nCo-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPkvbQYRXDg4Q3ikhX
 d4efc8f	author	Will Norris
 d4efc8f	added	3
 d4efc8f	deleted	0
