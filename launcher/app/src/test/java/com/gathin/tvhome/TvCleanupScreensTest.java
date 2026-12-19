@@ -293,7 +293,7 @@ public class TvCleanupScreensTest {
     /** Android Settings covers Homeboard and the menus close with the pause; the visit comes back by itself. */
     /** Homeboard deletes every Android widget on its host that its layout does not mention, and these screens may have another layout. */
     @Test public void theTestScreensNeverUseTheHouseholdsWidgetHost() {
-        for (Class<? extends MainActivity> screen : List.of(CleanupInfoProbeActivity.class, CleanupMeasureActivity.class, CleanupReopenActivity.class))
+        for (Class<? extends MainActivity> screen : List.of(CleanupInfoProbeActivity.class, CleanupReopenActivity.class))
             assertNotEquals(screen.getSimpleName(), AndroidWidgetHostController.HOST_ID, org.robolectric.Robolectric.buildActivity(screen).get().androidWidgetHostId());
     }
 

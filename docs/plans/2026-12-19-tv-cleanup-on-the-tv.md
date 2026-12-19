@@ -433,6 +433,23 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
    restore, and compare the package states with the inspection before.
 10. `task check` passes.
 
+    On the branch with main merged in (2026‑12‑19):
+
+    ```
+    $ task check
+    Ran 7 tests in 0.194s
+    OK
+    Ran 81 tests in 53.591s
+    OK
+    Ran 9 tests in 0.443s
+    OK
+    > Task :app:lintDebug
+    BUILD SUCCESSFUL in 13m 5s
+    ```
+
+    **PASS**: 1507 app tests, 0 failed, 2 skipped. The first run failed one test, which keeps every command to the TV in
+    `CleanupCommands`: a debug screen for the step 9 readings sent its own. The screen was removed, not the rule.
+
 ### Findings on Cast1, 2026‑12‑19
 
 - **spake2-java 2.2.1 could not pair.** Its Ed25519 arithmetic overflowed and sign-extended a byte, so the right code
@@ -489,11 +506,11 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
 - **A release knows no rehearsal app.** In a release APK built from the branch (sha256 `4440ed1e…464f`), neither
   `org.example.rehearsal` nor the names of the cleanup debug screens, nor the commands they send, occur in the code or
   the manifest; two strings that belong there were found, so the search works. `task release` itself stops at a lint
-  error in `ScopeCaptureService.java`, which main has too: the APK was built with `:app:assembleRelease` alone.
+  error in `ScopeCaptureService.java`, a file this branch does not change: the APK was built with `:app:assembleRelease` alone.
 - **A test screen could delete a TV's real Android widgets.** Homeboard deletes every widget its layout does not mention,
   also when a screen resumes, and the cleanup probe had a layout of its own. Found in the source by another agent. Cast1's
   four dashboard pages show no "Widget unavailable" tile, so nothing on them was lost. A widget kept only in the undo
-  history could not be checked. The three cleanup test screens now have a widget host of their own, tested.
+  history could not be checked. The cleanup test screens now have a widget host of their own, tested.
 - **The report said "Nothing was changed" right after switching off the last app** (0.1.371). It now says how many apps
   Homeboard has switched off.
 
@@ -531,7 +548,8 @@ the Chromecast with Google TV HD and 4K (build `UTTC.250917.004`), read against 
 | Home screen rows | None of the 15 is the Home app, which draws them; whether one supplies a row was not tested |
 | Storage | Switching off an app that came with the TV removes nothing from the system partition; not measured further |
 
-This is one reading, on a TV used for tests. An app that was not running then may run at another time.
+A debug screen took these readings, read-only; it is no longer in the code, because only `CleanupCommands` may send a
+command to the TV (commit `dba7807` has it). This is one reading, on a TV used for tests. An app that was not running then may run at another time.
 
 **The options:**
 

@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/791b848) | TV cleanup plan: the release holds no rehearsal app or cleanup debug screen |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/0483cb8) | TV cleanup plan: checklist and what is not verified |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/b99aa28) | TV cleanup plan: first-time setup passes on Cast1 |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/dba7807) | TV cleanup: offers only apps that Android's Settings can switch back on |
@@ -11,6 +12,11 @@
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/b6a86e7) | Plan: TV cleanup on the TV itself, no computer and no coordinator |
 
 <!--history-meta v1
+791b848	author	Will Norris
+791b848	added	4
+791b848	deleted	0
+791b848	files	1
+791b848	body	Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 0483cb8	author	Will Norris
 0483cb8	added	22
 0483cb8	deleted	9
