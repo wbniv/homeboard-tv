@@ -17,7 +17,7 @@ installed; existing favorite lists are preserved. [Screenshot evidence](docs/tes
 
 | On your dashboard | What you can do |
 |---|---|
-| Rain | See the next 24 hours by hour and six daily forecasts; use TV location or choose a city, address or coordinates. |
+| Rain | See the next 24 hours by hour and six daily forecasts; use TV location or choose a city, address or coordinates. |
 | Calendar | Browse holidays, locally calculated Wan Phra and flower-work dates; check offline coverage and refresh sources. |
 | Air quality | View nearby hourly PM2.5 model estimates or Bangkok station averages, with 24-hour and 30-day trends. |
 | Favorites | Keep apps in a scrolling row; fresh dashboards start with YouTube when installed. All Apps is to the right. |
@@ -191,7 +191,7 @@ and [validation record](docs/testing/2026-11-17-favorites-container.md).
 Add **Home settings → Widgets / Restore → Add widget → Rain**. Rain defaults to
 device location and uses an existing location permission automatically. Hold OK →
 Location to choose a fixed city, coordinates or street address, or return to
-Device location · Automatic. The default is the next 24 hours by hour followed by six daily forecasts;
+Device location · Automatic. The default is the next 24 hours by hour followed by six daily forecasts;
 both ranges, units, label and cloud animation are configurable per widget.
 
 Hold OK for configuration and size presets. The default dashboard uses a shallow
@@ -294,7 +294,9 @@ The imported CleanYourTV source is MIT-licensed, copyright 2026 Gathin; see [LIC
 New Homeboard TV code is offered under the same MIT terms. Bundled font terms and other notices
 remain in their original files; see [third-party notices](THIRD_PARTY_NOTICES.md).
 
-The repository source stays MIT. The distributed APK combines that MIT source with GPL‑2.0‑or‑later libvlc (its
-binary includes x264), Apache‑2.0 libraries and an LGPL‑3.0 library being added (spake2-java, through
-libadb-android, for the TV cleanup), so the APK as a whole is distributed under GPL‑3.0‑or‑later terms. Its complete
-source is [this repository](https://github.com/wbniv/homeboard-tv), at the tag or commit of the build.
+The repository source stays MIT. The APK also bundles libvlc, Apache‑2.0 libraries, Google's closed-source Cast
+framework and, for the TV cleanup, an LGPL‑3.0 library being added. libvlc 3.7.2's binary includes GPL parts (x264),
+which cannot be combined with the Cast framework, so libvlc is being rebuilt without them (decided 2026‑12‑19);
+until then, builds should not be distributed publicly. Details are in the
+[third-party notices](THIRD_PARTY_NOTICES.md#how-the-apk-is-licensed). Its complete source is
+[this repository](https://github.com/wbniv/homeboard-tv), at the tag or commit of the build.

@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/51709b4) | Licence: the APK is distributed under GPL-3.0-or-later terms (libvlc includes x264) |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/bff3ffa) | Streaming: added screens join in place and muted; Change, Put it back, scan to add |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/d4efc8f) | Add noticeboards, shared widget appearance and touch sizing fix |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/9d4f891) | Add touch navigation and adaptive phone and tablet settings |
@@ -37,6 +38,11 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/b2c5553) | homeboard: initialize TV dashboard project |
 
 <!--history-meta v1
+51709b4	author	Will Norris
+51709b4	added	5
+51709b4	deleted	0
+51709b4	files	1
+51709b4	body	Will, 2026-12-19: accepted, as long as the APK stays GPL because of libvlc.\nlibvlc-all 3.7.2's POM says LGPL-2.1, but its libvlc.so contains x264 and\ndeclares GPL-2.0-or-later. README and THIRD_PARTY_NOTICES say how the APK is\nlicensed and where its source is; the About screen says so in English and\nThai; the video player plan's LGPL-2.1 is struck through and corrected. If\nlibvlc is ever rebuilt without its GPL parts, revisit the ADB client.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 bff3ffa	author	Will Norris
 bff3ffa	added	1
 bff3ffa	deleted	0
