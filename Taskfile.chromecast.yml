@@ -22,6 +22,8 @@ env:
   WF_CC_RESUME_AFTER: '{{.RESUME_AFTER | default ""}}'
   WF_CC_POKE: '{{.POKE | default ""}}'
   WF_CC_DRY_RUN: '{{.DRY_RUN | default ""}}'
+  WF_CC_REBOOT: '{{.REBOOT | default ""}}'
+  WF_CC_ACK_WIRELESS_DEBUG_LOSS: '{{.ACK_WIRELESS_DEBUG_LOSS | default ""}}'
   WF_CC_KEY: '{{.KEY | default ""}}'
   WF_CC_KEYS: '{{.KEYS | default ""}}'
   WF_CC_MILLISECONDS: '{{.MILLISECONDS | default ""}}'
