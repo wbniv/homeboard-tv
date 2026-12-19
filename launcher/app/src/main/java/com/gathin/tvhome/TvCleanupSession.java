@@ -243,6 +243,7 @@ final class TvCleanupSession {
                     w.settle(one.getString("session"), now);
                 }
                 boolean damaged = bad;
+                CleanupRehearsalApp.inspected(w.lastInspection(), adb);   // does nothing in a release
                 main.post(() -> {
                     workflow = w; review = r; off = still; unreadable = damaged; failed = false;
                     android.util.Log.i("TvCleanup", "inspected: " + r.optJSONArray("candidates").length() + " offered, " + still.size() + " off");

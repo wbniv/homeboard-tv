@@ -1,7 +1,7 @@
 /* The remote and the screen of a test TV through the coordinator, for the TV cleanup e2e scripts (test only: the app itself
    never talks to the coordinator). Nothing here waits a guessed time: until() fetches frames until the expected text
    shows, and fails loudly at DEADLINE_MS. A remote session ends by itself after 120 s without a command. */
-const {execFileSync}=require('child_process'),path=require('path');
+const {execFileSync,spawn}=require('child_process'),fs=require('fs'),os=require('os'),path=require('path');
 const ROOT=path.resolve(__dirname,'..');
 const DEVICE=process.env.E2E_DEVICE||'chromecast-test-01',DEADLINE_MS=Number(process.env.DEADLINE_MS||60000);
 const cleanEnv=()=>Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^(TASK_|WF_CC_|DEVICE$|FEATURE$|CLI_|E2E_DEVICE$|JOB$)/.test(k)));
@@ -12,8 +12,12 @@ let job=process.env.JOB,started=false,lastFrame='';
 /** The job before may still be closing ("Device is busy"): asks again until the TV is free or the deadline passes. */
 const start=()=>{if(job)return;const end=Date.now()+DEADLINE_MS;for(;;){const out=task('chromecast:remote-start','DEVICE='+DEVICE),m=out.match(/"id": "(J-[0-9a-f]+)"/);if(m){job=m[1];started=true;return;}if(!/Device is busy/.test(out)||Date.now()>end)fail('could not start a remote session: '+out.slice(-300));}};
 const stop=()=>{if(started)task('chromecast:remote-stop','JOB='+job);};
-/** The connection went with Wireless debugging: forget the session, then bring the TV back and start another. */
-const drop=()=>{if(job)task('chromecast:remote-stop','JOB='+job);job=undefined;started=false;};
+/** Follows the TV's own Wireless debugging announcements, without its connection. saw(word) waits for that line. */
+const announcements=()=>{const file=path.join(fs.mkdtempSync(path.join(os.tmpdir(),'tvc-')),'mdns.log'),out=fs.openSync(file,'w');const p=spawn('/usr/bin/python3',[path.join(__dirname,'tv-wireless-watch.py'),'180'],{stdio:['ignore',out,out]});
+  return {saw:word=>{try{execFileSync('bash',['-c','tail -n +1 -f --pid="$1" "$2" | grep -q -m1 -x "$3"','_',String(p.pid),file,word],{timeout:200000});}catch(e){fail('the TV never announced "'+word+'": '+fs.readFileSync(file,'utf8').trim().replace(/\n/g,', '));}}};};
+/** The connection went with Wireless debugging: waits until the coordinator has closed the lost session, and forgets it. */
+const ended=()=>{const end=Date.now()+DEADLINE_MS*5;for(;;){const out=task('chromecast:status','JOB='+job);if(/^  "state": "(recovery-required|cancelled|failed|completed)"/m.test(out)&&/"cleanup_complete": true/.test(out))break;if(Date.now()>end)fail('the lost session never ended: '+out.slice(0,300));}job=undefined;started=false;};
+/** Brings the TV back and starts another session. */
 const reconnect=()=>{const end=Date.now()+DEADLINE_MS*5;for(;;){const out=task('chromecast:readd','DEVICE='+DEVICE);if(/"health": "ready"/.test(out))break;if(Date.now()>end)fail('the TV did not come back: '+out.slice(-300));}start();};
 const launch=(activity,extras)=>{const out=task('chromecast:remote-launch','JOB='+job,'APP=homeboard-tv','ACTIVITY='+activity,...(extras?['EXTRAS='+JSON.stringify(extras)]:[]));if(/Not opened/.test(out))fail(activity+' did not open: '+out.slice(0,300));return out;};
 const frame=()=>{const out=task('chromecast:remote-frame','JOB='+job),m=out.match(/"path": "([^"]+)"/);if(!m)fail('no frame from the session: '+out.slice(-200));lastFrame=m[1];return m[1];};
@@ -89,4 +93,4 @@ const until=(what,pred)=>{const end=Date.now()+DEADLINE_MS;for(;;){const f=frame
 const focusOn=(label,n,mode='focus')=>{for(let i=0;i<=n;i++){const t=look(frame(),mode);if(new RegExp(label,'i').test(t))return;if(i<n)keys(['DPAD_DOWN']);}fail('could not focus '+label+' (last frame '+lastFrame+')');};
 /** The keypad's keys are 1…9, 0, ⌫ in a row, focus starting on 1: Left/Right to each digit, then OK. */
 const keypadPresses=code=>{const presses=[];let at=0;for(const d of code){const to=d==='0'?9:Number(d)-1;if(to>at)presses.push('DPAD_RIGHT*'+(to-at));if(to<at)presses.push('DPAD_LEFT*'+(at-to));presses.push('DPAD_CENTER');at=to;}return presses.map(p=>p.endsWith('*1')?p.slice(0,-2):p);};
-module.exports={DEVICE,drop,reconnect,job:()=>job,task,fail,ok,start,stop,launch,frame,look,ocr,panel,title,keys,until,focusOn,keypadPresses,last:()=>lastFrame};
+module.exports={DEVICE,announcements,ended,reconnect,job:()=>job,task,fail,ok,start,stop,launch,frame,look,ocr,panel,title,keys,until,focusOn,keypadPresses,last:()=>lastFrame};

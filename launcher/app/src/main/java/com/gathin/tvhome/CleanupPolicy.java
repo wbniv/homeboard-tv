@@ -179,8 +179,54 @@ final class CleanupPolicy {
         return digest(o);
     }
 
-    /** core.py protected_reason: why an app is kept, or "" when it may be offered. */
+    /** Why Android's Settings would not offer Enable for an app; "" when it would. The screens say it in plain words. */
+    static final String WAY_BACK_INSTALLED = "Settings cannot switch it back on: it did not come with the TV",
+            WAY_BACK_PLATFORM_KEY = "Settings cannot switch it back on: it is signed with the TV maker's system key",
+            WAY_BACK_ESSENTIAL = "Settings cannot switch it back on: Android needs it and gives it no button",
+            WAY_BACK_UNREADABLE = "Settings may not be able to switch it back on: Homeboard could not read how it was installed and signed";
+
+    /**
+     * core.py ESSENTIAL_RE, SettingsLib's isEssentialPackage: Android gives these no Disable button whoever signed them.
+     * "provision" is a guess: the setup package is essential too, but each maker chooses its name. Android's own setting
+     * names it (setup_package on the "android" item); that is used as well when the TV gave it.
+     */
+    private static final Pattern ESSENTIAL = Pattern.compile("(?:^|\\.)(?:permissioncontroller|printspooler|ext\\.services|ext\\.shared)$|provision", Pattern.CASE_INSENSITIVE);
+
+    /** Any of the reasons Settings could not switch an app back on. */
+    static boolean saysNoWayBack(String reason) {
+        return reason.equals(WAY_BACK_INSTALLED) || reason.equals(WAY_BACK_PLATFORM_KEY) || reason.equals(WAY_BACK_ESSENTIAL) || reason.equals(WAY_BACK_UNREADABLE);
+    }
+
+    /**
+     * core.py way_back: TV Settings shows Disable and Enable for an app that came with the TV, does not share a signature
+     * with the "android" package and is not essential (EnableDisablePreference, android14). Android prints 32-bit hashes of the
+     * certificates: different hashes are always different certificates, and an equal hash refuses.
+     */
+    static String noWayBack(String name, JSONObject item, JSONObject platform) {
+        Set<String> own = hashes(item), system = hashes(platform);
+        if (!(item.opt("came_with_tv") instanceof Boolean) || own.isEmpty() || system.isEmpty()) return WAY_BACK_UNREADABLE;
+        if (!item.optBoolean("came_with_tv")) return WAY_BACK_INSTALLED;
+        own.retainAll(system);
+        if (!own.isEmpty()) return WAY_BACK_PLATFORM_KEY;
+        return ESSENTIAL.matcher(name).find() || name.equals(platform.optString("setup_package")) ? WAY_BACK_ESSENTIAL : "";
+    }
+
+    private static Set<String> hashes(JSONObject item) {
+        Set<String> out = new HashSet<>();
+        JSONArray a = item == null ? null : item.optJSONArray("signatures");
+        for (int i = 0; a != null && i < a.length(); i++) {
+            if (!(a.opt(i) instanceof String) || a.optString(i).isEmpty()) return new HashSet<>();
+            out.add(a.optString(i));
+        }
+        return out;
+    }
+
     static String protectedReason(String name, JSONObject item, JSONObject snapshot) {
+        return protectedReason(name, item, snapshot, CleanupRehearsalApp.NAME);
+    }
+
+    /** core.py protected_reason: why an app is kept, or "" when it may be offered. */
+    static String protectedReason(String name, JSONObject item, JSONObject snapshot, String rehearsal) {
         if (core(name)) return "Protected by CleanYourTV core-package guards";
         if (name.equals("android") || name.startsWith("android.") || name.startsWith("com.android.") || name.startsWith("com.google.")
                 || name.startsWith("net.biohack.homeboard") || name.startsWith("com.gathin.tvhome"))
@@ -189,6 +235,8 @@ final class CleanupPolicy {
         if (name.equals(snapshot.optString("home").split("/", 2)[0]) || (roles != null && roles.length() > 0))
             return "Provides Home or another retained TV function";
         if (item.optInt("uid") < 10000) return "Privileged Android UID is protected";
+        String way = noWayBack(name, item, snapshot.optJSONObject("packages").optJSONObject("android"));
+        if (!way.isEmpty() && !(name.equals(rehearsal) && way.equals(WAY_BACK_INSTALLED))) return way;
         if (RETAINED.matcher(name).find()) return "May provide a retained TV or recovery function";
         if (!Boolean.TRUE.equals(item.opt("dependencies_verified"))) return "Dependencies have not been reviewed";
         int sharing = 0;
@@ -243,7 +291,7 @@ final class CleanupPolicy {
                     throw new Refused("Reviewed package entry is incomplete");
                 if (!packages.has(name)) { kept.put(new JSONObject().put("package", name).put("reason", "Not installed for user 0")); continue; }
                 String blocked = protectedReason(name, packages.getJSONObject(name), snapshot);
-                if (!blocked.isEmpty()) kept.put(new JSONObject().put("package", name).put("reason", blocked));
+                if (!blocked.isEmpty()) kept.put(new JSONObject().put("package", name).put("label", item.optString("label")).put("reason", blocked));
                 else {
                     if (!seen.add(name)) throw new Refused("Duplicate package in profile");
                     candidates.put(copy(item).put("selected", false));

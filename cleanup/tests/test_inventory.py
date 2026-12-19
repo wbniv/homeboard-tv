@@ -1,6 +1,10 @@
+import json
+from pathlib import Path
 import unittest
 from cleanup.inventory import parse_packages
-from cleanup.core import Refused
+from cleanup.core import Refused, way_back
+
+FIXTURE=json.loads((Path(__file__).parent/'fixtures/core.json').read_text())
 
 DUMP='''Packages:
   Package [org.example.promotions] (abc):
@@ -28,6 +32,20 @@ class InventoryTest(unittest.TestCase):
     def test_duplicate_and_malformed_reports_refused(self):
         for listing,text in [(LIST,DUMP+DUMP),(LIST+'\ninvalid',DUMP),('',DUMP)]:
             with self.assertRaises(Refused):parse_packages(listing,text)
+
+class WayBackTest(unittest.TestCase):
+    """Would Android's Settings switch this app back on? Read from the installed package; Java runs the same cases."""
+    def test_each_kind_of_app(self):
+        for case in FIXTURE['way_back_cases']:
+            with self.subTest(case['why']):
+                app=case.get('package','org.example.app')
+                state='    userId=10012\n    versionCode=3 minSdk=24\n    User 0: installed=true hidden=false enabled=0\n'
+                dump='Packages:\n  Package [android] (a1):\n'+state+FIXTURE['way_back_platform']+f'  Package [{app}] (b2):\n'+state+case['dump']
+                value=parse_packages('package:android\npackage:'+app,dump)
+                if 'setup_package' in case:value['android']['setup_package']=case['setup_package']
+                self.assertEqual(way_back(app,value[app],value['android']),case['way_back'])
+                value=parse_packages('package:android\npackage:'+app,dump.replace(FIXTURE['way_back_platform'],''))
+                self.assertEqual(way_back(app,value[app],value['android']),'unreadable','without the platform key nothing can be compared')
 
 class CollectorTest(unittest.TestCase):
     def transport(self):

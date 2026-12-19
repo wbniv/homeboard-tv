@@ -4,6 +4,24 @@ import time
 from .core import Refused, profile_matches, validate_snapshot
 
 
+FLAGS=re.compile(r'(?m)^\s+(?:flags|pkgFlags)=\[([^\]\n]*)\]')
+SIGNATURES=re.compile(r'(?m)^\s+signatures=PackageSignatures\{\S+ version:-?\d+, signatures:\[([^\]\n]*)\](?:, past signatures:\[([^\]\n]*)\])?')
+
+
+def came_with_tv(body):
+    """Preinstalled, updated since or not (what TV Settings asks before it offers Disable); None when unreadable."""
+    flags=FLAGS.search(body)
+    return bool({'SYSTEM','UPDATED_SYSTEM_APP'}&set(flags[1].split())) if flags and flags[1].strip() else None
+
+
+def signatures(body):
+    """Hashes of every certificate the app is or was signed with, as Android prints them; [] when unreadable."""
+    found=SIGNATURES.search(body)
+    if not found:return []
+    hashes=[part.split()[0] if part.split() else '' for group in found.groups() if group for part in group.split(',')]
+    return sorted(set(hashes)) if all(re.fullmatch('[0-9a-f]{1,8}',h) for h in hashes) else []
+
+
 def parse_packages(listing, dump):
     names=set()
     for line in listing.splitlines():
@@ -28,7 +46,8 @@ def parse_packages(listing, dump):
             raise Refused('Exact package state unavailable: '+name)
         if name in result:raise Refused('Duplicate package state')
         result[name]=dict(uid=int(uid[1]),version=version[1],enabled=int(enabled[1]),
-                          roles=[],dependencies_verified=False)
+                          roles=[],dependencies_verified=False,
+                          came_with_tv=came_with_tv(body),signatures=signatures(body))
     if not names or set(result)!=names:raise Refused('Package inventory is incomplete')
     return result
 

@@ -22,6 +22,9 @@ final class CleanupInventory implements CleanupJournal.Tv {
     private static final Pattern USER0 = Pattern.compile("(?m)^\\s+User 0:\\s*([^\\n]+)");
     private static final Pattern ENABLED = Pattern.compile("\\benabled=([0-4])\\b");
 
+    private static final Pattern FLAGS = Pattern.compile("(?m)^\\s+(?:flags|pkgFlags)=\\[([^\\]\\n]*)\\]");
+    private static final Pattern SIGNATURES = Pattern.compile("(?m)^\\s+signatures=PackageSignatures\\{\\S+ version:-?\\d+, signatures:\\[([^\\]\\n]*)\\](?:, past signatures:\\[([^\\]\\n]*)\\])?");
+
     private final CleanupCommands commands;
     private final List<JSONObject> profiles;
     private final java.util.function.LongSupplier clock;
@@ -32,6 +35,30 @@ final class CleanupInventory implements CleanupJournal.Tv {
         this.commands = commands;
         this.profiles = profiles;
         this.clock = clock;
+    }
+
+    /** inventory.py came_with_tv: preinstalled, updated since or not; null when unreadable. */
+    private static Object cameWithTv(String body) {
+        Matcher flags = FLAGS.matcher(body);
+        if (!flags.find() || flags.group(1).trim().isEmpty()) return JSONObject.NULL;
+        List<String> set = java.util.Arrays.asList(flags.group(1).trim().split("\\s+"));
+        return set.contains("SYSTEM") || set.contains("UPDATED_SYSTEM_APP");
+    }
+
+    /** inventory.py signatures: hashes of every certificate the app is or was signed with; empty when unreadable. */
+    private static JSONArray signatures(String body) {
+        Matcher found = SIGNATURES.matcher(body);
+        java.util.TreeSet<String> hashes = new java.util.TreeSet<>();
+        if (!found.find()) return new JSONArray();
+        for (String group : new String[]{found.group(1), found.group(2)}) {
+            if (group == null || group.isEmpty()) continue;
+            for (String part : group.split(",", -1)) {
+                String hash = part.trim().split("\\s+")[0];
+                if (!hash.matches("[0-9a-f]{1,8}")) return new JSONArray();
+                hashes.add(hash);
+            }
+        }
+        return new JSONArray(hashes);
     }
 
     /** inventory.py parse_packages: exact state for every listed package, or a refusal. */
@@ -61,7 +88,8 @@ final class CleanupInventory implements CleanupJournal.Tv {
                         throw new CleanupPolicy.Refused("Exact package state unavailable: " + name);
                     if (result.has(name)) throw new CleanupPolicy.Refused("Duplicate package state");
                     result.put(name, new JSONObject().put("uid", Integer.parseInt(uid.group(1))).put("version", version.group(1))
-                            .put("enabled", Integer.parseInt(enabled.group(1))).put("roles", new JSONArray()).put("dependencies_verified", false));
+                            .put("enabled", Integer.parseInt(enabled.group(1))).put("roles", new JSONArray()).put("dependencies_verified", false)
+                            .put("came_with_tv", cameWithTv(body)).put("signatures", signatures(body)));
                 }
             }
             if (!more) break;
@@ -139,10 +167,21 @@ final class CleanupInventory implements CleanupJournal.Tv {
             }
         }
         if (!CleanupPolicy.canonical(identity()).equals(CleanupPolicy.canonical(device))) throw new CleanupPolicy.Refused("TV changed during collection");
+        String setup = setupPackage();
+        if (!setup.isEmpty() && packages.has("android")) packages.getJSONObject("android").put("setup_package", setup);
         long now = clock.getAsLong();
         JSONObject snapshot = new JSONObject().put("format", 1).put("user", 0).put("identity_verified", true)
                 .put("collected_at_ms", now).put("device", device).put("home", home).put("packages", packages);
         return CleanupPolicy.validateSnapshot(snapshot, true, now);
+    }
+
+    /** The app Android itself names as this TV's setup app, which Settings never lets anyone disable; empty when it names none. */
+    static String setupPackage() {
+        try {
+            android.content.res.Resources r = android.content.res.Resources.getSystem();
+            int id = r.getIdentifier("config_deviceProvisioningPackage", "string", "android");
+            return id == 0 ? "" : r.getString(id).trim();
+        } catch (RuntimeException unknown) { return ""; }   // the guess by name still holds
     }
 
     private void sameTv(JSONObject device) throws CleanupPolicy.Refused {

@@ -170,6 +170,12 @@ public class TvCleanupScreensTest {
         device.developer = true;
         session.flow.developerOptionsChanged(true); redraw();
         assertTrue(capture(language, "setting-up-helper").contains(c.getString(R.string.hb_cleanup_turn_helper_on, c.getString(R.string.home_key_name))));
+        boolean could = device.mayWrite;
+        device.mayWrite = true; redraw();   // pairing again: Homeboard turns its helper on itself, so it asks nobody to
+        String again = capture(language, "setting-up-again");
+        assertFalse(again, again.contains(c.getString(R.string.hb_cleanup_turn_helper_on, c.getString(R.string.home_key_name))));
+        assertTrue(again, again.contains(c.getString(R.string.hb_cleanup_setting_up)));
+        device.mayWrite = could;
         device.helper = true;
         session.flow.helperBound(); redraw();
         assertTrue(capture(language, "setting-up").contains(c.getString(R.string.hb_cleanup_setting_up)));
@@ -235,6 +241,21 @@ public class TvCleanupScreensTest {
         assertTrue("apps by name, not package", restore.contains("Promotions row") && !restore.contains("com.example"));
         assertTrue(restore.contains(c.getString(R.string.hb_cleanup_was_default)));
 
+        // Apps Android's Settings could not switch back on are left alone, and the report says so by name.
+        session.page = TvCleanupSession.Page.STATUS;
+        JSONObject kept = review(true);
+        kept.getJSONArray("kept").put(new JSONObject().put("package", "com.example.shop").put("label", "TV shop").put("reason", CleanupPolicy.WAY_BACK_PLATFORM_KEY))
+                .put(new JSONObject().put("package", "com.example.gone").put("label", "Old game").put("reason", "Not installed for user 0"));
+        session.review = kept; redraw();
+        String one = capture(language, "left-alone");
+        assertTrue(one.contains(c.getString(R.string.hb_cleanup_no_way_back_one, "TV shop")));
+        assertFalse("only for this reason", one.contains("Old game"));
+        kept.getJSONArray("kept").put(new JSONObject().put("package", "com.example.mine").put("label", "My app").put("reason", CleanupPolicy.WAY_BACK_INSTALLED))
+                .put(new JSONObject().put("package", "com.example.odd").put("label", "Odd app").put("reason", CleanupPolicy.WAY_BACK_UNREADABLE));
+        redraw();
+        assertTrue(capture(language, "left-alone-many").contains(c.getString(R.string.hb_cleanup_no_way_back_many, "TV shop · My app · Odd app")));
+        session.review = review(true);
+
         // The last reviewed app was just switched off: Cast1 said "Nothing was changed" (0.1.371).
         session.page = TvCleanupSession.Page.STATUS;
         JSONObject before = session.review;
@@ -270,6 +291,12 @@ public class TvCleanupScreensTest {
     }
 
     /** Android Settings covers Homeboard and the menus close with the pause; the visit comes back by itself. */
+    /** Homeboard deletes every Android widget on its host that its layout does not mention, and these screens may have another layout. */
+    @Test public void theTestScreensNeverUseTheHouseholdsWidgetHost() {
+        for (Class<? extends MainActivity> screen : List.of(CleanupInfoProbeActivity.class, CleanupMeasureActivity.class, CleanupReopenActivity.class))
+            assertNotEquals(screen.getSimpleName(), AndroidWidgetHostController.HOST_ID, org.robolectric.Robolectric.buildActivity(screen).get().androidWidgetHostId());
+    }
+
     @Test public void theVisitReturnsAfterAnAndroidScreenAndEndsWhenHomeboardIsLeft() throws Exception {
         device.debugging = true; device.helper = true;
         session.flow.open(); show();

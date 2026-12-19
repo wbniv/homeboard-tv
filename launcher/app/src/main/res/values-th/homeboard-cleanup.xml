@@ -28,10 +28,12 @@
     <string name="hb_cleanup_build_line">บิลด์ %1$s · ตรวจสอบเมื่อสักครู่</string>
     <string name="hb_cleanup_reviewed_one">Homeboard มีรายการที่ตรวจทานแล้วสำหรับรุ่นและบิลด์นี้: ปิดได้ 1 แอป พร้อมคำอธิบายว่าแอปนั้นทำอะไร</string>
     <string name="hb_cleanup_reviewed_many">Homeboard มีรายการที่ตรวจทานแล้วสำหรับรุ่นและบิลด์นี้: ปิดได้ %1$d แอป พร้อมคำอธิบายว่าแต่ละแอปทำอะไร</string>
-    <string name="hb_cleanup_no_profile">Homeboard ยังไม่มีรายการที่ตรวจทานแล้วสำหรับรุ่นและบิลด์นี้ จึงไม่ปิดแอปใดบนทีวีเครื่องนี้ ไม่มีการเปลี่ยนแปลงใด ๆ</string>
+    <string name="hb_cleanup_no_profile">ทีวีเครื่องนี้ไม่มีแอปที่ต้องปิด Homeboard เสนอเฉพาะแอปที่ตรวจสอบแล้วว่าใช้กับรุ่นและซอฟต์แวร์เดียวกันนี้ได้ และยังไม่มีแอปใดสำหรับรุ่นนี้ ทุกอย่างคงเดิม</string>
     <string name="hb_cleanup_nothing_recommended">ไม่มีแอปในรายการที่ตรวจทานแล้วที่ปิดได้บนทีวีเครื่องนี้ ไม่มีการเปลี่ยนแปลงใด ๆ</string>
     <string name="hb_cleanup_now_off_one">Homeboard ปิดแอปในทีวีเครื่องนี้แล้ว 1 แอป</string>
     <string name="hb_cleanup_now_off_many">Homeboard ปิดแอปในทีวีเครื่องนี้แล้ว %1$d แอป</string>
+    <string name="hb_cleanup_no_way_back_one">เปิด %1$s กลับจากการตั้งค่าไม่ได้ Homeboard จึงไม่ปิดแอปนี้</string>
+    <string name="hb_cleanup_no_way_back_many">Homeboard ไม่ปิดแอปเหล่านี้ เพราะเปิดกลับจากการตั้งค่าไม่ได้: %1$s</string>
     <string name="hb_cleanup_choose">เลือกแอป</string>
     <string name="hb_cleanup_turn_back_on">เปิดแอปกลับ</string>
     <string name="hb_cleanup_left_off">เชื่อมต่อผ่านการแก้ไขข้อบกพร่องผ่าน Wi-Fi ของทีวีเครื่องนี้ Homeboard จะปิดอีกครั้งเมื่อคุณออก เพราะเดิมปิดอยู่</string>

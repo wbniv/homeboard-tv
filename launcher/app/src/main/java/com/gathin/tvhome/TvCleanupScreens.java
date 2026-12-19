@@ -7,6 +7,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -128,7 +129,8 @@ final class TvCleanupScreens {
     /** What the Android screen in front is for: one wait at a time, in the plan's order. */
     private static int guidance(TvCleanupSession s, boolean developer, boolean helper) {
         if (!developer) return TvCleanupFlow.ABOUT.equals(s.flow.detail()) ? R.string.hb_cleanup_about_build : R.string.hb_cleanup_turn_developer_on;
-        return helper ? R.string.hb_cleanup_setting_up : R.string.hb_cleanup_turn_helper_on;
+        // Pairing again: Homeboard still holds its permission and turns the helper on itself.
+        return helper || s.device.mayWriteSecureSettings() ? R.string.hb_cleanup_setting_up : R.string.hb_cleanup_turn_helper_on;
     }
 
     private static boolean lastIsFootnote(LinearLayout panel) {
@@ -209,10 +211,23 @@ final class TvCleanupScreens {
                 line(panel, ui, candidates.size() == 1 ? c.getString(R.string.hb_cleanup_reviewed_one) : c.getString(R.string.hb_cleanup_reviewed_many, candidates.size()), 17, Color.WHITE);
                 buttons.add(ui.button(c.getString(R.string.hb_cleanup_choose), () -> { s.ticked.clear(); s.page = TvCleanupSession.Page.CHOOSE; s.changed(); }));
             }
+            List<String> alone = noWayBack(r);
+            if (!alone.isEmpty()) line(panel, ui, c.getString(alone.size() == 1 ? R.string.hb_cleanup_no_way_back_one : R.string.hb_cleanup_no_way_back_many, String.join(" · ", alone)), 15, MUTED);
             if (!s.off.isEmpty()) buttons.add(ui.button(c.getString(R.string.hb_cleanup_turn_back_on), () -> { s.page = TvCleanupSession.Page.RESTORE; s.changed(); }));
         }
         TextView foot = line(panel, ui, c.getString(s.flow.leavesDebuggingOff() ? R.string.hb_cleanup_left_off : R.string.hb_cleanup_left_on), 15, MUTED);
         foot.setTag(Boolean.TRUE);
+    }
+
+    /** Reviewed apps left alone because Android's own Settings could not switch them back on. */
+    private static List<String> noWayBack(JSONObject review) {
+        List<String> out = new ArrayList<>();
+        JSONArray kept = review.optJSONArray("kept");
+        for (int i = 0; kept != null && i < kept.length(); i++) {
+            if (CleanupPolicy.saysNoWayBack(kept.optJSONObject(i).optString("reason")))
+                out.add(kept.optJSONObject(i).optString("label"));
+        }
+        return out;
     }
 
     /** "UTTA.260813.002" of "google/boreal/boreal:14/UTTA.260813.002/16086604:user/release-keys": what Settings → About shows. */

@@ -66,6 +66,9 @@ final class CleanupWorkflow {
         return new JSONObject().put("status", "results").put("session", session.id).put("record", record);
     }
 
+    /** The last inspection, for the debug builds' log; never changed there. */
+    JSONObject lastInspection() { return snapshot; }
+
     /** Every saved session, newest last; one that will not load is listed as needing attention, never hidden. */
     List<JSONObject> sessions() throws Exception {
         List<JSONObject> found = new ArrayList<>();

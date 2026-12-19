@@ -164,8 +164,11 @@ changes, never by waiting a fixed time.
   states (Android's default is kept apart from "enabled"), a lost reply becomes **Check what happened**, never a blind
   retry. **Turn apps back on** restores only what this journal changed.
 - **A way back without Homeboard.** `pm disable-user` is per-user and reversible: Settings → Apps → the app → **Enable**
-  turns any of them back on, and Homeboard opens that page for each app when its connection cannot be made. A factory
-  reset clears it too. The Apply confirmation says so, and says to turn the apps back on before uninstalling Homeboard.
+  turns the app back on, and Homeboard opens that page for each app when its connection cannot be made. Android shows
+  **Enable** only for an app that came with the TV and is not signed with the TV maker's system key, so **Homeboard
+  switches off no other app**. It reads both facts from the installed package, in the report and again right before each
+  change; if it cannot read them, it leaves the app alone and says so. A factory reset clears everything too. The Apply
+  confirmation says so, and says to turn the apps back on before uninstalling Homeboard.
 - **The key.** An RSA key made on the TV, held in Android Keystore where the TLS stack can use it; otherwise wrapped
   with a Keystore AES key in no-backup storage. It never leaves the TV and is never backed up or logged; pairing codes
   are never logged or kept. It shows in Settings as "Homeboard" (Android lists only the first word of a key's name), where the person can forget it.
@@ -363,6 +366,31 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
    the keypad over Android's own screens are drawn by the helper; step 3 shows them on the TV.
 7. On Cast1 and Cast2: full setup from the not-paired state through the keypad to a read-only report; then Wireless
    debugging switched off from Settings, and Homeboard switches it back on and reconnects with no new code.
+
+   Cast1, Wireless debugging switched off in Settings, with 0.1.375 (sha256 `1f1f5d60…dcea5`). The record is what
+   Homeboard wrote on the TV, because the test's own remote ends with Wireless debugging:
+
+   ```
+   $ node dev/tv-cleanup-e2e.cjs wireless
+   — wireless
+   2026-12-19T13:33:57Z ok   Wireless debugging switched off in Settings; this test's own remote ended with it
+   Cleanup rehearsal
+   rehearsal: watching Wireless debugging
+   rehearsal: Wireless debugging went off
+   rehearsal: opening TV cleanup
+   12-19 20:34:01.354 PAIRED
+   12-19 20:34:01.360 DEBUGGING_OFF
+   rehearsal: Wireless debugging went on
+   12-19 20:34:06.304 CONNECTED
+   12-19 20:34:13.856 inspected: 1 offered, 0 off
+   Wireless debugging now: on
+   Log
+   2026-12-19T13:36:37Z ok   Homeboard switched it back on and reconnected with no new code
+   RESULT: PASS
+   ```
+
+   **PASS** on Cast1. Homeboard was connected again 5 seconds after it was switched off. Cast2: **not run**, it is in
+   personal use.
 8. On Cast1 and Cast2: the disposable `fixture` app switched off and back on through Homeboard, with exact original
    state; a connection cut mid-change ends in **Check what happened** and the right result; the Settings → Apps →
    **Enable** way back works; Wireless debugging is on at the end, as found.
@@ -431,11 +459,71 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
   Settings showed **Uninstall** and no **Enable**. Android's source says why: the button needs a preinstalled app that
   is not signed by the TV's maker
   ([EnableDisablePreference, android14](https://android.googlesource.com/platform/packages/apps/TvSettings/+/refs/heads/android14-release/Settings/src/com/android/tv/settings/device/apps/EnableDisablePreference.java)).
-  So "a way back without Homeboard" under Safety holds only for such apps. No profile ships yet, so nobody is affected.
-  **Rule for step 9 of the build:** a profile may list an app only if its page in Settings shows **Disable** on that TV.
-  Homeboard does not check this itself.
+  The plan had promised this way back for every app. Safety now says what is true, and Homeboard enforces it (below).
+- **Homeboard's reading of the rule agrees with Settings on Cast1.** It read origin and signature for all 147 installed
+  apps. The real Settings pages of 15 apps were then read: the 10 preinstalled apps it allows all show **Disable**; the
+  one signed by the maker and the Home app show none; the installed test app shows only **Uninstall**. The print spooler
+  and the permission controller showed none either, though origin and signature allow both: Android keeps a short list
+  of [essential packages](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android14-release/packages/SettingsLib/src/com/android/settingslib/Utils.java),
+  now part of the rule, by name. `com.google.android.ext.services` is on that list too; its page stayed empty.
+- **"provision" is a guess.** The maker chooses the name of the TV's setup package, also on that list, so any name with
+  "provision" in it is refused. Homeboard also reads the name from Android's own setting
+  (`config_deviceProvisioningPackage`) and refuses that app when the TV names one. Cast1 gives no name there, and
+  its setup app has no "provision" in its name either: only the rule for names that suggest setup and the `com.google.*`
+  rule keep it. Another maker's setup app needs a look by a person when its profile is reviewed.
+- **A test screen could delete a TV's real Android widgets.** Homeboard deletes every widget its layout does not mention,
+  also when a screen resumes, and the cleanup probe had a layout of its own. Found in the source by another agent. Cast1's
+  four dashboard pages show no "Widget unavailable" tile, so nothing on them was lost. A widget kept only in the undo
+  history could not be checked. The three cleanup test screens now have a widget host of their own, tested.
 - **The report said "Nothing was changed" right after switching off the last app** (0.1.371). It now says how many apps
   Homeboard has switched off.
+
+### Step 9: the review of a Chromecast's own apps, proposed and waiting for Will
+
+**Proposal: ship no list for Chromecasts.** Nothing has been switched off. The apps below are the two upstream lists for
+the Chromecast with Google TV HD and 4K (build `UTTC.250917.004`), read against Cast1 (a Chromecast HD on the newer
+`UTTA.260813.002`). "Unsure" counts as leave alone.
+
+| Package | Name on the TV | What it does | What stops without it | What uses it | Settings could undo it | Source | Verdict |
+|---|---|---|---|---|---|---|---|
+| `com.google.android.feedback` | Market Feedback Agent | Sends crash and bug reports to Google | Reporting an app's crash | None seen | Yes | [HD list](https://github.com/Gathin23/cleanyourtv/blob/3ece7766ad5d6af79a2c4dd73e77b4b9623dfeca/examples/google-chromecast-gtv-hd/debloat.txt) | Leave alone: nothing gained |
+| `com.google.android.play.games` | Google Play Games | Game sign-in, saves and achievements | Those, in games that use them | Games | Yes | [HD list](https://github.com/Gathin23/cleanyourtv/blob/3ece7766ad5d6af79a2c4dd73e77b4b9623dfeca/examples/google-chromecast-gtv-hd/debloat.txt) | Leave alone: nothing gained |
+| `com.google.android.videos` | Google Play Movies & TV | Plays films bought from Google | Purchased films, says upstream | Purchases | Yes | [HD list](https://github.com/Gathin23/cleanyourtv/blob/3ece7766ad5d6af79a2c4dd73e77b4b9623dfeca/examples/google-chromecast-gtv-hd/debloat.txt) | Leave alone |
+| `com.google.android.marvin.talkback` | Android Accessibility Suite | The screen reader | A blind person could not use the TV | Accessibility | Yes | [HD list](https://github.com/Gathin23/cleanyourtv/blob/3ece7766ad5d6af79a2c4dd73e77b4b9623dfeca/examples/google-chromecast-gtv-hd/debloat.txt) | Leave alone, always |
+| `com.google.android.tv.remotecontrol.logging` | Its package name | Logs remote control use | Unknown | One service running | Yes | [HD list](https://github.com/Gathin23/cleanyourtv/blob/3ece7766ad5d6af79a2c4dd73e77b4b9623dfeca/examples/google-chromecast-gtv-hd/debloat.txt) | Unsure |
+| `com.google.android.federatedcompute` | Its package name | Trains Google models on the device | Unknown; upstream warns of Play Store or Assistant trouble | Personalization module | Yes | [Android](https://source.android.com/docs/core/ota/modular-system/ondevicepersonalization) | Unsure |
+| `com.google.android.ondevicepersonalization.services` | Its package name | Personalization on the device | The same warning | Federated compute | Yes | [Android](https://source.android.com/docs/core/ota/modular-system/ondevicepersonalization) | Unsure |
+| `com.google.android.adservices.api` | Android System | Privacy Sandbox: the ad interfaces for apps | The same warning | Apps that show ads | Yes | [Android](https://source.android.com/docs/core/ota/modular-system/adservices) | Unsure |
+| `com.google.android.ext.adservices.api` | Android System | The same, for older Android | The same warning | Apps that show ads | Yes | [HD list](https://github.com/Gathin23/cleanyourtv/blob/3ece7766ad5d6af79a2c4dd73e77b4b9623dfeca/examples/google-chromecast-gtv-hd/debloat.txt) | Unsure |
+| `android.autoinstalls.config.google.gtvpai` | Device configuration | List of apps to install during setup | Nothing after setup, says upstream | First setup | Yes | [HD list](https://github.com/Gathin23/cleanyourtv/blob/3ece7766ad5d6af79a2c4dd73e77b4b9623dfeca/examples/google-chromecast-gtv-hd/debloat.txt) | Leave alone: nothing gained |
+| `com.google.android.apps.tv.dreamx` | Not read | The Google screensaver | The screensaver, and the Google Home panel | Screensaver setting | Yes, page not read | [4K list](https://github.com/Gathin23/cleanyourtv/blob/3ece7766ad5d6af79a2c4dd73e77b4b9623dfeca/examples/google-chromecast-gtv-4k/debloat-keep-cast.txt) | Leave alone |
+| `com.google.android.tungsten.setupwraith` | Not read | First setup; holds the Cast credentials | Casting from phones; it can also lose the Wi‑Fi | Cast, Wi‑Fi, Home | Yes, page not read | [HD list](https://github.com/Gathin23/cleanyourtv/blob/3ece7766ad5d6af79a2c4dd73e77b4b9623dfeca/examples/google-chromecast-gtv-hd/debloat.txt) | Leave alone, always |
+| `com.google.android.backdrop` | Not read | The older Google screensaver | The screensaver | Screensaver | **No**: signed by the maker | [4K list](https://github.com/Gathin23/cleanyourtv/blob/3ece7766ad5d6af79a2c4dd73e77b4b9623dfeca/examples/google-chromecast-gtv-4k/debloat-keep-cast.txt) | Leave alone |
+| `com.android.tv.feedbackconsent` | Tv Feedback Consent | Asks before sending feedback | Unknown | Feedback | **No**: signed by the maker | [HD list](https://github.com/Gathin23/cleanyourtv/blob/3ece7766ad5d6af79a2c4dd73e77b4b9623dfeca/examples/google-chromecast-gtv-hd/debloat.txt) | Leave alone |
+| `com.android.printspooler` | Print Spooler | Printing | Printing | Android | **No**: essential | [HD list](https://github.com/Gathin23/cleanyourtv/blob/3ece7766ad5d6af79a2c4dd73e77b4b9623dfeca/examples/google-chromecast-gtv-hd/debloat.txt) | Leave alone |
+
+**What a person would gain, measured on Cast1 with nothing changed:**
+
+| | Cast1 |
+|---|---|
+| Memory, total and still available | 1,406 MB and 380 MB |
+| Reviewed apps with a process of their own | 3 of 15: the screensaver 9.2 MB, setup 8.7 MB, remote logging 5.0 MB |
+| Apps that could be offered if only the name rule changed | None was running: **0 MB** |
+| Home screen rows | None of the 15 is the Home app, which draws them; whether one supplies a row was not tested |
+| Storage | Switching off an app that came with the TV removes nothing from the system partition; not measured further |
+
+This is one reading, on a TV used for tests. An app that was not running then may run at another time.
+
+**The options:**
+
+1. **Keep the rule (recommended).** Nothing named `android.*`, `com.android.*` or `com.google.*` is ever offered.
+   Chromecasts get no list, and TV cleanup serves TVs whose maker adds its own apps.
+2. **Allow single named apps through that one rule,** each reviewed as above. Still refused: every other app with those
+   names; the core-package list; Home, and anything with a process running during the inspection; system user IDs; every
+   app Settings could not switch back on; every name that suggests casting, setup, the remote, input, network, updates,
+   voice, accessibility or the screensaver; shared user IDs; and apps already off. The screen reader's package name
+   escapes those words, so it would need a refusal of its own.
+3. **Review a TV from another maker first.** That is where an app can be both unwanted and busy. It needs such a TV.
 
 ### Decided while building
 
@@ -461,6 +549,14 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
   again under "Hidden system packages:", which looked like a duplicate. Both fixes are in the Python and the Java.
 - **A release's source archive holds `vendor/libadb-android`, `vendor/spake2-java` and `cleanup/profiles`,** which the app
   is now built from; a test compares the archive with the Gradle files.
+- **No way back through Settings, no switching off.** `dumpsys package` prints each app's flags and a 32-bit hash of each
+  certificate it is or was signed with. An app is eligible only with `SYSTEM` (or `UPDATED_SYSTEM_APP`) and no hash in
+  common with the package `android`. Different hashes are always different certificates, so a collision could only keep
+  an app. A reviewed profile carries the same facts (`came_with_tv`, `signatures`, `platform_signatures`), and
+  `task cleanup:check` refuses one that lists an app without this way back. Java and Python run the same cases. Restoring
+  never depends on the rule.
+- **One exception, in debug builds only:** `org.example.rehearsal`, which a person's TV never has. The name is in
+  `src/debug`; the same class in `src/release` holds nothing, and a test keeps the name out of `main` and `release`.
 - **Step 8 of the build is in the rehearsed version:** the interim screen and its two strings are gone, every build opens
   the real screens, and `TvCleanupWordingTest` checks every cleanup and keypad string in both languages.
 

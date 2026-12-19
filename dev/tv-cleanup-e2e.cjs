@@ -32,7 +32,7 @@ const openCleanup=()=>{
   keys(['DPAD_'+way]);
 };
 const REPORT=/reviewed list for this model and build: 1 app/i,OFF=/has switched off 1 app/i;
-const report=()=>{const t=until('the read-only report',f=>{const t=panel(f);if(/no reviewed list/i.test(t))fail('the rehearsal profile does not match this build: '+t);if(/Homeboard stopped/i.test(t))fail('the check stopped (logcat TvCleanup): '+t);if(/couldn.t connect/i.test(t))fail('no connection (logcat TvCleanup): '+t);return (REPORT.test(t)||OFF.test(t))&&t;});return t;};
+const report=()=>{const t=until('the read-only report',f=>{const t=panel(f);if(/no apps to switch off/i.test(t))fail('the rehearsal profile does not match this build: '+t);if(/Homeboard stopped/i.test(t))fail('the check stopped (logcat TvCleanup): '+t);if(/couldn.t connect/i.test(t))fail('no connection (logcat TvCleanup): '+t);return (REPORT.test(t)||OFF.test(t))&&t;});return t;};
 const choosePage=()=>{press(/Choose apps/i);shows('the list',/Choose apps to switch off/i);focusBox(new RegExp(APP,'i'),'DPAD_DOWN');keys(['DPAD_CENTER']);shows('Review 1 app',/Review 1 app/i);keys(['DPAD_DOWN']);press(/Review 1 app/i,'DPAD_LEFT');shows('the confirmation',/Switch off 1 app\?/i);};
 const switchOff=()=>{choosePage();press(/Switch off 1 app/i);};
 const turnOn=()=>{press(/Turn apps back on/i);shows('the list of apps to turn back on',/Turn all back on/i);press(new RegExp(APP,'i'),'DPAD_DOWN');};
@@ -87,21 +87,21 @@ const phases={
     until('Developer options',f=>/Developer options/i.test(title(f)));
     focusOn('Wireless debugging',30,'focus-full');keys(['DPAD_CENTER']);
     until('the Wireless debugging page',f=>/Wireless debugging/i.test(title(f)));
-    focusOn('Enabled',3,'focus-full');
+    /* Two radio buttons, the focus on the first: OK on Disabled switches it off. */
+    focusOn('Disabled',0,'focus-full');
+    const tv=r.announcements();tv.saw('ready');
     try{keys(['DPAD_CENTER']);}catch(e){/* the reply goes with the connection */}
-    r.drop();
+    tv.saw('off');
     ok('Wireless debugging switched off in Settings; this test\'s own remote ended with it');
-    r.reconnect();
-    const t=report();
-    if(!/off again when you leave/i.test(t))fail('Homeboard did not say it will switch it off again: '+t);
-    ok('Homeboard switched it back on and reconnected with no new code');
-    /* Leaving switches it off again, as found; the rehearsal then puts it back on for the test TV. */
-    try{keys(['BACK']);}catch(e){/* as above */}
-    r.drop();r.reconnect();
+    /* The coordinator ends the lost session by itself once the TV is back, and closes Homeboard then, as after every
+       session: what comes after the connection (the report, and switching it off again on leaving) is not seen here. */
+    tv.saw('on');
+    r.ended();r.reconnect();
     launch(HARNESS);
-    const log=shows('the rehearsal\'s record',/put it back on[\s\S]*now: on/i);
-    if((log.match(/went off/gi)||[]).length!==2)fail('unexpected record: '+log);
-    ok('leaving put it back off, as found; the test TV has it on again');
+    const log=shows('the rehearsal\'s record',/Wireless debugging now: on/i);console.log(log.trim());
+    let at=0;for(const step of [/went off/i,/opening TV cleanup/i,/DEBUGGING.OFF/i,/went on/i,/CONNECTED/]){const m=log.slice(at).match(step);if(!m)fail('missing from the record, in order: '+step);at+=m.index+m[0].length;}
+    if(/KEYPAD|SETTING.UP|NOT.PAIRED/.test(log))fail('setup was asked for again');
+    ok('Homeboard switched it back on and reconnected with no new code');
   },
 };
 /** Arms the rehearsal's one real cut, switches off, and checks what Homeboard says happened. */

@@ -20,6 +20,8 @@ import org.json.JSONObject;
 public class CleanupInfoProbeActivity extends MainActivity {
     private final Set<String> temporary=new HashSet<>();
     protected String language(){return "en";}
+    /** Its own widget host: this screen's layout is not the household's, and Homeboard deletes every widget its layout does not mention. */
+    @Override int androidWidgetHostId(){return 8729;}
     @Override protected void attachBaseContext(Context base){Configuration c=new Configuration(base.getResources().getConfiguration());c.setLocales(LocaleList.forLanguageTags(language()));super.attachBaseContext(base.createConfigurationContext(c));}
     @Override public SharedPreferences getSharedPreferences(String name,int mode){
         if(name.equals("widget-home")||name.startsWith("rain-")||name.startsWith("air-quality-widget-")||name.equals("air-expanded-cache")){

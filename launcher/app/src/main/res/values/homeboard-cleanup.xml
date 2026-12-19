@@ -28,10 +28,12 @@
     <string name="hb_cleanup_build_line">Build %1$s · checked just now</string>
     <string name="hb_cleanup_reviewed_one">Homeboard has a reviewed list for this model and build: 1 app it can switch off. It says what it does.</string>
     <string name="hb_cleanup_reviewed_many">Homeboard has a reviewed list for this model and build: %1$d apps it can switch off. Each says what it does.</string>
-    <string name="hb_cleanup_no_profile">Homeboard has no reviewed list for this model and build, so it switches nothing off here. Nothing was changed.</string>
+    <string name="hb_cleanup_no_profile">There are no apps to switch off on this TV. Homeboard offers only apps it has checked for the exact model and software, and it has none for this one. Everything stays as it is.</string>
     <string name="hb_cleanup_nothing_recommended">Nothing on the reviewed list can be switched off on this TV. Nothing was changed.</string>
     <string name="hb_cleanup_now_off_one">Homeboard has switched off 1 app on this TV.</string>
     <string name="hb_cleanup_now_off_many">Homeboard has switched off %1$d apps on this TV.</string>
+    <string name="hb_cleanup_no_way_back_one">%1$s can\'t be switched back on from Settings, so Homeboard leaves it alone.</string>
+    <string name="hb_cleanup_no_way_back_many">These can\'t be switched back on from Settings, so Homeboard leaves them alone: %1$s</string>
     <string name="hb_cleanup_choose">Choose apps</string>
     <string name="hb_cleanup_turn_back_on">Turn apps back on</string>
     <string name="hb_cleanup_left_off">Connected through this TV\'s Wireless debugging. Homeboard switches it off again when you leave, because it was off before.</string>

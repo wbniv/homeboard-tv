@@ -82,6 +82,62 @@ def state_digest(snapshot):
     return digest({**{key: snapshot[key] for key in ('device', 'user', 'home')}, 'packages': packages})
 
 
+NO_WAY_BACK = {
+    'installed': 'Settings cannot switch it back on: it did not come with the TV',
+    'platform-key': "Settings cannot switch it back on: it is signed with the TV maker's system key",
+    'essential': 'Settings cannot switch it back on: Android needs it and gives it no button',
+    'unreadable': 'Settings may not be able to switch it back on: Homeboard could not read how it was installed and signed',
+}
+
+
+# SettingsLib isEssentialPackage (android14): the permission controller, the two shared libraries and the print spooler, by
+# name. The last alternative, "provision", is a guess: the TV's setup package is essential too, but each maker chooses its
+# name. Android's own setting names it (setup_package on the "android" item); that is used as well when the TV gave it.
+ESSENTIAL_RE = re.compile(r'(?:^|\.)(?:permissioncontroller|printspooler|ext\.services|ext\.shared)$|provision', re.I)
+
+
+def way_back(name, item, platform):
+    """'settings' when Android's own Settings would offer Disable and Enable for this app, or why it would not.
+
+    TV Settings shows them for an app that came with the TV, does not share a signature with the "android" package and is
+    not one Android calls essential (EnableDisablePreference, android14; held against 15 apps' real pages on a Chromecast
+    HD, 2026-12-19). Without that button a person whose Homeboard is gone could not get the app back. Android prints 32-bit hashes of the certificates: different hashes are always different certificates, and an
+    equal hash refuses, so a collision could only keep an app.
+    """
+    came, own, system = item.get('came_with_tv'), item.get('signatures'), (platform or {}).get('signatures')
+    if type(came) is not bool or not all(isinstance(s, list) and s and all(isinstance(h, str) and h for h in s) for s in (own, system)):
+        return 'unreadable'
+    if not came:
+        return 'installed'
+    if set(own) & set(system):
+        return 'platform-key'
+    return 'essential' if ESSENTIAL_RE.search(name) or name == platform.get('setup_package') else 'settings'
+
+
+def check_profile(profile, *, rehearsal=None):
+    """Refuses a profile that may not ship. Each entry carries what the reviewed TV said of the app (came_with_tv and
+    signatures), so an app Settings could not switch back on fails here, before any TV sees it. rehearsal names the one
+    app of the debug builds' own profile."""
+    if profile.get('approved') is not True or not profile.get('revision') or not profile.get('source_commit'):
+        raise Refused('Profile provenance is missing')
+    if not profile.get('packages') or not profile_matches(profile, profile.get('match') or {}):
+        raise Refused('Profile does not name one exact TV build and its apps')
+    seen = set()
+    for item in profile['packages']:
+        name = item.get('package', '')
+        if not recovery.PACKAGE_RE.fullmatch(name) or not all(item.get(k) for k in ('version', 'label', 'reason')) or item.get('dependencies_reviewed') is not True:
+            raise Refused('Reviewed package entry is incomplete: ' + name)
+        if name in seen:
+            raise Refused('Duplicate package in profile')
+        seen.add(name)
+        if name == rehearsal:
+            continue
+        way = way_back(name, item, {'signatures': profile.get('platform_signatures'), 'setup_package': profile.get('setup_package')})
+        if way != 'settings':
+            raise Refused(name + ': ' + NO_WAY_BACK[way])
+    return profile
+
+
 def protected_reason(name, item, snapshot):
     if recovery.core_packages([name]):
         return 'Protected by CleanYourTV core-package guards'
@@ -92,6 +148,9 @@ def protected_reason(name, item, snapshot):
         return 'Provides Home or another retained TV function'
     if item['uid'] < 10000:
         return 'Privileged Android UID is protected'
+    way = way_back(name, item, snapshot['packages'].get('android'))
+    if way != 'settings':
+        return NO_WAY_BACK[way]
     if re.search(r'launcher|\.home(?:\.|$)|cast|airplay|miracast|setup|remote|input|tuner|keyboard|bluetooth|wifi|network|updat|voice|speech|accessib|dream|wallpaper|factory|testmenu', name, re.I):
         return 'May provide a retained TV or recovery function'
     if item.get('dependencies_verified') is not True:
@@ -137,7 +196,7 @@ def review(snapshot, profiles, *, now=None):
             continue
         blocked = protected_reason(name, snapshot['packages'][name], snapshot)
         if blocked:
-            kept.append({'package': name, 'reason': blocked})
+            kept.append({'package': name, 'label': item['label'], 'reason': blocked})
         else:
             candidates.append({**item, 'selected': False})
     if len({p['package'] for p in candidates}) != len(candidates):

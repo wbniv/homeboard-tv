@@ -14,7 +14,10 @@ exact reviewed upstream revision; and contain an explicitly approved small
 allowlist with per-package labels, reasons and dependency review. No brand-only
 fallback is accepted. New TVs remain scan-only until this review is complete.
 
-List only an app whose page in the TV's own Settings → Apps shows **Disable**.
-Android shows **Enable** again for those apps alone, and that is the way back
-when Homeboard cannot connect. An app someone installed, or one signed by the
-TV's maker, has neither button. Homeboard does not check this itself.
+List only an app that the TV's own Settings → Apps could switch back on: it came
+with the TV, and it is not signed with the TV maker's system key. Copy what the
+reviewed TV says of it: `came_with_tv` and `signatures` for each app, and
+`platform_signatures` (those of the package `android`) for the profile.
+`setup_package` is optional: the app Android names as the TV's setup app, refused as well.
+`task cleanup:check` refuses a profile with any other app, and Homeboard checks
+the installed app again before it offers it and before it changes it.

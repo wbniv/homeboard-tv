@@ -4,7 +4,7 @@
 with the remote, on the TV itself. No computer and no other device are needed.
 
 Homeboard switches apps off only on a TV model and software version that has been reviewed, app by app. **No TV has been
-reviewed yet**, so today it looks at your TV, says it has no reviewed list, and changes nothing.
+reviewed yet**, so today it looks at your TV, says there are no apps to switch off, and changes nothing.
 
 ## Set it up, once
 
@@ -30,9 +30,9 @@ debugging → Paired devices → Homeboard; then only steps 3 and 4 are needed.
   Casting, streaming apps, the remote, updates, inputs and Homeboard are always kept.
 - Before it switches anything off, it saves a restore point twice and checks it. It then changes one app at a time and
   checks each.
-- **Turn apps back on** returns every app Homeboard changed to exactly how it was. For an app
-  that came with the TV, **Settings → Apps → the app → Enable** turns it on without Homeboard; Android shows no
-  **Enable** for an app you installed yourself.
+- **Turn apps back on** returns every app Homeboard changed to exactly how it was. **Settings → Apps → the app →
+  Enable** turns it on without Homeboard. Where Android would not offer that, for an app you installed yourself or one
+  signed with the TV maker's system key, Homeboard leaves the app alone and says so.
 - Turn the apps back on before you uninstall Homeboard: the restore points go with it.
 
 ## If something goes wrong

@@ -19,7 +19,11 @@
     "uid": 1000,
     "version": "34",
     "roles": [],
-    "dependencies_verified": false
+    "dependencies_verified": false,
+    "came_with_tv": true,
+    "signatures": [
+     "1a2b3c4d"
+    ]
    },
    "net.biohack.homeboard.debug": {
     "enabled": 0,
@@ -28,28 +32,44 @@
     "roles": [
      "home"
     ],
-    "dependencies_verified": true
+    "dependencies_verified": true,
+    "came_with_tv": false,
+    "signatures": [
+     "5e6f7a8b"
+    ]
    },
    "org.example.promotions": {
     "enabled": 0,
     "uid": 10002,
     "version": "1",
     "roles": [],
-    "dependencies_verified": true
+    "dependencies_verified": true,
+    "came_with_tv": true,
+    "signatures": [
+     "5e6f7a8b"
+    ]
    },
    "org.example.suggestions": {
     "enabled": 1,
     "uid": 10003,
     "version": "1",
     "roles": [],
-    "dependencies_verified": true
+    "dependencies_verified": true,
+    "came_with_tv": true,
+    "signatures": [
+     "5e6f7a8b"
+    ]
    },
    "org.example.alreadyoff": {
     "enabled": 3,
     "uid": 10004,
     "version": "1",
     "roles": [],
-    "dependencies_verified": true
+    "dependencies_verified": true,
+    "came_with_tv": true,
+    "signatures": [
+     "5e6f7a8b"
+    ]
    }
   }
  },
@@ -189,6 +209,108 @@
     "fingerprint": "example/fixture/1"
    },
    "matches": false
+  }
+ ],
+ "way_back_platform": "    flags=[ SYSTEM HAS_CODE PERSISTENT ALLOW_CLEAR_USER_DATA ]\n    signatures=PackageSignatures{9ab01c version:3, signatures:[1a2b3c4d], past signatures:[]}\n",
+ "way_back_cases": [
+  {
+   "why": "preinstalled",
+   "dump": "    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]\n    signatures=PackageSignatures{77fe21 version:2, signatures:[5e6f7a8b], past signatures:[]}\n",
+   "way_back": "settings"
+  },
+  {
+   "why": "preinstalled and updated since",
+   "dump": "    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA UPDATED_SYSTEM_APP ]\n    signatures=PackageSignatures{77fe21 version:2, signatures:[5e6f7a8b], past signatures:[]}\n",
+   "way_back": "settings"
+  },
+  {
+   "why": "preinstalled, signed with the platform key",
+   "dump": "    flags=[ SYSTEM HAS_CODE ]\n    signatures=PackageSignatures{9ab01c version:3, signatures:[1a2b3c4d], past signatures:[]}\n",
+   "way_back": "platform-key"
+  },
+  {
+   "why": "preinstalled, updated and signed with the platform key",
+   "dump": "    flags=[ SYSTEM HAS_CODE UPDATED_SYSTEM_APP ]\n    signatures=PackageSignatures{9ab01c version:3, signatures:[1a2b3c4d], past signatures:[]}\n",
+   "way_back": "platform-key"
+  },
+  {
+   "why": "preinstalled, once signed with the platform key",
+   "dump": "    flags=[ SYSTEM HAS_CODE ]\n    signatures=PackageSignatures{9ab01c version:3, signatures:[5e6f7a8b], past signatures:[1a2b3c4d flags: 17, 5e6f7a8b flags: 17]}\n",
+   "way_back": "platform-key"
+  },
+  {
+   "why": "installed by the person",
+   "dump": "    flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP ]\n    signatures=PackageSignatures{77fe21 version:2, signatures:[5e6f7a8b], past signatures:[]}\n",
+   "way_back": "installed"
+  },
+  {
+   "why": "installed by the person, on a system-looking flag name",
+   "dump": "    flags=[ HAS_CODE SYSTEM_EXT_LOOKALIKE ]\n    signatures=PackageSignatures{77fe21 version:2, signatures:[5e6f7a8b], past signatures:[]}\n",
+   "way_back": "installed"
+  },
+  {
+   "why": "flags missing",
+   "dump": "    signatures=PackageSignatures{77fe21 version:2, signatures:[5e6f7a8b], past signatures:[]}\n",
+   "way_back": "unreadable"
+  },
+  {
+   "why": "signature missing",
+   "dump": "    flags=[ SYSTEM HAS_CODE ]\n",
+   "way_back": "unreadable"
+  },
+  {
+   "why": "signature list empty",
+   "dump": "    flags=[ SYSTEM HAS_CODE ]\n    signatures=PackageSignatures{77fe21 version:0, signatures:[], past signatures:[]}\n",
+   "way_back": "unreadable"
+  },
+  {
+   "why": "signature in a form Homeboard does not know",
+   "dump": "    flags=[ SYSTEM HAS_CODE ]\n    signatures=PackageSignatures{77fe21 version:2, signatures:[SHA256:AA], past signatures:[]}\n",
+   "way_back": "unreadable"
+  },
+  {
+   "why": "essential to Android (Cast1: no Disable button): com.android.printspooler",
+   "package": "com.android.printspooler",
+   "dump": "    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]\n    signatures=PackageSignatures{77fe21 version:2, signatures:[5e6f7a8b], past signatures:[]}\n",
+   "way_back": "essential"
+  },
+  {
+   "why": "essential to Android (Cast1: no Disable button): com.google.android.permissioncontroller",
+   "package": "com.google.android.permissioncontroller",
+   "dump": "    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]\n    signatures=PackageSignatures{77fe21 version:2, signatures:[5e6f7a8b], past signatures:[]}\n",
+   "way_back": "essential"
+  },
+  {
+   "why": "essential to Android: com.google.android.ext.services",
+   "package": "com.google.android.ext.services",
+   "dump": "    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]\n    signatures=PackageSignatures{77fe21 version:2, signatures:[5e6f7a8b], past signatures:[]}\n",
+   "way_back": "essential"
+  },
+  {
+   "why": "the maker's own setup package: com.vendor.deviceprovisioning",
+   "package": "com.vendor.deviceprovisioning",
+   "dump": "    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]\n    signatures=PackageSignatures{77fe21 version:2, signatures:[5e6f7a8b], past signatures:[]}\n",
+   "way_back": "essential"
+  },
+  {
+   "why": "only looks like an essential name: com.vendor.printspoolers",
+   "package": "com.vendor.printspoolers",
+   "dump": "    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]\n    signatures=PackageSignatures{77fe21 version:2, signatures:[5e6f7a8b], past signatures:[]}\n",
+   "way_back": "settings"
+  },
+  {
+   "why": "the setup app Android names, whatever it is called: com.vendor.hello",
+   "package": "com.vendor.hello",
+   "dump": "    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]\n    signatures=PackageSignatures{77fe21 version:2, signatures:[5e6f7a8b], past signatures:[]}\n",
+   "way_back": "essential",
+   "setup_package": "com.vendor.hello"
+  },
+  {
+   "why": "another app than the setup app Android names",
+   "package": "com.vendor.other",
+   "dump": "    flags=[ SYSTEM HAS_CODE ALLOW_CLEAR_USER_DATA ]\n    signatures=PackageSignatures{77fe21 version:2, signatures:[5e6f7a8b], past signatures:[]}\n",
+   "way_back": "settings",
+   "setup_package": "com.vendor.hello"
   }
  ]
 }

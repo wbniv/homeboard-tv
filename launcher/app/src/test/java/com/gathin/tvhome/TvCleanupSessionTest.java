@@ -47,7 +47,9 @@ public class TvCleanupSessionTest {
             int uid = 10049;
             for (Map.Entry<String, Integer> e : enabled.entrySet())
                 b.append("  Package [").append(e.getKey()).append("] (1a2b3c):\n    appId=").append(uid++).append("\n    versionCode=1 minSdk=26 targetSdk=34\n")
-                        .append("    User 0: ceDataInode=1 installed=true hidden=false suspended=false stopped=false enabled=").append(e.getValue()).append(" instant=false\n");
+                        .append("    User 0: ceDataInode=1 installed=true hidden=false suspended=false stopped=false enabled=").append(e.getValue()).append(" instant=false\n")
+                        .append("    flags=[ ").append(e.getKey().equals(APP) ? "" : "SYSTEM ").append("HAS_CODE ALLOW_CLEAR_USER_DATA ]\n")
+                        .append("    signatures=PackageSignatures{77fe21 version:3, signatures:[").append(e.getKey().equals("android") ? "1a2b3c4d" : "5e6f7a8b").append("], past signatures:[]}\n");
             return b + "\nHidden system packages:\n  Package [com.example.streaming] (9f):\n    appId=10051\n    versionCode=1 minSdk=26\n    User 0: installed=true enabled=0\n";
         }
 

@@ -7,6 +7,9 @@ import java.lang.reflect.Method;
 public class CleanupReopenActivity extends MainActivity {
     private boolean opened;
 
+    /** Never the household's widget host, so nothing a test does here can delete a real widget. */
+    @Override int androidWidgetHostId() { return 8729; }
+
     private void call(String name) throws Exception { Method m = MainActivity.class.getDeclaredMethod(name); m.setAccessible(true); m.invoke(this); }
 
     @Override protected void onResume() {

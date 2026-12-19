@@ -2,6 +2,7 @@
 from copy import deepcopy
 import json
 from pathlib import Path
+import re
 import tempfile
 import time
 import unittest
@@ -9,7 +10,7 @@ from unittest.mock import patch
 
 FIXTURE = json.loads((Path(__file__).parent / 'fixtures/core.json').read_text())
 
-from cleanup.core import Refused, Session, digest, protected_reason, review, selection, verify_vendor
+from cleanup.core import NO_WAY_BACK, Refused, Session, check_profile, digest, protected_reason, review, selection, verify_vendor
 
 
 class TV:
@@ -172,6 +173,71 @@ class CleanupTest(unittest.TestCase):
                 else: self.tv.state['packages']['org.example.promotions'][target] = 'changed' if target == 'version' else 2
                 with self.assertRaises(Refused): s.restore(self.tv)
                 self.assertEqual(len(self.tv.calls), count)
+
+    NO_BUTTON = (('installed', {'came_with_tv': False}), ('platform-key', {'signatures': ['1a2b3c4d']}),
+                 ('unreadable', {'came_with_tv': None}), ('unreadable', {'signatures': []}))
+
+    def test_an_app_settings_cannot_switch_back_on_is_never_offered(self):
+        for why, facts in self.NO_BUTTON:
+            with self.subTest(why, **facts):
+                self.tv = TV()
+                self.tv.state['packages']['org.example.promotions'].update(facts)
+                result = review(self.tv.inspect(), self.profiles)
+                self.assertNotIn('org.example.promotions', [c['package'] for c in result['candidates']])
+                self.assertIn({'package': 'org.example.promotions', 'label': 'Fixture app', 'reason': NO_WAY_BACK[why]}, result['kept'])
+                with self.assertRaises(Refused):
+                    self.plan(['org.example.promotions'])
+
+    def test_an_app_that_loses_its_way_back_after_the_review_is_not_switched_off(self):
+        for why, facts in self.NO_BUTTON:
+            with self.subTest(why, **facts):
+                self.tv = TV()
+                s, p = self.session(), self.plan()
+                self.tv.state['packages']['org.example.suggestions'].update(facts)
+                with self.assertRaises(Refused): s.apply(self.tv, self.profiles, p, p['confirmation'])
+                self.assertEqual(self.tv.calls, [])
+
+    def test_the_way_back_never_stands_in_the_way_of_restoring(self):
+        s, p = self.session(), self.plan()
+        s.apply(self.tv, self.profiles, p, p['confirmation'])
+        for item in self.tv.state['packages'].values():
+            item.update(came_with_tv=None, signatures=[])
+        self.assertEqual(s.restore(self.tv)['status'], 'restored')
+
+    def test_a_profile_listing_an_app_without_a_way_back_does_not_ship(self):
+        good = dict(self.profile, platform_signatures=['1a2b3c4d'], packages=[
+            {'package': 'org.example.promotions', 'version': '1', 'label': 'Promotions', 'reason': 'Reviewed',
+             'dependencies_reviewed': True, 'came_with_tv': True, 'signatures': ['5e6f7a8b']}])
+        self.assertIs(check_profile(good), good)
+        for why, facts in self.NO_BUTTON:
+            with self.subTest(why, **facts), self.assertRaisesRegex(Refused, re.escape(NO_WAY_BACK[why])):
+                check_profile(dict(good, packages=[dict(good['packages'][0], **facts)]))
+        with self.assertRaisesRegex(Refused, 'could not read'):
+            check_profile({k: v for k, v in good.items() if k != 'platform_signatures'})
+        for broken in (dict(good, packages=good['packages'] * 2), dict(good, approved=False), dict(good, packages=[]),
+                       dict(good, match={'model': 'Fixture'}), dict(good, packages=[dict(good['packages'][0], version='')])):
+            with self.assertRaises(Refused): check_profile(broken)
+
+    def test_every_profile_in_the_repository_may_ship(self):
+        root = Path(__file__).resolve().parents[2]
+        for path in (root / 'cleanup/profiles').glob('*.json'):
+            with self.subTest(path.name): check_profile(json.loads(path.read_text()))
+        # The debug builds' own profile: the one app made for this test, and nothing else.
+        rehearsal = [json.loads(p.read_text()) for p in (root / 'launcher/app/src/debug/assets/cleanup-profiles').glob('*.json')]
+        self.assertTrue(rehearsal)
+        for profile in rehearsal:
+            self.assertEqual([p['package'] for p in profile['packages']], ['org.example.rehearsal'])
+            check_profile(profile, rehearsal='org.example.rehearsal')
+            with self.assertRaises(Refused): check_profile(profile)
+
+    def test_a_release_knows_no_rehearsal_app(self):
+        app = Path(__file__).resolve().parents[2] / 'launcher/app/src'
+        one = 'java/com/gathin/tvhome/CleanupRehearsalApp.java'
+        self.assertIn('static final String NAME = null;', (app / 'release' / one).read_text())
+        self.assertIn('static final String NAME = "org.example.rehearsal";', (app / 'debug' / one).read_text())
+        for folder in ('main', 'release'):
+            for path in (app / folder).rglob('*'):
+                if path.is_file(): self.assertNotIn(b'org.example.rehearsal', path.read_bytes(), str(path))
 
     def test_source_files_match_pinned_hashes(self):
         self.assertEqual(verify_vendor(), '3ece7766ad5d6af79a2c4dd73e77b4b9623dfeca')

@@ -330,6 +330,88 @@ public class CleanupPolicyTest {
         assertEquals("the second app started meanwhile and is left alone", List.of("org.example.promotions=3"), tv.calls);
     }
 
+    // ── Would Android's Settings switch the app back on? The same cases as cleanup/tests/test_inventory.py and test_core.py ──
+
+    @Test public void eachKindOfAppsWayBackIsReadFromTheInstalledPackage() throws Exception {
+        JSONArray cases = fixture.getJSONArray("way_back_cases");
+        String platform = fixture.getString("way_back_platform"), state = "    userId=10012\n    versionCode=3 minSdk=24\n    User 0: installed=true hidden=false enabled=0\n";
+        java.util.Map<String, String> says = java.util.Map.of("settings", "", "installed", CleanupPolicy.WAY_BACK_INSTALLED,
+                "platform-key", CleanupPolicy.WAY_BACK_PLATFORM_KEY, "essential", CleanupPolicy.WAY_BACK_ESSENTIAL, "unreadable", CleanupPolicy.WAY_BACK_UNREADABLE);
+        for (int i = 0; i < cases.length(); i++) {
+            JSONObject one = cases.getJSONObject(i);
+            String app = one.optString("package", "org.example.app");
+            String dump = "Packages:\n  Package [android] (a1):\n" + state + platform + "  Package [" + app + "] (b2):\n" + state + one.getString("dump");
+            JSONObject p = CleanupInventory.parsePackages("package:android\npackage:" + app, dump);
+            if (one.has("setup_package")) p.getJSONObject("android").put("setup_package", one.getString("setup_package"));
+            assertEquals(one.getString("why"), says.get(one.getString("way_back")), CleanupPolicy.noWayBack(app, p.getJSONObject(app), p.getJSONObject("android")));
+            p = CleanupInventory.parsePackages("package:android\npackage:" + app, dump.replace(platform, ""));
+            assertEquals("without the platform key nothing can be compared", CleanupPolicy.WAY_BACK_UNREADABLE,
+                    CleanupPolicy.noWayBack(app, p.getJSONObject(app), p.getJSONObject("android")));
+        }
+    }
+
+    private interface Change { void to(JSONObject pkg) throws Exception; }
+    private static final java.util.Map<String, Change> NO_BUTTON = java.util.Map.of(
+            CleanupPolicy.WAY_BACK_INSTALLED, p -> p.put("came_with_tv", false),
+            CleanupPolicy.WAY_BACK_PLATFORM_KEY, p -> p.put("signatures", new JSONArray(List.of("1a2b3c4d"))),
+            CleanupPolicy.WAY_BACK_UNREADABLE, p -> p.put("signatures", new JSONArray()));
+
+    @Test public void anAppSettingsCannotSwitchBackOnIsNeverOffered() throws Exception {
+        for (java.util.Map.Entry<String, Change> e : NO_BUTTON.entrySet()) {
+            fresh();
+            e.getValue().to(tv.pkg("org.example.promotions"));
+            JSONObject r = CleanupPolicy.review(tv.inspect(), profiles, now());
+            assertFalse(r.getJSONArray("candidates").toString().contains("org.example.promotions"));
+            JSONObject kept = r.getJSONArray("kept").getJSONObject(0);
+            assertEquals("org.example.promotions", kept.getString("package"));
+            assertEquals("Fixture app", kept.getString("label"));
+            assertEquals(e.getKey(), kept.getString("reason"));
+            assertRefused(() -> plan(List.of("org.example.promotions")));
+        }
+    }
+
+    @Test public void anAppThatLosesItsWayBackAfterTheReviewIsNotSwitchedOff() throws Exception {
+        for (Change c : NO_BUTTON.values()) {
+            fresh();
+            JSONObject p = plan(null); CleanupJournal s = session();
+            c.to(tv.pkg("org.example.suggestions"));
+            assertRefused(() -> s.apply(tv, profiles, p, p.getString("confirmation"), CleanupPolicyTest::now, () -> false));
+            assertEquals(List.of(), tv.calls);
+            // And between two changes of one run: the first is done, the second is left alone.
+            fresh();
+            JSONObject q = plan(null); CleanupJournal t = session();
+            int[] asked = {0};
+            assertRefused(() -> t.apply(tv, profiles, q, q.getString("confirmation"), CleanupPolicyTest::now, () -> {
+                if (asked[0]++ == 1) try { c.to(tv.pkg("org.example.suggestions")); } catch (Exception x) { throw new AssertionError(x); }
+                return false;
+            }));
+            assertEquals(List.of("org.example.promotions=3"), tv.calls);
+        }
+    }
+
+    @Test public void theWayBackNeverStandsInTheWayOfRestoring() throws Exception {
+        JSONObject p = plan(null); CleanupJournal s = session();
+        s.apply(tv, profiles, p, p.getString("confirmation"), CleanupPolicyTest::now, () -> false);
+        for (Change c : NO_BUTTON.values()) { c.to(tv.pkg("org.example.promotions")); c.to(tv.pkg("org.example.suggestions")); }
+        assertEquals("restored", s.restore(tv, null, CleanupPolicyTest::now).getString("status"));
+    }
+
+    /** A release has no rehearsal app (null); cleanup/tests/test_core.py holds the release's own sources to that. */
+    @Test public void onlyADebugBuildMaySwitchOffTheRehearsalApp() throws Exception {
+        String app = "org.example.rehearsal", other = app + "2";
+        JSONObject installed = new JSONObject(tv.pkg("org.example.promotions").toString()).put("came_with_tv", false).put("uid", 10077);
+        tv.state.getJSONObject("packages").put(app, installed);
+        JSONObject seen = tv.inspect();
+        assertEquals("a debug build", "", CleanupPolicy.protectedReason(app, installed, seen, app));
+        assertEquals("a release", CleanupPolicy.WAY_BACK_INSTALLED, CleanupPolicy.protectedReason(app, installed, seen, null));
+        assertEquals("these tests run in a debug build", app, CleanupRehearsalApp.NAME);
+        assertEquals("one name only", CleanupPolicy.WAY_BACK_INSTALLED, CleanupPolicy.protectedReason(other, installed, seen, app));
+        JSONObject unread = new JSONObject(installed.toString()).put("signatures", new JSONArray());
+        assertEquals("only for not having come with the TV", CleanupPolicy.WAY_BACK_UNREADABLE, CleanupPolicy.protectedReason(app, unread, seen, app));
+        JSONObject maker = new JSONObject(installed.toString()).put("came_with_tv", true).put("signatures", new JSONArray(List.of("1a2b3c4d")));
+        assertEquals(CleanupPolicy.WAY_BACK_PLATFORM_KEY, CleanupPolicy.protectedReason(app, maker, seen, app));
+    }
+
     // ── inventory.py parsing, from the same shapes test_inventory.py uses ──
 
     @Test public void packageStateIsExactOrRefused() throws Exception {
