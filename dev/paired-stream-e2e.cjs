@@ -26,6 +26,10 @@ const until=async(what,fn,every=400)=>{const end=Date.now()+DEADLINE_MS;for(;;){
 let job=process.env.JOB,started=false,server,base;
 const frame=async()=>{const out=await taskAsync('chromecast:remote-frame','JOB='+job),m=out.match(/"path": "([^"]+)"/);if(!m)fail('no frame: '+out.slice(-200));return {file:m[1],png:PNG.sync.read(fs.readFileSync(m[1]))};};
 const qr=({png})=>{const r=jsQR(new Uint8ClampedArray(png.data),png.width,png.height);return r?{text:r.data,top:r.location.bottomRightCorner.y<200}:null;};
+/** The code inside an open panel: the top row's own code is still there, dimmed, so only what is below it is read. */
+const panelQr=({png})=>{const y0=Math.round(png.height*.2),r=jsQR(new Uint8ClampedArray(png.data.buffer,png.data.byteOffset+y0*png.width*4,(png.height-y0)*png.width*4),png.width,png.height-y0);return r?r.data:null;};
+/** A panel is open: its scrim dims the white of the top row's code tile (sampled on its border). */
+const panelOpen=({png})=>{const k=png.width/1920,i=(Math.round(92*k)*png.width+Math.round(1466*k))*4;return png.data[i]+png.data[i+1]+png.data[i+2]<450;};
 /** How many pixels differ visibly between two frames, in the middle of the screen where the panels are. */
 const diff=(a,b)=>{let n=0;const w=Math.min(a.width,b.width),h=Math.min(a.height,b.height);for(let y=Math.round(h*.18);y<h*.82;y+=2)for(let x=Math.round(w*.16);x<w*.84;x+=2){const i=(y*a.width+x)*4;if(Math.abs(a.data[i]-b.data[i])+Math.abs(a.data[i+1]-b.data[i+1])+Math.abs(a.data[i+2]-b.data[i+2])>60)n++;}return n;};
 const keep=(shot,name)=>{fs.mkdirSync(OUT,{recursive:true});fs.copyFileSync(shot.file,path.join(OUT,name+'.png'));};
@@ -58,14 +62,26 @@ const renew=async(pairId,tvId,tvKey)=>{
   return second.status===200?{token:second.json.token,remaining:second.json.remaining}:{...second,tvNonce};
 };
 /** The code on the top row, scanned: a fresh invitation. */
-const scan=async(other)=>until('a code on the top row'+(other?' other than '+other.slice(-6):''),async()=>{const c=qr(await frame());return c&&c.top&&c.text!==other?c.text:null;});
-const toCodeTile=()=>keys(['DPAD_UP','DPAD_UP','DPAD_UP','DPAD_LEFT','DPAD_LEFT']);   // Settings, then Left twice: the code tile (dev/top-row-e2e.cjs)
+const scan=async(other)=>until('a code on the top row'+(other?' other than '+other.slice(-6):''),async()=>{const f=await frame(),c=panelOpen(f)?null:qr(f);return c&&c.top&&c.text!==other?c.text:null;});
+/** Pixels that differ visibly inside one box, in 1920 × 1080 coordinates. */
+const changed=(a,b,[x0,y0,x1,y1])=>{let n=0;const k=a.png.width/1920;for(let y=Math.round(y0*k);y<y1*k;y++)for(let x=Math.round(x0*k);x<x1*k;x++){const i=(y*a.png.width+x)*4;if(Math.abs(a.png.data[i]-b.png.data[i])+Math.abs(a.png.data[i+1]-b.png.data[i+1])+Math.abs(a.png.data[i+2]-b.png.data[i+2])>60)n++;}return n;};
+const TILE=[1450,22,1590,162],SLEEP=[1592,30,1706,154],SETTINGS=[1712,30,1826,154],CLOCK=[55,22,1440,162];
+/** Focus on the code tile, seen in the frames: a dashboard can start with focus anywhere, so a fixed key path is not enough. */
+const toCodeTile=async()=>{
+  keys(['DPAD_DOWN','DPAD_DOWN']);const below=await frame();   // focus below the top row
+  keys(['DPAD_UP','DPAD_UP','DPAD_UP','DPAD_UP','DPAD_UP']);   // Up on the top row stays there
+  const at=await until('focus on the top row',async()=>{const f=await frame();return changed(below,f,TILE)>40?'tile':changed(below,f,SETTINGS)>150?'settings':changed(below,f,SLEEP)>150?'sleep':changed(below,f,CLOCK)>1500?'clock':null;});
+  const path={tile:[],settings:['DPAD_LEFT','DPAD_LEFT'],sleep:['DPAD_LEFT'],clock:['DPAD_RIGHT']}[at];
+  if(path.length)keys(path);
+  await until('focus on the code tile (from '+at+')',async()=>changed(below,await frame(),TILE)>40);
+};
 
 process.on('uncaughtException',e=>{console.error('FAIL: '+e.message);if(started&&job)task('chromecast:remote-stop','JOB='+job);process.exit(1);});   // a crash must not leave the TV reserved
 (async()=>{let pairId,tvId,tvKey;try{
   if(!job){job=await until('a remote session on '+DEVICE,async()=>{const out=task('chromecast:remote-start','DEVICE='+DEVICE),m=out.match(/"id": "(J-[0-9a-f]+)"/);if(!m)console.log('  '+out.trim().split('\n').slice(-2)[0].slice(0,160));return m?m[1]:null;},3000);started=true;}
   console.log(stamp()+' remote session '+job+' on '+DEVICE);
   task('chromecast:remote-launch','JOB='+job,'APP=homeboard-tv');
+  {const c=qr(await frame());if(!c||!c.top)keys(['BACK']);}   // a widget left open full screen
 
   // 1. Scan, then pair.
   const code=await scan();base=code.split('/#')[0];
@@ -85,8 +101,8 @@ process.on('uncaughtException',e=>{console.error('FAIL: '+e.message);if(started&
   ok('the same scan cannot pair a second time (403)');
 
   // 2. Disconnect phones · new code, pressed on the TV.
-  toCodeTile();keys(['DPAD_CENTER']);
-  const panel=await until('the phone panel with its code',async()=>{const f=await frame(),c=qr(f);return c&&!c.top?f:null;});keep(panel,'1-phone-panel');
+  await toCodeTile();keys(['DPAD_CENTER']);
+  const panel=await until('the phone panel with its code',async()=>{const f=await frame();return panelOpen(f)&&panelQr(f)?f:null;});keep(panel,'1-phone-panel');
   keys(['DPAD_RIGHT','DPAD_RIGHT','DPAD_CENTER']);   // Return to dashboard, Devices, Disconnect phones · new code
   await until('the old session to be refused',async()=>{try{return (await tv('/api/status',{},scanned.json.token)).json.status==='expired';}catch(e){return false;}});
   const fresh=await scan(code);
@@ -114,10 +130,10 @@ process.on('uncaughtException',e=>{console.error('FAIL: '+e.message);if(started&
   ok('stopped; Home is back');
 
   // 5. Remove on the TV.
-  toCodeTile();keys(['DPAD_CENTER']);
-  await until('the phone panel',async()=>{const c=qr(await frame());return c&&!c.top;});
+  await toCodeTile();keys(['DPAD_CENTER']);
+  await until('the phone panel',async()=>{const f=await frame();return panelOpen(f)&&panelQr(f);});
   keys(['DPAD_RIGHT','DPAD_CENTER']);   // Devices
-  const devices=await until('the Devices panel',async()=>{const f=await frame(),c=qr(f);return c?null:f;});keep(devices,'3-devices');
+  const devices=await until('the Devices panel',async()=>{const f=await frame();return panelOpen(f)&&!panelQr(f)?f:null;});keep(devices,'3-devices');
   keys(['DPAD_CENTER']);   // Remove 1: the paired phones come first
   const confirm=await until('the Remove confirmation',async()=>{const f=await frame();return diff(devices.png,f.png)>2000?f:null;});keep(confirm,'4-remove-confirm');
   keys(['DPAD_CENTER']);   // Remove

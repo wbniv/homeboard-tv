@@ -2616,12 +2616,11 @@ public class MainActivity extends NativeDashboardActivity {
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(24),dp(18),dp(24),dp(18));panel.setBackground(shape(paletteColors.raised,paletteColors.edge,1));
         panel.addView(text(title,23));TextView detail=text("",17);detail.setText(message);detail.setPadding(0,dp(8),0,dp(8));panel.addView(detail);
         if(bitmap!=null){ImageView qr=new ImageView(this);qr.setImageBitmap(bitmap);qr.setContentDescription(getString(R.string.hb_phone_scan));panel.addView(qr,new LinearLayout.LayoutParams(dp(160),dp(160)));}
-        // On a TV, at most four buttons a row: the Devices panel can have a dozen (docs/plans/2026-12-19-prefer-homeboard-pairing.md).
-        LinearLayout buttons=new LinearLayout(this);if(touchUi())buttons.setOrientation(LinearLayout.VERTICAL);View first=null;
-        for(int i=0;i<choices.length;i++){
-            if(!touchUi()&&i>0&&i%4==0){panel.addView(buttons);buttons=new LinearLayout(this);}
-            final int index=i;View button=infoButton(choices[i],()->action.accept(index));buttons.addView(button,touchUi()?new LinearLayout.LayoutParams(-1,dp(48)):new LinearLayout.LayoutParams(0,dp(48),1));if(first==null)first=button;}
-        panel.addView(buttons);int panelWidth=Math.min(dp(740),dashboardWidthPixels()-dp(48));
+        int panelWidth=Math.min(dp(740),dashboardWidthPixels()-dp(48));List<View> row=new ArrayList<>();
+        for(int i=0;i<choices.length;i++){final int index=i;row.add(infoButton(choices[i],()->action.accept(index)));}
+        View first=row.isEmpty()?null:row.get(0);
+        if(touchUi()){LinearLayout buttons=new LinearLayout(this);buttons.setOrientation(LinearLayout.VERTICAL);for(View button:row)buttons.addView(button,new LinearLayout.LayoutParams(-1,dp(48)));panel.addView(buttons);}
+        else PanelButtons.add(panel,row,panelWidth-dp(48),dp(48),dp(14),dp(6));   // the panel's own padding is dp(24) a side
         if(touchUi()){ScrollView scroll=new ScrollView(this);scroll.addView(panel,new ScrollView.LayoutParams(-1,-2));overlay.addView(scroll,new FrameLayout.LayoutParams(panelWidth,-1,Gravity.CENTER));}
         else overlay.addView(panel,new FrameLayout.LayoutParams(panelWidth,-2,Gravity.CENTER));
         root.addView(overlay,new FrameLayout.LayoutParams(-1,-1));updateUndoHint();if(first!=null)first.requestFocus();

@@ -318,7 +318,7 @@ front, are separate decisions, not needed here.
 | `PairedPhones` (new) | TV | The `paired-phones` preferences (`pairId`, name, public key, paired, last used), the TV key `hb-tv-pairing`, single-use 30 s nonces (at most 64 outstanding), the cap of 8, the rate limit, and `onRemoved`, which ends the removed phone's session at once. |
 | `PhoneEditorSession` | TV | `joinPaired` (a session for a phone that proved itself; it replaces any session the same pairing holds), `claimPairing` (only a session that scanned the code may pair, once), `pairedAs`, `pairIdOf`, `dropPaired`. |
 | `PhoneEditorServer` | TV | `/api/pair-phone`, `/api/paired-session` (both steps), `/api/paired-forget`, behind the same Host and Origin checks. A 401 carries the TV's signature over the phone's nonce. |
-| `PhoneEditor`, `MainActivity` | TV | The Devices panel (paired phones with Remove, connected devices with Disconnect, Remove all, Disconnect phones · new code, Back) with confirmations, the paired notice; TV panels wrap to four buttons a row. |
+| `PhoneEditor`, `MainActivity` | TV | The Devices panel (paired phones with Remove, connected devices with Disconnect, Remove all, Disconnect phones · new code, Back) with confirmations, the paired notice; TV panel buttons too long for one row are as wide as their words and wrap (`PanelButtons`). |
 | `ScreenApprovals` | phone | States `CHECKING, READY, EXPIRED, NOT_OPEN, REMOVED, IDENTITY_CHANGED`. Pairs after a scan's session checks out; saves `pairId` and the TV key, never a token or a private key; renews a paired TV on start, when its session lapses, when a Cast screen appears, and with backoff while the page is in front (`tick`); tries Cast screens' addresses for a TV that moved; deletes the key only on a 401 the TV signed; Forget tells the TV with a session of its own, then deletes the key whatever the answer. |
 | `ScreenFinder` | phone | `merge` follows the table in part 5; a paired TV being checked carries its Cast screen as `fallback`; `sameScreen` keeps a chosen screen chosen when its row turns from Cast to Homeboard or back; `target` plays through the fallback when the check has not answered. |
 | `HomeboardScreen` | phone | A 403 during a stream to a paired TV renews the session and sends the request again, once. |
@@ -449,7 +449,27 @@ front, are separate decisions, not needed here.
    RESULT: PASS
    ```
 
-   **Full run on Cast1: @@CAST1@@**
+   **Full run on Cast1: PASS** (0.1.363, install J‑da38df2c8765, remote session J‑657cda361a8b; frames in
+   `artifacts/paired-stream/chromecast-test-01/`). Two earlier runs failed in the script, not in pairing: J‑3c573677ac8f
+   assumed where focus starts and opened the Rain widget, and J‑7c1e6e1aee14 read the dimmed code behind the open panel.
+   The script now finds focus in the frames and reads only the panel.
+
+   ```
+   2026-12-19T07:29:17Z remote session J-657cda361a8b on chromecast-test-01
+   2026-12-19T07:29:56Z ok   scanned http://192.168.4.61:8765 and paired (TV e1562596-4bef-4c6e-9ba8-f4ceaa05d6eb); the TV's Keystore key is EC P-256 (prime256v1) and is pinned
+   2026-12-19T07:29:56Z ok   the same scan cannot pair a second time (403)
+   2026-12-19T07:31:16Z ok   Disconnect phones · new code ended the session and changed the code
+   2026-12-19T07:31:17Z ok   renewed with no scan: the TV's signature checked out, the session is approved for 15 minutes, as "Pairing e2e"
+   2026-12-19T07:31:26Z ok   a renewal leaves the code on the top row as it was
+   2026-12-19T07:31:37Z ok   the renewed session started the fixture video, and it plays
+   2026-12-19T07:31:47Z ok   stopped; Home is back
+   2026-12-19T07:33:25Z ok   Remove ended the paired session at once
+   2026-12-19T07:33:25Z ok   the next renewal answers 401, signed by the TV
+   RESULT: PASS
+   ```
+
+   The captures showed a fault the steps did not test: two labels in the Devices panel were cut. Buttons there are now as
+   wide as their words and wrap, as in the mockup (`PanelButtons`, `PanelButtonsTest`, English and Thai).
 
 10. Pixel and Cast1: scan once in the app, force-close, wait 20 minutes, reopen: Cast1 reads "Homeboard · Connected" and
     the video plays in Homeboard's player (TV capture shows Homeboard, not the Default Media Receiver).

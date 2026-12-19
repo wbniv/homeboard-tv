@@ -1,10 +1,16 @@
 | Date | Change |
 |------|--------|
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/20c428a) | Pairing: device steps move to Cast1, step 14 is a unit test |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/a6cfc83) | Pairing: unit results in the plan, the pending Pixel recipe, a pair-only e2e mode |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/7ad49b7) | Pair a phone with a TV once; a paired TV plays in Homeboard |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/c16d39e) | Plan: prefer Homeboard over Cast on a paired TV (pair a phone once) |
 
 <!--history-meta v1
+20c428a	author	Will Norris
+20c428a	added	49
+20c428a	deleted	34
+20c428a	files	1
+20c428a	body	Cast1 announces Cast again since its restart, and Cast2 is in personal use.\nNo TV here is without Cast any more, so ScreenFinderTest covers that state.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 a6cfc83	author	Will Norris
 a6cfc83	added	112
 a6cfc83	deleted	0
