@@ -1,0 +1,18 @@
+{
+  "workflow": "check",
+  "app": "homeboard-tv",
+  "activity": "com.gathin.tvhome.VideoCoverageActivity",
+  "duration": 240,
+  "panel": "require-hidden",
+  "input_script": [
+    {
+      "at": 200,
+      "capture": "real-200s"
+    }
+  ],
+  "intent": {
+    "extras": {
+      "only": "real_"
+    }
+  }
+}

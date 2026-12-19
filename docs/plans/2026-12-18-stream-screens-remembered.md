@@ -252,6 +252,17 @@ Homeboard, a setting or the coordinator:
 
     **FAIL:** the cause is found, but there is no fix. Cast1 does not announce Cast, and its receiver is now stopped
     until the restart above.
+
+    **Real restart, 2026‑12‑19 (PASS).** The two earlier "restarts" never rebooted Cast1: `Taskfile.chromecast.yml` did not pass `REBOOT` or `ACK_WIRELESS_DEBUG_LOSS` through to the coordinator client (it reads `WF_CC_REBOOT` and `WF_CC_ACK_WIRELESS_DEBUG_LOSS`), so both jobs ran as plain readds. With the two lines added, `task chromecast:readd DEVICE=chromecast-test-01 REBOOT=true ACK_WIRELESS_DEBUG_LOSS=true` rebooted it (the coordinator then reported "reboot requested; boot unverified", with Wireless debugging off as expected). The mDNS scan at 2026‑12‑19T01:19:58Z:
+
+    ```
+    192.168.4.61
+      multicast PTR  _googlecast._tcp.local   Chromecast-HD-fb08c33bdc627f9a28b1ad13857b2ae8._googlecast._tcp.local
+      multicast TXT  Chromecast-HD-fb08c33b…  id=fb08c33bdc627f9a28b1ad13857b2ae8 md=Chromecast HD fn=Bedroom TV
+      unicast   SRV  fb08c33b-…._googlezone._tcp.local  10001
+    ```
+
+    Cast1 announces `_googlecast` and `_googlezone` again, as "Bedroom TV". **PASS.** A fresh boot brings discovery back, so the fault was the receiver's own restart path (pids 14057 → 4325 lost discovery without a reboot), not a setting. Whether it comes back on its own after a later receiver restart is not known; the next occurrence needs the receiver's start-up log.
 7. On the phone: scan Cast1 and Cast2, force-close the app, reopen: both are listed as expired; Cast2's row is named after
    the TV.
 

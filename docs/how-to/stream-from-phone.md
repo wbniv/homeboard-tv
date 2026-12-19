@@ -87,8 +87,8 @@ the TV keeps only its public half, and nothing secret crosses the Wi‑Fi.
   sound. The old screen plays until the new one does.
 - **Choose another video** plays it on the same screens.
 - **Stop** ends the video everywhere.
-- When the video ends, a Nest display or Chromecast goes straight back to its
-  own display, such as the clock or photos.
+- When the video ends, or after **Stop**, a Nest display or Chromecast goes
+  straight back to its own display, such as the clock or photos.
 
 The notification and the lock screen have the same keys.
 

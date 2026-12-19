@@ -293,3 +293,8 @@ See the [contribution strategy](docs/upstream/README.md).
 The imported CleanYourTV source is MIT-licensed, copyright 2026 Gathin; see [LICENSE](LICENSE).
 New Homeboard TV code is offered under the same MIT terms. Bundled font terms and other notices
 remain in their original files; see [third-party notices](THIRD_PARTY_NOTICES.md).
+
+The repository source stays MIT. The distributed APK combines that MIT source with GPL‑2.0‑or‑later libvlc (its
+binary includes x264), Apache‑2.0 libraries and an LGPL‑3.0 library being added (spake2-java, through
+libadb-android, for the TV cleanup), so the APK as a whole is distributed under GPL‑3.0‑or‑later terms. Its complete
+source is [this repository](https://github.com/wbniv/homeboard-tv), at the tag or commit of the build.

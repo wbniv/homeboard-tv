@@ -4526,6 +4526,8 @@ public class MainActivity extends NativeDashboardActivity {
         panel.addView(sourceGrid);
         TextView wallpaperCredits = text("Projectivy wallpaper API · Spocky · Apache-2.0\nLottie Android · Airbnb · Apache-2.0", 12);
         wallpaperCredits.setPadding(0, dp(6), 0, 0); panel.addView(wallpaperCredits);
+        TextView licenseNotice = text(getString(R.string.hb_license_notice), 12);
+        licenseNotice.setPadding(0, dp(6), 0, 0); panel.addView(licenseNotice);
         TextView linkHint = text("Select a source to show its web address and phone QR code.", 13);
         linkHint.setPadding(0, dp(6), 0, 0); panel.addView(linkHint);
 

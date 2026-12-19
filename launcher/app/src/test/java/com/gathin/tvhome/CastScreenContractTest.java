@@ -84,7 +84,7 @@ public class CastScreenContractTest extends ScreenContractTest {
                     case "SEEK": position = Math.round(in.getDouble("currentTime") * 1000); commands.add("seek:" + position); break;
                     case "PAUSE": commands.add("pause"); playing = false; break;
                     case "PLAY": commands.add("play"); playing = true; break;
-                    case "STOP": commands.add("stop"); content = ""; break;
+                    case "STOP": commands.add("stop"); if (in.getLong("mediaSessionId") == session) content = ""; break;
                     case "SET_VOLUME": JSONObject v = in.getJSONObject("volume"); if (v.has("level")) level = (int) Math.round(v.getDouble("level") * 100); if (v.has("muted") && !stuck) muted = v.getBoolean("muted"); break;
                     default: fail(type);
                 }
@@ -127,6 +127,22 @@ public class CastScreenContractTest extends ScreenContractTest {
         until("released", () -> released);
         assertEquals(StreamScreens.State.TAKEN_OVER, seen.now()); assertFalse(cast().calls.toString(), cast().calls.stream().anyMatch(call -> call.startsWith("close")));
         assertEquals("YOUTUBE", cast().app);
+    }
+    /** The media STOP comes first and is confirmed, so the phone knows its video is off before it closes the receiver it played in. */
+    @Test public void aStopClosesTheReceiverAfterOurVideoIsOff() throws Exception {
+        play(); receiver.stop(); until("released", () -> released);
+        assertEquals(List.of("load", "stop"), screen.commands()); assertEquals(List.of("close app-session", "disconnect"), cast().calls);
+        assertEquals("the screen is back on its own display", CastScreen.IDLE_APP, cast().app);
+    }
+    @Test public void aStopAfterATakeoverClosesNothing() throws Exception {
+        play(); screen.somebodyElsePlays(); until("released", () -> released);
+        receiver.stop(); screen.pass(4_000);
+        assertEquals(List.of("disconnect"), cast().calls); assertEquals("YOUTUBE", cast().app);
+    }
+    @Test public void aStopThatFindsSomebodyElsesVideoLeavesTheReceiverToThem() throws Exception {
+        play(); cast().session = 99; cast().content = "theirs";   // their video replaced ours before our STOP was answered
+        receiver.stop(); until("released", () -> released);
+        assertFalse(cast().calls.toString(), cast().calls.stream().anyMatch(call -> call.startsWith("close")));
     }
     @Test public void aReceiverThatNeverConfirmsClosingIsStillLetGo() throws Exception {
         cast().closeAnswers = false; play(); screen.videoEnds();
