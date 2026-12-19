@@ -1,8 +1,20 @@
 | Date | Change |
 |------|--------|
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/326faf1) | TV cleanup on the TV itself: pairing, screens, policy and journal |
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/51709b4) | Licence: the APK is distributed under GPL-3.0-or-later terms (libvlc includes x264) |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/b6a86e7) | Plan: TV cleanup on the TV itself, no computer and no coordinator |
 
 <!--history-meta v1
+326faf1	author	Will Norris
+326faf1	added	140
+326faf1	deleted	11
+326faf1	files	1
+326faf1	body	Steps 2 to 6 of docs/plans/2026-12-19-tv-cleanup-on-the-tv.md. Homeboard pairs with its own\nTV's Wireless debugging through a keypad for the remote, inspects read-only, and switches\noff only apps of a reviewed profile for this exact model and build, one at a time, with a\nrestore point saved twice and checked first. A lost reply ends in Check what happened.\nDebug builds open the real screens; release builds keep the interim one until the\nrehearsal (step 7) and step 8. No profile ships yet.\n\nCleanupCommands builds every command and is the only class that sends one (a test scans\nthe sources). The Python companion shares its policy and fixtures; both now read only the\nPackages section of dumpsys and leave running processes out of the state digest, without\nwhich a real TV would refuse nearly every change.\n\nA release's source archive now holds the vendored libraries and the profiles.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
+51709b4	author	Will Norris
+51709b4	added	4
+51709b4	deleted	1
+51709b4	files	1
+51709b4	body	Will, 2026-12-19: accepted, as long as the APK stays GPL because of libvlc.\nlibvlc-all 3.7.2's POM says LGPL-2.1, but its libvlc.so contains x264 and\ndeclares GPL-2.0-or-later. README and THIRD_PARTY_NOTICES say how the APK is\nlicensed and where its source is; the About screen says so in English and\nThai; the video player plan's LGPL-2.1 is struck through and corrected. If\nlibvlc is ever rebuilt without its GPL parts, revisit the ADB client.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 b6a86e7	author	Will Norris
 b6a86e7	added	294
 b6a86e7	deleted	0

@@ -1,3 +1,4 @@
+// Changed for Homeboard, 2026-12: see local_changes in this library's provenance.json.
 /*
  * Copyright (C) 2021 Muntashir Al-Islam
  *

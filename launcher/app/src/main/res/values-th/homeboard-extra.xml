@@ -64,5 +64,5 @@
     <string name="hb_pair_keypad_help">ปุ่มซ้ายและขวาเลือกตัวเลข ปุ่ม OK พิมพ์ตัวเลข ปุ่มย้อนกลับปิดแป้นตัวเลข</string>
     <string name="hb_pair_hint_choose">Homeboard: เลือก จับคู่อุปกรณ์ด้วยรหัสการจับคู่ แป้นตัวเลขจะปรากฏขึ้นให้พิมพ์รหัส</string>
     <string name="hb_pair_pairing">กำลังจับคู่…</string>
-    <string name="hb_pair_wrong_code">รหัสนี้ใช้ไม่ได้ Android แสดงรหัสใหม่แล้ว ให้พิมพ์รหัสนั้น</string>
+    <string name="hb_pair_wrong_code">รหัสนี้ใช้ไม่ได้ โปรดดูรหัสด้านบนแล้วพิมพ์อีกครั้ง</string>
 </resources>

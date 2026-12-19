@@ -1,0 +1,188 @@
+diff --git a/src/main/java/io/github/muntashirakon/adb/AdbConnection.java b/src/main/java/io/github/muntashirakon/adb/AdbConnection.java
+index a21cb66..6f4a905 100644
+--- a/src/main/java/io/github/muntashirakon/adb/AdbConnection.java
++++ b/src/main/java/io/github/muntashirakon/adb/AdbConnection.java
+@@ -262,7 +262,7 @@ public class AdbConnection implements Closeable {
+                                     waitingStream.readyForWrite();
+ 
+                                     // Notify an open/write
+-                                    waitingStream.notify();
++                                    waitingStream.notifyAll();
+                                 } else if (msg.command == AdbProtocol.A_WRTE) {
+                                     // Got some data from our partner
+                                     waitingStream.addPayload(msg.payload);
+@@ -506,18 +506,18 @@ public class AdbConnection implements Closeable {
+ 
+         // Add this stream to this list of half-open streams
+         AdbStream stream = new AdbStream(this, localId);
+-        mOpenedStreams.put(localId, stream);
++        synchronized (this) {
++            // The connection thread closes every stream it knows when it ends; a later one would never hear of it
++            if (!mConnectionEstablished) throw new IOException("Connection closed");
++            mOpenedStreams.put(localId, stream);
++        }
+ 
+         // Send OPEN
+         sendPacket(AdbProtocol.generateOpen(localId, Objects.requireNonNull(destination)));
+ 
+         // Wait for the connection thread to receive the OKAY
+-        synchronized (stream) {
+-            stream.wait();
+-        }
+-
+-        // Check if the OPEN request was rejected
+-        if (stream.isClosed()) {
++        if (!stream.awaitAnswer()) {
++            // The OPEN request was rejected, or the connection is gone
+             mOpenedStreams.remove(localId);
+             throw new ConnectException("Stream open actively rejected by remote peer.");
+         }
+diff --git a/src/main/java/io/github/muntashirakon/adb/AdbInputStream.java b/src/main/java/io/github/muntashirakon/adb/AdbInputStream.java
+index 6d0676f..48fc33b 100644
+--- a/src/main/java/io/github/muntashirakon/adb/AdbInputStream.java
++++ b/src/main/java/io/github/muntashirakon/adb/AdbInputStream.java
+@@ -28,7 +28,6 @@ public class AdbInputStream extends InputStream {
+ 
+     @Override
+     public int read(byte[] b, int off, int len) throws IOException {
+-        if (mAdbStream.isClosed()) return -1;
+         return mAdbStream.read(b, off, len);
+     }
+ 
+diff --git a/src/main/java/io/github/muntashirakon/adb/AdbStream.java b/src/main/java/io/github/muntashirakon/adb/AdbStream.java
+index 6d24c06..910f4e1 100644
+--- a/src/main/java/io/github/muntashirakon/adb/AdbStream.java
++++ b/src/main/java/io/github/muntashirakon/adb/AdbStream.java
+@@ -51,9 +51,15 @@ public class AdbStream implements Closeable {
+     private volatile boolean mIsClosed;
+ 
+     /**
+-     * Whether the remote peer has closed but we still have unread data in the queue
++     * The peer accepted the stream (its first OKAY arrived)
+      */
+-    private volatile boolean mPendingClose;
++    private volatile boolean mAccepted;
++
++    /**
++     * The peer closed the stream: everything it sent is in the queue or the buffer, and after that the stream ends
++     * normally. Only a local close or a lost connection sets {@link #mIsClosed}, which is an error to a reader.
++     */
++    private volatile boolean mPeerClosed;
+ 
+     /**
+      * Creates a new AdbStream object on the specified AdbConnection
+@@ -86,6 +92,7 @@ public class AdbStream implements Closeable {
+      * @param payload Data inside the WRTE message
+      */
+     void addPayload(byte[] payload) {
++        if (payload == null) return; // a WRTE without data
+         synchronized (mReadQueue) {
+             mReadQueue.add(payload);
+             mReadQueue.notifyAll();
+@@ -116,17 +123,30 @@ public class AdbStream implements Closeable {
+      * Called by the connection thread to indicate the stream is okay to send data.
+      */
+     void readyForWrite() {
++        mAccepted = true;
+         mWriteReady.set(true);
+     }
+ 
++    /**
++     * Waits until the peer has accepted or refused the stream, or the connection is gone. The answer may already be here:
++     * adbd on the same device is often faster than the caller.
++     *
++     * @return Whether the peer accepted it, even if it has closed it again since
++     */
++    boolean awaitAnswer() throws InterruptedException {
++        synchronized (this) {
++            while (!mAccepted && !mPeerClosed && !mIsClosed) wait();
++        }
++        return mAccepted;
++    }
++
+     /**
+      * Called by the connection thread to notify that the stream was closed by the peer.
+      */
+     void notifyClose(boolean closedByPeer) {
+         // We don't call close() because it sends another CLSE
+-        if (closedByPeer && !mReadQueue.isEmpty()) {
+-            // The remote peer closed the stream, but we haven't finished reading the remaining data
+-            mPendingClose = true;
++        if (closedByPeer) {
++            mPeerClosed = true;
+         } else {
+             mIsClosed = true;
+         }
+@@ -154,7 +174,7 @@ public class AdbStream implements Closeable {
+         synchronized (mReadQueue) {
+             byte[] data;
+             // Wait for the connection to close or data to be received
+-            while ((data = mReadQueue.poll()) == null && !mIsClosed) {
++            while ((data = mReadQueue.poll()) == null && !mIsClosed && !mPeerClosed) {
+                 try {
+                     mReadQueue.wait();
+                 } catch (InterruptedException e) {
+@@ -172,16 +192,13 @@ public class AdbStream implements Closeable {
+                 }
+             }
+ 
+-            if (mIsClosed) {
++            if (!mPeerClosed) {
++                // Closed here or by a lost connection: what was read so far may not be all of it
+                 throw new IOException("Stream closed.");
+             }
+-
+-            if (mPendingClose && mReadQueue.isEmpty()) {
+-                // The peer closed the stream, and we've finished reading the stream data, so this stream is finished
+-                mIsClosed = true;
+-            }
+         }
+ 
++        // The peer closed the stream, and we've finished reading the stream data, so this stream is finished
+         return -1;
+     }
+ 
+@@ -205,7 +222,7 @@ public class AdbStream implements Closeable {
+     public void write(byte[] bytes, int offset, int length) throws IOException {
+         synchronized (this) {
+             // Make sure we're ready for a WRTE
+-            while (!mIsClosed && !mWriteReady.compareAndSet(true, false)) {
++            while (!mIsClosed && !mPeerClosed && !mWriteReady.compareAndSet(true, false)) {
+                 try {
+                     wait();
+                 } catch (InterruptedException e) {
+@@ -214,7 +231,7 @@ public class AdbStream implements Closeable {
+                 }
+             }
+ 
+-            if (mIsClosed) {
++            if (mIsClosed || mPeerClosed) {
+                 throw new IOException("Stream closed");
+             }
+         }
+@@ -245,7 +262,7 @@ public class AdbStream implements Closeable {
+     }
+ 
+     public void flush() throws IOException {
+-        if (mIsClosed) {
++        if (mIsClosed || mPeerClosed) {
+             throw new IOException("Stream closed");
+         }
+         mAdbConnection.flushPacket();
+@@ -265,6 +282,7 @@ public class AdbStream implements Closeable {
+ 
+             // Notify readers/writers that we've closed
+             notifyClose(false);
++            if (mPeerClosed) return; // the peer has already forgotten this stream
+         }
+ 
+         mAdbConnection.sendPacket(AdbProtocol.generateClose(mLocalId, mRemoteId));
+@@ -276,7 +294,7 @@ public class AdbStream implements Closeable {
+      * @return True if the stream is close, false if not
+      */
+     public boolean isClosed() {
+-        return mIsClosed;
++        return mIsClosed || mPeerClosed;
+     }
+ 
+     /**

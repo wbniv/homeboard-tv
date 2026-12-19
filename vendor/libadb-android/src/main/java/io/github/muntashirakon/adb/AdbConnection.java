@@ -1,3 +1,4 @@
+// Changed for Homeboard, 2026-12: see local_changes in this library's provenance.json.
 // SPDX-License-Identifier: BSD-3-Clause AND (GPL-3.0-or-later OR Apache-2.0)
 
 package io.github.muntashirakon.adb;
@@ -262,7 +263,7 @@ public class AdbConnection implements Closeable {
                                     waitingStream.readyForWrite();
 
                                     // Notify an open/write
-                                    waitingStream.notify();
+                                    waitingStream.notifyAll();
                                 } else if (msg.command == AdbProtocol.A_WRTE) {
                                     // Got some data from our partner
                                     waitingStream.addPayload(msg.payload);
@@ -506,18 +507,18 @@ public class AdbConnection implements Closeable {
 
         // Add this stream to this list of half-open streams
         AdbStream stream = new AdbStream(this, localId);
-        mOpenedStreams.put(localId, stream);
+        synchronized (this) {
+            // The connection thread closes every stream it knows when it ends; a later one would never hear of it
+            if (!mConnectionEstablished) throw new IOException("Connection closed");
+            mOpenedStreams.put(localId, stream);
+        }
 
         // Send OPEN
         sendPacket(AdbProtocol.generateOpen(localId, Objects.requireNonNull(destination)));
 
         // Wait for the connection thread to receive the OKAY
-        synchronized (stream) {
-            stream.wait();
-        }
-
-        // Check if the OPEN request was rejected
-        if (stream.isClosed()) {
+        if (!stream.awaitAnswer()) {
+            // The OPEN request was rejected, or the connection is gone
             mOpenedStreams.remove(localId);
             throw new ConnectException("Stream open actively rejected by remote peer.");
         }

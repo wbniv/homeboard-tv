@@ -86,7 +86,8 @@ commit, SHA‑256 hashes and licence files in `vendor/<library>/provenance.json`
 - [Conscrypt for Android](https://github.com/google/conscrypt/tree/2.5.3) 2.5.3: Apache License 2.0.
 
 Homeboard's only changes to the two vendored libraries drop debug `System.out` lines (one printed SPAKE2's private
-scalar) and point libadb's `PairingAuthCtx` at Homeboard's own `Spake2` interface; each `provenance.json` lists them.
+scalar), point libadb's `PairingAuthCtx` at Homeboard's own `Spake2` interface, and correct how libadb's streams open and
+end ([`vendor/patches/`](vendor/patches/)). Each changed file says so, and each `provenance.json` lists the changes.
 
 ## How the APK is licensed
 

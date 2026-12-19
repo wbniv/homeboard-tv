@@ -4,7 +4,7 @@
 Copies, at pinned commits, the library sources only:
   vendor/libadb-android/  libadb-android 3.1.1 (GPL-3.0-or-later OR Apache-2.0; Homeboard takes Apache-2.0)
   vendor/spake2-java/     spake2-java 2.2.1 plus its two arithmetic fixes (39dc3b8), its pure-Java module (LGPL-3.0)
-and writes each directory's provenance.json with the SHA-256 of every copied file. The build.gradle files beside them are
+applies vendor/patches/, and writes each directory's provenance.json with the SHA-256 of every copied file. The build.gradle files beside them are
 Homeboard's own and are not overwritten. Run it again after changing a pin; `--check` only compares the hashes.
 
 Usage: python3 dev/vendor-adb-client.py [--check]
@@ -36,6 +36,9 @@ PINS = {
             ("mSpake2Ctx.generateMessage(password)", "mSpake2Ctx.start(password)"),
             ("mSpake2Ctx.processMessage(theirMsg)", "mSpake2Ctx.finish(theirMsg)"),
         ]},
+        # How a stream opens and ends: upstream told a finished command from a failed one by timing, dropped unread output,
+        # and took a lost connection for the end of the output (Cast1, 2026-12-19; AdbStreamEndTest).
+        "patches": ["libadb-android-stream-end.patch"],
         "upstream_dependencies": ["androidx.annotation:annotation:1.9.1", "org.bouncycastle:bcprov-jdk15to18:1.81",
                                   "com.github.MuntashirAkon.spake2-java:spake2-android:2.2.1 (replaced by the pure-Java module below)"],
     },
@@ -53,6 +56,8 @@ PINS = {
         "drop_lines": [r"^\s*System\.out\.print"],
     },
 }
+
+NOTICE = "Changed for Homeboard, 2026-12: see local_changes in this library's provenance.json."
 
 
 def sha(path):
@@ -95,7 +100,7 @@ def main():
                     shutil.rmtree(target) if target.is_dir() else target.unlink()
                 target.parent.mkdir(parents=True, exist_ok=True)
                 (shutil.copytree if (src / s).is_dir() else shutil.copy2)(src / s, target)
-        changes = []
+        upstream, changes = hashes(dest, pin["copy"]), []
         for pattern in pin.get("drop_lines", []):
             rx = re.compile(pattern)
             for f in sorted(x for x in dest.rglob("*.java")):
@@ -113,6 +118,14 @@ def main():
                 text = text.replace(old, new)
             f.write_text(text)
             changes.append(f"{rel}: {len(edits)} replacement(s) so SPAKE2 is reached only through com.gathin.tvhome.spake2.Spake2")
+        for patch in pin.get("patches", []):
+            subprocess.run(["git", "apply", f"--directory=vendor/{name}", f"vendor/patches/{patch}"], cwd=ROOT, check=True)
+            changes.append(f"vendor/patches/{patch} applied")
+        # Both licences ask for a notice in every changed file.
+        for rel, digest in hashes(dest, pin["copy"]).items():
+            if digest != upstream[rel]:
+                f = dest / rel
+                f.write_text(f"// {NOTICE}\n" + f.read_text())
         provenance = {k: pin[k] for k in ("repository", "tag", "commit", "licence", "upstream_dependencies")}
         provenance["files"] = hashes(dest, pin["copy"])
         provenance["local_changes"] = changes

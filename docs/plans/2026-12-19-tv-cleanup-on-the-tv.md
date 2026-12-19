@@ -374,6 +374,21 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
   pairing succeeds, so a lost service means nothing while a code is on its way.
 - **Android lists only the first word of a key's name,** so the pairing is called "Homeboard".
 - **Wireless debugging was off after a restart of Cast1** until it was switched on again.
+- **0.1.366 crashed on opening TV cleanup:** the page redrew inside its own first drawing. The visit now opens before the
+  page is drawn; a test opens it as the ring menu does.
+- **A wrong code leaves Android's code as it was** (0.1.367: 962740 typed for 562740, refused). Homeboard said "Android
+  shows a new code"; it now asks to check the code above and type it again.
+- **Home pressed on the keypad, then Set up, did nothing** (0.1.367). Set up now works from there, and shows the keypad
+  again when the pairing screen is still open.
+- **Set up's explanation was covered by the Android screen it opened.** The next step, and what Android's warning about
+  the helper means, now stand on Homeboard's screen before Set up is pressed.
+- **libadb-android told a finished command from a failed one by timing.** On 0.1.367 the pairing worked, then Homeboard
+  said "couldn't connect" although the TV had run its command, and the next visit's check stopped. When the TV closes a
+  command's stream, 3.1.1 throws if the reader is already waiting, ends normally if it is not, and drops what was not yet
+  read of a large block. It took a lost connection for the end of the output, and missed an answer that came before it
+  began to wait. [`vendor/patches/libadb-android-stream-end.patch`](../../vendor/patches/libadb-android-stream-end.patch)
+  fixes all of these; `AdbStreamEndTest` runs a small adbd on a real socket, 5 of its 6 tests fail on 3.1.1, and all 6 pass
+  with the patch.
 
 ### Decided while building
 

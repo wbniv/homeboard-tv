@@ -26,7 +26,7 @@ try{
   until('the Wireless debugging page',f=>/Wireless debugging/i.test(title(f)));
   focusOn('Pair device',4);
   keys(['DPAD_CENTER']);
-  const code=until('a pairing code and Homeboard\'s keypad',f=>{const t=ocr(f);if(!/Type the code/i.test(t))return null;const m=look(f,'1200,480,700,120').match(/\b(\d{6})\b/);return m&&m[1];});
+  const code=until('a pairing code and Homeboard\'s keypad',f=>{const t=ocr(f);if(!/Type the code/i.test(t))return null;const m=look(f,'digits,1225,490,400,75').match(/^(\d{6})\s*$/);return m&&m[1];});
   ok('the pairing screen shows a code and Homeboard\'s keypad over it');
   keys(keypadPresses(code));
   const verdict=until('the probe\'s verdict',f=>{const t=ocr(f);if(/didn.t work/i.test(t))fail('the keypad reports the code was refused: '+code);const m=t.match(/RESULT: (PASS|FAIL)[^\n]*/);return m&&m[0];});

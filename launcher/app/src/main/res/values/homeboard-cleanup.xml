@@ -10,8 +10,9 @@
     <string name="hb_cleanup_helper_off_after">Off: Homeboard turns it off again afterwards</string>
     <string name="hb_cleanup_set_up">Set up</string>
     <string name="hb_cleanup_nothing_changes">Nothing on this TV changes until you choose apps and confirm.</string>
-    <string name="hb_cleanup_setting_up">Homeboard opened Developer options. Choose Wireless debugging, then Enabled and Allow, then Pair device with pairing code. A keypad will appear for the code.</string>
+    <string name="hb_cleanup_setting_up">Next, in Developer options: choose Wireless debugging, then Enabled and Allow, then Pair device with pairing code. A keypad will appear for the code.</string>
     <string name="hb_cleanup_connecting">Connecting to this TV…</string>
+    <string name="hb_cleanup_checking">Checking this TV\'s apps…</string>
     <string name="hb_cleanup_off_title">Wireless debugging is off</string>
     <string name="hb_cleanup_off_new_network">Android switched it off when the Wi-Fi changed. Homeboard turns it back on by itself on a network you allowed before; this is a new network, so Android asks you.</string>
     <string name="hb_cleanup_off_developer">Developer options is off, and Homeboard never turns it on. Turn it on, then Wireless debugging.</string>
@@ -56,8 +57,8 @@
     <string name="hb_cleanup_was_on">Was on</string>
     <string name="hb_cleanup_was_default">Was on (Android\'s default)</string>
     <string name="hb_cleanup_about_build">Press OK on Android TV OS build seven times, then come back here and choose Set up.</string>
-    <string name="hb_cleanup_turn_developer_on">Turn on Enable developer options at the top of the page Homeboard opened. If it isn\'t there, come back and choose Set up again.</string>
-    <string name="hb_cleanup_turn_helper_on">Homeboard opened Accessibility. Turn on Home button (Homeboard) and confirm. Homeboard turns it off again after pairing.</string>
+    <string name="hb_cleanup_turn_developer_on">Next: turn on Enable developer options at the top of Developer options. If it isn\'t there, come back and choose Set up again.</string>
+    <string name="hb_cleanup_turn_helper_on">Next, in Accessibility: turn on %1$s and choose OK. Android warns that it could collect what you type; Homeboard uses it only for the remote\'s buttons and the pairing keypad, and turns it off again after pairing.</string>
     <string name="hb_cleanup_cannot_connect">Homeboard couldn\'t connect to this TV</string>
     <string name="hb_cleanup_by_hand_list">Homeboard switched these off. To turn one on now, open it and choose Enable.</string>
     <string name="hb_cleanup_open_in_settings">Open %1$s in Settings</string>

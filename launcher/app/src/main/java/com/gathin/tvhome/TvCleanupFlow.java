@@ -125,14 +125,18 @@ final class TvCleanupFlow {
     }
 
     /** Homeboard is in front again during setup: its line over Android's screens goes. */
-    void hideOverlay() { keypad.hide(); }
+    void backInFront() {
+        if (pairing) return;   // the reply decides
+        keypad.hide();
+        if (state == State.KEYPAD) go(State.SETTING_UP, "");
+    }
 
     /** Developer options was off and Homeboard has opened its page once: still off next time means the page refused. */
     private boolean developerPageTried;
 
     /** Set up, and Set up again after coming back: Homeboard opens the screen for the first thing still missing. */
     void setUp() {
-        if (state != State.NOT_PAIRED && state != State.SETTING_UP) return;
+        if (state != State.NOT_PAIRED && state != State.SETTING_UP && state != State.KEYPAD || pairing) return;
         go(State.SETTING_UP, "");
         nextScreen();
     }
@@ -147,6 +151,8 @@ final class TvCleanupFlow {
         if (!device.helperRunning()) { device.askForHelper(); return; }
         hint();
         device.openDeveloperOptions();
+        // The pairing screen may still be open from before: it was announced already, so nothing more would show the keypad.
+        if (pairPort > 0) { go(State.KEYPAD, ""); keypad.showCode(); }
     }
 
     /** {@link #detail} while the person turns Developer options on from About. */
@@ -231,7 +237,7 @@ final class TvCleanupFlow {
                     else { keypad.wrongCode(); go(State.KEYPAD, "wrong code"); }
                 });
             } catch (Exception e) {
-                main.execute(() -> { pairing = false; if (now != visit) return; go(State.SETTING_UP, "pairing failed: " + e.getClass().getSimpleName()); hint(); });
+                main.execute(() -> { pairing = false; if (now != visit) return; go(State.SETTING_UP, "pairing failed: " + why(e)); hint(); });
             }
         });
     }
@@ -284,9 +290,17 @@ final class TvCleanupFlow {
             } catch (TvAdb.NotPaired forgotten) {
                 main.execute(() -> { device.setPaired(false); if (now != visit) return; connecting = false; go(State.NOT_PAIRED, "forgotten"); });
             } catch (Exception e) {
-                main.execute(() -> { if (now != visit) return; connecting = false; go(State.ASK_PERSON, "could not connect: " + e.getClass().getSimpleName()); });
+                main.execute(() -> { if (now != visit) return; connecting = false; go(State.ASK_PERSON, "could not connect: " + why(e)); });
             }
         });
+    }
+
+    /** What went wrong and what caused it, for the log; no exception here carries the code or the key. */
+    private static String why(Throwable e) {
+        StringBuilder out = new StringBuilder();
+        for (Throwable t = e; t != null && out.length() < 400; t = t.getCause())
+            out.append(out.length() == 0 ? "" : " < ").append(t.getClass().getSimpleName()).append(t.getMessage() == null ? "" : " (" + t.getMessage() + ")");
+        return out.toString();
     }
 
     /** This app's package, for its one self-grant; set by the real wiring, null in tests that never grant. */

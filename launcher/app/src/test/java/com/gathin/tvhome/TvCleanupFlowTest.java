@@ -110,6 +110,24 @@ public class TvCleanupFlowTest {
         assertTrue(device.helperRestored);
     }
 
+    /** Home pressed with the keypad up, then Set up again: on Cast1 the button did nothing (0.1.367). */
+    @Test public void setUpWorksAgainAfterHomeWasPressedOnTheKeypad() {
+        device.helper = true;
+        flow.open(); flow.setUp();
+        flow.serviceFound(AdbServiceWatch.PAIRING, "192.168.1.61", 37021);
+        assertEquals(State.KEYPAD, flow.state());
+        flow.backInFront();
+        assertEquals(State.SETTING_UP, flow.state());
+        assertTrue(keypad.hidden > 0);
+        int opened = device.devOptionsOpened, shown = keypad.shown;
+        flow.setUp();
+        assertEquals(opened + 1, device.devOptionsOpened);
+        assertEquals("the pairing screen is still open: its keypad shows again", State.KEYPAD, flow.state());
+        assertEquals(shown + 1, keypad.shown);
+        flow.serviceLost(AdbServiceWatch.PAIRING);
+        assertEquals("and goes when that screen closes", State.SETTING_UP, flow.state());
+    }
+
     @Test public void thePairingScreenClosingTakesTheKeypadAway() {
         device.debugging = true; device.helper = true;
         flow.open(); flow.setUp();

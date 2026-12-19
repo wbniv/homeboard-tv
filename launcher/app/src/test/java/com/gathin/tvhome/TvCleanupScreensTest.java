@@ -170,7 +170,7 @@ public class TvCleanupScreensTest {
         assertTrue(capture(language, "setting-up-about").contains(c.getString(R.string.hb_cleanup_about_build)));
         device.developer = true;
         session.flow.developerOptionsChanged(true); redraw();
-        assertTrue(capture(language, "setting-up-helper").contains(c.getString(R.string.hb_cleanup_turn_helper_on)));
+        assertTrue(capture(language, "setting-up-helper").contains(c.getString(R.string.hb_cleanup_turn_helper_on, c.getString(R.string.home_key_name))));
         device.helper = true;
         session.flow.helperBound(); redraw();
         assertTrue(capture(language, "setting-up").contains(c.getString(R.string.hb_cleanup_setting_up)));
@@ -196,7 +196,15 @@ public class TvCleanupScreensTest {
         assertFalse(report.contains(c.getString(R.string.hb_cleanup_stopped)));
         session.failed = true; redraw();
         assertTrue(capture(language, "stopped").contains(c.getString(R.string.hb_cleanup_check_again)));
-        session.failed = false;
+        // The first check itself stopped (Cast1, 0.1.367): the screen said "Connecting" and "stopped" at once.
+        JSONObject known = session.review;
+        session.review = null; redraw();
+        String stopped = capture(language, "first-check-stopped");
+        assertTrue(stopped.contains(c.getString(R.string.hb_cleanup_stopped)));
+        assertFalse(stopped.contains(c.getString(R.string.hb_cleanup_connecting)) || stopped.contains(c.getString(R.string.hb_cleanup_checking)));
+        session.failed = false; redraw();
+        assertTrue(capture(language, "checking").contains(c.getString(R.string.hb_cleanup_checking)));
+        session.review = known;
 
         session.page = TvCleanupSession.Page.CHOOSE; redraw();
         session.toggle("com.example.promotions"); session.toggle("com.example.trailers");

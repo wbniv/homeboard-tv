@@ -25,6 +25,8 @@ const RING={centre:'840,465,240,50',UP:'700,130,520,60',RIGHT:'1200,510,190,60',
 /** Homeboard's Home → Menu → Home settings → TV cleanup, as a person does it. */
 const openCleanup=()=>{
   launch('com.gathin.tvhome.MainActivity');
+  /* Setup left in Android's screens: coming back shows the same visit by itself. */
+  if(/You do this once/i.test(ocr(frame())))return;
   /* Home settings is a ring: its name and page in the middle, OK turns the page, a direction opens that slice. */
   until('Home settings',f=>{if(/Home settings/i.test(look(f,RING.centre)))return true;keys(['MENU']);return false;});
   const way=until('TV cleanup on the ring',f=>{const at=['UP','RIGHT','DOWN','LEFT'].find(d=>/cleanup/i.test(look(f,RING[d])));if(at)return at;keys(['DPAD_CENTER']);return null;});
@@ -53,7 +55,8 @@ const phases={
       focusOn('Home button',30,'focus-full');keys(['DPAD_CENTER']);
       until('the helper\'s page',f=>/Home button/i.test(title(f)));
       focusOn('Enable',3,'focus-full');keys(['DPAD_CENTER']);
-      until('Android asks to allow the helper',f=>/full control|Allow/i.test(ocr(f)));
+      /* "Use Home button · Homeboard TV?", OK focused: the bright card at the top right. */
+      until('Android asks whether to use the helper',f=>/Use Home button/i.test(look(f,'430,360,600,260'))&&/yes/.test(look(f,'bright,1700,420')));
       keys(['DPAD_CENTER']);
       until('Developer options, opened by Homeboard once its helper runs',f=>/Developer options/i.test(title(f)));
       ok('the helper was turned on by hand and Homeboard opened the next screen by itself');
@@ -62,7 +65,7 @@ const phases={
     focusOn('Wireless debugging',30);keys(['DPAD_CENTER']);
     until('the Wireless debugging page',f=>/Wireless debugging/i.test(title(f)));
     focusOn('Pair device',4);keys(['DPAD_CENTER']);
-    const code=until('a pairing code and Homeboard\'s keypad',f=>{const t=ocr(f);if(!/Type the code/i.test(t))return null;const m=look(f,'1200,480,700,120').match(/\b(\d{6})\b/);return m&&m[1];});
+    const code=until('a pairing code and Homeboard\'s keypad',f=>{const t=ocr(f);if(!/Type the code/i.test(t))return null;const m=look(f,'digits,1225,490,400,75').match(/^(\d{6})\s*$/);return m&&m[1];});
     keys(keypadPresses(code));
     report();
     ok('paired with one code; Homeboard came back by itself with the read-only report');

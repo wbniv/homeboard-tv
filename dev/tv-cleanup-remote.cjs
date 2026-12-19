@@ -23,6 +23,14 @@ from PIL import Image
 im=Image.open(sys.argv[1]).convert('RGB'); mode=sys.argv[2]
 if mode.startswith('bright,'):
     _,x,y=mode.split(','); print('yes' if sum(im.getpixel((int(x),int(y))))>600 else 'no'); sys.exit()
+if mode.startswith('digits,'):
+    # Digits of a large light number on dark: black on white, at two sizes, and only an answer both sizes give.
+    x,y,w,h=map(int,mode.split(',')[1:]); seen=[]
+    for scale in (1,2):
+        b=im.crop((x,y,x+w,y+h)).convert('L').point(lambda v:0 if v>128 else 255).resize((w*scale,h*scale))
+        f=tempfile.NamedTemporaryFile(suffix='.png',delete=False); b.save(f.name)
+        seen.append(subprocess.run(['tesseract',f.name,'stdout','--psm','7','-c','tessedit_char_whitelist=0123456789'],capture_output=True,text=True).stdout.strip())
+    print(seen[0] if seen[0]==seen[1] else ''); sys.exit()
 if mode=='focus-box':
     # Homeboard's own screens: the focused control has a 3 dp edge (6 px), every other one 1 dp. Find the two horizontal
     # edges, 5 to 8 rows of one colour over at least 100 px, with another colour above and below.

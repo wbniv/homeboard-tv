@@ -52,7 +52,8 @@ final class TvCleanupScreens {
                 check(panel, ui, dev, c.getString(R.string.hb_cleanup_step_developer), dev ? c.getString(R.string.hb_cleanup_on) : c.getString(R.string.hb_cleanup_not_yet));
                 check(panel, ui, helper, c.getString(R.string.hb_cleanup_step_helper), helper ? c.getString(R.string.hb_cleanup_on) : c.getString(R.string.hb_cleanup_helper_off_after));
                 check(panel, ui, false, c.getString(R.string.hb_cleanup_step_pairing), c.getString(R.string.hb_cleanup_not_yet));
-                if (state != TvCleanupFlow.State.NOT_PAIRED) line(panel, ui, c.getString(guidance(s, dev, helper)), 16, WARN);
+                // Before Set up too: Android's own screens cover this one as soon as it is pressed.
+                line(panel, ui, c.getString(guidance(s, dev, helper), c.getString(R.string.home_key_name)), 16, WARN);
                 buttons.add(ui.button(c.getString(R.string.hb_cleanup_set_up), s.flow::setUp));
                 line(panel, ui, c.getString(R.string.hb_cleanup_nothing_changes), 15, MUTED);
                 break;
@@ -140,8 +141,8 @@ final class TvCleanupScreens {
         if (device != null) {
             line(panel, ui, c.getString(R.string.hb_cleanup_device_line, device.optString("manufacturer") + " " + device.optString("model"), android.os.Build.VERSION.RELEASE), 18, Color.WHITE);
             line(panel, ui, c.getString(R.string.hb_cleanup_build_line, build(device.optString("fingerprint"))), 14, MUTED);
-        } else {
-            line(panel, ui, c.getString(R.string.hb_cleanup_connecting), 17, Color.WHITE);
+        } else if (!s.failed) {
+            line(panel, ui, c.getString(R.string.hb_cleanup_checking), 17, Color.WHITE);
         }
         List<JSONObject> candidates = s.candidates();
         switch (s.page) {

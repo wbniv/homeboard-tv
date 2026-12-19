@@ -14,7 +14,7 @@ import tarfile
 # The coordinator's default per-APK upload limit (apk_policy.MAX_APK). Above it, LARGE_APK must be named.
 DEFAULT_APK_LIMIT = 64 * 1024 * 1024
 # What a public release's source archive holds besides top-level files: everything the app is built from.
-SOURCE_ROOTS = ('launcher/', 'docs/upstream/', 'vendor/pythaidate/', 'vendor/libadb-android/', 'vendor/spake2-java/',
+SOURCE_ROOTS = ('launcher/', 'docs/upstream/', 'vendor/pythaidate/', 'vendor/libadb-android/', 'vendor/spake2-java/', 'vendor/patches/',
                 'cleanup/profiles/')
 
 

@@ -1,3 +1,4 @@
+// Changed for Homeboard, 2026-12: see local_changes in this library's provenance.json.
 // SPDX-License-Identifier: GPL-3.0-or-later OR Apache-2.0
 
 package io.github.muntashirakon.adb;

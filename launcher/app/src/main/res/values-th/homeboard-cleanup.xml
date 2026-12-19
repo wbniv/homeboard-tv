@@ -10,8 +10,9 @@
     <string name="hb_cleanup_helper_off_after">ปิดอยู่: Homeboard จะปิดอีกครั้งหลังใช้งาน</string>
     <string name="hb_cleanup_set_up">ตั้งค่า</string>
     <string name="hb_cleanup_nothing_changes">ทีวีเครื่องนี้จะไม่มีการเปลี่ยนแปลงจนกว่าคุณจะเลือกแอปและยืนยัน</string>
-    <string name="hb_cleanup_setting_up">Homeboard เปิดตัวเลือกสำหรับนักพัฒนาแอปแล้ว เลือก การแก้ไขข้อบกพร่องผ่าน Wi-Fi แล้วเลือก เปิดใช้ และ อนุญาต จากนั้นเลือก จับคู่อุปกรณ์ด้วยรหัสการจับคู่ แป้นตัวเลขจะปรากฏขึ้นให้พิมพ์รหัส</string>
+    <string name="hb_cleanup_setting_up">ขั้นต่อไป ในตัวเลือกสำหรับนักพัฒนาแอป: เลือก การแก้ไขข้อบกพร่องผ่าน Wi-Fi แล้วเลือก เปิดใช้ และ อนุญาต จากนั้นเลือก จับคู่อุปกรณ์ด้วยรหัสการจับคู่ แป้นตัวเลขจะปรากฏขึ้นให้พิมพ์รหัส</string>
     <string name="hb_cleanup_connecting">กำลังเชื่อมต่อกับทีวีเครื่องนี้…</string>
+    <string name="hb_cleanup_checking">กำลังตรวจสอบแอปในทีวีเครื่องนี้…</string>
     <string name="hb_cleanup_off_title">การแก้ไขข้อบกพร่องผ่าน Wi-Fi ปิดอยู่</string>
     <string name="hb_cleanup_off_new_network">Android ปิดไว้เมื่อ Wi-Fi เปลี่ยน Homeboard จะเปิดกลับเองในเครือข่ายที่คุณเคยอนุญาต แต่นี่เป็นเครือข่ายใหม่ Android จึงต้องถามคุณ</string>
     <string name="hb_cleanup_off_developer">ตัวเลือกสำหรับนักพัฒนาแอปปิดอยู่ และ Homeboard จะไม่เปิดให้เอง โปรดเปิดเอง แล้วเปิดการแก้ไขข้อบกพร่องผ่าน Wi-Fi</string>
@@ -57,7 +58,7 @@
     <string name="hb_cleanup_was_default">เดิมเปิดอยู่ (ค่าเริ่มต้นของ Android)</string>
     <string name="hb_cleanup_about_build">กดตกลงที่บิลด์ของระบบปฏิบัติการ Android TV เจ็ดครั้ง แล้วกลับมาที่นี่และเลือกตั้งค่า</string>
     <string name="hb_cleanup_turn_developer_on">เปิดใช้ตัวเลือกสำหรับนักพัฒนาแอปที่ด้านบนของหน้าที่ Homeboard เปิดให้ ถ้าไม่มี ให้กลับมาที่นี่แล้วเลือกตั้งค่าอีกครั้ง</string>
-    <string name="hb_cleanup_turn_helper_on">Homeboard เปิดหน้าการช่วยเหลือพิเศษแล้ว เปิดปุ่มหน้าหลัก (Homeboard) แล้วยืนยัน Homeboard จะปิดให้อีกครั้งหลังจับคู่เสร็จ</string>
+    <string name="hb_cleanup_turn_helper_on">ขั้นต่อไป ในการช่วยเหลือพิเศษ: เปิด %1$s แล้วเลือก ตกลง Android จะเตือนว่าอาจเก็บข้อความที่คุณพิมพ์ แต่ Homeboard ใช้เฉพาะกับปุ่มบนรีโมตและแป้นพิมพ์รหัสจับคู่เท่านั้น และจะปิดให้อีกครั้งหลังจับคู่เสร็จ</string>
     <string name="hb_cleanup_cannot_connect">Homeboard เชื่อมต่อกับทีวีเครื่องนี้ไม่ได้</string>
     <string name="hb_cleanup_by_hand_list">Homeboard ปิดแอปเหล่านี้ไว้ หากต้องการเปิดตอนนี้ ให้เปิดหน้าของแอปแล้วเลือก เปิดใช้</string>
     <string name="hb_cleanup_open_in_settings">เปิดหน้า %1$s ในการตั้งค่า</string>
