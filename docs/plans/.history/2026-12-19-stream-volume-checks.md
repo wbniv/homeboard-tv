@@ -1,9 +1,15 @@
 | Date | Change |
 |------|--------|
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/b542395) | Stream volume: a mute reported as level 0 keeps the level, and a device's own volume is never given back |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/6f0b975) | Version 0.1.360: Pixel install of the stream volume fix before main's Dolby merge (J-b510c3c94a54), not tested |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/44cd3bc) | Phone streaming volume: built vs designed, the reset finding, device checks plan |
 
 <!--history-meta v1
+b542395	author	Will Norris
+b542395	added	6
+b542395	deleted	2
+b542395	files	1
+b542395	body	Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 6f0b975	author	Will Norris
 6f0b975	added	16
 6f0b975	deleted	0

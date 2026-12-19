@@ -153,6 +153,19 @@ can hold Will's notifications and stay private (`docs/diagnostics/`, gitignored;
     total 121 failures 0 errors 0 skipped 0
     ```
 
+    The same tests with only the new behaviour switched off (a throwaway worktree at `b542395`: `startSound` returns null,
+    `startLevel` is −1, a user's change does not cancel a restore), so the new tests catch the bug:
+
+    ```text
+    CastScreenContractTest > aScreenStartsAtTheVolumeItWasLeftAtAndNeverLouder FAILED
+    CastScreenContractTest > aMutedScreenStartsMutedAtItsLevelAndUnmutesToIt FAILED
+    StreamScreensTest > aUsersChangeCancelsAVolumeNotYetGivenBack FAILED
+    StreamSessionTest > aScreenThatJoinedMutedIsNotRememberedMuted FAILED
+    StreamSessionTest > theNextVideoKeepsTheVolumeOfAScreenWhoseVideoEnded FAILED
+    StreamSessionTest > theNextStreamStartsAScreenAtTheVolumeItWasLeftAt FAILED
+    77 tests completed, 6 failed
+    ```
+
     The full suite (the `check:background` that `task deploy` starts, the same Gradle tests and lint as `task check`) is recorded below.
 2. Deploy the fix to the Pixel (`HB_FIXTURES=1 HB_ABIS=arm64-v8a task deploy DEVICE=phone-pixel-8-pro`); the installed
    SHA-256 in `apk-installations.json` equals the frozen input.
