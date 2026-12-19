@@ -4057,30 +4057,19 @@ public class MainActivity extends NativeDashboardActivity {
     }
 
     private void drawCleanupInstructions() {
-        if (TvCleanupScreens.ready(this) && cleanupSession == null) openCleanupSession();
+        if (cleanupSession == null) openCleanupSession();
         if (overlay != null) root.removeView(overlay);
         overlay = new FrameLayout(this); overlay.setBackgroundColor(paletteColors.scrim);
         LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(26), dp(22), dp(26), dp(20));
         panel.setBackground(shape(paletteColors.raised, paletteColors.edge, 2));
-        View focus;
-        if (TvCleanupScreens.ready(this)) {
-            focus = TvCleanupScreens.fill(this, panel, cleanupSession, new TvCleanupScreens.Ui() {
-                @Override public TextView text(String value, float size) { TextView t = MainActivity.this.text(value, size); t.setLineSpacing(0, 1.12f); return t; }
-                @Override public TextView button(String label, Runnable action) { return infoButton(label, action); }
-                @Override public int dp(int value) { return MainActivity.this.dp(value); }
-                @Override public void back() { closeCleanup(); backMenu(); }
-            });
-        } else {
-            TextView heading = text(getString(R.string.hb_cleanup_title), 25); heading.setTypeface(null, Typeface.BOLD);
-            panel.addView(heading);
-            TextView description = text(getString(R.string.hb_cleanup_intro) + "\n\n" + getString(R.string.hb_cleanup_setup), 18);
-            description.setPadding(0, dp(18), 0, dp(18)); description.setLineSpacing(0, 1.12f); panel.addView(description);
-            View back = infoButton(getString(R.string.hb_hint_back), this::backMenu);
-            panel.addView(back, new LinearLayout.LayoutParams(-1, dp(48)));
-            focus = back;
-        }
-        int width = Math.min(dp(TvCleanupScreens.ready(this) ? 1100 : 800), dashboardWidthPixels() - dp(80));
+        View focus = TvCleanupScreens.fill(this, panel, cleanupSession, new TvCleanupScreens.Ui() {
+            @Override public TextView text(String value, float size) { TextView t = MainActivity.this.text(value, size); t.setLineSpacing(0, 1.12f); return t; }
+            @Override public TextView button(String label, Runnable action) { return infoButton(label, action); }
+            @Override public int dp(int value) { return MainActivity.this.dp(value); }
+            @Override public void back() { closeCleanup(); backMenu(); }
+        });
+        int width = Math.min(dp(1100), dashboardWidthPixels() - dp(80));
         overlay.addView(panel, new FrameLayout.LayoutParams(width, -2, Gravity.CENTER));
         root.addView(overlay, new FrameLayout.LayoutParams(-1, -1)); updateUndoHint();
         if (focus != null) focus.requestFocus();

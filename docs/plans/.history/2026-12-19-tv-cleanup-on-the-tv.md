@@ -1,11 +1,17 @@
 | Date | Change |
 |------|--------|
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/a3522de) | TV cleanup plan: today's unit run recorded |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/986653b) | TV cleanup: a finished command is never taken for a failed one |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/326faf1) | TV cleanup on the TV itself: pairing, screens, policy and journal |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/51709b4) | Licence: the APK is distributed under GPL-3.0-or-later terms (libvlc includes x264) |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/b6a86e7) | Plan: TV cleanup on the TV itself, no computer and no coordinator |
 
 <!--history-meta v1
+a3522de	author	Will Norris
+a3522de	added	8
+a3522de	deleted	0
+a3522de	files	1
+a3522de	body	Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 986653b	author	Will Norris
 986653b	added	15
 986653b	deleted	0

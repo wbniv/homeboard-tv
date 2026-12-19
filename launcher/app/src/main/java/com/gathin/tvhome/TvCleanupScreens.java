@@ -15,12 +15,6 @@ import org.json.JSONObject;
  * session's state; MainActivity supplies its text and button styles through {@link Ui}.
  */
 final class TvCleanupScreens {
-    /** Debug builds open the real screens; release builds keep the interim screen until step 8 of the plan. Tests force either. */
-    static Boolean forced;
-    static boolean ready(Context c) {
-        return forced != null ? forced : (c.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
-    }
-
     interface Ui {
         TextView text(String value, float size);
         TextView button(String label, Runnable action);
@@ -98,6 +92,13 @@ final class TvCleanupScreens {
             row.addView(b, lp);
         }
         panel.addView(row, panel.getChildCount() - (lastIsFootnote(panel) ? 1 : 0));
+        // Down from the last app goes to what the list is for, not to the nearest button: a wide row's middle is above Back.
+        for (View one : rows) {
+            android.view.ViewGroup list = (android.view.ViewGroup) one.getParent();
+            if (buttons.isEmpty() || list.indexOfChild(one) != list.getChildCount() - 1) continue;
+            if (buttons.get(0).getId() == View.NO_ID) buttons.get(0).setId(View.generateViewId());
+            one.setNextFocusDownId(buttons.get(0).getId());
+        }
         // The person's own list comes first; on the way back by hand, the button that fixes the connection does.
         if (!rows.isEmpty() && state != TvCleanupFlow.State.ASK_PERSON) return rows.get(0);
         return buttons.isEmpty() ? null : buttons.get(0);
@@ -200,9 +201,11 @@ final class TvCleanupScreens {
         if (s.unreadable) line(panel, ui, c.getString(R.string.hb_cleanup_unreadable), 15, WARN);
         if (r != null) {
             String status = r.optString("status");
+            if (!s.off.isEmpty()) line(panel, ui, s.off.size() == 1 ? c.getString(R.string.hb_cleanup_now_off_one) : c.getString(R.string.hb_cleanup_now_off_many, s.off.size()), 17, Color.WHITE);
             if ("scan-only".equals(status)) line(panel, ui, c.getString(R.string.hb_cleanup_no_profile), 17, Color.WHITE);
-            else if (candidates.isEmpty()) line(panel, ui, c.getString(R.string.hb_cleanup_nothing_recommended), 17, Color.WHITE);
-            else {
+            else if (candidates.isEmpty()) {
+                if (s.off.isEmpty()) line(panel, ui, c.getString(R.string.hb_cleanup_nothing_recommended), 17, Color.WHITE);
+            } else {
                 line(panel, ui, candidates.size() == 1 ? c.getString(R.string.hb_cleanup_reviewed_one) : c.getString(R.string.hb_cleanup_reviewed_many, candidates.size()), 17, Color.WHITE);
                 buttons.add(ui.button(c.getString(R.string.hb_cleanup_choose), () -> { s.ticked.clear(); s.page = TvCleanupSession.Page.CHOOSE; s.changed(); }));
             }

@@ -43,7 +43,6 @@ public class TvCleanupScreensTest {
     private TvCleanupSession session;
 
     @Before public void open() {
-        TvCleanupScreens.forced = true;
         // A TV is never in touch mode, and only then do Homeboard's buttons take focus; Robolectric starts in it.
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false);
         RuntimeEnvironment.getApplication().getSharedPreferences("widget-home", 0).edit().clear().putBoolean("single-screen-default-v1", true).commit();
@@ -56,7 +55,7 @@ public class TvCleanupScreensTest {
         ReflectionHelpers.setField(activity, "cleanupSession", session);
     }
 
-    @After public void close() { if (controller != null) controller.pause().stop().destroy(); TvCleanupScreens.forced = null; }
+    @After public void close() { if (controller != null) controller.pause().stop().destroy(); }
 
     private static void idle() { Shadows.shadowOf(Looper.getMainLooper()).idle(); }
 
@@ -236,6 +235,15 @@ public class TvCleanupScreensTest {
         assertTrue("apps by name, not package", restore.contains("Promotions row") && !restore.contains("com.example"));
         assertTrue(restore.contains(c.getString(R.string.hb_cleanup_was_default)));
 
+        // The last reviewed app was just switched off: Cast1 said "Nothing was changed" (0.1.371).
+        session.page = TvCleanupSession.Page.STATUS;
+        JSONObject before = session.review;
+        session.review = review(true).put("candidates", new JSONArray()); redraw();
+        String allOff = capture(language, "all-off");
+        assertTrue(allOff.contains(c.getString(R.string.hb_cleanup_now_off_many, 2)));
+        assertFalse(allOff.contains(c.getString(R.string.hb_cleanup_nothing_recommended)));
+        session.review = before;
+
         session.page = TvCleanupSession.Page.STATUS; session.review = review(false); session.off = new ArrayList<>(); redraw();
         assertTrue(capture(language, "no-profile").contains(c.getString(R.string.hb_cleanup_no_profile)));
 
@@ -330,6 +338,21 @@ public class TvCleanupScreensTest {
         assertNull("Back again leaves TV cleanup: no background connection", ReflectionHelpers.getField(activity, "cleanupSession"));
         assertTrue(adbd.closed);
         assertEquals("left as found: it was off", Boolean.FALSE, device.writes.get(device.writes.size() - 1));
+    }
+
+    /** On Cast1 Down from the list landed on Back, because a wide row's middle is above it (0.1.370). */
+    @Test public void downFromTheLastAppGoesToReview() throws Exception {
+        connectedWith(review(true)); show();
+        session.page = TvCleanupSession.Page.CHOOSE;
+        session.ticked.add(session.candidates().get(0).getString("package")); redraw();
+        capture("en", "chosen");
+        View root = overlay();
+        for (int i = 0; i < session.candidates().size(); i++) {
+            View focused = root.findFocus();
+            View next = android.view.FocusFinder.getInstance().findNextFocus((ViewGroup) root, focused, View.FOCUS_DOWN);
+            assertNotNull(next); next.requestFocus();
+        }
+        assertEquals(activity.getString(R.string.hb_cleanup_review_one), String.valueOf(((TextView) root.findFocus()).getText()));
     }
 
     private void back() {

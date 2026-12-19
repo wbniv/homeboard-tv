@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -158,7 +159,7 @@ class CleanupJournal {
         return out;
     }
 
-    JSONObject apply(Tv tv, List<JSONObject> profiles, JSONObject plan, String confirmation, long nowMs, BooleanSupplier stop) throws Exception {
+    JSONObject apply(Tv tv, List<JSONObject> profiles, JSONObject plan, String confirmation, LongSupplier clock, BooleanSupplier stop) throws Exception {
         boolean existing = record != null || exists();
         if (existing) {
             JSONObject r = load();
@@ -169,6 +170,8 @@ class CleanupJournal {
                 throw new CleanupPolicy.Refused("Session already exists; inspect its result instead of replaying Apply");
         }
         JSONObject current = tv.inspect();
+        // Read again at every check: one inspection takes seconds on a TV, so a time taken before it is already wrong.
+        long nowMs = clock.getAsLong();
         JSONObject expected = CleanupPolicy.selection(current, profiles, selected(plan), nowMs);
         expected.put("created_at_ms", plan.optLong("created_at_ms"));
         expected.put("confirmation", CleanupPolicy.planDigest(expected));
@@ -187,7 +190,7 @@ class CleanupJournal {
                 return record;
             }
             JSONObject fresh = tv.inspect();
-            CleanupPolicy.validateSnapshot(fresh, true, nowMs);
+            CleanupPolicy.validateSnapshot(fresh, true, clock.getAsLong());
             JSONObject adjusted = CleanupPolicy.copy(fresh);
             for (Iterator<String> i = items.keys(); i.hasNext(); ) {
                 String previous = i.next();
@@ -214,7 +217,7 @@ class CleanupJournal {
             try {
                 tv.setEnabled(name, DISABLED_USER);
                 JSONObject after = tv.inspect();
-                CleanupPolicy.validateSnapshot(after, true, nowMs);
+                CleanupPolicy.validateSnapshot(after, true, clock.getAsLong());
                 JSONObject expectedAfter = CleanupPolicy.copy(fresh);
                 expectedAfter.getJSONObject("packages").getJSONObject(name).put("enabled", DISABLED_USER);
                 if (!CleanupPolicy.stateDigest(after).equals(CleanupPolicy.stateDigest(expectedAfter)))
@@ -232,10 +235,10 @@ class CleanupJournal {
         return record;
     }
 
-    JSONObject restore(Tv tv, List<String> chosen, long nowMs) throws Exception {
+    JSONObject restore(Tv tv, List<String> chosen, LongSupplier clock) throws Exception {
         JSONObject rec = load();
         JSONObject current = tv.inspect();
-        CleanupPolicy.validateSnapshot(current, true, nowMs);
+        CleanupPolicy.validateSnapshot(current, true, clock.getAsLong());
         JSONObject baseline = rec.getJSONObject("baseline");
         if (!sameDeviceAndHome(current, baseline)) throw new CleanupPolicy.Refused("Device, firmware or Home changed; reconcile before restoration");
         JSONObject items = rec.getJSONObject("items");
@@ -248,7 +251,7 @@ class CleanupJournal {
             JSONObject item = items.getJSONObject(name);
             if ("pending".equals(item.optString("phase"))) continue;
             JSONObject fresh = tv.inspect();
-            CleanupPolicy.validateSnapshot(fresh, true, nowMs);
+            CleanupPolicy.validateSnapshot(fresh, true, clock.getAsLong());
             if (!sameDeviceAndHome(fresh, baseline)) throw new CleanupPolicy.Refused("Device or Home changed before restoration");
             JSONObject original = baseline.getJSONObject("packages").getJSONObject(name);
             JSONObject actual = fresh.getJSONObject("packages").optJSONObject(name);

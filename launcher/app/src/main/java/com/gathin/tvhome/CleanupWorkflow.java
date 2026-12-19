@@ -42,8 +42,8 @@ final class CleanupWorkflow {
 
     JSONObject prepare(List<String> chosen) throws Exception {
         if (chosen == null) throw new CleanupPolicy.Refused("Choose reviewed package names");
-        long now = clock.getAsLong();
         JSONObject snapshot = tv.inspect();
+        long now = clock.getAsLong();
         JSONObject plan = CleanupPolicy.selection(snapshot, profiles, chosen, now);
         CleanupJournal session = new CleanupJournal(primary, mirror, null);
         session.prepare(snapshot, plan, now);
@@ -62,7 +62,7 @@ final class CleanupWorkflow {
         pendingToken = null; pendingPlan = null; pendingSession = null;
         if (!plan.getString("confirmation").equals(confirmation)) throw new CleanupPolicy.Refused("Confirmation does not match this review");
         CleanupJournal session = new CleanupJournal(primary, mirror, sessionId);
-        JSONObject record = session.apply(tv, profiles, plan, confirmation, clock.getAsLong(), stop::get);
+        JSONObject record = session.apply(tv, profiles, plan, confirmation, clock, stop::get);
         return new JSONObject().put("status", "results").put("session", session.id).put("record", record);
     }
 
@@ -84,7 +84,7 @@ final class CleanupWorkflow {
 
     JSONObject restore(String sessionId, List<String> chosen) throws Exception {
         CleanupJournal s = new CleanupJournal(primary, mirror, sessionId);
-        return new JSONObject().put("status", "results").put("session", s.id).put("record", s.restore(tv, chosen, clock.getAsLong()));
+        return new JSONObject().put("status", "results").put("session", s.id).put("record", s.restore(tv, chosen, clock));
     }
 
     JSONObject check(String sessionId) throws Exception {

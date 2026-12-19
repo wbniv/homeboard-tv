@@ -5,15 +5,14 @@
      offon     switch the rehearsal app off and back on; Android's own page for it says so each time
      cutafter  the connection closes after the change: Check what happened → "is off", then back on
      cutbefore the connection closes before the change: Check what happened → "is on"
-     settings  off in Homeboard, Enable in Settings → Apps: Homeboard no longer offers to turn it back on
      wireless  Wireless debugging off in Settings: Homeboard switches it on and reconnects with no new code
    Run:  node dev/tv-cleanup-e2e.cjs [phase…]   (all without arguments)   E2E_DEVICE, JOB, DEADLINE_MS as in tv-cleanup-remote.cjs
    Every check reads the screen; nothing waits a guessed time. */
 const r=require('./tv-cleanup-remote.cjs');
-const {DEVICE,task,fail,ok,launch,frame,look,ocr,title,keys,until,focusOn,keypadPresses}=r;
+const {DEVICE,task,fail,ok,launch,frame,look,ocr,panel,title,keys,until,focusOn,keypadPresses}=r;
 /* The profile's name for the app; Android shows its own label, "AAA Homeboard Test". */
-const APP='Rehearsal app',PKG='org.example.rehearsal',HARNESS='com.gathin.tvhome.CleanupRehearsalActivity';
-const shows=(what,re)=>until(what,f=>{const t=ocr(f);return re.test(t)&&t;});
+const APP='Rehearsal app',HARNESS='com.gathin.tvhome.CleanupRehearsalActivity';
+const shows=(what,re)=>until(what,f=>{const t=panel(f);return re.test(t)&&t;});
 
 /** Homeboard's focused control reads label: found by its thick edge, never by OCR of the whole screen. */
 const focused=f=>look(f,'focus-box');
@@ -26,23 +25,26 @@ const RING={centre:'840,465,240,50',UP:'700,130,520,60',RIGHT:'1200,510,190,60',
 const openCleanup=()=>{
   launch('com.gathin.tvhome.MainActivity');
   /* Setup left in Android's screens: coming back shows the same visit by itself. */
-  if(/You do this once/i.test(ocr(frame())))return;
+  if(/You do this once/i.test(panel(frame())))return;
   /* Home settings is a ring: its name and page in the middle, OK turns the page, a direction opens that slice. */
   until('Home settings',f=>{if(/Home settings/i.test(look(f,RING.centre)))return true;keys(['MENU']);return false;});
   const way=until('TV cleanup on the ring',f=>{const at=['UP','RIGHT','DOWN','LEFT'].find(d=>/cleanup/i.test(look(f,RING[d])));if(at)return at;keys(['DPAD_CENTER']);return null;});
   keys(['DPAD_'+way]);
 };
-const REPORT=/reviewed list for this model and build: 1 app/i;
-const report=()=>{const t=until('the read-only report',f=>{const t=ocr(f);if(/no reviewed list/i.test(t))fail('the rehearsal profile does not match this build: '+t);if(/Homeboard stopped/i.test(t))fail('the check stopped (logcat TvCleanup): '+t);return REPORT.test(t)&&t;});return t;};
-const choosePage=()=>{press(/Choose apps/i);shows('the list',/Choose apps to switch off/i);focusBox(new RegExp(APP,'i'),'DPAD_DOWN');keys(['DPAD_CENTER']);shows('Review 1 app',/Review 1 app/i);keys(['DPAD_DOWN']);press(/Review 1 app/i);shows('the confirmation',/Switch off 1 app\?/i);};
+const REPORT=/reviewed list for this model and build: 1 app/i,OFF=/has switched off 1 app/i;
+const report=()=>{const t=until('the read-only report',f=>{const t=panel(f);if(/no reviewed list/i.test(t))fail('the rehearsal profile does not match this build: '+t);if(/Homeboard stopped/i.test(t))fail('the check stopped (logcat TvCleanup): '+t);if(/couldn.t connect/i.test(t))fail('no connection (logcat TvCleanup): '+t);return (REPORT.test(t)||OFF.test(t))&&t;});return t;};
+const choosePage=()=>{press(/Choose apps/i);shows('the list',/Choose apps to switch off/i);focusBox(new RegExp(APP,'i'),'DPAD_DOWN');keys(['DPAD_CENTER']);shows('Review 1 app',/Review 1 app/i);keys(['DPAD_DOWN']);press(/Review 1 app/i,'DPAD_LEFT');shows('the confirmation',/Switch off 1 app\?/i);};
 const switchOff=()=>{choosePage();press(/Switch off 1 app/i);};
 const turnOn=()=>{press(/Turn apps back on/i);shows('the list of apps to turn back on',/Turn all back on/i);press(new RegExp(APP,'i'),'DPAD_DOWN');};
 const offered=()=>shows('Turn apps back on offered',/Turn apps back on/i);
-const notOffered=()=>until('nothing left to turn back on',f=>{const t=ocr(f);return REPORT.test(t)&&!/Turn apps back on/i.test(t);});
-/** Android's own page for the app: its button says Enable while the app is off and Disable or Uninstall otherwise. */
+const notOffered=()=>until('nothing left to turn back on',f=>{const t=panel(f);return REPORT.test(t)&&!/Turn apps back on/i.test(t);});
+/** Which row has the focus tells the two apart: OCR cannot read "Open" alone, but Uninstall is first when the app is off. */
+const appPage=f=>{const t=ocr(f);if(!/Homeboard\s+Test/i.test(t))return null;return /Uninstall/i.test(look(f,'focus-full'))?'off':/Uninstall/i.test(t)?'on':null;};
+/** Android's own page for the app starts with Open while the app is on, and has no Open while it is off. Its Enable and
+    Disable are only for apps that came with the TV (TvSettings EnableDisablePreference), so this app never shows them. */
 const androidSays=off=>{
-  task('chromecast:remote-launch','JOB='+r.job(),'APP=homeboard-tv','ACTION=android.settings.APPLICATION_DETAILS_SETTINGS','DATA=package:'+PKG);
-  until('Android\'s page for the rehearsal app, '+(off?'off':'on'),f=>{const t=ocr(f);return /Homeboard Test/i.test(t)&&(/\bEnable\b/.test(t)===off);});
+  launch(HARNESS,{open:'app'});
+  until('Android\'s page for the rehearsal app, '+(off?'off':'on'),f=>appPage(f)===(off?'off':'on'));
 };
 
 const phases={
@@ -73,23 +75,15 @@ const phases={
   offon(){
     openCleanup();report();notOffered();
     switchOff();offered();ok('Homeboard switched the app off and checked it');
-    androidSays(true);ok('Android\'s own page offers Enable');
+    androidSays(true);ok('Android\'s own page has no Open: the app is off');
     openCleanup();report();turnOn();notOffered();
-    androidSays(false);ok('and is as it was after Homeboard turned it back on');
+    androidSays(false);ok('Android\'s own page has Open again after Homeboard turned it back on');
   },
   cutafter(){cut('after',/is off\. You can turn it back on/i);turnOn();notOffered();ok('turned back on after the cut');},
   cutbefore(){cut('before',/is on, as it was before/i);notOffered();},
-  settings(){
-    openCleanup();report();switchOff();offered();
-    androidSays(true);
-    focusOn('Enable',8,'focus-full');keys(['DPAD_CENTER']);
-    until('Android\'s page after Enable',f=>!/\bEnable\b/.test(ocr(f)));
-    openCleanup();report();notOffered();
-    ok('turned on in Settings → Apps; Homeboard no longer offers it');
-  },
   wireless(){
     launch(HARNESS,{watch:'true'});shows('the rehearsal watching',/watching Wireless debugging/i);
-    task('chromecast:remote-launch','JOB='+r.job(),'APP=homeboard-tv','ACTION=android.settings.APPLICATION_DEVELOPMENT_SETTINGS');
+    launch(HARNESS,{open:'developer'});
     until('Developer options',f=>/Developer options/i.test(title(f)));
     focusOn('Wireless debugging',30,'focus-full');keys(['DPAD_CENTER']);
     until('the Wireless debugging page',f=>/Wireless debugging/i.test(title(f)));

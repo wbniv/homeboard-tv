@@ -216,8 +216,9 @@ stock-detail acceptance. The identical Cast2 install failed
 [grocery verification record](docs/testing/2026-11-19-grocery-cooper.md) and
 [Phase 3 offline shopping/sync plan](docs/plans/2026-11-19-grocery-shopping-sync.md).
 
-[TV cleanup](docs/how-to/tv-cleanup.md) on the TV is not ready yet: its screen says so
-and changes nothing. The [cleanup companion](docs/testing/cleanup-companion.md) is a
+[TV cleanup](docs/how-to/tv-cleanup.md) switches unused TV apps off and back on, on the TV itself,
+for TV models and software versions with a reviewed list; none is reviewed yet, so today it
+only reports. The [cleanup companion](docs/testing/cleanup-companion.md) is a
 developer and test tool on a computer, never used by the app; its standalone review,
 execution and recovery workflow is fixture-tested, and real cleanup requires an exact
 approved device profile, a reviewed package selection and physical restore acceptance.

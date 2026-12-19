@@ -19,7 +19,8 @@ import android.widget.TextView;
  * <li>{@code watch=true}: the person switches Wireless debugging off in Settings, which also ends the test's own remote.
  *     This opens the real TV cleanup screens then, as the person would, and afterwards puts Wireless debugging back on,
  *     because the test TV needs it: Homeboard leaves it off, as it found it.</li>
- * <li>no extra: shows what happened, for the test to read off the screen.</li>
+ * <li>{@code open=app|developer}: Android's own page for the rehearsal app, or Developer options.</li>
+ * <li>no extra: shows what happened and why TV cleanup last stopped, for the test to read off the screen.</li>
  * </ul>
  */
 public class CleanupRehearsalActivity extends Activity {
@@ -35,12 +36,31 @@ public class CleanupRehearsalActivity extends Activity {
             CleanupCommands.cut = "after".equals(cut) ? CleanupCommands.Cut.AFTER : CleanupCommands.Cut.BEFORE;
             note("armed: cut " + cut);
         }
+        // The coordinator opens only Homeboard's own screens, so Android's pages are opened from here, as Settings would.
+        String open = getIntent().getStringExtra("open");
+        if (open != null) {
+            startActivity("app".equals(open)
+                    ? new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:org.example.rehearsal"))
+                    : new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+            finish();
+            return;
+        }
         // Extras come from the test as text.
         if (getIntent().getExtras() != null && "true".equals(String.valueOf(getIntent().getExtras().get("watch")))) watch(getApplicationContext());
         TextView text = new TextView(this);
         text.setTextSize(22); text.setTextColor(0xffffffff); text.setPadding(80, 60, 80, 60);
-        text.setText("Cleanup rehearsal\n" + events + "Wireless debugging now: " + (new TvCleanupDevice(this).wirelessDebugging() ? "on" : "off"));
+        text.setText("Cleanup rehearsal\n" + events + "Wireless debugging now: " + (new TvCleanupDevice(this).wirelessDebugging() ? "on" : "off") + "\n\nLog\n" + log());
         setContentView(text);
+    }
+
+    /** Why TV cleanup last stopped: this app's own log lines, which the screens leave out. */
+    private static String log() {
+        try (java.io.InputStream in = new ProcessBuilder("logcat", "-d", "-v", "time", "-t", "12", "-s", "TvCleanup:*").redirectErrorStream(true).start().getInputStream()) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] b = new byte[4096];
+            for (int n; (n = in.read(b)) != -1; ) out.write(b, 0, n);
+            return out.toString("UTF-8");
+        } catch (java.io.IOException none) { return "(" + none.getMessage() + ")"; }
     }
 
     private static void watch(Context app) {

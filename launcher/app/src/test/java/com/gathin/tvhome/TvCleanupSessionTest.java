@@ -38,12 +38,13 @@ public class TvCleanupSessionTest {
 
         ShellTv(JSONObject match) {
             this.match = match;
+            enabled.put("android", 0);   // on every TV, and the only name without a dot: the check stopped on it (Cast1)
             enabled.put("net.biohack.homeboard.debug", 0); enabled.put("com.example.streaming", 0); enabled.put(APP, 0);
         }
 
         private String dump() {
             StringBuilder b = new StringBuilder("Packages:\n");
-            int uid = 10050;
+            int uid = 10049;
             for (Map.Entry<String, Integer> e : enabled.entrySet())
                 b.append("  Package [").append(e.getKey()).append("] (1a2b3c):\n    appId=").append(uid++).append("\n    versionCode=1 minSdk=26 targetSdk=34\n")
                         .append("    User 0: ceDataInode=1 installed=true hidden=false suspended=false stopped=false enabled=").append(e.getValue()).append(" instant=false\n");

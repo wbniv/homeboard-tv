@@ -62,8 +62,9 @@ def validate_snapshot(snapshot, *, fresh=True, now=None):
     if not isinstance(packages, dict) or not packages:
         raise Refused('Package inventory is incomplete')
     for name, item in packages.items():
-        if not recovery.PACKAGE_RE.fullmatch(name) or not isinstance(item, dict):
-            raise Refused('Invalid package inventory')
+        # The framework itself is "android", on every TV; only the inventory may name it, never a profile or a change.
+        if not (name == 'android' or recovery.PACKAGE_RE.fullmatch(name)) or not isinstance(item, dict):
+            raise Refused('Invalid package inventory: ' + str(name))
         if type(item.get('enabled')) is not int or item['enabled'] not in range(5):
             raise Refused('Exact enabled-setting value missing for ' + name)
         if type(item.get('uid')) is not int or item['uid'] < 0 or not str(item.get('version', '')):

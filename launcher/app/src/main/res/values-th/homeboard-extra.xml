@@ -57,8 +57,6 @@
     <string name="hb_time_days_hours">%1$d วัน %2$d ชม.</string>
     <string name="hb_time_ago">%1$s ที่แล้ว</string>
     <string name="hb_cleanup_title">ปรับลดแอปทีวี</string>
-    <string name="hb_cleanup_intro">อีกไม่นาน Homeboard จะปิดแอปทีวีที่คุณไม่ได้ใช้ และเปิดกลับได้ทุกเมื่อ ทำได้ที่นี่ด้วยรีโมต</string>
-    <string name="hb_cleanup_setup">ฟีเจอร์นี้ยังไม่พร้อมใช้งาน ยังไม่มีการเปลี่ยนแปลงใด ๆ บนทีวีเครื่องนี้</string>
     <string name="hb_pair_keypad_title">Homeboard · พิมพ์รหัสที่แสดงด้านบน</string>
     <string name="hb_pair_keypad_port">Homeboard · พิมพ์พอร์ตที่แสดงด้านบน คือตัวเลขหลังเครื่องหมายทวิภาค</string>
     <string name="hb_pair_keypad_help">ปุ่มซ้ายและขวาเลือกตัวเลข ปุ่ม OK พิมพ์ตัวเลข ปุ่มย้อนกลับปิดแป้นตัวเลข</string>

@@ -1,5 +1,8 @@
 | Date | Change |
 |------|--------|
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/77e4065) | TV cleanup: the screen names no computer, project or coordinator |
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/30b284d) | README: libvlc is rebuilt before distribution, not now |
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/9cb7b37) | Licence: leave libvlc's GPL modules out before distribution (Will, 2026-12-19); list the Cast framework |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/51709b4) | Licence: the APK is distributed under GPL-3.0-or-later terms (libvlc includes x264) |
 | [2026-12-18](https://github.com/wbniv/homeboard-tv/commit/bff3ffa) | Streaming: added screens join in place and muted; Change, Put it back, scan to add |
 | [2026-12-08](https://github.com/wbniv/homeboard-tv/commit/d4efc8f) | Add noticeboards, shared widget appearance and touch sizing fix |
@@ -38,6 +41,21 @@
 | [2026-11-16](https://github.com/wbniv/homeboard-tv/commit/b2c5553) | homeboard: initialize TV dashboard project |
 
 <!--history-meta v1
+77e4065	author	Will Norris
+77e4065	added	9
+77e4065	deleted	9
+77e4065	files	1
+77e4065	body	Step 1 of docs/plans/2026-12-19-tv-cleanup-on-the-tv.md. The TV cleanup screen told\nviewers to run `task cleanup:serve` on a computer and enrol the TV through the device\ncoordinator. It now says, in English and Thai, that Homeboard will soon switch off TV\napps you don't use right there with the remote, that it isn't ready yet, and that\nnothing on the TV has been changed. The entry is renamed "TV cleanup".\n\nThe user guide says the same; the companion and coordinator instructions move to\ndocs/testing/cleanup-companion.md as a developer and test tool, and README.md and the\ntesting records point there. TvCleanupInterimTest checks both languages for developer\nwords and that the screen opens from Home settings and Back returns.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
+30b284d	author	Will Norris
+30b284d	added	1
+30b284d	deleted	1
+30b284d	files	1
+30b284d	body	Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
+9cb7b37	author	Will Norris
+9cb7b37	added	8
+9cb7b37	deleted	6
+9cb7b37	files	1
+9cb7b37	body	The notices never listed play-services-cast-framework, which is closed source (Android\nSDK License, per its POM) and cannot sit under the GPL with libvlc's x264. Records the\ndecision, says builds should not be distributed publicly until the LGPL libvlc ships,\nand parks the rebuild (plus the SPAKE2 swap) for before the first public release.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 51709b4	author	Will Norris
 51709b4	added	5
 51709b4	deleted	0

@@ -88,7 +88,7 @@ final class TvCleanupSession {
                     if (state == TvCleanupFlow.State.PAIRED && (last == TvCleanupFlow.State.KEYPAD || last == TvCleanupFlow.State.SETTING_UP)) { pairedNow = true; backToHomeboard(); }
                     TvCleanupFlow.State before = last;
                     last = state;
-                    if (!detail.isEmpty()) android.util.Log.w("TvCleanup", state + ": " + detail);
+                    android.util.Log.i("TvCleanup", detail.isEmpty() ? state.toString() : state + ": " + detail);
                     if (state != TvCleanupFlow.State.CONNECTED) failed = false; // an old failure says nothing about this screen
                     // After a change the caller decides: a refusal keeps its message until the person checks again.
                     if (state == TvCleanupFlow.State.CONNECTED && before != TvCleanupFlow.State.APPLYING) inspect();
@@ -245,6 +245,7 @@ final class TvCleanupSession {
                 boolean damaged = bad;
                 main.post(() -> {
                     workflow = w; review = r; off = still; unreadable = damaged; failed = false;
+                    android.util.Log.i("TvCleanup", "inspected: " + r.optJSONArray("candidates").length() + " offered, " + still.size() + " off");
                     outcomes.clear();
                     if (checking) outcomes.putAll(what);
                     checking = false;

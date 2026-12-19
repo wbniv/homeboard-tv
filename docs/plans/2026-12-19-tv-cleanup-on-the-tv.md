@@ -366,6 +366,26 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
 8. On Cast1 and Cast2: the disposable `fixture` app switched off and back on through Homeboard, with exact original
    state; a connection cut mid-change ends in **Check what happened** and the right result; the Settings → Apps →
    **Enable** way back works; Wireless debugging is on at the end, as found.
+
+   On Cast1 with 0.1.372 (sha256 `e5a2d1cf…8d81`):
+
+   ```
+   $ node dev/tv-cleanup-e2e.cjs offon cutafter cutbefore
+   — offon
+   2026-12-19T12:40:55Z ok   Homeboard switched the app off and checked it
+   2026-12-19T12:41:02Z ok   Android's own page has no Open: the app is off
+   2026-12-19T12:42:22Z ok   Android's own page has Open again after Homeboard turned it back on
+   — cutafter
+   2026-12-19T12:44:12Z ok   cut after the change: Check what happened gives the right answer
+   2026-12-19T12:44:44Z ok   turned back on after the cut
+   — cutbefore
+   2026-12-19T12:46:34Z ok   cut before the change: Check what happened gives the right answer
+   RESULT: PASS
+   ```
+
+   Off, back on, and both cuts: **PASS** on Cast1. Settings → Apps → **Enable**: **not verified**. Android shows no
+   **Enable** for an app that did not come with the TV, so this app cannot show it (see the findings); it needs a reviewed
+   preinstalled app, in step 9. Cast2: **not run**, it is in personal use.
 9. On each TV with its own reviewed profile: apply, use the TV (casting, streaming, the remote, Home, updates, inputs),
    restore, and compare the package states with the inspection before.
 10. `task check` passes.
@@ -397,6 +417,25 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
   began to wait. [`vendor/patches/libadb-android-stream-end.patch`](../../vendor/patches/libadb-android-stream-end.patch)
   fixes all of these; `AdbStreamEndTest` runs a small adbd on a real socket, 5 of its 6 tests fail on 3.1.1, and all 6 pass
   with the patch.
+- **The inventory check refused every real TV** (0.1.369, "Invalid package inventory"). Android's framework is a package
+  named `android`, the only name without a dot, and CleanYourTV's name pattern needs one. The rule came from the Python
+  companion, whose test TVs never had that package; both test TVs have it now, and the
+  19 Python core and workflow tests gave 21 errors before the fix. Only the inventory accepts the name: a profile or a change still needs a dotted one.
+- **Every change was refused as "stale"** (0.1.370), before anything was sent. One inspection takes about 4 seconds on
+  Cast1, and the Java port read the clock once, before the inspections; by the second one the inventory was from the
+  future. The Python reads the clock at each check, and now so does the Java. The fake TVs answered at once, so one of
+  them now takes 12 seconds.
+- **Down from the list of apps landed on Back** (0.1.370): a wide row's middle is above it. It now goes to the list's own
+  button, such as **Review 1 app**.
+- **Settings offers Enable only for apps that came with the TV.** Switched off on Cast1, the rehearsal app's page in
+  Settings showed **Uninstall** and no **Enable**. Android's source says why: the button needs a preinstalled app that
+  is not signed by the TV's maker
+  ([EnableDisablePreference, android14](https://android.googlesource.com/platform/packages/apps/TvSettings/+/refs/heads/android14-release/Settings/src/com/android/tv/settings/device/apps/EnableDisablePreference.java)).
+  So "a way back without Homeboard" under Safety holds only for such apps. No profile ships yet, so nobody is affected.
+  **Rule for step 9 of the build:** a profile may list an app only if its page in Settings shows **Disable** on that TV.
+  Homeboard does not check this itself.
+- **The report said "Nothing was changed" right after switching off the last app** (0.1.371). It now says how many apps
+  Homeboard has switched off.
 
 ### Decided while building
 
@@ -422,7 +461,8 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
   again under "Hidden system packages:", which looked like a duplicate. Both fixes are in the Python and the Java.
 - **A release's source archive holds `vendor/libadb-android`, `vendor/spake2-java` and `cleanup/profiles`,** which the app
   is now built from; a test compares the archive with the Gradle files.
-- **Debug builds open the real screens; release builds keep the interim one** until step 8.
+- **Step 8 of the build is in the rehearsed version:** the interim screen and its two strings are gone, every build opens
+  the real screens, and `TvCleanupWordingTest` checks every cleanup and keypad string in both languages.
 
 ### Checklist
 

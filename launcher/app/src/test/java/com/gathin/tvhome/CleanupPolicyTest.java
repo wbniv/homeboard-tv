@@ -33,9 +33,13 @@ public class CleanupPolicyTest {
         JSONObject state;
         final List<String> calls = new ArrayList<>();
         String fail;
+        /** How long one inspection takes: about 4 s on a Chromecast HD. */
+        long tick, elapsed;
+        long clock() { return System.currentTimeMillis() + elapsed; }
         FakeTv() throws Exception { state = new JSONObject(fixture.getJSONObject("tv").toString()); }
         @Override public JSONObject inspect() throws Exception {
-            return new JSONObject(state.toString()).put("collected_at_ms", System.currentTimeMillis());
+            elapsed += tick;
+            return new JSONObject(state.toString()).put("collected_at_ms", clock());
         }
         @Override public void setEnabled(String name, int s) throws Exception {
             calls.add(name + "=" + s);
@@ -128,10 +132,10 @@ public class CleanupPolicyTest {
     @Test public void applyAndIndividualThenCompleteRestorePreserveExactStates() throws Exception {
         String before = CleanupPolicy.canonical(tv.state);
         CleanupJournal s = session(); JSONObject p = plan(null);
-        assertEquals("applied", s.apply(tv, profiles, p, p.getString("confirmation"), now(), () -> false).getString("status"));
+        assertEquals("applied", s.apply(tv, profiles, p, p.getString("confirmation"), CleanupPolicyTest::now, () -> false).getString("status"));
         assertEquals(3, tv.pkg("org.example.promotions").getInt("enabled"));
-        assertEquals("partially-restored", s.restore(tv, List.of("org.example.promotions"), now()).getString("status"));
-        assertEquals("restored", s.restore(tv, null, now()).getString("status"));
+        assertEquals("partially-restored", s.restore(tv, List.of("org.example.promotions"), CleanupPolicyTest::now).getString("status"));
+        assertEquals("restored", s.restore(tv, null, CleanupPolicyTest::now).getString("status"));
         assertEquals(before, CleanupPolicy.canonical(tv.state));
         assertFalse(tv.calls.contains("org.example.alreadyoff=1"));
     }
@@ -148,7 +152,7 @@ public class CleanupPolicyTest {
                 }
             };
             JSONObject p = plan(null);
-            assertThrows(java.io.IOException.class, () -> s.apply(tv, profiles, p, p.getString("confirmation"), now(), () -> false));
+            assertThrows(java.io.IOException.class, () -> s.apply(tv, profiles, p, p.getString("confirmation"), CleanupPolicyTest::now, () -> false));
             assertEquals(List.of(), tv.calls);
         }
     }
@@ -162,7 +166,7 @@ public class CleanupPolicyTest {
             long at = change.equals("expiry") ? now() + 121_000 : now();
             if (change.equals("inventory")) tv.pkg("org.example.promotions").put("version", "2");
             if (change.equals("firmware")) tv.state.getJSONObject("device").put("fingerprint", "changed");
-            assertRefused(() -> s.apply(tv, profiles, p, confirmation, at, () -> false));
+            assertRefused(() -> s.apply(tv, profiles, p, confirmation, () -> at, () -> false));
             assertEquals(change, List.of(), tv.calls);
         }
     }
@@ -172,48 +176,48 @@ public class CleanupPolicyTest {
         String before = CleanupPolicy.canonical(tv.state);
         CleanupJournal s = session(); JSONObject p = plan(null);
         tv.fail = "after";
-        assertThrows(ConnectException.class, () -> s.apply(tv, profiles, p, p.getString("confirmation"), now(), () -> false));
+        assertThrows(ConnectException.class, () -> s.apply(tv, profiles, p, p.getString("confirmation"), CleanupPolicyTest::now, () -> false));
         assertEquals("uncertain", s.record.getString("status"));
         assertEquals(1, tv.calls.size());
         tv.fail = null;
         CleanupJournal restarted = new CleanupJournal(s.primary, s.mirror, s.id);
-        assertEquals("restored", restarted.restore(tv, null, now()).getString("status"));
+        assertEquals("restored", restarted.restore(tv, null, CleanupPolicyTest::now).getString("status"));
         assertEquals(before, CleanupPolicy.canonical(tv.state));
-        assertRefused(() -> restarted.apply(tv, profiles, p, p.getString("confirmation"), now(), () -> false));
+        assertRefused(() -> restarted.apply(tv, profiles, p, p.getString("confirmation"), CleanupPolicyTest::now, () -> false));
     }
 
     // test_failure_before_effect_does_not_enable_or_disable_unattempted_apps
     @Test public void failureBeforeEffectDoesNotTouchUnattemptedApps() throws Exception {
         CleanupJournal s = session(); JSONObject p = plan(null); tv.fail = "before";
-        assertThrows(ConnectException.class, () -> s.apply(tv, profiles, p, p.getString("confirmation"), now(), () -> false));
+        assertThrows(ConnectException.class, () -> s.apply(tv, profiles, p, p.getString("confirmation"), CleanupPolicyTest::now, () -> false));
         tv.fail = null;
-        s.restore(tv, null, now());
+        s.restore(tv, null, CleanupPolicyTest::now);
         assertEquals(1, tv.calls.size());
     }
 
     // test_cancellation_stops_before_next_package
     @Test public void cancellationStopsBeforeNextPackage() throws Exception {
         CleanupJournal s = session(); JSONObject p = plan(null);
-        s.apply(tv, profiles, p, p.getString("confirmation"), now(), () -> tv.calls.size() == 1);
+        s.apply(tv, profiles, p, p.getString("confirmation"), CleanupPolicyTest::now, () -> tv.calls.size() == 1);
         assertEquals("stopped", s.record.getString("status"));
         assertEquals(List.of("org.example.promotions=3"), tv.calls);
-        s.restore(tv, null, now());
+        s.restore(tv, null, CleanupPolicyTest::now);
     }
 
     // test_no_missing_record_or_blanket_enable_fallback
     @Test public void noMissingRecordOrBlanketEnableFallback() throws Exception {
         CleanupJournal s = session();
-        assertThrows(java.io.FileNotFoundException.class, () -> s.restore(tv, null, now()));
+        assertThrows(java.io.FileNotFoundException.class, () -> s.restore(tv, null, CleanupPolicyTest::now));
         assertEquals(List.of(), tv.calls);
     }
 
     // test_corrupt_or_mismatched_record_refuses
     @Test public void corruptOrMismatchedRecordRefuses() throws Exception {
         CleanupJournal s = session(); JSONObject p = plan(null);
-        s.apply(tv, profiles, p, p.getString("confirmation"), now(), () -> false);
+        s.apply(tv, profiles, p, p.getString("confirmation"), CleanupPolicyTest::now, () -> false);
         Files.write(new File(s.mirror, s.id + ".json").toPath(), "{}".getBytes(StandardCharsets.UTF_8));
         int count = tv.calls.size();
-        assertRefused(() -> s.restore(tv, null, now()));
+        assertRefused(() -> s.restore(tv, null, CleanupPolicyTest::now));
         assertEquals(count, tv.calls.size());
     }
 
@@ -222,12 +226,12 @@ public class CleanupPolicyTest {
         for (String target : new String[]{"home", "version", "enabled"}) {
             fresh();
             CleanupJournal s = session(); JSONObject p = plan(null);
-            s.apply(tv, profiles, p, p.getString("confirmation"), now(), () -> false);
+            s.apply(tv, profiles, p, p.getString("confirmation"), CleanupPolicyTest::now, () -> false);
             int count = tv.calls.size();
             if (target.equals("home")) tv.state.put("home", "com.vendor.home/.Home");
             else if (target.equals("version")) tv.pkg("org.example.promotions").put("version", "changed");
             else tv.pkg("org.example.promotions").put("enabled", 2);
-            assertRefused(() -> s.restore(tv, null, now()));
+            assertRefused(() -> s.restore(tv, null, CleanupPolicyTest::now));
             assertEquals(target, count, tv.calls.size());
         }
     }
@@ -278,6 +282,20 @@ public class CleanupPolicyTest {
         assertEquals(0, none.inspect().getJSONArray("candidates").length());
     }
 
+    /** Cast1, 2026-12-19 (0.1.370): the clock was read once before the inspections, so on a real TV the second one was
+     *  "from the future", and every change was refused before it was sent. */
+    @Test public void aTvThatTakesSecondsToInspectIsStillChangedAndRestored() throws Exception {
+        tv.tick = 12_000;
+        JSONObject wp = new JSONObject(fixture.getJSONObject("workflow_profile").toString()).put("match", tv.state.getJSONObject("device"));
+        File root = tmp.newFolder("slow");
+        CleanupWorkflow f = new CleanupWorkflow(new File(root, "sessions"), new File(root, "recovery-copy"), List.of(wp), tv, tv::clock);
+        JSONObject p = f.prepare(List.of("org.example.promotions"));
+        JSONObject r = f.apply(p.getString("token"), p.getString("confirmation"));
+        assertEquals("applied", r.getJSONObject("record").getString("status"));
+        assertEquals("restored", f.restore(r.getString("session"), null).getJSONObject("record").getString("status"));
+        assertEquals(List.of("org.example.promotions=3", "org.example.promotions=0"), tv.calls);
+    }
+
     @Test public void workflowLostReplyIsReconciledBeforeRestore() throws Exception {
         CleanupWorkflow f = flow(tmp.newFolder("flow3"));
         JSONObject p = f.prepare(List.of("org.example.promotions")); tv.fail = "after";
@@ -300,12 +318,12 @@ public class CleanupPolicyTest {
         JSONObject p = plan(List.of("org.example.promotions"));
         tv.pkg("org.example.suggestions").getJSONArray("roles").put("active process");
         CleanupJournal s = session();
-        assertEquals("applied", s.apply(tv, profiles, p, p.getString("confirmation"), now(), () -> false).getString("status"));
+        assertEquals("applied", s.apply(tv, profiles, p, p.getString("confirmation"), CleanupPolicyTest::now, () -> false).getString("status"));
         fresh();
         JSONObject both = plan(List.of("org.example.promotions", "org.example.suggestions"));
         CleanupJournal t = session();
         int[] asked = {0};
-        assertRefused(() -> t.apply(tv, profiles, both, both.getString("confirmation"), now(), () -> {
+        assertRefused(() -> t.apply(tv, profiles, both, both.getString("confirmation"), CleanupPolicyTest::now, () -> {
             if (asked[0]++ == 1) try { tv.pkg("org.example.suggestions").getJSONArray("roles").put("active process"); } catch (Exception e) { throw new AssertionError(e); }
             return false;
         }));

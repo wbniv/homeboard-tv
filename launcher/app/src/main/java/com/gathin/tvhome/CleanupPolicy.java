@@ -146,7 +146,8 @@ final class CleanupPolicy {
         for (Iterator<String> i = packages.keys(); i.hasNext(); ) {
             String name = i.next();
             JSONObject item = packages.optJSONObject(name);
-            if (!PACKAGE_RE.matcher(name).matches() || item == null) throw new Refused("Invalid package inventory");
+            // The framework itself is "android", on every TV; only the inventory may name it, never a profile or a change.
+            if (!(name.equals("android") || PACKAGE_RE.matcher(name).matches()) || item == null) throw new Refused("Invalid package inventory: " + name);
             Object enabled = item.opt("enabled");
             if (!(enabled instanceof Integer) || (Integer) enabled < 0 || (Integer) enabled > 4)
                 throw new Refused("Exact enabled-setting value missing for " + name);

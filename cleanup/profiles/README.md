@@ -13,3 +13,8 @@ full firmware fingerprint, all five exactly; it may also pin one TV by its seria
 exact reviewed upstream revision; and contain an explicitly approved small
 allowlist with per-package labels, reasons and dependency review. No brand-only
 fallback is accepted. New TVs remain scan-only until this review is complete.
+
+List only an app whose page in the TV's own Settings → Apps shows **Disable**.
+Android shows **Enable** again for those apps alone, and that is the way back
+when Homeboard cannot connect. An app someone installed, or one signed by the
+TV's maker, has neither button. Homeboard does not check this itself.
