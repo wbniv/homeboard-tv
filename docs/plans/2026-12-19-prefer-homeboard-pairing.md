@@ -225,9 +225,10 @@ on five buttons).
 ### 6. When Homeboard is not in front, or the TV is asleep
 
 The TV's phone link does not listen then, so no phone can reach Homeboard, paired or not. The phone falls back to Cast
-where the TV announces Cast (Cast2, the kitchen Nest), which also wakes a sleeping TV, and says why on the row. Cast1
-announces no Cast at the moment ([part 3 of the remembered-TVs plan](2026-12-18-stream-screens-remembered.md#3-why-cast1-does-not-announce-cast)),
-so with Homeboard not in front it cannot be chosen, and the row says how to fix that.
+where the TV announces Cast (Cast1, Cast2, the kitchen Nest), which also wakes a sleeping TV, and says why on the row.
+A TV that announces no Cast cannot be chosen then, and its row says how to fix that. Cast1 was in that state when this
+plan was written ([part 3 of the remembered-TVs plan](2026-12-18-stream-screens-remembered.md#3-why-cast1-does-not-announce-cast));
+since its restart on 2026‑12‑19, about 01:20Z, it announces Cast again, as "Bedroom TV".
 
 **Waking Homeboard is not in this plan.** Two ways exist, both bigger than this change: the Android TV Remote protocol
 (a second pairing, with the TV's system, which is how Home Assistant launches apps), or a Homeboard listener that runs
@@ -431,52 +432,66 @@ front, are separate decisions, not needed here.
    ```
 
 8. `task stream:check` and `task check` pass.
-9. E2E from the host against Cast2 (`dev/paired-stream-e2e.cjs`, new): scan token from a fresh invitation, pair, drop
+
+   @@CHECK@@
+9. E2E from the host against Cast1 (`dev/paired-stream-e2e.cjs`, new): scan token from a fresh invitation, pair, drop
    the session (Disconnect phones · new code), renew silently, start a fixture video, Remove on the TV through a remote
    session, renewal answers 401.
-10. Pixel and Cast2: scan once in the app, force-close, wait 20 minutes, reopen: Cast2 reads "Homeboard · Connected" and
+
+   **Keystore EC check on Cast1: PASS** (`E2E_STEPS=pair E2E_DEVICE=chromecast-test-01 node dev/paired-stream-e2e.cjs`,
+   install J‑248eaf9634fd of 0.1.351, remote session J‑11ecd1f71dd2): the Chromecast HD's Android Keystore makes and
+   signs with a P‑256 key.
+
+   ```
+   2026-12-19T05:24:45Z remote session J-11ecd1f71dd2 on chromecast-test-01
+   2026-12-19T05:25:10Z ok   scanned http://192.168.4.61:8765 and paired (TV e1562596-4bef-4c6e-9ba8-f4ceaa05d6eb); the TV's Keystore key is EC P-256 (prime256v1) and is pinned
+   2026-12-19T05:25:10Z test pairing forgotten on the TV: 200
+   RESULT: PASS
+   ```
+
+   **Full run on Cast1: @@CAST1@@**
+
+10. Pixel and Cast1: scan once in the app, force-close, wait 20 minutes, reopen: Cast1 reads "Homeboard · Connected" and
     the video plays in Homeboard's player (TV capture shows Homeboard, not the Default Media Receiver).
-11. Pixel and Cast2 with Google TV's home in front: the row reads "Cast · Homeboard isn't open on this TV" and the video
+11. Pixel and Cast1 with Google TV's home in front: the row reads "Cast · Homeboard isn't open on this TV" and the video
     plays through Cast; open Homeboard, and the row turns Homeboard after the next Cast route change or backoff.
-12. Pixel and Cast2: Edit this TV's dashboard opens the editor with no scan; a change shows on the TV and in its undo
+12. Pixel and Cast1: Edit this TV's dashboard opens the editor with no scan; a change shows on the TV and in its undo
     history under the Pixel's name.
-13. Pixel and Cast2: Remove the Pixel on the TV; the phone's row reads "Removed on the TV…", plays through Cast; scan,
+13. Pixel and Cast1: Remove the Pixel on the TV; the phone's row reads "Removed on the TV…", plays through Cast; scan,
     and it is paired again.
-14. Pixel and Cast1, Homeboard not in front: the row cannot be chosen and says why. Forget this TV on the phone: Cast1's
-    Devices panel no longer lists the Pixel.
+14. A paired TV that announces no Cast, Homeboard not in front: the row cannot be chosen and says why. Forget this TV on
+    the phone: the TV's Devices panel no longer lists the phone. Unit test (`ScreenFinderTest`), since no TV here is in
+    that state any more.
+
+    @@S14@@
+
 15. Steps 10–13 with the phone in Thai.
 
-   **Steps 10–15: pending deploy.** The Pixel was offline on 2026‑12‑19, so these wait for the parent session's next
-   deploy. Recipe, from the main checkout once this is merged:
+   **Steps 10–13 and 15: pending the Pixel.** They run on Cast1, after the volume and Dolby checks that have the Pixel
+   first. Recipe:
 
-   1. `task deploy DEVICE=phone-pixel-8-pro,chromecast-test-02` (Cast1 too for step 14), then
-      `task chromecast:remote-start DEVICE=phone-pixel-8-pro` and `task chromecast:remote-start DEVICE=chromecast-test-02`
-      for two sessions (`JOB=` each below). Evidence: `task chromecast:remote-frame JOB=…` on both after every step.
-   2. Step 10: on Cast2, Home with its code (`remote-launch APP=homeboard-tv`). On the Pixel, the stream page → Scan →
-      the code; the TV shows "Pixel 8 Pro paired". Force-close the app (`task chromecast:submit` an `am force-stop`, or
-      Settings → Apps), wait 20 minutes (the TV's session lapses at 15), reopen: Cast2's row reads
-      "Homeboard · Connected"; play a video; Cast2's frame shows Homeboard's player, not the Default Media Receiver.
-   3. Step 11: press Home on Cast2 (Google TV home in front). The row reads "Cast · Homeboard isn’t open on this TV";
-      Play goes through Cast. `remote-launch APP=homeboard-tv`; the row turns to Homeboard within 60 s (backoff) or at
-      the next Cast route change.
-   4. Step 12: ⋮ on Cast2's row → Edit this TV's dashboard. The browser opens the editor with no scan; change one
-      widget setting, Update; Cast2 shows it, and its undo history (hold Back) names "Pixel 8 Pro".
-   5. Step 13: on Cast2, phone tile → Devices → Remove 1 → Remove. The Pixel's row reads "Cast · Removed on the TV…";
-      Play goes through Cast. Scan again: "paired" again.
-   6. Step 14: Cast1 with Homeboard not in front; the row cannot be chosen as Homeboard and says why. Pair with Cast1
-      first if it is not paired, then ⋮ → Forget this TV → Forget; Cast1's Devices panel no longer lists the Pixel.
-   7. Step 15: Settings → System → Languages → ไทย on the Pixel (or the app's language setting), then 10–13 again;
-      the Thai rows are in [the mockups](2026-12-19-prefer-homeboard-pairing/).
-   8. Leave the Pixel paired with Cast2 (Will wants it); remove any test pairing from Cast1.
+   1. Install the same build on both: `task deploy DEVICE=phone-pixel-8-pro,chromecast-test-01`. Then
+      `task chromecast:remote-start DEVICE=…` for each, and `task chromecast:remote-frame JOB=…` on both after every step.
+   2. Step 10: Cast1 on Home (`remote-launch APP=homeboard-tv`). On the Pixel, the stream page → scan Cast1's code; the TV
+      says "Pixel 8 Pro paired". Force-close the app, wait 20 minutes (the TV's session lapses at 15), reopen: the row
+      reads "Homeboard · Connected". Play a video: Cast1's frame shows Homeboard's player.
+   3. Step 11: Home on Cast1 until Google TV's home is in front. The row reads "Cast · Homeboard isn’t open on this TV" and
+      Play goes through Cast. `remote-launch APP=homeboard-tv`: the row turns to Homeboard within 60 s.
+   4. Step 12: ⋮ → Edit this TV's dashboard opens the editor with no scan. Change one widget setting and update: Cast1
+      shows it, and its undo history names "Pixel 8 Pro". Undo it.
+   5. Step 13: on Cast1, the code tile → Devices → Remove → Remove. The row reads "Cast · Removed on the TV…" and Play goes
+      through Cast. Scan: paired again.
+   6. Step 15: the Pixel in ไทย, then 10–13 again. Put the language back.
+   7. Leave the Pixel paired with Cast1.
 
 ### Checklist
 
 - [ ] Tests: steps 1–7 written and passing; step 4 seen failing on the old code
 - [ ] Baseline failures: `task check` on main before the change, recorded
 - [x] Generated files: mockups in the bundle, `.html` with same-name `.png` (`dev/plan-mockup-check.cjs`: PASS, 4 mockups, 2026‑12‑19)
-- [ ] Real target: steps 10–15 on the Pixel with Cast1 and Cast2
+- [ ] Real target: steps 10–13 and 15 on the Pixel with Cast1
 - [ ] Evidence: job IDs and TV captures for steps 9–15
-- [ ] Shared state restored: test pairings removed from Cast1 and Cast2; the Pixel's pairing with them kept, since Will wants it
+- [ ] Shared state restored: test pairings removed from Cast1; the Pixel's pairing with it kept, since Will wants it
 - [ ] Docs: this plan, [the how-to](../how-to/stream-from-phone.md), the remembered-TVs plan's merge rule, the phone widget editor plan's step 4
 - [ ] TODO: the "Prefer Homeboard over Cast" item
 - [ ] Commits: on main

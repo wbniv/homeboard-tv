@@ -1,9 +1,15 @@
 | Date | Change |
 |------|--------|
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/a6cfc83) | Pairing: unit results in the plan, the pending Pixel recipe, a pair-only e2e mode |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/7ad49b7) | Pair a phone with a TV once; a paired TV plays in Homeboard |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/c16d39e) | Plan: prefer Homeboard over Cast on a paired TV (pair a phone once) |
 
 <!--history-meta v1
+a6cfc83	author	Will Norris
+a6cfc83	added	112
+a6cfc83	deleted	0
+a6cfc83	files	1
+a6cfc83	body	E2E_STEPS=pair runs step 1 of dev/paired-stream-e2e.cjs alone and checks\nthat the TV's Keystore key is EC P-256, then forgets the test pairing.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 7ad49b7	author	Will Norris
 7ad49b7	added	16
 7ad49b7	deleted	0

@@ -7,12 +7,12 @@
    4. That session starts a fixture video, which plays, and stops it.
    5. Remove on the TV (Devices, Remove 1, Remove): the session ends at once and the next renewal answers 401, signed by the TV.
    Nothing waits a guessed time: each step polls the TV or its frames until the change shows, and fails at a deadline.
-   Run:  node dev/paired-stream-e2e.cjs   (E2E_DEVICE=chromecast-test-02 by default; JOB=J-... reuses an open remote session;
+   Run:  node dev/paired-stream-e2e.cjs   (E2E_DEVICE=chromecast-test-01 by default; JOB=J-... reuses an open remote session;
          E2E_STEPS=pair stops after step 1's Keystore key check) */
 const {execFileSync,execFile}=require('child_process'),crypto=require('crypto'),fs=require('fs'),http=require('http'),os=require('os'),path=require('path');
 const ROOT=path.resolve(__dirname,'..');
 const {PNG}=require(ROOT+'/artifacts/phone-browser/node_modules/pngjs'),jsQR=require(ROOT+'/artifacts/phone-browser/node_modules/jsqr');
-const DEVICE=process.env.E2E_DEVICE||'chromecast-test-02',DEADLINE_MS=Number(process.env.DEADLINE_MS||40000);
+const DEVICE=process.env.E2E_DEVICE||'chromecast-test-01',DEADLINE_MS=Number(process.env.DEADLINE_MS||40000);
 const PAIR_ONLY=process.env.E2E_STEPS==='pair';   // E2E_STEPS=pair: scan, pair, check the TV's key, forget; nothing else on the TV
 const VIDEO=process.env.VIDEO||path.join(ROOT,'launcher/app/src/debug/res/raw/stream_fixture.mp4');
 const OUT=path.join(ROOT,'artifacts/paired-stream',DEVICE);

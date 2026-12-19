@@ -83,6 +83,40 @@ public class ScreenFinderTest {
         }
     }
 
+    /** Step 14 of the pairing plan: a paired TV that announces no Cast, with Homeboard not in front. No TV here does that any more. */
+    @Test public void aPairedTvWithNoCastCannotBeChosenWhileHomeboardIsNotOpenAndForgetRemovesItFromTheTv() throws Exception {
+        try (PairingTestTv tv = new PairingTestTv("cast1")) {
+            PairingKeys.Software keys = new PairingKeys.Software();
+            java.util.concurrent.atomic.AtomicReference<String> saved = new java.util.concurrent.atomic.AtomicReference<>("");
+            ScreenApprovals.Store store = new ScreenApprovals.Store() { @Override public String load() { return saved.get(); } @Override public void save(String json) { saved.set(json); } };
+            java.util.concurrent.atomic.AtomicBoolean open = new java.util.concurrent.atomic.AtomicBoolean(true);
+            ScreenApprovals.Net net = (address, port, path, token, json) -> {
+                if (!open.get()) throw new java.net.ConnectException("refused");
+                return tv.net(at(61)).post(address, port, path, token, json);
+            };
+            ScreenApprovals.Check check = (address, port, id, token) -> net.post(address, port, "/api/status", token, "{}");
+            ScreenApprovals first = new ScreenApprovals(tv.clock::get, tv.wall::get, Runnable::run, check, net, keys);
+            first.remember(store);
+            first.offer("cast1", "Cast1", "http://192.168.4.61:" + tv.port(), tv.scan("Pixel 8"));
+            assertEquals(1, tv.phones.count());
+
+            open.set(false);   // Google TV's home is in front: the phone link does not listen
+            ScreenApprovals later = new ScreenApprovals(tv.clock::get, tv.wall::get, Runnable::run, check, net, keys);
+            later.remember(store);
+            List<ScreenFinder.Found> found = ScreenFinder.merge(later.screens(), Map.of(), Map.of());
+            assertEquals(1, found.size());
+            assertEquals(ScreenApprovals.State.NOT_OPEN, found.get(0).approval);
+            assertFalse("cannot be chosen", found.get(0).ready());
+            assertNull("nothing to fall back to", found.get(0).fallback);
+            assertEquals("Homeboard isn\u2019t open on this TV. Open it, or turn the TV on.", StreamActivity.detail(RuntimeEnvironment.getApplication(), found.get(0)));
+
+            open.set(true);
+            later.remove("cast1");
+            assertEquals("the TV no longer lists the phone", 0, tv.phones.count());
+            assertTrue(ScreenFinder.merge(later.screens(), Map.of(), Map.of()).isEmpty());
+        }
+    }
+
     private static final String[][] TABLE = {
         // state, paired, cast there, id, English, Thai, choosable
         {"READY", "y", "y", "homeboard:tv", "Homeboard · Connected", "Homeboard · เชื่อมต่อแล้ว", "y"},
