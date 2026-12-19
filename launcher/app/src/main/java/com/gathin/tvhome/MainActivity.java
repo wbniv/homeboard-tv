@@ -1947,6 +1947,8 @@ public class MainActivity extends NativeDashboardActivity {
             }
         }
     }
+    /** A dialog on the embedded surface closed, and the control that had the focus before it is gone. */
+    void focusBehindDialog() { if (surface == null) return; if (overlay != null) overlay.requestFocus(); else restoreFocus(); }
     private void restoreFocus() {
         View target = tiles.get(focused);
         if(!allApps&&HomeLayout.FAVORITES.equals(focused)&&favoritesWidget!=null){favoritesWidget.restore();return;}

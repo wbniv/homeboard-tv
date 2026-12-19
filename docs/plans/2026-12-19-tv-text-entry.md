@@ -105,6 +105,25 @@ its own dashboard layout and its own Android widget host: Homeboard deletes widg
 the host with an empty layout would delete the household's. Podcasts and timers in the probe are the TV's real ones, so the
 checks type there but never subscribe, start or save.
 
+**One slip:** on 2026‑12‑19 at about 22:25 a stray OK in the probe started the TV's podcast (NPR News Now, "3am ET, December
+08"). It was paused at 22:26, at 3:21. The position before that is unknown. Since then a frame is looked at before each OK.
+
+### Found on Cast1, and fixed in the same change
+
+The first run with the remote (0.1.380, 2026‑12‑19 22:18–22:32, 4K drawing forced on the 1080p output) showed the keyboard
+working, and defects that still kept a person from using it. Tests then reproduced each one and found two more.
+
+| Defect | Which TVs | Cause | Fix |
+|---|---|---|---|
+| **Arrows passed fields by.** Down from "Feed address" went to "Preview feed"; Down from "Feed address" in Discover went to "Search"; nothing led to Find episode from beside it, or to the widget colour at all. | **Every TV**, 1080p and 4K | Android finds the next control by a text field's *cursor*, a sliver at the left edge. A control in the right half is not above that sliver, so the next full‑width button won. | `TextEntry.Field.getFocusedRect` gives the whole field. With a remote, Up and Down also leave a one‑line field at the first press, instead of first moving the cursor to the end of the text. |
+| **A redraw took the focus out of an open screen,** and OK then did nothing. | 4K | At 1080p a dialog has its own window, whose focus nothing behind it can take. Embedded dialogs share one window with the dashboard, and `render` ends by focusing a card. On Cast1 it happened when the list of installed apps had loaded. | `DashboardDialog.cover`: nothing below the top dialog can take the focus or be read out. It holds for every embedded dialog and every kind of redraw. It is worked out from the dialogs that are open, so they may close in any order. |
+| **Controls were drawn at half size:** text fields, check boxes, and every other size that comes from Android's theme. | 4K | `getResources()` is scaled to the 4K surface, but the activity's *theme* was not. | `NativeDashboardActivity.getTheme` builds the theme from the same scaled resources. |
+| **Android's own prompts were drawn at double size:** rain, air quality, temperature, equalizer, sound source and the video folder. | 4K | The opposite mix: they are ordinary windows, measured with the 4K surface's scale. | `DashboardDialogs.window` and `WidgetExpansion.prompt` give them, and what is in them, ordinary measurements. |
+| **After a failed "Preview feed" nothing was highlighted.** | 4K | Hiding the keyboard also cleared the focus of the activity's window. At 4K that window holds the podcast screen too, and Android then highlighted the first thing in it: the dashboard behind. | Only a touch device clears the focus there. The same line in the temperature place search is fixed too. |
+
+**What Will saw was probably the first defect.** It needs no 4K TV: after OK on "Feed address", the natural next press, Down,
+skips the field, so no keyboard ever opens. On a 4K TV the keyboard was refused as well.
+
 ### Rejected
 
 | Alternative | Why not |
@@ -234,6 +253,19 @@ The sweep doesn't hold back the 4K fix, which can land first.
 
 4. `task check` passes on the final commit (tests and lint).
 
+    ```
+    $ git rev-parse HEAD; git status --short | wc -l
+    9127eddf833802420f17b04a1a4b5462d990907a
+    0
+    $ task check; echo "check exit $?"
+    BUILD SUCCESSFUL in 15m 33s
+    check exit 0
+    (unit tests, summed from launcher/app/build/test-results) tests 1439 failures 0 errors 0 skipped 2
+    ```
+
+    **PASS** on `9127edd`. The run before the commit had failed lint on `AppCompatCustomView`; `TextEntry.Field` now has the
+    same exemption as the app's other custom views.
+
 5. Cast1, debug probe, embedded path: OK on a plain field opens no keyboard; OK on a `TextEntry` field opens the typing window and Android's keyboard; typing and ✓ return the text.
 
 6. Cast1, debug probe, Add podcast → Discover: type a name with the remote, accept, reach Search.
@@ -250,11 +282,45 @@ The sweep doesn't hold back the 4K fix, which can land first.
     pages for text inputs finds none that is missing from the table. Every *broken* or *missing* cell links to its fix or its
     TODO item.
 
+12. The defects found on Cast1 have tests that fail on 0.1.380 and pass now: arrows, redraws, typing during a redraw, sizes, prompts, failed preview.
+
+    On `9127edd` (0.1.380) with the new tests:
+
+    ```
+    hdArrowsReachEveryField FAILED
+      podcast search Down from Button 'Feed address' missed Field 'abc' and went to Button 'Search'
+      feed address Down from Button 'Feed address' missed Field 'abc' and went to Button 'Preview feed'
+      feed address Up from Button 'Preview feed' missed Field 'abc' and went to Button 'Discover'
+      find episode: no arrow leads to Field 'abc'
+      widget colour: no arrow leads to Field '#222834'
+    uhdRedrawLeavesTheOpenScreenItsFocus FAILED
+      podcast search: Button 'Restore dashboard' lost the focus to RainWidgetView … (and the same on every other screen)
+    uhdRedrawWhileTypingKeepsTheText FAILED
+    uhdControlsAreTwiceTheirHdSize FAILED
+      feed address: Field 'Public HTTPS feed address' text is 36.0, at 1080p 36.0
+    uhdPromptsKeepTheirHdSize FAILED
+      rain coordinates: DialogTitle 'Coordinates' text is 80.0, at 1080p 40.0
+    uhdFailedPreviewKeepsTheFocus FAILED
+      expected:<[Button 'Preview feed]'> but was:<[FrameLayout 'null]'>
+    hdFailedPreviewKeepsTheFocus PASSED      (this defect is 4K only)
+    ```
+
+    On this change:
+
+    ```
+    <testsuite name="com.gathin.tvhome.TextEntryTest" tests="25" skipped="0" failures="0" errors="0">
+    <testsuite name="com.gathin.tvhome.TextEntryGuardTest" tests="2" skipped="0" failures="0" errors="0">
+    ```
+
+    **PASS.**
+
+13. Cast1, 0.1.381: the same screens in forced 4K and at ordinary 1080p, one in Thai, with the arrows alone. Nothing is subscribed, started or saved.
+
 ### Checklist
 
 - [ ] **Steps recorded.**
-- [x] **Tests.** 18 new: `TextEntryTest` (16) and `TextEntryGuardTest` (2). Counts under step 2.
-- [x] **Regression guard.** Fails on `main`, passes here (steps 1 to 3).
+- [x] **Tests.** 27 new: `TextEntryTest` (25) and `TextEntryGuardTest` (2). Counts under steps 2 and 12.
+- [x] **Regression guard.** Fails on `main`, passes here (steps 1 to 3 and 12).
 - [ ] **Baseline failures.**
 - [x] **Generated files fresh.** n/a: nothing generated ships. The mockups were rendered again after their last change.
 - [ ] **Real target.**

@@ -15,7 +15,7 @@ class DashboardDialog extends Dialog {
     private final FrameLayout plane;
     private FrameLayout modal;
     private View content, previousFocus;
-    private final java.util.Map<View, Integer> previousAccessibility = new java.util.LinkedHashMap<>();
+    private final Activity owner;
     private int width = -1, height = -1;
     private boolean showing,hidden;
     private DialogInterface.OnDismissListener dismissed;
@@ -24,6 +24,7 @@ class DashboardDialog extends Dialog {
     private DialogInterface.OnKeyListener keys;
     DashboardDialog(Activity activity) {
         super(DashboardDialogs.context(activity));
+        owner = activity;
         plane = activity instanceof MainActivity ? ((MainActivity)activity).dashboardOverlayRoot() : null;
         DashboardDialogs.configure(activity, this);
     }
@@ -44,33 +45,58 @@ class DashboardDialog extends Dialog {
     }
     @Override public void show() {
         if (plane == null) { super.show(); return; }
-        if(showing){
-            if(!hidden)return;hidden=false;previousAccessibility.clear();
-            for(int i=0;i<plane.getChildCount();i++){View sibling=plane.getChildAt(i);if(sibling==modal)continue;previousAccessibility.put(sibling,sibling.getImportantForAccessibility());sibling.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);}
-            modal.setVisibility(View.VISIBLE);content.requestFocus();return;
-        }
+        if(showing){if(!hidden)return;hidden=false;modal.setVisibility(View.VISIBLE);cover(plane);content.requestFocus();return;}
         if (content == null) throw new IllegalStateException("Missing dashboard dialog content");
         previousFocus = plane.findFocus();
-        for (int i = 0; i < plane.getChildCount(); i++) {
-            View sibling = plane.getChildAt(i);
-            previousAccessibility.put(sibling, sibling.getImportantForAccessibility());
-            sibling.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        }
-        modal = new FrameLayout(getContext());
+        modal = new Modal(getContext());
         modal.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         modal.setBackgroundColor(0x99000000); modal.setClickable(true);
         modal.setFocusableInTouchMode(true); modal.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
         attachContent();
         plane.addView(modal, new FrameLayout.LayoutParams(-1,-1));
         showing = true;
+        cover(plane);
         content.requestFocus();
         modal.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
         if (shown != null) shown.onShow(this);
     }
     @Override public void hide(){
         if(plane==null){super.hide();return;}if(!showing||hidden)return;hidden=true;modal.setVisibility(View.GONE);
-        for(var sibling:previousAccessibility.entrySet())sibling.getKey().setImportantForAccessibility(sibling.getValue());previousAccessibility.clear();
-        if(previousFocus!=null&&previousFocus.isAttachedToWindow())previousFocus.requestFocus();
+        cover(plane);returnFocus();
+    }
+    private static final class Modal extends FrameLayout { Modal(android.content.Context context) { super(context); } }
+    /** What each view behind a dialog had before: its importance for accessibility and its descendant focusability. */
+    private static final java.util.Map<View, int[]> covered = new java.util.WeakHashMap<>();
+    private static View top(FrameLayout plane) {
+        for (int i = plane.getChildCount() - 1; i >= 0; i--) if (plane.getChildAt(i) instanceof Modal && plane.getChildAt(i).getVisibility() == View.VISIBLE) return plane.getChildAt(i);
+        return null;
+    }
+    /**
+     * A window keeps its focus whatever happens in the window behind it. Here both share one window, so a redraw of the dashboard would take
+     * the focus out of the dialog: everything below the top dialog can neither take focus nor be read out. Worked out from what is open now, so
+     * dialogs may close in any order.
+     */
+    private static void cover(FrameLayout plane) {
+        View top = top(plane);
+        for (int i = 0; i < plane.getChildCount(); i++) {
+            View view = plane.getChildAt(i); int[] before = covered.get(view);
+            if (top != null && view != top) {
+                if (before != null) continue;
+                covered.put(view, new int[]{view.getImportantForAccessibility(), view instanceof ViewGroup ? ((ViewGroup)view).getDescendantFocusability() : 0});
+                view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+                if (view instanceof ViewGroup) ((ViewGroup)view).setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+            } else if (before != null) {
+                covered.remove(view); view.setImportantForAccessibility(before[0]);
+                if (view instanceof ViewGroup) ((ViewGroup)view).setDescendantFocusability(before[1]);
+            }
+        }
+    }
+    /** Back to the control that opened this dialog; after a redraw it is gone, and the screen behind chooses. */
+    private void returnFocus() {
+        View top = top(plane);
+        if (top != null && top.hasFocus()) return;
+        if (previousFocus != null && previousFocus.isAttachedToWindow() && previousFocus.requestFocus()) return;
+        if (top != null) top.requestFocus(); else ((MainActivity)owner).focusBehindDialog();
     }
     @Override public boolean isShowing() { return plane == null ? super.isShowing() : showing&&!hidden; }
     @Override public void dismiss() {
@@ -78,11 +104,7 @@ class DashboardDialog extends Dialog {
         if (!showing) return;
         showing = false;hidden=false;
         plane.removeView(modal); modal = null;
-        for (java.util.Map.Entry<View, Integer> sibling : previousAccessibility.entrySet())
-            sibling.getKey().setImportantForAccessibility(sibling.getValue());
-        previousAccessibility.clear();
-        if (previousFocus != null && previousFocus.isAttachedToWindow()) previousFocus.requestFocus();
-        previousFocus = null;
+        cover(plane); returnFocus(); previousFocus = null;
         if (dismissed != null) dismissed.onDismiss(this);
     }
     @Override public void cancel() {

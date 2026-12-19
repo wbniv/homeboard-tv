@@ -1,5 +1,6 @@
 package com.gathin.tvhome;
 
+import android.content.Context;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.drawable.GradientDrawable;
@@ -214,10 +215,11 @@ final class AirQualityCard {
         ensureModelLocation();
     }
     private void enterCoordinates() {
-        LinearLayout form = new LinearLayout(activity);
+        Context window = DashboardDialogs.window(activity);
+        LinearLayout form = new LinearLayout(window);
         form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(dp(24), dp(8), dp(24), dp(4));
-        TextView explanation = new TextView(activity);
+        form.setPadding(WidgetExpansion.dp(window, 24), WidgetExpansion.dp(window, 8), WidgetExpansion.dp(window, 24), WidgetExpansion.dp(window, 4));
+        TextView explanation = new TextView(window);
         explanation.setText(getString(R.string.hb_choose_the_forecast_grid_near_this_location));
         explanation.setTextColor(palette.muted);
         form.addView(explanation, new LinearLayout.LayoutParams(-1, -2));
@@ -226,7 +228,7 @@ final class AirQualityCard {
         if (Double.isFinite(latitude)) latitudeInput.setText(String.format(Locale.US, "%.5f", latitude));
         if (Double.isFinite(longitude)) longitudeInput.setText(String.format(Locale.US, "%.5f", longitude));
 
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(getString(R.string.hb_model_grid_location))
+        AlertDialog dialog = new AlertDialog.Builder(window).setTitle(getString(R.string.hb_model_grid_location))
                 .setView(form).setNegativeButton(getString(R.string.hb_cancel), (d, which) -> {})
                 .setPositiveButton(getString(R.string.hb_save), null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -247,27 +249,28 @@ final class AirQualityCard {
     }
 
     private EditText coordinateField(LinearLayout form, String label, String hint) {
-        TextView caption = new TextView(activity);
+        Context window = form.getContext();
+        TextView caption = new TextView(window);
         caption.setText(label);
         caption.setTextColor(palette.text);
         caption.setTextSize(15);
         LinearLayout.LayoutParams captionLp = new LinearLayout.LayoutParams(-1, -2);
-        captionLp.topMargin = dp(14);
+        captionLp.topMargin = WidgetExpansion.dp(window, 14);
         form.addView(caption, captionLp);
-        EditText input = TextEntry.field(activity, palette, label);
+        EditText input = TextEntry.field(window, activity, palette, label);
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL
                 | InputType.TYPE_NUMBER_FLAG_SIGNED);
         input.setImeOptions(EditorInfo.IME_ACTION_NEXT);
         input.setHint(hint + "°"); input.setContentDescription(label);
         input.setTextColor(palette.text); input.setHintTextColor(palette.muted);
-        input.setPadding(dp(12), dp(8), dp(12), dp(8));
+        input.setPadding(WidgetExpansion.dp(window, 12), WidgetExpansion.dp(window, 8), WidgetExpansion.dp(window, 12), WidgetExpansion.dp(window, 8));
         GradientDrawable fieldBackground = new GradientDrawable();
         fieldBackground.setColor(palette.background);
-        fieldBackground.setCornerRadius(dp(6));
-        fieldBackground.setStroke(dp(1), palette.edge);
+        fieldBackground.setCornerRadius(WidgetExpansion.dp(window, 6));
+        fieldBackground.setStroke(WidgetExpansion.dp(window, 1), palette.edge);
         input.setBackground(fieldBackground);
-        form.addView(input, new LinearLayout.LayoutParams(-1, dp(54)));
+        form.addView(input, new LinearLayout.LayoutParams(-1, WidgetExpansion.dp(window, 54)));
         return input;
     }
     private void saveConfiguration() { saveConfiguration(true); }

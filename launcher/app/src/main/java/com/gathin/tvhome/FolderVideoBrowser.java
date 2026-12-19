@@ -41,11 +41,12 @@ final class FolderVideoBrowser {
     }
 
     private static void open(Activity activity, Uri tree, String folder, ArrayList<String> ancestors, boolean cast, Actions actions) {
+        android.content.Context window = DashboardDialogs.window(activity);
         AtomicBoolean active = new AtomicBoolean(true);
         ExecutorService worker = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "folder-video-check"); t.setDaemon(true); return t; });
         ArrayList<Item> items = new ArrayList<>();
-        TextView info = new TextView(activity); info.setText(R.string.hb_folder_loading); info.setPadding(24, 12, 24, 12);
-        ListView list = new ListView(activity);
+        TextView info = new TextView(window); info.setText(R.string.hb_folder_loading); info.setPadding(24, 12, 24, 12);
+        ListView list = new ListView(window);
         BaseAdapter adapter = new BaseAdapter() {
             @Override public int getCount() { return items.size(); }
             @Override public Object getItem(int position) { return items.get(position); }
@@ -54,9 +55,9 @@ final class FolderVideoBrowser {
                 LinearLayout row;
                 if (recycled instanceof LinearLayout) row = (LinearLayout) recycled;
                 else {
-                    row = new LinearLayout(activity); row.setOrientation(LinearLayout.VERTICAL); row.setPadding(24, 16, 24, 16);
-                    TextView title = new TextView(activity); title.setTextSize(16); row.addView(title);
-                    TextView detail = new TextView(activity); detail.setTextSize(13); detail.setTag(detail.getTextColors()); row.addView(detail);
+                    row = new LinearLayout(window); row.setOrientation(LinearLayout.VERTICAL); row.setPadding(24, 16, 24, 16);
+                    TextView title = new TextView(window); title.setTextSize(16); row.addView(title);
+                    TextView detail = new TextView(window); detail.setTextSize(13); detail.setTag(detail.getTextColors()); row.addView(detail);
                 }
                 Item item = items.get(position);
                 ((TextView) row.getChildAt(0)).setText(item.name);
@@ -68,9 +69,9 @@ final class FolderVideoBrowser {
             }
         };
         list.setAdapter(adapter);
-        LinearLayout body = new LinearLayout(activity); body.setOrientation(LinearLayout.VERTICAL); body.addView(info);
+        LinearLayout body = new LinearLayout(window); body.setOrientation(LinearLayout.VERTICAL); body.addView(info);
         body.addView(list, new LinearLayout.LayoutParams(-1, 0, 1));
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(R.string.hb_folder_title).setView(body)
+        AlertDialog dialog = new AlertDialog.Builder(window).setTitle(R.string.hb_folder_title).setView(body)
                 .setNegativeButton(ancestors.isEmpty() ? android.R.string.cancel : R.string.hb_folder_up, (d, w) -> {
                     if (!ancestors.isEmpty()) {
                         ArrayList<String> parent = new ArrayList<>(ancestors); String previous = parent.remove(parent.size() - 1);
@@ -96,8 +97,8 @@ final class FolderVideoBrowser {
             } else actions.selected(selected.uri);
         });
         dialog.show();
-        android.view.Window window = dialog.getWindow();
-        if (window != null) window.setLayout(-1, (int) (activity.getResources().getDisplayMetrics().heightPixels * 0.8));
+        android.view.Window frame = dialog.getWindow();
+        if (frame != null) frame.setLayout(-1, (int) (window.getResources().getDisplayMetrics().heightPixels * 0.8));
         worker.execute(() -> {
             ArrayList<Item> found = new ArrayList<>();
             String[] columns = {DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE};

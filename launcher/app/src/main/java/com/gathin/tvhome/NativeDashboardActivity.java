@@ -20,6 +20,7 @@ import android.widget.FrameLayout;
 public abstract class NativeDashboardActivity extends Activity {
     private static boolean nativeFailed;
     private NativeDashboardHost nativeHost;
+    private Resources.Theme nativeTheme;
     private final Handler renderingHandler = new Handler(Looper.getMainLooper());
     private DisplayManager displays;
     private int outputWidth, outputHeight;
@@ -32,6 +33,13 @@ public abstract class NativeDashboardActivity extends Activity {
     protected boolean native4kWorkspace() { return uhdWorkspace; }
     @Override public Resources getResources() {
         return nativeHost != null ? nativeHost.resources() : super.getResources();
+    }
+    /** Default text sizes, padding and minimum heights come from the theme, which needs the surface's density as much as the resources do. */
+    @Override public Resources.Theme getTheme() {
+        Resources.Theme theme = super.getTheme();
+        if (nativeHost == null) return theme;
+        if (nativeTheme == null) { nativeTheme = nativeHost.resources().newTheme(); nativeTheme.setTo(theme); }
+        return nativeTheme;
     }
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -71,7 +79,7 @@ public abstract class NativeDashboardActivity extends Activity {
     /** For an ordinary window of this activity, at the size Android gives its windows rather than the 4K surface's. */
     final Context windowContext() {
         if (nativeHost == null) return this;
-        return new ContextThemeWrapper(getBaseContext(), android.R.style.Theme_DeviceDefault) {
+        return new ContextThemeWrapper(getBaseContext(), R.style.Theme_TvHome) {
             @Override public Object getSystemService(String name) {
                 // The activity's window manager carries the token an ordinary window needs.
                 return WINDOW_SERVICE.equals(name) ? NativeDashboardActivity.this.getSystemService(name) : super.getSystemService(name);

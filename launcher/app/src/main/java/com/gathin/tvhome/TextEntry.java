@@ -41,7 +41,11 @@ final class TextEntry {
 
     /** @param label names the field in the typing window and to a screen reader when the field has no hint or description. */
     static EditText field(Activity activity, PaletteColors palette, String label) {
-        return TouchUi.television(activity) ? new Field(activity, palette, label) : new EditText(activity);
+        return field(activity, activity, palette, label);
+    }
+    /** @param context where the field is drawn, when that is not the activity itself: {@link DashboardDialogs#window} for Android's own dialogs. */
+    static EditText field(Context context, Activity activity, PaletteColors palette, String label) {
+        return TouchUi.television(activity) ? new Field(context, activity, palette, label) : new EditText(context);
     }
 
     // A plain EditText, as every field was: Homeboard has no AppCompat theme for the tinted one.
@@ -54,8 +58,8 @@ final class TextEntry {
         private TypingWindow typing;
         private boolean okDown;
 
-        private Field(Activity activity, PaletteColors palette, String label) {
-            super(activity); this.activity = activity; this.palette = palette; this.label = label;
+        private Field(Context context, Activity activity, PaletteColors palette, String label) {
+            super(context); this.activity = activity; this.palette = palette; this.label = label;
         }
         private boolean embedded() {
             return activity instanceof NativeDashboardActivity && ((NativeDashboardActivity)activity).embeds(this);
@@ -64,11 +68,22 @@ final class TextEntry {
         private boolean ok(int key, KeyEvent event) {
             if (!isEnabled()) return false;
             if (key == KeyEvent.KEYCODE_DPAD_CENTER) return embedded();
-            if (key != KeyEvent.KEYCODE_ENTER && key != KeyEvent.KEYCODE_NUMPAD_ENTER) return false;
-            InputDevice device = event.getDevice();
-            return device == null || device.getKeyboardType() != InputDevice.KEYBOARD_TYPE_ALPHABETIC;
+            return (key == KeyEvent.KEYCODE_ENTER || key == KeyEvent.KEYCODE_NUMPAD_ENTER) && !keyboard(event);
         }
+        private boolean keyboard(KeyEvent event) {
+            InputDevice device = event.getDevice();
+            return device != null && device.getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC;
+        }
+        /** A remote's arrows go to the next control, not first to the end of the text; moving inside the text belongs to the keyboard. */
+        private boolean leaves(int key, KeyEvent event) {
+            if (keyboard(event)) return false;
+            if (key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN) return embedded() || !multiline();
+            return (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) && embedded();
+        }
+        /** Android looks for the next control by the cursor alone, a sliver at the left, so Down from a control on the right passed this field by. */
+        @Override public void getFocusedRect(Rect bounds) { getDrawingRect(bounds); }
         @Override public boolean onKeyDown(int key, KeyEvent event) {
+            if (leaves(key, event)) return false;
             if (!ok(key, event)) return super.onKeyDown(key, event);
             if (event.getRepeatCount() == 0) okDown = true;
             return true;

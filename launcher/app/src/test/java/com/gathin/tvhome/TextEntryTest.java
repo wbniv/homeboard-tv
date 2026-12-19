@@ -43,7 +43,7 @@ public class TextEntryTest {
     private org.robolectric.android.controller.ActivityController<MainActivity> controller;private MainActivity a;private NativeDashboardHost host;
 
     private void start(int width,int height){
-        typing=refused=null;
+        typing=refused=null;ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16));   // a TV's frame, not Robolectric's millisecond
         output=ReflectionHelpers.callConstructor(Display.Mode.class,ClassParameter.from(int.class,1),ClassParameter.from(int.class,width),ClassParameter.from(int.class,height),ClassParameter.from(float.class,60f));
         var app=RuntimeEnvironment.getApplication();shadowOf(app.getPackageManager()).setSystemFeature("android.software.leanback",true);
         shadowOf(app).declareComponentUnbindable(new android.content.ComponentName(app,PodcastService.class));
@@ -133,6 +133,138 @@ public class TextEntryTest {
         start(3840,2160);EditText f=TextEntry.field(a,PaletteColors.from(0xff101a23),"City");f.setSingleLine();new android.app.AlertDialog.Builder(a).setView(f).show();focusTopWindow();
         typing=null;f.requestFocus();Dialog d=ShadowDialog.getLatestDialog();for(int action:new int[]{KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP})d.dispatchKeyEvent(new KeyEvent(action,KeyEvent.KEYCODE_DPAD_CENTER));idle();assertSame(f,typing);
     }
+    // Found on Cast1 on 2026-12-19 with the 4K path forced: the keyboard opened, and these kept a person from using it.
+    /** Every screen with a field, by the name a failure gives it. */
+    private final Map<String,Runnable> screens=new LinkedHashMap<>();
+    {
+        screens.put("podcast search",()->podcasts("discover"));screens.put("feed address",()->podcasts("feed"));screens.put("find episode",()->podcasts("library"));
+        screens.put("timer",()->expand(HomeLayout.TIMER));
+        screens.put("event alarm",()->{KitchenTimerExpanded t=(KitchenTimerExpanded)expand(HomeLayout.TIMER);((Button)ReflectionHelpers.getField(t,"modeButton")).performClick();idle();});
+        screens.put("notice",()->{notices();button(screen(),R.string.hb_notice_add).performClick();idle();});
+        screens.put("noticeboard name",()->{notices();button(screen(),R.string.hb_notice_boards).performClick();button(screen(),R.string.hb_notice_new_board).performClick();idle();});
+        screens.put("grocery item",()->{call("configureGroceries",HomeLayout.GROCERY);button(screen(),R.string.hb_grocery_add).performClick();idle();});
+        screens.put("clock place",()->{call("configureClock",HomeLayout.WORLD_CLOCK);ReflectionHelpers.callInstanceMethod(ReflectionHelpers.getField(a,"clockEditor"),"search",ClassParameter.from(WorldClockSettings.Place.class,null));idle();});
+        screens.put("clock title",()->{call("configureClock",HomeLayout.WORLD_CLOCK);button(screen(),R.string.hb_wc_display).performClick();idle();all(screen()).stream().filter(v->v instanceof Button b&&b.getText().toString().startsWith(a.getString(R.string.hb_wc_title)+" ·")).findFirst().get().performClick();idle();});
+        screens.put("widget colour",()->{call("widgetAppearance",HomeLayout.NOTICE,ClassParameter.from(Bundle.class,null),ClassParameter.from(String.class,null));((CheckBox)ReflectionHelpers.getField(ReflectionHelpers.getField(a,"appearanceEditor"),"inheritColor")).setChecked(false);idle();});
+        screens.put("calendar days",()->{call("calendarDayEditor",ClassParameter.from(int.class,7),ClassParameter.from(Consumer.class,(Consumer<Integer>)n->{}));idle();});
+    }
+    private WidgetExpansion.Content expand(String key){
+        call("expandWidget",key,ClassParameter.from(Bundle.class,null));WidgetExpansion x=ReflectionHelpers.getField(a,"expandedWidget");
+        if(ReflectionHelpers.getField(x,"content")==null)ReflectionHelpers.callInstanceMethod(x,"mountContent");idle();return ReflectionHelpers.getField(x,"content");
+    }
+    /** The screen a person sees: the open dialog without the dashboard behind it. */
+    private View open(){if(host==null)return screen();Dialog d=a.nativeDashboardDialog();return d==null?host.root():ReflectionHelpers.getField(d,"modal");}
+    private static android.graphics.Rect at(View v){int[] p=new int[2];v.getLocationInWindow(p);return new android.graphics.Rect(p[0],p[1],p[0]+v.getWidth(),p[1]+v.getHeight());}
+    private static boolean beside(android.graphics.Rect a,android.graphics.Rect b){return a.top<b.bottom&&b.top<a.bottom;}
+    private static String name(View v){return v==null?"nothing":v.getClass().getSimpleName()+" '"+(v instanceof TextView t&&t.length()>0?t.getText():String.valueOf(v.getContentDescription()))+"'";}
+    private View focused(){return open().findFocus();}
+    /** One arrow press: what the screen leaves alone, Android's own window moves at 1080p and Homeboard's dialog at 4K. */
+    private void arrow(int key,int direction){
+        if(host!=null){for(int action:new int[]{KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP})a.dispatchKeyEvent(new KeyEvent(action,key));idle();return;}
+        Dialog d=ShadowDialog.getLatestDialog();boolean used=d.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,key));d.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP,key));
+        if(!used){View next=focused()==null?null:focused().focusSearch(direction);if(next!=null)next.requestFocus(direction);}idle();
+    }
+    /** From every control in the row next to a field, one press must land in the field's own row; and some control must lead straight to the field. */
+    private void arrowsReachEveryField(int width,int height){
+        List<String> wrong=new ArrayList<>();int fields=0;
+        for(var place:screens.entrySet()){
+            start(width,height);place.getValue().run();
+            List<View> controls=all(open()).stream().filter(v->v.isFocusable()&&v.isEnabled()&&v.isShown()&&v.getWidth()>0&&v.getHeight()>0&&!(v instanceof ScrollView)&&!(v instanceof HorizontalScrollView)&&v!=open()).toList();
+            for(View field:controls){if(!(field instanceof EditText f))continue;fields++;if(f.length()==0&&(f.getInputType()&InputType.TYPE_MASK_CLASS)==InputType.TYPE_CLASS_TEXT)f.setText("abc");idle();var here=at(f);
+                boolean direct=false,neighbours=false;
+                for(boolean down:new boolean[]{true,false}){
+                    var side=controls.stream().filter(v->{var r=at(v);return (down?r.bottom<=here.top+2:r.top>=here.bottom-2)&&r.left<here.right&&here.left<r.right;}).toList();
+                    if(side.isEmpty())continue;
+                    View nearest=side.stream().min(Comparator.comparingInt(v->down?-at(v).bottom:at(v).top)).get();
+                    for(View from:side){if(!beside(at(from),at(nearest)))continue;neighbours=true;from.requestFocus();if(!from.isFocused())continue;if(from instanceof EditText e)e.setSelection(e.length());
+                        arrow(down?KeyEvent.KEYCODE_DPAD_DOWN:KeyEvent.KEYCODE_DPAD_UP,down?View.FOCUS_DOWN:View.FOCUS_UP);View now=focused();
+                        if(now==f)direct=true;if(now==null||!beside(at(now),here))wrong.add(place.getKey()+" "+(down?"Down":"Up")+" from "+name(from)+" missed "+name(f)+" and went to "+name(now));}
+                }
+                if(neighbours&&!direct){boolean sideways=false;for(View v:controls)if(v!=f&&beside(at(v),here))for(int d:new int[]{KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT}){v.requestFocus();for(int i=0;i<20&&focused()==v;i++)arrow(d,d==KeyEvent.KEYCODE_DPAD_LEFT?View.FOCUS_LEFT:View.FOCUS_RIGHT);sideways|=focused()==f;}
+                    if(!sideways)wrong.add(place.getKey()+": no arrow leads to "+name(f));}
+            }
+            close();controller=null;
+        }
+        assertTrue("fields seen: "+fields,fields>=15);assertEquals("",String.join("\n",wrong));
+    }
+    @Test public void uhdArrowsReachEveryField(){arrowsReachEveryField(3840,2160);}
+    @Test public void hdArrowsReachEveryField(){arrowsReachEveryField(1920,1080);}
+
+    /** New data (the list of apps, a package change) redraws the dashboard behind the dialog, which shares its window at 4K. */
+    @Test public void uhdRedrawLeavesTheOpenScreenItsFocus(){
+        List<String> lost=new ArrayList<>();
+        for(var place:screens.entrySet()){
+            start(3840,2160);place.getValue().run();
+            int buttons=0;for(View v:all(open())){if(!(v instanceof EditText)&&!(v instanceof Button&&buttons<1)||!v.isShown()||v.getWidth()==0||!v.requestFocus()||!v.isFocused())continue;
+                if(!(v instanceof EditText))buttons++;ReflectionHelpers.callInstanceMethod(a,"render",ClassParameter.from(int.class,0));idle();if(!v.isFocused())lost.add(place.getKey()+": "+name(v)+" lost the focus to "+name(host.root().findFocus()));}
+            if(a.nativeDashboardDialog()==null){close();controller=null;continue;}   // the calendar's editor is part of the dashboard's own overlay
+            while(a.nativeDashboardDialog()!=null)a.nativeDashboardDialog().cancel();idle();
+            View after=host.root().findFocus();if(after==null||!after.isShown())lost.add(place.getKey()+": closing it left the focus on "+name(after));
+            close();controller=null;
+        }
+        assertEquals("",String.join("\n",lost));
+    }
+    /** A screen may open the next one and then close itself; the dashboard must be reachable again after the last one closes. */
+    @Test public void uhdDialogsMayCloseInAnyOrder(){
+        start(3840,2160);DashboardDialog first=new DashboardDialog(a),second=new DashboardDialog(a);Button one=new Button(a),two=new Button(a);first.setContentView(one);second.setContentView(two);
+        first.show();second.show();idle();assertTrue(two.isFocused());first.dismiss();idle();assertTrue("the open one keeps the focus",two.isFocused());
+        second.dismiss();idle();View after=host.root().findFocus();assertNotNull(after);assertTrue(after.isShown());
+        first.show();idle();assertTrue(one.isFocused());first.hide();idle();assertFalse(one.isFocused());assertNotNull(host.root().findFocus());first.show();idle();assertTrue(one.isFocused());first.dismiss();
+    }
+    @Test public void uhdRedrawWhileTypingKeepsTheText(){
+        start(3840,2160);screens.get("grocery item").run();EditText field=field(R.string.hb_grocery_name);field.setText("eggs");
+        EditText input=openKeyboard(field,KeyEvent.KEYCODE_DPAD_CENTER);input.setText("milk");Dialog window=ShadowDialog.getLatestDialog();
+        call("render",ClassParameter.from(int.class,0));focusTopWindow();
+        assertTrue(window.isShowing());assertEquals("milk",input.getText().toString());assertTrue(input.isFocused());
+        window.cancel();focusTopWindow();assertEquals("eggs",field.getText().toString());assertTrue(field.isFocused());
+        input=openKeyboard(field,KeyEvent.KEYCODE_DPAD_CENTER);input.setText("milk");call("render",ClassParameter.from(int.class,0));focusTopWindow();
+        button(input.getRootView(),R.string.hb_wc_done).performClick();focusTopWindow();assertEquals("milk",field.getText().toString());assertTrue("focus stays on this screen",open().hasFocus());
+    }
+    /** The preview button hides the keyboard first; with a remote that must not throw the focus away. */
+    private void failedPreviewKeepsTheFocus(int width,int height) throws Exception {
+        start(width,height);PodcastExpanded p=podcasts("feed");Button preview=button(open(),R.string.hb_pc_preview);preview.requestFocus();press(KeyEvent.KEYCODE_DPAD_CENTER);
+        java.util.concurrent.ExecutorService worker=ReflectionHelpers.getField(p,"worker");worker.submit(()->{}).get();idle();
+        assertTrue("the preview failed",ReflectionHelpers.<String>getField(p,"message").length()>0);assertEquals(name(preview),name(screen().findFocus()));
+    }
+    @Test public void uhdFailedPreviewKeepsTheFocus() throws Exception {failedPreviewKeepsTheFocus(3840,2160);}
+    @Test public void hdFailedPreviewKeepsTheFocus() throws Exception {failedPreviewKeepsTheFocus(1920,1080);}
+
+    /** The embedded surface has four times the pixels, so every control must have twice the size it has at 1080p. */
+    @Test public void uhdControlsAreTwiceTheirHdSize(){
+        Map<String,Runnable> every=new LinkedHashMap<>(screens);every.put("dashboard",()->{});every.put("settings menu",()->{call("homeSettings");idle();});
+        for(String key:new String[]{HomeLayout.AIR,HomeLayout.RAIN,HomeLayout.TEMPERATURE,HomeLayout.CALENDAR,HomeLayout.WORLD_CLOCK,HomeLayout.GROCERY,HomeLayout.NOTICE,HomeLayout.FAVORITES})every.put("expanded "+key,()->expand(key));
+        List<String> wrong=new ArrayList<>();
+        for(var place:every.entrySet()){
+            Map<String,float[]> hd=new HashMap<>();   // by name: a list shows more rows on one output than on the other
+            try{start(1920,1080);place.getValue().run();for(View v:all(open()))if(v instanceof TextView t&&v.isShown()&&(t.length()>0||t.getContentDescription()!=null))hd.put(name(v),size(t));}finally{close();controller=null;}
+            int compared=0;try{start(3840,2160);place.getValue().run();for(View v:all(open()))if(v instanceof TextView t&&v.isShown()&&(t.length()>0||t.getContentDescription()!=null)&&hd.containsKey(name(v))){compared++;
+                float[] was=hd.get(name(v)),now=size(t);for(int k=0;k<was.length;k++)if(Math.abs(now[k]-2*was[k])>3){wrong.add(place.getKey()+": "+name(v)+" "+new String[]{"text","minimum height","top padding","left padding"}[k]+" is "+now[k]+", at 1080p "+was[k]);}}}finally{close();controller=null;}
+            if(compared<Math.min(3,hd.size()))wrong.add(place.getKey()+": only "+compared+" of "+hd.size()+" controls found at 4K");
+        }
+        assertEquals("",String.join("\n",wrong));
+    }
+    /** Android's own dialogs are ordinary windows at either output, so at 4K they keep the size they have at 1080p. */
+    @Test public void uhdPromptsKeepTheirHdSize(){
+        Map<String,Runnable> prompts=new LinkedHashMap<>();
+        prompts.put("rain coordinates",()->ReflectionHelpers.callInstanceMethod(first("rainWidgets"),"coordinates"));
+        prompts.put("rain city",()->ReflectionHelpers.callInstanceMethod(first("rainWidgets"),"input",ClassParameter.from(String.class,a.getString(R.string.hb_rain_city)),ClassParameter.from(String.class,""),ClassParameter.from(Consumer.class,(Consumer<String>)n->{})));
+        prompts.put("air coordinates",()->ReflectionHelpers.callInstanceMethod(first("airWidgets"),"enterCoordinates"));
+        prompts.put("temperature place",()->ReflectionHelpers.callInstanceMethod(expand(HomeLayout.TEMPERATURE),"configure"));
+        List<String> wrong=new ArrayList<>();
+        for(var prompt:prompts.entrySet()){
+            List<String> names=new ArrayList<>();List<float[]> hd=new ArrayList<>();
+            for(boolean uhd:new boolean[]{false,true}){
+                start(uhd?3840:1920,uhd?2160:1080);prompt.getValue().run();focusTopWindow();int i=0;
+                for(View v:all(ShadowDialog.getLatestDialog().getWindow().getDecorView()))if(v instanceof TextView t&&v.isShown()){if(!uhd){names.add(name(v));hd.add(size(t));continue;}
+                    float[] was=hd.get(i),now=size(t);assertEquals(names.get(i++),name(v));for(int k=0;k<was.length;k++)if(Math.abs(now[k]-was[k])>2){wrong.add(prompt.getKey()+": "+name(v)+" "+new String[]{"text","minimum height","top padding","left padding"}[k]+" is "+now[k]+", at 1080p "+was[k]);}}
+                close();controller=null;
+            }
+        }
+        assertEquals("",String.join("\n",wrong));
+    }
+    private Object first(String widgets){return ((Map<String,?>)ReflectionHelpers.getField(a,widgets)).values().iterator().next();}
+    private static float[] size(TextView t){return new float[]{t.getTextSize(),Math.max(t.getMinHeight(),t.getMinimumHeight()),t.getPaddingTop(),t.getPaddingLeft()};}
+
     // 1080p: OK already worked (Cast1, 2026-12-19). A remote that sends Enter for OK only moved to the next control.
     @Test public void hdOkTypesInPlace(){start(1920,1080);notices();button(screen(),R.string.hb_notice_add).performClick();idle();EditText body=field(R.string.hb_notice_message);assertSame(body,openKeyboard(body,KeyEvent.KEYCODE_DPAD_CENTER));}
     @Test public void hdEnterFromARemoteTypesInPlace(){start(1920,1080);call("configureGroceries",HomeLayout.GROCERY);button(screen(),R.string.hb_grocery_add).performClick();idle();EditText name=field(R.string.hb_grocery_name);assertSame(name,openKeyboard(name,KeyEvent.KEYCODE_ENTER));}

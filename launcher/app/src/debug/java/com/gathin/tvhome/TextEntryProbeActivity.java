@@ -69,6 +69,7 @@ public final class TextEntryProbeActivity extends MainActivity {
         button(screens, "Timers", v -> call("expandWidget", new Class<?>[]{String.class, Bundle.class}, HomeLayout.TIMER, null));
         button(screens, "Notices", v -> call("configureNotice", new Class<?>[]{String.class, Bundle.class, String.class}, HomeLayout.NOTICE, null, null));
         button(screens, "Calendar days", v -> { dialog.dismiss(); Consumer<Integer> accepted = n -> days = " · calendar days accepted " + n; call("calendarDayEditor", new Class<?>[]{int.class, Consumer.class}, 7, accepted); });
+        button(screens, "Coordinates", v -> coordinates());
         button(checks, "Popup", this::popup);
         button(checks, "Error", v -> { after.setError("Example error"); after.requestFocus(); });
         button(checks, ordinary ? "Use 4K path" : "Use 1080p path", v -> { ordinary = !ordinary; dialog.dismiss(); recreate(); });
@@ -83,6 +84,14 @@ public final class TextEntryProbeActivity extends MainActivity {
     private void call(String name, Class<?>[] types, Object... values) {
         try { Method method = MainActivity.class.getDeclaredMethod(name, types); method.setAccessible(true); method.invoke(this, values); }
         catch (ReflectiveOperationException failed) { state(name + " failed: " + failed); }
+    }
+    /** The rain card's prompt is one of Android's own dialogs, an ordinary window even when the dashboard is embedded. */
+    private void coordinates() {
+        try {
+            java.lang.reflect.Field field = MainActivity.class.getDeclaredField("rainWidgets"); field.setAccessible(true);
+            Object rain = ((java.util.Map<?, ?>)field.get(this)).values().iterator().next();
+            Method method = rain.getClass().getDeclaredMethod("coordinates"); method.setAccessible(true); method.invoke(rain);
+        } catch (ReflectiveOperationException | RuntimeException failed) { state("coordinates failed: " + failed); }
     }
     /** A popup hangs from its anchor's window; this says whether the embedded one can carry it. */
     private void popup(View anchor) {
