@@ -119,6 +119,11 @@ Homeboard, a setting or the coordinator:
 - A different TV answering at a remembered TV's address replaces it once its own approval comes back.
 - One name per screen reaches past the list: a Cast screen added under the Homeboard TV's name plays under that name in
   the Screens card too (`ScreenFinder.target`).
+- **Superseded 2026‑12‑19 by [the pairing plan](2026-12-19-prefer-homeboard-pairing.md), part 5.** A TV scanned from the
+  app is now paired and renewed with no scan, so it is listed as checking, then ready, not expired. The merge rule follows
+  that plan's table: a paired TV being checked is a Homeboard row with its Cast screen behind it; not open, removed, never
+  paired and a different TV leave the Cast row, which says why ("Cast · Scan its code to use Homeboard" replaces
+  "Cast · Available · Project Room" for a TV never paired).
 
 ## Verification
 

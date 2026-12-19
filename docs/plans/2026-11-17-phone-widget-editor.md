@@ -70,9 +70,14 @@ a separate, explicit feature with its own transport/permission design.
    Merely knowing the address never grants configuration access. Pending requests
    expire after two minutes and are rate-limited.
 4. The approved phone gets a temporary session for that TV. Default expiry is
-   **15 minutes without activity**, with visible remaining time near expiry.
+   **15 minutes without activity**, with visible remaining time near expiry.
    Stop editing immediately revokes access. Pairing does not grant permanent
    trust or an indefinitely running network service.
+   **Since 2026‑12‑19, paired phones renew.** Will decided that a phone paired
+   from the Homeboard app stays approved until removed on the TV
+   ([the pairing plan](2026-12-19-prefer-homeboard-pairing.md)): its session still
+   lapses after 15 minutes idle, and the app renews it with a signed challenge,
+   with no scan. A browser alone keeps this step's rule.
 5. Homeboard must remain in the foreground for this first version. Opening another
    app, sleeping, losing the network, stopping the editor or process death ends
    the session and cancels any TV preview. The phone keeps its unsaved draft but

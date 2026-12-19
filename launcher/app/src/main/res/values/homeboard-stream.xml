@@ -57,7 +57,7 @@
     <string name="hb_stream_to_more">"Streaming to %1$s and %2$d more"</string>
     <string name="hb_stream_no_screen">"Choose the screen to play on."</string>
     <string name="hb_stream_destinations">"Choose other screens"</string>
-    <string name="hb_stream_scan">"Another TV running Homeboard? Scan the QR code on its top row."</string>
+    <string name="hb_stream_scan">"Another TV running Homeboard? Scan the QR code on its top row. Once is enough."</string>
     <string name="hb_stream_use">"Use"</string>
     <string name="hb_stream_add">"Add a screen"</string>
     <string name="hb_stream_add_confirm">"Add"</string>
@@ -66,7 +66,6 @@
     <string name="hb_stream_cast_available_as">"Cast · Available · %1$s"</string>
     <string name="hb_stream_approved">"Homeboard · Connected"</string>
     <string name="hb_stream_checking">"Homeboard · Checking…"</string>
-    <string name="hb_stream_unreachable">"Homeboard · Can’t reach it"</string>
     <string name="hb_stream_approval_expired">"Approval expired. Scan the QR code on its top row again."</string>
     <string name="hb_stream_identity_changed">"This is a different TV now. Scan the code on the one you want."</string>
     <string name="hb_stream_playing">"Playing"</string>
@@ -115,6 +114,22 @@
     <string name="hb_stream_goto_two">"%1$s and %2$s"</string>
     <string name="hb_stream_goto_too_long">"This video is only %1$s long"</string>
     <string name="hb_stream_goto_delete">"Delete the last digit"</string>
+    <!-- Paired TVs (docs/plans/2026-12-19-prefer-homeboard-pairing.md, part 5) -->
+    <string name="hb_stream_not_open">"Homeboard isn’t open on this TV. Open it, or turn the TV on."</string>
+    <string name="hb_stream_removed_on_tv">"Removed on the TV. Scan the QR code on its top row to pair again."</string>
+    <string name="hb_stream_cast_not_open">"Cast · Homeboard isn’t open on this TV"</string>
+    <string name="hb_stream_cast_removed">"Cast · Removed on the TV. Scan its code to pair again."</string>
+    <string name="hb_stream_cast_scan">"Cast · Scan its code to use Homeboard"</string>
+    <string name="hb_stream_cast_reason">"Cast · %1$s"</string>
+    <string name="hb_stream_tv_menu">"More for %1$s"</string>
+    <string name="hb_stream_edit_dashboard">"Edit this TV’s dashboard"</string>
+    <string name="hb_stream_forget">"Forget this TV"</string>
+    <string name="hb_stream_forget_title">"Forget %1$s?"</string>
+    <string name="hb_stream_forget_message">"This phone will need to scan the code on %1$s again to use Homeboard there."</string>
+    <string name="hb_stream_paired">"Paired with %1$s. It plays in Homeboard from now on."</string>
+    <string name="hb_stream_pair_full">"%1$s already has 8 paired phones. Remove one under Devices on the TV to pair this one."</string>
+    <string name="hb_stream_edit_unavailable">"Couldn’t reach Homeboard on %1$s. Open it on the TV and try again."</string>
+    <string name="hb_stream_this_tv">"this TV"</string>
     <string name="hb_folder_will_convert">"Dolby audio will be converted to stereo · playback unverified"</string>
     <string name="hb_folder_no_dolby_decoder">"This phone can’t convert Dolby audio · Homeboard TVs play it"</string>
     <string name="hb_folder_cannot_prepare">"Cannot prepare: %1$s"</string>

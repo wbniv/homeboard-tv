@@ -23,7 +23,7 @@
     <string name="hb_phone_preview_data">"Layout preview · data refreshes after Apply"</string>
     <string name="hb_phone_receiving">"Receiving %1$s from the phone · %2$d%%"</string>
     <string name="hb_phone_new_device">"%1$s asks to connect to %2$s"</string>
-    <string name="hb_phone_devices">"Connected devices (%1$d of %2$d)"</string>
+    <string name="hb_phone_devices">"Connected now (%1$d of %2$d)"</string>
     <string name="hb_phone_devices_button">"Devices (%1$d)"</string>
     <string name="hb_phone_devices_back">"Back"</string>
     <string name="hb_phone_disconnect">"Disconnect %1$s"</string>
@@ -36,4 +36,19 @@
     <string name="hb_live_history_hint">"Newest first. Changes from phones and tablets are listed with who made them; undoing an older one also undoes the newer ones."</string>
     <string name="hb_live_redone">"Redid "</string>
     <string name="hb_phone_joined">"%1$s connected"</string>
+    <!-- Paired phones (docs/plans/2026-12-19-prefer-homeboard-pairing.md) -->
+    <string name="hb_phone_paired_notice">"%1$s paired. This TV remembers it. Remove it under Devices."</string>
+    <string name="hb_phone_devices_title">"Devices"</string>
+    <string name="hb_phone_paired_heading">"Paired phones (%1$d)"</string>
+    <string name="hb_phone_paired_line">"%1$s  ·  paired %2$s  ·  last used %3$s"</string>
+    <string name="hb_phone_no_paired">"No paired phones. A phone that scans the code from the Homeboard app is paired."</string>
+    <string name="hb_phone_paired_hint">"Paired phones connect by themselves, to stream and to edit, with no scan, until they are removed here."</string>
+    <string name="hb_phone_remove">"Remove %1$s"</string>
+    <string name="hb_phone_remove_all">"Remove all paired phones"</string>
+    <string name="hb_phone_remove_title">"Remove %1$s?"</string>
+    <string name="hb_phone_remove_message">"%1$s can no longer use this TV until it scans the QR code again."</string>
+    <string name="hb_phone_remove_all_title">"Remove all paired phones?"</string>
+    <string name="hb_phone_remove_all_message">"They can no longer use this TV until they scan the QR code again."</string>
+    <string name="hb_phone_remove_confirm">"Remove"</string>
+    <string name="hb_phone_remove_cancel">"Cancel"</string>
 </resources>

@@ -14,20 +14,33 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The screens a video can play on: Cast screens found on the network, and Homeboard TVs this phone is approved for. A TV that is both
- * appears once, as a Homeboard TV when it is approved and as a Cast screen otherwise, named after the TV either way. Main thread; looks for Cast
- * screens only while started.
+ * The screens a video can play on: Cast screens found on the network, and Homeboard TVs this phone is approved for or paired with. A TV that is
+ * both appears once, named after the TV, by the table in docs/plans/2026-12-19-prefer-homeboard-pairing.md part 5: as a Homeboard TV when it
+ * is connected (or a paired one is being checked), and as a Cast screen that says why otherwise. Main thread; looks for Cast screens only while
+ * started.
  */
 final class ScreenFinder {
     static final String HOMEBOARD = "homeboard:", CAST = "cast:";
+    /** Why a Cast row stands where a Homeboard TV is known: the words after "Cast ·". */
+    enum Why { AVAILABLE, NOT_OPEN, REMOVED, SCAN, IDENTITY_CHANGED }
     static final class Found {
         final String id, name; final ScreenApprovals.State approval;   // null for a Cast screen, which needs none
         /** A Cast screen named after the Homeboard TV at its address keeps its own Cast name here, when that differs; otherwise null. */
         final String castName;
+        /** For a Cast row, why it is not the Homeboard TV at its address. */
+        final Why why;
+        /** The Homeboard TV this row stands for, by id, or null for a Cast screen with none at its address; and whether it is paired. */
+        final String tvId; final boolean paired;
+        /** A paired TV being checked plays here instead, through Cast, when the check has not answered within 5 s of Play; else null. */
+        final String fallback;
         Found(String id, String name, ScreenApprovals.State approval) { this(id, name, approval, null); }
-        Found(String id, String name, ScreenApprovals.State approval, String castName) { this.id = id; this.name = name; this.approval = approval; this.castName = castName; }
+        Found(String id, String name, ScreenApprovals.State approval, String castName) { this(id, name, approval, castName, Why.AVAILABLE, null, false, null); }
+        Found(String id, String name, ScreenApprovals.State approval, String castName, Why why, String tvId, boolean paired, String fallback) {
+            this.id = id; this.name = name; this.approval = approval; this.castName = castName; this.why = why; this.tvId = tvId; this.paired = paired; this.fallback = fallback;
+        }
         boolean cast() { return approval == null; }
-        boolean ready() { return approval == null || approval == ScreenApprovals.State.READY; }
+        boolean ready() { return approval == null || approval == ScreenApprovals.State.READY || checkingWithFallback(); }
+        boolean checkingWithFallback() { return approval == ScreenApprovals.State.CHECKING && fallback != null; }
     }
     private final Context context;
     private final ScreenApprovals approvals;
@@ -77,6 +90,7 @@ final class ScreenFinder {
         devices.clear(); devices.putAll(now);
         addresses.clear(); for (Map.Entry<String, CastDevice> e : now.entrySet()) addresses.put(e.getKey(), e.getValue().getInetAddress());
         models.clear(); for (Map.Entry<String, CastDevice> e : now.entrySet()) { String model = e.getValue().getModelName(); if (model != null) models.put(e.getKey(), model); }
+        approvals.castScreens(addresses.values());   // a paired TV that woke, came back to Homeboard or moved is renewed now
         changed.run();
     }
 
@@ -97,27 +111,69 @@ final class ScreenFinder {
 
     /**
      * One row for each real screen: where a Homeboard TV and a Cast screen share an address, the one that can play now stays, under the
-     * Homeboard TV's name. A Cast screen with no Homeboard TV at its address keeps its Cast name.
+     * Homeboard TV's name. A Cast screen with no Homeboard TV at its address keeps its Cast name. The table is part 5 of
+     * docs/plans/2026-12-19-prefer-homeboard-pairing.md: connected plays in Homeboard; a paired TV being checked is a Homeboard row that falls
+     * back to its Cast screen; not open, removed, never paired and a different TV leave the Cast row, which says why.
      */
     static List<Found> merge(List<ScreenApprovals.Screen> homeboards, Map<String, InetAddress> cast, Map<String, String> names) {
         List<Found> result = new ArrayList<>();
         Map<String, InetAddress> rest = new LinkedHashMap<>(cast);
-        Map<InetAddress, String> tvNames = new LinkedHashMap<>();
+        Map<InetAddress, ScreenApprovals.Screen> tvs = new LinkedHashMap<>();
         for (ScreenApprovals.Screen tv : homeboards) {
-            if (tv.state != ScreenApprovals.State.READY && rest.containsValue(tv.address)) { tvNames.putIfAbsent(tv.address, tv.name); continue; }
+            String castThere = null;
+            for (Map.Entry<String, InetAddress> e : rest.entrySet()) if (e.getValue().equals(tv.address)) { castThere = e.getKey(); break; }
+            boolean checkingPaired = tv.state == ScreenApprovals.State.CHECKING && tv.paired;
+            if (tv.state != ScreenApprovals.State.READY && !checkingPaired && castThere != null) { tvs.putIfAbsent(tv.address, tv); continue; }
             rest.values().removeIf(address -> address.equals(tv.address));
-            result.add(new Found(HOMEBOARD + tv.id, tv.name, tv.state));
+            result.add(new Found(HOMEBOARD + tv.id, tv.name, tv.state, null, null, tv.id, tv.paired, checkingPaired ? castThere : null));
         }
         for (Map.Entry<String, InetAddress> e : rest.entrySet()) {
-            String own = names.getOrDefault(e.getKey(), "Cast"), tv = tvNames.get(e.getValue());
-            result.add(tv == null ? new Found(e.getKey(), own, null) : new Found(e.getKey(), tv, null, tv.equals(own) ? null : own));
+            String own = names.getOrDefault(e.getKey(), "Cast");
+            ScreenApprovals.Screen tv = tvs.get(e.getValue());
+            result.add(tv == null ? new Found(e.getKey(), own, null)
+                : new Found(e.getKey(), tv.name, null, tv.name.equals(own) ? null : own, why(tv), tv.id, tv.paired, null));
         }
         return result;
     }
 
+    private static Why why(ScreenApprovals.Screen tv) {
+        switch (tv.state) {
+            case NOT_OPEN: return Why.NOT_OPEN;
+            case REMOVED: return Why.REMOVED;
+            case EXPIRED: return Why.SCAN;
+            case IDENTITY_CHANGED: return Why.IDENTITY_CHANGED;
+            default: return Why.AVAILABLE;   // a scan being checked
+        }
+    }
+
+    /**
+     * The row that now stands for the same screen as {@code id}, which may have been chosen as the Homeboard TV and is now its Cast screen,
+     * or the other way round; {@code id} itself when nothing else is at its address.
+     */
+    String sameScreen(String id) {
+        InetAddress at = addresses.get(id);
+        if (id.startsWith(HOMEBOARD)) for (ScreenApprovals.Screen tv : approvals.screens()) if ((HOMEBOARD + tv.id).equals(id)) at = tv.address;
+        if (at == null) return id;
+        List<Found> rows = screens();
+        for (Found row : rows) if (row.id.equals(id)) return id;
+        for (Found row : rows) {
+            InetAddress there = addresses.get(row.id);
+            if (row.id.startsWith(HOMEBOARD)) for (ScreenApprovals.Screen tv : approvals.screens()) if ((HOMEBOARD + tv.id).equals(row.id)) there = tv.address;
+            if (at.equals(there)) return row.id;
+        }
+        return id;
+    }
+
     /** The screen's address and credentials for a session, or an exception when it cannot be used now. */
     StreamSession.Target target(String id) {
-        if (id.startsWith(HOMEBOARD)) return approvals.target(id.substring(HOMEBOARD.length()), false);
+        if (id.startsWith(HOMEBOARD)) {
+            try { return approvals.target(id.substring(HOMEBOARD.length()), false); }
+            catch (IllegalStateException notConnected) {   // a paired TV whose check has not answered plays through its Cast screen
+                for (Found found : screens()) if (found.id.equals(id) && found.fallback != null && devices.containsKey(found.fallback))
+                    return StreamSession.Target.cast(devices.get(found.fallback), found.name, false);
+                throw notConnected;
+            }
+        }
         CastDevice device = devices.get(id);
         if (device == null) throw new IllegalStateException("The Cast screen is no longer there");
         String name = names.getOrDefault(id, "Cast");
