@@ -59,7 +59,15 @@ public class StreamActivity extends Activity {
     private static final int MUTED = 0xFFB5C6CD, ACCENT = 0xFF8FE3C7, ACCENT_DARK = 0xFF06241A, TEXT = 0xFFEDF5F7, DISC = 0xFF1C2B38, LINE = 0xFF2B3A47, TROUBLE = 0xFFFFB4A2, PREPARING = 0xFFF2C94C;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable refresh = new Runnable() { @Override public void run() { show(); handler.postDelayed(this, StreamService.state().targetMs >= 0 ? 250 : 1000); } };   // quicker while a jump is on its way
+    private final Runnable refresh = new Runnable() { @Override public void run() { APPROVALS.tick(); show(); handler.postDelayed(this, StreamService.state().targetMs >= 0 ? 250 : 1000); } };   // quicker while a jump is on its way; paired TVs that are not open are retried only while this page is in front
+    /** Play on a paired TV being checked waits for the check's answer; this guard, 5 s after Play, takes its Cast screen when none came. */
+    private static final long CHECK_GUARD_MS = 5_000;
+    private boolean waitingForCheck, checkGuardPassed;
+    private final Runnable checkGuard = () -> { if (!waitingForCheck) return; waitingForCheck = false; checkGuardPassed = true; begin(); };
+    private final ScreenApprovals.Listener approvalsChanged = new ScreenApprovals.Listener() {
+        @Override public void changed() { handler.post(StreamActivity.this::show); }
+        @Override public void paired(String name, boolean full) { handler.post(() -> { if (!isDestroyed()) toast(getString(full ? R.string.hb_stream_pair_full : R.string.hb_stream_paired, name)); }); }
+    };
     private final ServiceConnection connection = new ServiceConnection() {
         @Override public void onServiceConnected(ComponentName name, IBinder service) { remote = (StreamService.Remote) service; show(); }
         @Override public void onServiceDisconnected(ComponentName name) { remote = null; show(); }
@@ -104,7 +112,11 @@ public class StreamActivity extends Activity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        APPROVALS.remember(ScreenApprovals.saved(this));   // the TVs approved before this process, listed as expired
+        // A scan from this app pairs the phone with that TV: a Keystore key per TV, usable only while the phone is unlocked
+        // (docs/plans/2026-12-19-prefer-homeboard-pairing.md). Paired TVs are renewed with no scan; the others are listed as expired.
+        APPROVALS.pairWith(PairingKeys.keystore(this, true), Build.MODEL);
+        APPROVALS.listen(approvalsChanged);
+        APPROVALS.remember(ScreenApprovals.saved(this));
         finder = new ScreenFinder(this, APPROVALS, this::show);
         StreamState now = StreamService.state();
         seenArrivals = now.seekArrivals; seenFailures = now.seekFailures;
@@ -191,13 +203,19 @@ public class StreamActivity extends Activity {
         if (bound) { unbindService(connection); bound = false; remote = null; }
         super.onStop();
     }
-    @Override protected void onDestroy() { selectionRevision++; if (chooser != null) chooser.dialog.dismiss(); if (goTo != null) goTo.dialog.dismiss(); super.onDestroy(); }
+    @Override protected void onDestroy() { handler.removeCallbacks(checkGuard); APPROVALS.listen(null); selectionRevision++; if (chooser != null) chooser.dialog.dismiss(); if (goTo != null) goTo.dialog.dismiss(); super.onDestroy(); }
 
     /** {@code homeboard://stream?tv=http://IP:PORT&token=...&name=Bedroom TV&tvId=...}, sent by the paired page to this app only. */
     private void readLink(Intent intent) {
         Uri data = intent == null ? null : intent.getData();
         if (data == null || !"homeboard".equals(data.getScheme())) return;
         intent.setData(null);   // the credential stays in memory, not in the activity's retained intent
+        if ("edit".equals(data.getHost())) {   // the editor page's Reconnect: renew and reopen it, with no scan (part 4)
+            String tv = data.getQueryParameter("tvId");
+            for (ScreenApprovals.Screen screen : APPROVALS.screens()) if (screen.id.equals(tv) && screen.paired) { editDashboard(screen.id, screen.name); return; }
+            toast(getString(R.string.hb_stream_edit_unavailable, getString(R.string.hb_stream_this_tv)));
+            return;
+        }
         String n = data.getQueryParameter("name"), id = data.getQueryParameter("tvId");
         String name = n == null || n.isBlank() ? "TV" : n.length() > 60 ? n.substring(0, 60) : n;
         try { APPROVALS.offer(id, name, data.getQueryParameter("tv"), data.getQueryParameter("token")); }
@@ -253,7 +271,7 @@ public class StreamActivity extends Activity {
         StreamState now = StreamService.state();
         if (now.running()) { for (StreamScreens.Status s : now.screens) if (!s.state.over() && s.id.startsWith(ScreenFinder.CAST)) return true; return false; }
         for (String id : selected) if (id.startsWith(ScreenFinder.CAST)) return true;
-        return false;
+        return checkGuardPassed && checkingChosen();   // no answer came, so that TV plays through its Cast screen
     }
 
     private void selectVideo(Uri chosen) {
@@ -344,6 +362,11 @@ public class StreamActivity extends Activity {
             if (!running) {
                 if (selected.isEmpty()) return;
                 if (chosenCannot() != null) { show(); return; }
+                if (!checkGuardPassed && checkingChosen()) {   // wait for the check's answer, not for a time; the guard is for no answer at all
+                    if (!waitingForCheck) { waitingForCheck = true; handler.postDelayed(checkGuard, CHECK_GUARD_MS); }
+                    show(); return;
+                }
+                checkGuardPassed = false; waitingForCheck = false; handler.removeCallbacks(checkGuard);
                 List<StreamSession.Target> targets = new ArrayList<>();
                 for (String id : selected) targets.add(finder.target(id));
                 remote.stage(targets);
@@ -365,7 +388,12 @@ public class StreamActivity extends Activity {
         if (target == null || isDestroyed()) return;
         StreamState now = StreamService.state();
         boolean running = now.running(), haveVideo = video != null || running;
+        for (String id : new ArrayList<>(selected)) {   // the same screen may now be its Homeboard row, or its Cast row
+            String same = finder.sameScreen(id);
+            if (!same.equals(id) && !selected.contains(same)) { String name = selectedNames.remove(id); selected.remove(id); select(same, name); }
+        }
         for (String id : new ArrayList<>(selected)) for (ScreenFinder.Found found : finder.screens()) if (found.id.equals(id)) selectedNames.put(id, found.name);
+        if (waitingForCheck && !checkingChosen()) { waitingForCheck = false; handler.removeCallbacks(checkGuard); begin(); return; }
         target.setText(running ? "" : selected.isEmpty() ? getString(R.string.hb_stream_no_screen) : getString(R.string.hb_stream_ready, chosenNames()));
         show(target, target.length() > 0);
         show(destination, !running); destination.setLabel(getString(selected.isEmpty() ? R.string.hb_stream_destination : R.string.hb_stream_destinations));
@@ -406,8 +434,15 @@ public class StreamActivity extends Activity {
         }
     }
 
+    /** Whether a chosen screen is a paired TV still being checked, which Play waits for. */
+    private boolean checkingChosen() {
+        for (ScreenFinder.Found found : finder.screens()) if (selected.contains(found.id) && found.checkingWithFallback()) return true;
+        return false;
+    }
+
     private String words(StreamState now, boolean preparing) {
         if (now.phase == StreamState.Phase.STOPPING) return getString(R.string.hb_stream_stopping);
+        if (waitingForCheck) return getString(R.string.hb_stream_checking);
         if (preparing) return now.preparing != null ? "" : getString(R.string.hb_stream_preparing);   // the card shows how far it has got
         if (inputError != 0) return getString(inputError);
         if (selectionAssessment != null && (castInvolved() || selectionPlan != null && selectionPlan.refused())) return selectionAssessment;
@@ -556,6 +591,8 @@ public class StreamActivity extends Activity {
     private final class Chooser {
         final Choosing what; final AlertDialog dialog; final LinearLayout list = new LinearLayout(StreamActivity.this);
         private final Set<String> ticked = new LinkedHashSet<>(); private final Map<String, CheckBox> boxes = new LinkedHashMap<>();
+        /** Each row: its tick box and, for a paired TV, ⋮ with Edit this TV's dashboard and Forget this TV. */
+        private final Map<String, LinearLayout> lines = new LinkedHashMap<>(); private final Map<String, TextView> menus = new LinkedHashMap<>();
         private final TextView none = text("", 15, false);
         Chooser(Choosing what) {
             this.what = what; if (what == Choosing.START) ticked.addAll(selected);
@@ -586,18 +623,30 @@ public class StreamActivity extends Activity {
                         if (on) ticked.add(id); else ticked.remove(id);
                         buttons();
                     });
-                    boxes.put(found.id, box); list.addView(box);
+                    boxes.put(found.id, box);
+                    LinearLayout line = new LinearLayout(StreamActivity.this); line.setGravity(Gravity.CENTER_VERTICAL);
+                    line.addView(box, new LinearLayout.LayoutParams(0, -2, 1));
+                    TextView more = text("⋮", 22, true); more.setTextColor(MUTED); more.setGravity(Gravity.CENTER); more.setMinWidth(dp(40)); more.setMinHeight(dp(48));
+                    line.addView(more, new LinearLayout.LayoutParams(dp(40), dp(48)));
+                    lines.put(found.id, line); menus.put(found.id, more); list.addView(line);
+                }
+                TextView more = menus.get(found.id);
+                show(more, found.paired && found.tvId != null);
+                if (found.paired && found.tvId != null) {
+                    String tvId = found.tvId, tvName = found.name;
+                    more.setContentDescription(getString(R.string.hb_stream_tv_menu, tvName));
+                    more.setOnClickListener(v -> tvMenu(v, tvId, tvName));
                 }
                 boolean here = playing.contains(found.id);
                 ScreenCodecs.Cannot no = here ? null : cannot(found);   // says why, and is not offered (docs/plans/2026-12-18-screens-that-cannot-play.md)
                 if (no != null && box.isChecked()) box.setChecked(false);
-                String second = here ? getString(R.string.hb_stream_already_here) : no != null ? getString(no.words(), no.codec) : found.cast() ? castWords(found) : getString(approval(found.approval));
+                String second = here ? getString(R.string.hb_stream_already_here) : no != null ? getString(no.words(), no.codec) : detail(StreamActivity.this, found);
                 SpannableString words = new SpannableString(found.name + "\n" + second);
                 if (no != null) words.setSpan(new ForegroundColorSpan(TROUBLE), found.name.length() + 1, words.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 box.setText(words);
                 box.setEnabled(!here && no == null && (found.ready() || ticked.contains(found.id)));
             }
-            for (String id : new ArrayList<>(boxes.keySet())) if (!seen.contains(id)) { list.removeView(boxes.remove(id)); ticked.remove(id); }
+            for (String id : new ArrayList<>(boxes.keySet())) if (!seen.contains(id)) { boxes.remove(id); menus.remove(id); list.removeView(lines.remove(id)); ticked.remove(id); }
             show(none, boxes.isEmpty()); buttons();
         }
         private void buttons() { Button done = dialog.getButton(AlertDialog.BUTTON_POSITIVE); if (done != null) done.setEnabled(!ticked.isEmpty()); }
@@ -624,9 +673,19 @@ public class StreamActivity extends Activity {
         show();
     }
 
-    /** "Cast · Available", and the Cast screen's own name after it when the row is named after the Homeboard TV at its address. */
-    private String castWords(ScreenFinder.Found found) {
-        return found.castName == null ? getString(R.string.hb_stream_cast_available) : getString(R.string.hb_stream_cast_available_as, found.castName);
+    /**
+     * A row's second line. "Cast · Available", with the Cast screen's own name after it when the row is named after a Homeboard TV at its address; or, where a known
+     * Homeboard TV is at its address, why it plays through Cast (docs/plans/2026-12-19-prefer-homeboard-pairing.md, part 5).
+     */
+    static String detail(Context c, ScreenFinder.Found found) {
+        if (!found.cast()) return c.getString(approval(found.approval));
+        switch (found.why) {
+            case NOT_OPEN: return c.getString(R.string.hb_stream_cast_not_open);
+            case REMOVED: return c.getString(R.string.hb_stream_cast_removed);
+            case SCAN: return c.getString(R.string.hb_stream_cast_scan);
+            case IDENTITY_CHANGED: return c.getString(R.string.hb_stream_cast_reason, c.getString(R.string.hb_stream_identity_changed));
+            default: return found.castName == null ? c.getString(R.string.hb_stream_cast_available) : c.getString(R.string.hb_stream_cast_available_as, found.castName);
+        }
     }
 
     private static int approval(ScreenApprovals.State state) {
@@ -635,8 +694,44 @@ public class StreamActivity extends Activity {
             case CHECKING: return R.string.hb_stream_checking;
             case EXPIRED: return R.string.hb_stream_approval_expired;
             case IDENTITY_CHANGED: return R.string.hb_stream_identity_changed;
-            default: return R.string.hb_stream_unreachable;
+            case REMOVED: return R.string.hb_stream_removed_on_tv;
+            default: return R.string.hb_stream_not_open;
         }
+    }
+
+    /** ⋮ on a paired TV's row. */
+    private void tvMenu(View anchor, String tvId, String name) {
+        android.widget.PopupMenu menu = new android.widget.PopupMenu(this, anchor);
+        menu.getMenu().add(0, 1, 0, R.string.hb_stream_edit_dashboard);
+        menu.getMenu().add(0, 2, 1, R.string.hb_stream_forget);
+        menu.setOnMenuItemClickListener(item -> { if (item.getItemId() == 1) editDashboard(tvId, name); else forget(tvId, name); return true; });
+        menu.show();
+    }
+
+    /**
+     * Opens the TV's dashboard editor in the browser with a session renewed for it, so there is no scan (part 4). The session travels in the
+     * URL's fragment, which the page reads, clears and keeps in memory; it never reaches a server log or the browser's history.
+     */
+    private void editDashboard(String tvId, String name) {
+        new Thread(() -> {
+            String link = APPROVALS.editorLink(tvId, 10_000);
+            handler.post(() -> {
+                if (isDestroyed()) return;
+                if (link == null) { toast(getString(R.string.hb_stream_edit_unavailable, name)); return; }
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link)).addCategory(Intent.CATEGORY_BROWSABLE)); }
+                catch (android.content.ActivityNotFoundException noBrowser) { toast(getString(R.string.hb_stream_edit_unavailable, name)); }
+            });
+        }, "editor-link").start();
+    }
+
+    /** Forget this TV: its key and record go here, and the TV is told when it can be reached (part 3). */
+    private void forget(String tvId, String name) {
+        new AlertDialog.Builder(this).setTitle(getString(R.string.hb_stream_forget_title, name)).setMessage(getString(R.string.hb_stream_forget_message, name))
+            .setNegativeButton(android.R.string.cancel, null).setPositiveButton(R.string.hb_stream_forget, (d, w) -> {
+                APPROVALS.remove(tvId);
+                String id = ScreenFinder.HOMEBOARD + tvId; selected.remove(id); selectedNames.remove(id);
+                show();
+            }).show();
     }
 
     // ---- the transport -------------------------------------------------------------------------------------
@@ -834,6 +929,7 @@ public class StreamActivity extends Activity {
         return b;
     }
     private void toast(int message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
+    private void toast(String message) { Toast.makeText(this, message, Toast.LENGTH_LONG).show(); }
 
     /** A rounded panel around a note, so the one thing worth reading before the screen goes dark does not look like footnote text. */
     private View note(TextView inside) {

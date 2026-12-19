@@ -26,6 +26,10 @@ final class PhoneEditorSession {
     /** A connected device as the TV lists it. The token never leaves the session. */
     static final class Client {
         final String token,name,tag;final long since;long lastActivity,lastEdit=-1;
+        /** The pairing this session came from or made (docs/plans/2026-12-19-prefer-homeboard-pairing.md); null for a browser. Removing the pairing ends the session. */
+        String pairId;
+        /** It scanned the code (not typed the address and was allowed), and has not paired yet: only such a session may pair, once. */
+        boolean mayPair;
         Client(String token,String name,long now){this.token=token;this.name=name;this.tag=token.substring(token.length()-4).toLowerCase(java.util.Locale.ROOT);this.since=now;this.lastActivity=now;}
     }
     private static final class Pending {final String code,name;final long at;Pending(String code,String name,long at){this.code=code;this.name=name;this.at=at;}}
@@ -63,8 +67,33 @@ final class PhoneEditorSession {
         if(invite.isEmpty()||!equal(invitation,invite))throw new IllegalArgumentException("Invitation expired; scan the current QR code");
         lastRequest=now;String key=random();
         if(clients.size()>=MAX_CLIENTS){remember(key,"full");return key;}
-        clients.put(key,new Client(key,uniqueName(name),now));lastActivity=now;invitation=random();
+        Client c=new Client(key,uniqueName(name),now);c.mayPair=true;clients.put(key,c);lastActivity=now;invitation=random();
         return key;
+    }
+
+    /**
+     * A session for a paired phone that has just proved itself with its key: no invitation, no Allow, and the code does not change. Any session
+     * the same pairing still holds is replaced, so a phone has one at a time. Refused when the link is closed or {@link #MAX_CLIENTS} are connected.
+     */
+    synchronized String joinPaired(String pairId,String name){
+        long now=clock.getAsLong();purge(now);
+        if(!running())throw new IllegalStateException("Link closed");
+        dropPaired(pairId);
+        if(clients.size()>=MAX_CLIENTS)throw new IllegalArgumentException("full");
+        String key=random();Client c=new Client(key,uniqueName(name),now);c.pairId=pairId;clients.put(key,c);lastActivity=now;
+        return key;
+    }
+    /** Whether this session scanned the code and may pair now; true once per session. */
+    synchronized boolean claimPairing(String candidate){Client c=find(clients,candidate);if(!running()||c==null||!c.mayPair)return false;c.mayPair=false;return true;}
+    /** Links a session to the pairing it made, so removing the pairing ends it. */
+    synchronized void pairedAs(String candidate,String pairId){Client c=find(clients,candidate);if(c!=null)c.pairId=pairId;}
+    /** The pairing behind this session, or null. */
+    synchronized String pairIdOf(String candidate){Client c=find(clients,candidate);return c==null?null:c.pairId;}
+    /** Ends every session of this pairing at once. Returns how many ended. */
+    synchronized int dropPaired(String pairId){
+        int n=0;if(pairId==null)return 0;
+        for(Iterator<Client> it=clients.values().iterator();it.hasNext();)if(pairId.equals(it.next().pairId)){it.remove();n++;}
+        return n;
     }
     synchronized String request(String invite){return request(invite,"Phone");}
     synchronized String request(String invite,String name){

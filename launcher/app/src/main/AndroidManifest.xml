@@ -122,6 +122,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="homeboard" android:host="stream" />
+                <!-- The editor page's Reconnect opens the app, which renews a paired TV's session (docs/plans/2026-12-19-prefer-homeboard-pairing.md, part 4). -->
+                <data android:scheme="homeboard" android:host="edit" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

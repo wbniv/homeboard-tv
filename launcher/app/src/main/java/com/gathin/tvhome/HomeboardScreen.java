@@ -56,7 +56,20 @@ final class HomeboardScreen implements StreamScreens.Receiver {
     private static Transport network(StreamSession.Target target) {
         String host = target.peer.getHostAddress();
         return new Transport() {
-            public LocalHttp.Answer post(String path, String body) throws IOException { return LocalHttp.postJson(host, target.port, path, target.token, body); }
+            private volatile String token = target.token;
+            /**
+             * A paired TV's session can lapse during a stream (the link restarted, or 15 minutes idle): the phone renews it silently and sends the
+             * request once more (docs/plans/2026-12-19-prefer-homeboard-pairing.md, part 2). A TV that is not paired answers as before.
+             */
+            public LocalHttp.Answer post(String path, String body) throws IOException {
+                String used = token;
+                LocalHttp.Answer answer = LocalHttp.postJson(host, target.port, path, used, body);
+                if (answer.status != 403) return answer;
+                String fresh = StreamActivity.approvals().renewed(target.deviceId, used, 10_000);
+                if (fresh == null || fresh.equals(used)) return answer;
+                token = fresh;
+                return LocalHttp.postJson(host, target.port, path, fresh, body);
+            }
             public LocalHttp.Answer probe() throws IOException { return LocalHttp.postJson(host, target.port, "/api/status", "", "{}"); }   // who is there, before any credential is sent
         };
     }

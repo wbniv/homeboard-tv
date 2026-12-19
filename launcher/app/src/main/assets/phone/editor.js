@@ -2,7 +2,10 @@
 (() => {
   const M=window.PhoneModel,$=id=>document.getElementById(id);
   let language=navigator.language.startsWith('th')?'th':'en',state=null,draft=null,token='',invitation=location.hash.slice(1),connected=false;
-  let route={name:'overview'},pollTimer=0,lastTouch=0,lookups=0,sessionEnded=false;
+  let route={name:'overview'},pollTimer=0,lastTouch=0,lookups=0,sessionEnded=false,fromApp=false;
+  /* Opened by the Homeboard app for a paired TV (docs/plans/2026-12-19-prefer-homeboard-pairing.md, part 4): the session comes in the fragment.
+     It is kept in memory only; the replaceState below clears it from the address bar and the history. */
+  if(invitation.startsWith('session=')){token=invitation.slice(8).replace(/[^A-Za-z0-9_-]/g,'');invitation='';fromApp=token!=='';}
   let reorderUndo=null,disposers=[],expiry=0,iconCache=new Map();
   let touchEdit=null,touchEditBase=null;
   /* Live changes (docs/plans/2026-12-12-live-sync-multi-client.md): state.draft is what the TV holds as far as this page knows;
@@ -585,9 +588,11 @@
   }
   function disconnect(reason='expired'){
     connected=false;token='';clearTimeout(pollTimer);clearTimeout(live.timer);clearTimeout(live.resyncTimer);live.resyncTimer=0;live.run++;live.sending=false;live.status='offline';   // the footer must not stay on "Saving…" once the link is gone
-    message(t({ended:'ended',full:'tvFull',denied:'tvDenied'}[reason]||'expired',{tv:tvName()}),'warning',sessionEnded?undefined:{label:t('reconnect',{tv:tvName()}),run:connect});
+    const viaApp=fromApp&&state&&state.appId&&reason==='expired';   // a paired phone reconnects through the app, with no scan
+    message(t(viaApp?'expiredApp':{ended:'ended',full:'tvFull',denied:'tvDenied'}[reason]||'expired',{tv:tvName()}),'warning',sessionEnded?undefined:{label:t('reconnect',{tv:tvName()}),run:viaApp?reopenInApp:connect});
     if(state){header();updateActions();}else intro();
   }
+  function reopenInApp(){location.href='intent://edit?tvId='+encodeURIComponent(state.tvId)+'#Intent;scheme=homeboard;package='+String(state.appId).replace(/[^A-Za-z0-9_.]/g,'')+';end';}
   async function connect(){
     sessionEnded=false;message('');const response=await api('pair',{invitation,tvId:shortcutTV});invitation='';token=response.token;
     if(response.status!=='approved'){   // scanning the code connects at once; only an address typed by hand waits for the TV
@@ -619,5 +624,5 @@
   window.addEventListener('pagehide',()=>{clearTimeout(live.timer);if(connected&&state)flush();});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&connected&&state)flush();});
   document.addEventListener('focusout',()=>{if(live.stale)setTimeout(()=>{if(live.stale&&!/^(input|textarea|select)$/i.test(document.activeElement?.tagName||'')){live.stale=false;render();}},0);});
-  intro();if(invitation)connect().catch(showError);
+  intro();if(invitation)connect().catch(showError);else if(token)poll();
 })();
