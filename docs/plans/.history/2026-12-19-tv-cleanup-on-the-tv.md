@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/b99aa28) | TV cleanup plan: first-time setup passes on Cast1 |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/dba7807) | TV cleanup: offers only apps that Android's Settings can switch back on |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/83dfb78) | TV cleanup: switches an app off and back on, on a real TV |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/a3522de) | TV cleanup plan: today's unit run recorded |
@@ -9,6 +10,11 @@
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/b6a86e7) | Plan: TV cleanup on the TV itself, no computer and no coordinator |
 
 <!--history-meta v1
+b99aa28	author	Will Norris
+b99aa28	added	15
+b99aa28	deleted	0
+b99aa28	files	1
+b99aa28	body	Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 dba7807	author	Will Norris
 dba7807	added	101
 dba7807	deleted	5

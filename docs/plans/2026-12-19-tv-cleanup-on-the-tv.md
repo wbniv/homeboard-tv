@@ -577,16 +577,29 @@ This is one reading, on a TV used for tests. An app that was not running then ma
 
 ### Checklist
 
-- [ ] Tests: steps 1, 2, 4, 5 and 6 written and passing
-- [ ] Baseline failures: `task check` on main before the change
-- [ ] Generated files: mockups `setup`, `cleanup` and `states` (English and Thai) with same-name `.png`, checked by `dev/plan-mockup-check.cjs`
-- [ ] Real target: steps 3, 7, 8 and 9 on Cast1 and Cast2
-- [ ] Evidence: test output and device receipts pasted under each step
-- [ ] Shared state restored: Cast1 and Cast2 end with Wireless debugging on, the coordinator `ready`, no app left disabled
-- [ ] Docs: [tv-cleanup.md](../how-to/tv-cleanup.md), the developer page, [README.md](../../README.md), [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)
+- [x] Tests: steps 1, 2, 4, 5 and 6 written and passing
+- [ ] Baseline failures: `task check` on main before the change was **not run**; failures found later are compared with main one by one
+- [x] Generated files: mockups `setup`, `cleanup` and `states` (English and Thai) with same-name `.png`, checked by `dev/plan-mockup-check.cjs`; evidence image `cast1-setup.png`
+- [ ] Real target: steps 3, 7 and 8 pass on Cast1, except Settings → Apps → **Enable**; Cast2 not used, it is in personal use; step 9 waits for Will
+- [x] Evidence: test output and device results pasted under each step
+- [x] Shared state restored: Cast1 ends with Wireless debugging on, the coordinator `ready`, the helper off, the pairing and Homeboard's permission removed, the rehearsal app removed and no app left disabled; Cast2 was never touched
+- [x] Docs: [tv-cleanup.md](../how-to/tv-cleanup.md), the developer page, [README.md](../../README.md), [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)
 - [ ] TODO: the "TV cleanup on the TV" item moves to `[verify T4]`, then Done
-- [ ] Commits: on main
-- [ ] Cleanup: worktree and branch removed
+- [ ] Commits: on the branch `tv-cleanup`, pushed; the merge waits for Will's answer on step 9
+- [ ] Cleanup: worktree and branch removed after the merge
+
+**Not verified, after the build:**
+
+- The Cast2 halves of steps 7 and 8, and all of step 9.
+- Settings → Apps → **Enable** for an app Homeboard switched off: it needs a reviewed app that came with the TV.
+- Leaving TV cleanup switches Wireless debugging off again when it was off before. Only tests of the code show it: on
+  Cast1 the coordinator closes Homeboard as soon as the lost connection returns, before anyone can leave.
+- If Homeboard is stopped during a visit, Wireless debugging stays on. That is how it is built, and it was not tried.
+- A later visit has no way to type the connection port when mDNS finds nothing.
+- The **About** route to Developer options was not tried on a TV: Developer options was already on there.
+- Homeboard's hint can stay over another app opened in the middle of setup.
+- A command to the TV has no time limit of its own.
+- Whether Cast1 lost an Android widget kept only in the undo history to the cleanup probe.
 
 **Not verified (at planning time):**
 
