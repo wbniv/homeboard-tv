@@ -453,7 +453,8 @@ public class MainActivity extends NativeDashboardActivity {
         // Package broadcasts reconcile installs, removal and enable/disable changes. Avoid rebuilding
         // the same surface on every return from an app: that used to drop remote focus for a frame.
         root.post(() -> {
-            if (active && overlay == null) {
+            // On the embedded surface an open dialog shares this focus; only a bare dashboard takes it back.
+            if (active && overlay == null && nativeDashboardDialog() == null) {
                 restoreFocus();
                 snapAppHighlight();
             }
@@ -1736,7 +1737,7 @@ public class MainActivity extends NativeDashboardActivity {
         LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(24), dp(20), dp(24), dp(20)); panel.setBackground(shape(paletteColors.raised, paletteColors.edge, 1));
         panel.addView(text(getString(R.string.hb_cal_day_count), 23));
-        android.widget.EditText input = new android.widget.EditText(this);
+        android.widget.EditText input = TextEntry.field(this, paletteColors, getString(R.string.hb_cal_day_count));
         input.setTextColor(paletteColors.text); input.setHintTextColor(paletteColors.muted); input.setSingleLine(true);
         input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER); input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         input.setText(String.valueOf(current)); input.selectAll();
@@ -1946,6 +1947,8 @@ public class MainActivity extends NativeDashboardActivity {
             }
         }
     }
+    /** A dialog on the embedded surface closed, and the control that had the focus before it is gone. */
+    void focusBehindDialog() { if (surface == null) return; if (overlay != null) overlay.requestFocus(); else restoreFocus(); }
     private void restoreFocus() {
         View target = tiles.get(focused);
         if(!allApps&&HomeLayout.FAVORITES.equals(focused)&&favoritesWidget!=null){favoritesWidget.restore();return;}
@@ -2250,7 +2253,8 @@ public class MainActivity extends NativeDashboardActivity {
         if (!hasFocus) {cancelOk();cancelBackUndo(true);}
         else if (root != null) root.post(() -> {
             if(active&&overlay==null&&expandedWidget!=null&&expandedWidget.configuring()){expandedWidget.resumeAfterConfiguration();return;}
-            if (active && overlay == null) {
+            // On the embedded surface an open dialog shares this focus; only a bare dashboard takes it back.
+            if (active && overlay == null && nativeDashboardDialog() == null) {
                 restoreFocus();
                 snapAppHighlight();
             }
@@ -5735,7 +5739,7 @@ public class MainActivity extends NativeDashboardActivity {
     }
     private void buildTouchApps(){
         LinearLayout body=touchColumn();body.setPadding(dp(12),dp(8),dp(12),0);LinearLayout heading=touchHeader(getString(R.string.hb_all_apps));if(!touchWide())heading.addView(touchIcon(getString(R.string.hb_touch_settings),"settings",this::homeSettings),new LinearLayout.LayoutParams(dp(48),dp(48)));body.addView(heading);
-        android.widget.EditText search=new android.widget.EditText(this);search.setSingleLine();search.setTextColor(paletteColors.text);search.setHint(R.string.hb_touch_search_apps);search.setContentDescription(getString(R.string.hb_touch_search_apps));search.setText(touchAppsQuery);search.setMinHeight(dp(48));body.addView(search);
+        android.widget.EditText search=TextEntry.field(this,paletteColors,getString(R.string.hb_touch_search_apps));search.setSingleLine();search.setTextColor(paletteColors.text);search.setHint(R.string.hb_touch_search_apps);search.setContentDescription(getString(R.string.hb_touch_search_apps));search.setText(touchAppsQuery);search.setMinHeight(dp(48));body.addView(search);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);GridLayout grid=new GridLayout(this);scroll.addView(grid);TouchUi.Pager pager=new TouchUi.Pager(this,this::touchPage,()->overlay==null&&touchDraft==null,()->!reducedMotion());pager.addView(scroll,new FrameLayout.LayoutParams(-1,-1));body.addView(pager,new LinearLayout.LayoutParams(-1,0,1));
         int columns=Math.max(2,Math.min(8,(int)(dashboardWidthPixels()/getResources().getDisplayMetrics().density/108)));grid.setColumnCount(columns);
         Runnable populate=()->{grid.removeAllViews();String query=touchAppsQuery.toLowerCase(java.util.Locale.ROOT);int index=0;
@@ -5771,7 +5775,7 @@ public class MainActivity extends NativeDashboardActivity {
             else if(spec.selectedIndex>=0){android.widget.RadioButton row=new android.widget.RadioButton(this);row.setText(label);row.setTextColor(paletteColors.text);row.setChecked(i==spec.selectedIndex);row.setMinHeight(dp(48));row.setOnClickListener(v->selectMenuChoice(spec,0,choice));rows.addView(row);}
             else {var row=touchButton(label+"   ›",()->selectMenuChoice(spec,0,choice));row.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);row.setPadding(dp(16),dp(12),dp(16),dp(12));row.setMinHeight(dp(64));row.setBackground(touchActionBackground());rows.addView(row);}
         }
-        if(spec.title.equals(getString(R.string.hb_aw_title))&&spec.labels.length>1){android.widget.EditText filter=new android.widget.EditText(this);filter.setHint(R.string.hb_touch_find_widget);filter.setTextColor(paletteColors.text);panel.addView(filter,1);filter.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void afterTextChanged(android.text.Editable e){}public void onTextChanged(CharSequence q,int a,int b,int c){for(int i=0;i<rows.getChildCount();i++){View child=rows.getChildAt(i);if(child instanceof android.widget.Button)child.setVisibility(((TextView)child).getText().toString().toLowerCase(java.util.Locale.ROOT).contains(q.toString().toLowerCase(java.util.Locale.ROOT))?View.VISIBLE:View.GONE);}}});}
+        if(spec.title.equals(getString(R.string.hb_aw_title))&&spec.labels.length>1){android.widget.EditText filter=TextEntry.field(this,paletteColors,getString(R.string.hb_touch_find_widget));filter.setHint(R.string.hb_touch_find_widget);filter.setTextColor(paletteColors.text);panel.addView(filter,1);filter.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void afterTextChanged(android.text.Editable e){}public void onTextChanged(CharSequence q,int a,int b,int c){for(int i=0;i<rows.getChildCount();i++){View child=rows.getChildAt(i);if(child instanceof android.widget.Button)child.setVisibility(((TextView)child).getText().toString().toLowerCase(java.util.Locale.ROOT).contains(q.toString().toLowerCase(java.util.Locale.ROOT))?View.VISIBLE:View.GONE);}}});}
         scroll.setOnScrollChangeListener((v,x,y,ox,oy)->spec.touchScroll=y);scroll.post(()->scroll.scrollTo(0,spec.touchScroll));overlay.addView(panel,new FrameLayout.LayoutParams(-1,-1));root.addView(overlay,new FrameLayout.LayoutParams(-1,-1));surface.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);surface.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);updateUndoHint();
     }
     /** Custom editors retain their semantic controls, inside a permanent touch exit shell. */
@@ -5856,7 +5860,7 @@ public class MainActivity extends NativeDashboardActivity {
         }});touchSettingsRoot=activeMenu;if(touchWide())touchSelectCategory(touchSettingsRoot,0);else showMenuPage(activeMenu,0,0);
     }
     private void touchAddPicker(){if(layoutReadOnly)return;openMenu(new MenuSpec(getString(R.string.hb_add_widget),this::drawTouchAddPicker));}
-    private void drawTouchAddPicker(){LinearLayout panel=touchColumn();panel.addView(touchMenuHeader(getString(R.string.hb_add_widget)));android.widget.EditText search=new android.widget.EditText(this);search.setTextColor(paletteColors.text);search.setHint(R.string.hb_touch_find_widget);search.setSingleLine();search.setText(touchWidgetQuery);panel.addView(search);ScrollView scroll=new ScrollView(this);LinearLayout list=touchColumn();scroll.addView(list);panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+    private void drawTouchAddPicker(){LinearLayout panel=touchColumn();panel.addView(touchMenuHeader(getString(R.string.hb_add_widget)));android.widget.EditText search=TextEntry.field(this,paletteColors,getString(R.string.hb_touch_find_widget));search.setTextColor(paletteColors.text);search.setHint(R.string.hb_touch_find_widget);search.setSingleLine();search.setText(touchWidgetQuery);panel.addView(search);ScrollView scroll=new ScrollView(this);LinearLayout list=touchColumn();scroll.addView(list);panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         WidgetKind[] kinds=WidgetKind.values();for(WidgetKind kind:kinds){var button=touchButton(getString(widgetTitle(kind)),()->{if(kind==WidgetKind.ANDROID){androidWidgets.picker();return;}menu(getString(widgetTitle(kind)),getString(R.string.hb_touch_add_review),new String[]{getString(R.string.hb_add_to_home),getString(R.string.hb_cancel)},i->{if(i!=0)return;String key=kind==WidgetKind.TEMPERATURE||kind==WidgetKind.SPECTRUM||kind==WidgetKind.SCOPE||kind==WidgetKind.NOTICE||kind==WidgetKind.PODCAST||kind==WidgetKind.GROCERY||kind==WidgetKind.AIR||kind==WidgetKind.RAIN||kind==WidgetKind.WORLD_CLOCK?newWidgetKey(kind.key):kind.key;if(!layout.widgets.contains(key)){layout.addPanel(key);save(getString(R.string.hb_add_widget));}allApps=false;focused=homeFocus=key;homePage=homePageOf(key,layout.widgets);closeTouchSettings();render(0);});});list.addView(button);}
         search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void afterTextChanged(android.text.Editable e){}public void onTextChanged(CharSequence q,int a,int b,int c){touchWidgetQuery=q.toString();for(int i=0;i<list.getChildCount();i++){TextView v=(TextView)list.getChildAt(i);v.setVisibility(v.getText().toString().toLowerCase(java.util.Locale.ROOT).contains(q.toString().toLowerCase(java.util.Locale.ROOT))?View.VISIBLE:View.GONE);}}});
         for(int i=0;i<list.getChildCount();i++){TextView v=(TextView)list.getChildAt(i);v.setVisibility(v.getText().toString().toLowerCase(java.util.Locale.ROOT).contains(touchWidgetQuery.toLowerCase(java.util.Locale.ROOT))?View.VISIBLE:View.GONE);}

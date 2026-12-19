@@ -55,8 +55,8 @@ final class PodcastExpanded implements WidgetExpansion.Content {
     /** Add podcast's choices, search and feed address: the same views on every screen size. */
     private void buildSetup(LinearLayout content,Bundle saved){
         setup=h.column();content.addView(setup);LinearLayout choices=h.row();choices.addView(h.button(R.string.hb_touch_discover,()->{screen="discover";showScreen();}));choices.addView(h.button(R.string.hb_touch_feed,()->{screen="feed";showScreen();}));for(int i=0;i<choices.getChildCount();i++)choices.getChildAt(i).setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));setup.addView(choices);searchPane=h.column();setup.addView(searchPane);feedPane=h.column();setup.addView(feedPane);
-        query=new EditText(h.activity);query.setTextColor(h.palette.text);query.setSingleLine();query.setHint(R.string.hb_pc_search_hint);query.setContentDescription(h.activity.getString(R.string.hb_pc_search_hint));query.setText(saved.getString("query",""));query.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(120)});searchPane.addView(query);searchPane.addView(h.text(h.activity.getString(R.string.hb_pc_search_provider),14));searchPane.addView(h.button(R.string.hb_pc_search,this::search));results=h.column();searchPane.addView(results);
-        address=new EditText(h.activity);address.setTextColor(h.palette.text);address.setSingleLine();address.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);address.setHint(R.string.hb_pc_address);address.setContentDescription(h.activity.getString(R.string.hb_pc_address));address.setText(saved.getString("address",""));address.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2048)});feedPane.addView(address);
+        query=TextEntry.field(h.activity,h.palette,h.activity.getString(R.string.hb_pc_search_hint));query.setTextColor(h.palette.text);query.setSingleLine();query.setHint(R.string.hb_pc_search_hint);query.setContentDescription(h.activity.getString(R.string.hb_pc_search_hint));query.setText(saved.getString("query",""));query.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(120)});searchPane.addView(query);searchPane.addView(h.text(h.activity.getString(R.string.hb_pc_search_provider),14));searchPane.addView(h.button(R.string.hb_pc_search,this::search));results=h.column();searchPane.addView(results);
+        address=TextEntry.field(h.activity,h.palette,h.activity.getString(R.string.hb_pc_address));address.setTextColor(h.palette.text);address.setSingleLine();address.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);address.setHint(R.string.hb_pc_address);address.setContentDescription(h.activity.getString(R.string.hb_pc_address));address.setText(saved.getString("address",""));address.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2048)});feedPane.addView(address);
         feedPane.addView(h.button(R.string.hb_pc_preview,()->{previewError=null;fetch(address.getText().toString(),true);}));
         setup.addView(h.button(R.string.hb_touch_library_back,()->{preview=null;screen="library";render();}));
     }
@@ -112,7 +112,10 @@ final class PodcastExpanded implements WidgetExpansion.Content {
     private void refreshIfStale(){if(!selected.isEmpty()&&store.shows().containsKey(selected)&&PodcastTimeline.stale(store.fetched(selected),System.currentTimeMillis()))fetch(selected,false);}
     private void search(){if(busy)return;previewError=null;hideKeyboard();busy=true;message="";update();String text=query.getText().toString();worker.execute(()->{try{var shows=PodcastDirectory.shared().search(text,java.util.Locale.getDefault().getCountry());handler.post(()->{if(closed)return;busy=false;results.removeAllViews();if(shows.isEmpty())results.addView(h.text(h.activity.getString(R.string.hb_pc_no_results),16));for(var show:shows){addSearchResult(show);}update();});}catch(Exception e){handler.post(()->{if(closed)return;busy=false;message=h.activity.getString(R.string.hb_pc_search_error)+" · "+e.getMessage();update();});}});}
     private TextView previewError;
-    private void hideKeyboard(){View focus=h.activity.getCurrentFocus();if(focus!=null){android.view.inputmethod.InputMethodManager ime=(android.view.inputmethod.InputMethodManager)h.activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);if(ime!=null)ime.hideSoftInputFromWindow(focus.getWindowToken(),0);focus.clearFocus();}}
+    private View waiting;
+    /** Until the player has connected, Play is off: the first episode holds the focus, and update() then moves it to Play. */
+    @Override public View firstFocus(){return openedFocus||tvRows.isEmpty()?null:(waiting=tvRows.get(0).open());}
+    private void hideKeyboard(){View focus=h.activity.getCurrentFocus();if(focus!=null){android.view.inputmethod.InputMethodManager ime=(android.view.inputmethod.InputMethodManager)h.activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);if(ime!=null)ime.hideSoftInputFromWindow(focus.getWindowToken(),0);if(touch())focus.clearFocus();}}
     private void addSearchResult(PodcastDirectory.Show show){
         LinearLayout card=h.column();card.setPadding(h.dp(12),h.dp(10),h.dp(12),h.dp(10));
         UiBackgroundDrawable bg=new UiBackgroundDrawable(h.palette.surface);bg.setCornerRadius(h.dp(10));card.setBackground(bg);
@@ -164,7 +167,7 @@ final class PodcastExpanded implements WidgetExpansion.Content {
         if(p!=null&&screen.equals("library")&&preview==null&&!id.equals(renderedPlaying)){render();return;}
         if(pause!=renderedPause){renderedPause=pause;for(TvRow r:tvRows)setText(r.action(),actionLabel(r.id(),r.saved()));}
         for(TvRow r:tvRows)if(r.position()!=null)setText(r.position(),h.activity.getString(R.string.hb_pc_position,clock(position),duration>0?clock(duration):"—"));
-        if(!openedFocus&&p!=null){View f=root.findFocus();if(f==null||f==root){if(playPause.isEnabled())playPause.requestFocus();else if(!tvRows.isEmpty())tvRows.get(0).open().requestFocus();}openedFocus=true;}
+        if(!openedFocus&&p!=null){View f=root.findFocus();if(f==null||f==root||f==waiting){if(playPause.isEnabled())playPause.requestFocus();else if(!tvRows.isEmpty())tvRows.get(0).open().requestFocus();}openedFocus=true;}
     }
     /** "Updated 4 min ago", from the stored fetch time of the selected show. */
     private String updatedText(){
@@ -254,7 +257,7 @@ final class PodcastExpanded implements WidgetExpansion.Content {
     }
     private View buildFind(Bundle saved){
         LinearLayout box=h.row();box.setBackground(h.background(false));box.setPadding(h.dp(6),0,h.dp(4),0);
-        find=new EditText(h.activity);find.setId(View.generateViewId());find.setTextColor(h.palette.text);find.setHintTextColor(h.palette.muted);find.setTextSize(15);find.setSingleLine();find.setBackground(null);
+        find=TextEntry.field(h.activity,h.palette,h.activity.getString(R.string.hb_pc_find));find.setId(View.generateViewId());find.setTextColor(h.palette.text);find.setHintTextColor(h.palette.muted);find.setTextSize(15);find.setSingleLine();find.setBackground(null);
         find.setHint(R.string.hb_pc_find);find.setContentDescription(h.activity.getString(R.string.hb_pc_find));find.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);find.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
         find.setText(saved.getString("find",""));find.setOnFocusChangeListener((v,f)->box.setBackground(h.background(f)));
         find.setOnEditorActionListener((v,action,event)->{var ime=(android.view.inputmethod.InputMethodManager)h.activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);if(ime!=null)ime.hideSoftInputFromWindow(find.getWindowToken(),0);if(!tvRows.isEmpty())tvRows.get(0).open().requestFocus();return true;});

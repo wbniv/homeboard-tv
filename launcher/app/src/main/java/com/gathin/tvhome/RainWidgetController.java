@@ -195,7 +195,7 @@ final class RainWidgetController {
     }
     private void confirm(double lat, double lon, String name) {
         if (!RainSettings.coordinates(lat, lon)) { message(s(R.string.hb_rain_invalid)); return; }
-        new AlertDialog.Builder(activity).setTitle(s(R.string.hb_rain_confirm)).setMessage(name + "\n" + lat + ", " + lon)
+        new AlertDialog.Builder(DashboardDialogs.window(activity)).setTitle(s(R.string.hb_rain_confirm)).setMessage(name + "\n" + lat + ", " + lon)
                 .setNegativeButton(s(R.string.hb_rain_cancel), null).setPositiveButton(s(R.string.hb_rain_save), (d,w) -> {
                     RainSettings n = configured().copy(); n.automatic = false; n.latitude = lat; n.longitude = lon; n.name = name; changed(n);
                 }).show();
@@ -204,7 +204,7 @@ final class RainWidgetController {
         LinearLayout form = form(); RainSettings p = settings();
         EditText lat = field(form, s(R.string.hb_rain_latitude), p.located() ? Double.toString(p.latitude) : "", true);
         EditText lon = field(form, s(R.string.hb_rain_longitude), p.located() ? Double.toString(p.longitude) : "", true);
-        AlertDialog d = new AlertDialog.Builder(activity).setTitle(s(R.string.hb_rain_coordinates)).setView(form)
+        AlertDialog d = new AlertDialog.Builder(DashboardDialogs.window(activity)).setTitle(s(R.string.hb_rain_coordinates)).setView(form)
                 .setNegativeButton(s(R.string.hb_rain_cancel), null).setPositiveButton(s(R.string.hb_rain_save), null).create();
         d.setOnShowListener(ignored -> d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             try {
@@ -216,19 +216,19 @@ final class RainWidgetController {
     }
     private void input(String title, String value, Consumer<String> done) {
         LinearLayout form = form(); EditText input = field(form, title, value, false);
-        new AlertDialog.Builder(activity).setTitle(title).setView(form).setNegativeButton(s(R.string.hb_rain_cancel), null)
+        new AlertDialog.Builder(DashboardDialogs.window(activity)).setTitle(title).setView(form).setNegativeButton(s(R.string.hb_rain_cancel), null)
                 .setPositiveButton(s(title.equals(s(R.string.hb_rain_label)) ? R.string.hb_rain_save : R.string.hb_rain_search), (d,w) -> { String q = input.getText().toString().trim(); if (!q.isEmpty() || title.equals(s(R.string.hb_rain_label))) done.accept(q); }).show();
     }
     private LinearLayout form() {
-        LinearLayout form = new LinearLayout(activity); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(24,16,24,16);
-        TextView privacy = new TextView(activity); privacy.setText(s(R.string.hb_rain_privacy)); form.addView(privacy); return form;
+        android.content.Context window = DashboardDialogs.window(activity); LinearLayout form = new LinearLayout(window); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(24,16,24,16);
+        TextView privacy = new TextView(window); privacy.setText(s(R.string.hb_rain_privacy)); form.addView(privacy); return form;
     }
     private EditText field(LinearLayout form, String label, String value, boolean number) {
-        EditText e = new EditText(activity); e.setSingleLine(true); e.setHint(label); e.setContentDescription(label);
+        EditText e = TextEntry.field(DashboardDialogs.window(activity), activity, PaletteColors.from(0xff101824), label); e.setSingleLine(true); e.setHint(label); e.setContentDescription(label);
         e.setInputType(number ? InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED : InputType.TYPE_CLASS_TEXT);
         e.setText(value); form.addView(e, new LinearLayout.LayoutParams(-1,-2)); return e;
     }
-    private void message(String value) { new AlertDialog.Builder(activity).setMessage(value).setPositiveButton(s(R.string.hb_rain_back), null).show(); }
+    private void message(String value) { new AlertDialog.Builder(DashboardDialogs.window(activity)).setMessage(value).setPositiveButton(s(R.string.hb_rain_back), null).show(); }
     private void lookup(String query, boolean address) {
         int token = ++lookupGeneration;
         if (address && !Geocoder.isPresent()) { message(s(R.string.hb_rain_address_missing)); return; }
@@ -253,7 +253,7 @@ final class RainWidgetController {
             } catch (Exception e) { throw new java.util.concurrent.CompletionException(e); }
             return result;
         });
-        AlertDialog waiting = new AlertDialog.Builder(activity).setMessage(s(R.string.hb_rain_loading)).setNegativeButton(s(R.string.hb_rain_cancel), (d,w) -> lookupGeneration++).create();
+        AlertDialog waiting = new AlertDialog.Builder(DashboardDialogs.window(activity)).setMessage(s(R.string.hb_rain_loading)).setNegativeButton(s(R.string.hb_rain_cancel), (d,w) -> lookupGeneration++).create();
         waiting.setOnCancelListener(d -> lookupGeneration++); waiting.show();
         handler.postDelayed(() -> { if (token == lookupGeneration && waiting.isShowing()) { lookupGeneration++; waiting.dismiss(); message(s(R.string.hb_rain_lookup_failed)); } }, 20_000);
         task.whenComplete((hits,error) -> handler.post(() -> {
@@ -261,7 +261,7 @@ final class RainWidgetController {
             waiting.dismiss();
             if (error != null) { message(s(R.string.hb_rain_lookup_failed)); return; }
             if (hits.isEmpty()) { message(s(R.string.hb_rain_no_results)); return; }
-            new AlertDialog.Builder(activity).setTitle(s(R.string.hb_rain_choose)).setItems(hits.stream().map(p -> p.name).toArray(String[]::new), (d,w) -> {
+            new AlertDialog.Builder(DashboardDialogs.window(activity)).setTitle(s(R.string.hb_rain_choose)).setItems(hits.stream().map(p -> p.name).toArray(String[]::new), (d,w) -> {
                 Place p = hits.get(w); confirm(p.lat,p.lon,p.name);
             }).setNegativeButton(s(R.string.hb_rain_cancel), null).show();
         }));

@@ -29,6 +29,8 @@ final class WidgetExpansion extends DashboardDialog {
         default boolean configurable() { return true; }
         default boolean back() { return false; }
         default void detailsClosed() { }
+        /** Where a remote starts, and goes when its control is gone; null leaves it to the first control. */
+        default View firstFocus() { return null; }
         default void close() { active(false); }
     }
     interface Factory { Content create(WidgetExpansion host, Bundle state); }
@@ -80,6 +82,7 @@ final class WidgetExpansion extends DashboardDialog {
             }return false;
         });
     }
+    @Override View firstFocus(){View first=content==null?null:content.firstFocus();return first!=null?first:body;}
     @Override public void onBackPressed(){back();}
     void open(View source, boolean animate) {
         if(released)return;show();
@@ -148,11 +151,27 @@ final class WidgetExpansion extends DashboardDialog {
         if(firstDraw!=null){root.getViewTreeObserver().removeOnPreDrawListener(firstDraw);firstDraw=null;}
         if(content!=null)content.close();
     }
+    /** The expanded screens' controls, measured for where they are drawn: the screen itself, or one of Android's own dialogs above it. */
+    static final class Controls {
+        final android.content.Context context;private final PaletteColors palette;private final int opacity;
+        Controls(android.content.Context context,PaletteColors palette,int opacity){this.context=context;this.palette=palette;this.opacity=opacity;}
+        int dp(float n){return WidgetExpansion.dp(context,n);}
+        LinearLayout column(){LinearLayout v=new LinearLayout(context);v.setOrientation(LinearLayout.VERTICAL);return v;}
+        LinearLayout row(){LinearLayout v=new LinearLayout(context);v.setGravity(Gravity.CENTER_VERTICAL);return v;}
+        TextView text(String value,int size){TextView v=new TextView(context);v.setText(value);v.setTextSize(size);v.setTextColor(palette.text);v.setPadding(dp(6),dp(3),dp(6),dp(3));return v;}
+        Button button(String label,Runnable run){Button b=new Button(context);b.setText(label);b.setTextSize(14);b.setTextColor(palette.text);b.setAllCaps(false);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(dp(48));b.setPadding(dp(10),0,dp(10),0);b.setBackground(background(false));b.setOnFocusChangeListener((v,f)->b.setBackground(background(f)));b.setOnClickListener(v->run.run());return b;}
+        android.graphics.drawable.Drawable background(boolean focused){UiBackgroundDrawable bg=new UiBackgroundDrawable(palette.raised);bg.setFillOpacity(opacity);bg.setCornerRadius(dp(6));bg.setStroke(dp(focused?2:1),focused?palette.text:palette.edge);return bg;}
+        Button button(int label,Runnable run){return button(context.getString(label),run);}
+    }
+    /** For the contents of an Android dialog. */
+    Controls prompt(){return new Controls(DashboardDialogs.window(activity),palette,opacity);}
+    static int dp(android.content.Context context,float n){return Math.round(n*context.getResources().getDisplayMetrics().density);}
+    private Controls controls(){return new Controls(activity,palette,opacity);}
     void release(){setOnDismissListener(null);releaseContent();dismiss();}
-    int dp(float n){return Math.round(n*activity.getResources().getDisplayMetrics().density);}
-    LinearLayout column(){LinearLayout v=new LinearLayout(activity);v.setOrientation(LinearLayout.VERTICAL);return v;}
-    LinearLayout row(){LinearLayout v=new LinearLayout(activity);v.setGravity(Gravity.CENTER_VERTICAL);return v;}
-    TextView text(String value,int size){TextView v=new TextView(activity);v.setText(value);v.setTextSize(size);v.setTextColor(palette.text);v.setPadding(dp(6),dp(3),dp(6),dp(3));return v;}
+    int dp(float n){return controls().dp(n);}
+    LinearLayout column(){return controls().column();}
+    LinearLayout row(){return controls().row();}
+    TextView text(String value,int size){return controls().text(value,size);}
     Button button(int label,Runnable run){return button(activity.getString(label),run);}
     private ImageButton settingsButton(Runnable run){
         ImageButton button=new ImageButton(activity);
@@ -169,7 +188,7 @@ final class WidgetExpansion extends DashboardDialog {
         button.setOnClickListener(v->run.run());
         return button;
     }
-    Button button(String label,Runnable run){Button b=new Button(activity);b.setText(label);b.setTextSize(14);b.setTextColor(palette.text);b.setAllCaps(false);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(dp(48));b.setPadding(dp(10),0,dp(10),0);b.setBackground(background(false));b.setOnFocusChangeListener((v,f)->b.setBackground(background(f)));b.setOnClickListener(v->run.run());return b;}
-    android.graphics.drawable.Drawable background(boolean focused){UiBackgroundDrawable bg=new UiBackgroundDrawable(palette.raised);bg.setFillOpacity(opacity);bg.setCornerRadius(dp(6));bg.setStroke(dp(focused?2:1),focused?palette.text:palette.edge);return bg;}
+    Button button(String label,Runnable run){return controls().button(label,run);}
+    android.graphics.drawable.Drawable background(boolean focused){return controls().background(focused);}
     TextView detailPane(LinearLayout row,float weight){ScrollView scroll=new ScrollView(activity);TextView detail=text("",16);detail.setTextIsSelectable(true);scroll.addView(detail);row.addView(scroll,new LinearLayout.LayoutParams(0,-1,weight));return detail;}
 }

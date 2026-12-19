@@ -59,4 +59,5 @@
     <string name="hb_cleanup_title">ปรับลดแอปทีวี</string>
     <string name="hb_cleanup_intro">อีกไม่นาน Homeboard จะปิดแอปทีวีที่คุณไม่ได้ใช้ และเปิดกลับได้ทุกเมื่อ ทำได้ที่นี่ด้วยรีโมต</string>
     <string name="hb_cleanup_setup">ฟีเจอร์นี้ยังไม่พร้อมใช้งาน ยังไม่มีการเปลี่ยนแปลงใด ๆ บนทีวีเครื่องนี้</string>
+    <string name="hb_text_type">พิมพ์</string>
 </resources>

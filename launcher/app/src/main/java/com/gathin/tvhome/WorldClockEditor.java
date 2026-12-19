@@ -92,7 +92,7 @@ final class WorldClockEditor extends DashboardDialog {
         draft.ordering="manual";int from=draft.places.indexOf(p);java.util.Collections.swap(draft.places,from,from+delta);place(p);
     }
     private void edit(String title,String value,int max,Consumer<String> action) {
-        Runnable previous=back;screen(title,previous);EditText input=new EditText(activity);input.setTextColor(palette.text);input.setSingleLine(true);
+        Runnable previous=back;screen(title,previous);EditText input=TextEntry.field(activity,palette,title);input.setTextColor(palette.text);input.setSingleLine(true);
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(max)});input.setText(value);root.addView(input);
         button(root,t(R.string.hb_wc_done),()->action.accept(input.getText().toString().trim()));button(root,t(R.string.hb_fs_back),previous);input.requestFocus();
     }
@@ -111,7 +111,7 @@ final class WorldClockEditor extends DashboardDialog {
     }
     private void search(WorldClockSettings.Place editing) {
         screen(t(R.string.hb_wc_add_place),editing==null?this::places:()->place(editing));
-        EditText input=new EditText(activity);input.setTextColor(palette.text);input.setHintTextColor(palette.muted);input.setSingleLine(true);input.setHint(t(R.string.hb_wc_search));input.setContentDescription(t(R.string.hb_wc_search));root.addView(input);
+        EditText input=TextEntry.field(activity,palette,t(R.string.hb_wc_search));input.setTextColor(palette.text);input.setHintTextColor(palette.muted);input.setSingleLine(true);input.setHint(t(R.string.hb_wc_search));input.setContentDescription(t(R.string.hb_wc_search));root.addView(input);
         ListView results=new ListView(activity);root.addView(results,new LinearLayout.LayoutParams(-1,0,1));List<WorldClockCatalog.Entry> matches=new ArrayList<>();
         Runnable filter=()->{
             matches.clear();matches.addAll(WorldClockCatalog.search(input.getText().toString()));

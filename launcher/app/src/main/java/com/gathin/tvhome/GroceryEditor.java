@@ -20,7 +20,7 @@ final class GroceryEditor extends DashboardDialog {
     private String t(int id){return a.getString(id);}
     private TextView text(String s){TextView v=new TextView(a);v.setText(s);v.setTextColor(palette.text);v.setTextSize(18);return v;}
     private void button(LinearLayout p,String label,Runnable action){Button b=new Button(a);b.setText(label);b.setAllCaps(false);b.setOnClickListener(v->action.run());p.addView(b,new LinearLayout.LayoutParams(-1,-2));}
-    private EditText input(LinearLayout p,String label,String value){p.addView(text(label));EditText e=new EditText(a);e.setTextColor(palette.text);e.setText(value);e.setContentDescription(label);e.setSingleLine(true);p.addView(e);return e;}
+    private EditText input(LinearLayout p,String label,String value){p.addView(text(label));EditText e=TextEntry.field(a,palette,label);e.setTextColor(palette.text);e.setText(value);e.setContentDescription(label);e.setSingleLine(true);p.addView(e);return e;}
     private JSONObject list(){return draft.optJSONObject(listId);}
     private LinearLayout screen(){root.removeAllViews();root.addView(text(t(R.string.hb_grocery_draft)));ScrollView scroll=new ScrollView(a);LinearLayout body=new LinearLayout(a);body.setOrientation(LinearLayout.VERTICAL);scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));return body;}
     private void main(){editing=false;LinearLayout p=screen();JSONObject list=list();if(list==null){p.addView(text(t(R.string.hb_grocery_unavailable)));button(p,t(R.string.hb_fs_back),this::dismiss);return;}
