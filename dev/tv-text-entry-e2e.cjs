@@ -13,22 +13,25 @@ const cleanEnv=()=>Object.fromEntries(Object.entries(process.env).filter(([k])=>
 const task=(...args)=>{try{return execFileSync('task',args,{cwd:ROOT,encoding:'utf8',stdio:['ignore','pipe','pipe'],env:cleanEnv()});}catch(e){return (e.stdout||'')+(e.stderr||'');}};
 const fail=m=>{throw new Error(m);},ok=m=>console.log('ok   '+m);
 let job=process.env.JOB,started=false,shots=0;
+// One area of the frame, light text made dark: read whole, the typing window, the keyboard and the screen behind get mixed up.
+const area=(file,crop,mode)=>execFileSync('tesseract',['-','stdout','--psm',mode],{input:execFileSync('ffmpeg',['-v','error','-i',file,'-vf',`crop=${crop},negate`,'-f','image2pipe','-c:v','png','-'],{maxBuffer:1<<26}),encoding:'utf8',stdio:['pipe','pipe','ignore']}).replace(/\s+/g,' ');
 const frame=()=>{const out=task('chromecast:remote-frame','JOB='+job),m=out.match(/"path": "([^"]+)"/);if(!m)fail('no frame from the session: '+out.slice(-200));
-  return {file:m[1],text:execFileSync('tesseract',[m[1],'stdout','--psm','11'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).replace(/\s+/g,' ')};};
+  const top=area(m[1],'iw*11/16:ih*3/10:iw*5/32:ih*3/100','11'),bottom=area(m[1],'iw*7/16:ih*35/100:iw*9/32:ih*65/100','6'),page=area(m[1],'iw:ih*45/100:0:0','6');
+  const window=/fter: TextEntry/.test(top)&&!/Before/.test(top),typed=(window?top:page).match(/fter: TextEntry\s+\S?fter(q*)/);   // the cursor may hide the a
+  return {file:m[1],text:page,window,keyboard:/z ?x ?c ?v/i.test(bottom),typed:typed?'after'+typed[1]:null};};
 const keys=list=>{const out=task('chromecast:remote-sequence','JOB='+job,'KEYS='+list);if(!/"state": "applied"/.test(out))fail('keys not applied: '+out.slice(-200));};
-const until=(what,pred)=>{const end=Date.now()+DEADLINE_MS;for(;;){const f=frame();if(pred(f.text)){fs.mkdirSync(OUT,{recursive:true});fs.copyFileSync(f.file,path.join(OUT,`${++shots}-${what.replace(/[^a-z0-9]+/gi,'-')}.png`));return f;}if(Date.now()>end)fail(`timed out waiting for: ${what}; the screen says: ${f.text.slice(0,400)}`);}};
-const keyboard=t=>/to speak|\?123|q ?w ?e ?r/i.test(t),typingWindow=t=>/Cancel/.test(t)&&/Done/.test(t);
+const until=(what,pred)=>{const end=Date.now()+DEADLINE_MS;for(;;){const f=frame();if(pred(f)){fs.mkdirSync(OUT,{recursive:true});fs.copyFileSync(f.file,path.join(OUT,`${++shots}-${what.replace(/[^a-z0-9]+/gi,'-')}.png`));return f;}if(Date.now()>end)fail(`timed out waiting for: ${what}; the screen says: ${f.text.slice(0,400)}`);}};
 try{
   if(!job){const out=task('chromecast:remote-start','DEVICE='+DEVICE),m=out.match(/"id": "(J-[0-9a-f]+)"/);if(!m)fail('could not start a remote session: '+out.slice(-200));job=m[1];started=true;}
   const launch=task('chromecast:remote-launch','JOB='+job,'APP=homeboard-tv','ACTIVITY=com.gathin.tvhome.TextEntryProbeActivity');if(!/✓/.test(launch))fail('probe not opened: '+launch.slice(-300));
-  until('probe',t=>/3840, ?2160/.test(t)&&/Before/.test(t));ok('the dashboard is drawn through the embedded 3840×2160 surface');
-  keys('DPAD_CENTER');const before=until('plain field after OK',t=>/key 23/.test(t));
-  if(keyboard(before.text)||!/field window focus false/.test(before.text))fail('the plain field behaved differently: '+before.text.slice(0,300));ok('an ordinary EditText there gets no keyboard: its window has no focus');
-  keys('DPAD_DOWN');keys('DPAD_CENTER');until('typing window',t=>keyboard(t)&&typingWindow(t));ok('OK on a TextEntry field opens the typing window and Android\'s keyboard');
-  keys('DPAD_CENTER');until('letter typed',t=>/afterq/.test(t));
-  keys('BACK');until('keyboard closed by Back',t=>!keyboard(t)&&typingWindow(t));ok('Back closes only the keyboard');
-  keys('DPAD_CENTER');until('text returned',t=>!typingWindow(t)&&/afterq/.test(t));ok('OK on Done puts the text in the field');
-  keys('DPAD_UP');keys('DPAD_CENTER');until('typing window again',t=>keyboard(t)&&typingWindow(t));keys('DPAD_CENTER');until('second letter',t=>/afterqq/.test(t));
-  keys('BACK');until('keyboard closed again',t=>!keyboard(t)&&typingWindow(t));keys('BACK');until('cancelled',t=>!typingWindow(t)&&/afterq\b/.test(t)&&!/afterqq/.test(t));ok('Back again cancels and keeps the old text');
+  until('probe',f=>/3840, ?2160/.test(f.text)&&/Before: EditText/.test(f.text)&&!f.window);ok('the dashboard is drawn through the embedded 3840×2160 surface');
+  keys('DPAD_CENTER');const before=until('plain field after OK',f=>/key 23/.test(f.text));
+  if(before.keyboard||!/focus false/.test(before.text))fail('the plain field behaved differently: '+before.text.slice(0,300));ok('an ordinary EditText there gets no keyboard: its window has no focus');
+  keys('DPAD_DOWN');keys('DPAD_CENTER');until('typing window',f=>f.keyboard&&f.window&&f.typed==='after');ok('OK on a TextEntry field opens the typing window and Android\'s keyboard');
+  keys('DPAD_CENTER');until('letter typed',f=>f.window&&f.typed==='afterq');
+  keys('BACK');until('keyboard closed by Back',f=>!f.keyboard&&f.window);ok('Back closes only the keyboard');
+  keys('DPAD_CENTER');until('text returned',f=>!f.window&&f.typed==='afterq');ok('OK on Done puts the text in the field');
+  keys('DPAD_UP');keys('DPAD_CENTER');until('typing window again',f=>f.keyboard&&f.window);keys('DPAD_CENTER');until('second letter',f=>f.window&&f.typed==='afterqq');
+  keys('BACK');until('keyboard closed again',f=>!f.keyboard&&f.window);keys('BACK');until('cancelled',f=>!f.window&&f.typed==='afterq');ok('Back again cancels and keeps the old text');
 }catch(e){console.error('FAIL: '+e.message);process.exitCode=1;}
 finally{if(started&&job){task('chromecast:remote-tap','JOB='+job,'KEY=HOME');task('chromecast:remote-stop','JOB='+job);}console.log('job '+job+', frames in '+OUT);}

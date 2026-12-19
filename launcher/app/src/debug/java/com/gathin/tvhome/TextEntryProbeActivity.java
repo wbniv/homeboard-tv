@@ -49,6 +49,7 @@ public final class TextEntryProbeActivity extends MainActivity {
         if (state == null) widgetsBefore = householdWidgets();   // before any of Home's own code runs
         super.onCreate(state);
         View root = dashboardOverlayRoot() != null ? dashboardOverlayRoot() : getWindow().getDecorView();
+        if (root.isAttachedToWindow()) { root.post(this::fields); return; }   // recreate() keeps the old window's root
         root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View v) { v.post(TextEntryProbeActivity.this::fields); }
             @Override public void onViewDetachedFromWindow(View v) { }
@@ -76,7 +77,7 @@ public final class TextEntryProbeActivity extends MainActivity {
         button(checks, thai ? "Use TV language" : "Use Thai", v -> { thai = !thai; dialog.dismiss(); recreate(); });
         button(checks, "Show state", v -> state("state"));
         dialog.setContentView(column);
-        dialog.setDashboardLayout(getResources().getDisplayMetrics().widthPixels * 3 / 4, -2); dialog.show();
+        dialog.setDashboardLayout(-1, -2); dialog.show();
         column.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> state("focus"));
         plain.setOnKeyListener((v, key, event) -> { v.post(() -> state("key " + key)); return false; });
         plain.requestFocus(); state("opened");

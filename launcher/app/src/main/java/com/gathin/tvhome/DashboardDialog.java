@@ -8,12 +8,15 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ScrollView;
 
 /** Uses the dashboard's overlay plane when embedded; ordinary windows otherwise. */
 class DashboardDialog extends Dialog {
     private final FrameLayout plane;
-    private FrameLayout modal;
+    private Modal modal;
     private View content, previousFocus;
     private final Activity owner;
     private int width = -1, height = -1;
@@ -29,6 +32,7 @@ class DashboardDialog extends Dialog {
         DashboardDialogs.configure(activity, this);
     }
     @Override public void setContentView(View view) {
+        keepFocus(view);
         if (plane == null) { super.setContentView(view); return; }
         content = view;
         if (modal != null) { modal.removeAllViews(); attachContent(); }
@@ -45,7 +49,7 @@ class DashboardDialog extends Dialog {
     }
     @Override public void show() {
         if (plane == null) { super.show(); return; }
-        if(showing){if(!hidden)return;hidden=false;modal.setVisibility(View.VISIBLE);cover(plane);content.requestFocus();return;}
+        if(showing){if(!hidden)return;hidden=false;modal.open=true;modal.setVisibility(View.VISIBLE);cover(plane);content.requestFocus();return;}
         if (content == null) throw new IllegalStateException("Missing dashboard dialog content");
         previousFocus = plane.findFocus();
         modal = new Modal(getContext());
@@ -61,14 +65,14 @@ class DashboardDialog extends Dialog {
         if (shown != null) shown.onShow(this);
     }
     @Override public void hide(){
-        if(plane==null){super.hide();return;}if(!showing||hidden)return;hidden=true;modal.setVisibility(View.GONE);
-        cover(plane);returnFocus();
+        if(plane==null){super.hide();return;}if(!showing||hidden)return;hidden=true;modal.open=false;
+        cover(plane);returnFocus();modal.setVisibility(View.GONE);
     }
-    private static final class Modal extends FrameLayout { Modal(android.content.Context context) { super(context); } }
+    private static final class Modal extends FrameLayout { boolean open = true; Modal(android.content.Context context) { super(context); } }
     /** What each view behind a dialog had before: its importance for accessibility and its descendant focusability. */
     private static final java.util.Map<View, int[]> covered = new java.util.WeakHashMap<>();
     private static View top(FrameLayout plane) {
-        for (int i = plane.getChildCount() - 1; i >= 0; i--) if (plane.getChildAt(i) instanceof Modal && plane.getChildAt(i).getVisibility() == View.VISIBLE) return plane.getChildAt(i);
+        for (int i = plane.getChildCount() - 1; i >= 0; i--) if (plane.getChildAt(i) instanceof Modal && ((Modal)plane.getChildAt(i)).open) return plane.getChildAt(i);
         return null;
     }
     /**
@@ -94,17 +98,53 @@ class DashboardDialog extends Dialog {
     /** Back to the control that opened this dialog; after a redraw it is gone, and the screen behind chooses. */
     private void returnFocus() {
         View top = top(plane);
-        if (top != null && top.hasFocus()) return;
+        View focus = top == null ? null : top.findFocus();
+        if (focus != null && focus != top) return;
         if (previousFocus != null && previousFocus.isAttachedToWindow() && previousFocus.requestFocus()) return;
         if (top != null) top.requestFocus(); else ((MainActivity)owner).focusBehindDialog();
+    }
+    /**
+     * With a remote, something on an open screen must always be highlighted. A screen that replaces its contents takes the focused control
+     * away; Android then leaves the focus nowhere, or on a frame or a scrolling area, where nothing shows it. After each layout, before it
+     * is drawn, such a focus goes to a control.
+     */
+    private void keepFocus(View view) {
+        if (!TouchUi.television(owner)) return;
+        ViewTreeObserver.OnGlobalLayoutListener check = () -> {
+            if (!isShowing() || plane != null && top(plane) != modal) return;
+            View focus = view.findFocus();
+            if (focus != null && focus.isShown() && !frame(focus)) return;
+            View first = firstFocus(), control = first != null && first.isClickable() && first.isShown() && first.isEnabled() ? first : null;
+            if (control == null) control = control(focus);
+            if (control == null) control = control(first);
+            if (control == null) control = control(view);
+            if (control != null) control.requestFocus();
+        };
+        view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) { v.getViewTreeObserver().addOnGlobalLayoutListener(check); }
+            @Override public void onViewDetachedFromWindow(View v) { v.getViewTreeObserver().removeOnGlobalLayoutListener(check); }
+        });
+    }
+    /** Where the focus goes when the focused control is gone: a control, or the part of the screen that changes, not its header. */
+    View firstFocus() { return null; }
+    /** A frame or scrolling area with controls in it; one without any may keep the focus, so that the arrows scroll it. */
+    private static boolean frame(View view) { return view instanceof ViewGroup && !view.isClickable() && view.getOnFocusChangeListener() == null && control(view) != null; }
+    private static View control(View view) {
+        if (view == null) return null;
+        for (View v : view.getFocusables(View.FOCUS_FORWARD))
+            if (v != view && v.isShown() && v.isEnabled() && !(v instanceof ScrollView) && !(v instanceof HorizontalScrollView)) return v;
+        return null;
     }
     @Override public boolean isShowing() { return plane == null ? super.isShowing() : showing&&!hidden; }
     @Override public void dismiss() {
         if (plane == null) { super.dismiss(); return; }
         if (!showing) return;
         showing = false;hidden=false;
-        plane.removeView(modal); modal = null;
+        // The focus moves while this dialog is still there. Removed with the focus in it, Android would offer the focus to the first view that
+        // takes one: the frame of a dialog below, where no arrow leads anywhere.
+        Modal closing = modal; modal = null; closing.open = false;
         cover(plane); returnFocus(); previousFocus = null;
+        plane.removeView(closing);
         if (dismissed != null) dismissed.onDismiss(this);
     }
     @Override public void cancel() {

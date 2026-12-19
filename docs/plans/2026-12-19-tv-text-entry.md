@@ -121,6 +121,15 @@ working, and defects that still kept a person from using it. Tests then reproduc
 | **Android's own prompts were drawn at double size:** rain, air quality, temperature, equalizer, sound source and the video folder. | 4K | The opposite mix: they are ordinary windows, measured with the 4K surface's scale. | `DashboardDialogs.window` and `WidgetExpansion.prompt` give them, and what is in them, ordinary measurements. |
 | **After a failed "Preview feed" nothing was highlighted.** | 4K | Hiding the keyboard also cleared the focus of the activity's window. At 4K that window holds the podcast screen too, and Android then highlighted the first thing in it: the dashboard behind. | Only a touch device clears the focus there. The same line in the temperature place search is fixed too. |
 
+The second run (0.1.381, 2026‑12‑20 00:39–00:56, the same forced 4K) typed in every field on the list and found four more.
+
+| Defect | Which TVs | Cause | Fix |
+|---|---|---|---|
+| **No highlight after a screen change, and at 4K dead arrows.** All four editors (notices, groceries, clocks, widget colours) on nearly every screen change, and podcasts. | **Every TV** | A screen that replaces its contents takes the focused control away. Android leaves the focus nowhere, or on a scrolling area or frame, where nothing shows it. At 4K it was often the dialog's own frame, and from there no arrow leads anywhere. | `DashboardDialog.keepFocus`: after each layout, before it is drawn, such a focus goes to a control. It covers every dialog on both drawing paths, so no screen has to remember it. |
+| **Closing a screen above another left the arrows dead.** Opening podcasts from the notification, or timers from the screensaver, does this while an editor is open. | 4K | Android offers the focus to the first view that takes it while the closed screen is being removed, and the frame of the screen below took it. | The focus moves to the screen below before the closed one is removed. |
+| **Down needed two presses** in a field with text. | Every TV, with a keyboard or a remote that presents itself as one | The rule made an exception for keyboards. | Up and Down leave from the text's first or last line, for every device: at once in a one‑line field. Left and Right stay with the text. |
+| **A selected number was added to, not replaced** (1 made 7 into 71). | 4K | The typing window didn't take over the field's selection. | It does, and a cursor placed in the middle stays there. |
+
 **What Will saw was probably the first defect.** It needs no 4K TV: after OK on "Feed address", the natural next press, Down,
 skips the field, so no keyboard ever opens. On a 4K TV the keyboard was refused as well.
 
@@ -305,21 +314,39 @@ The sweep doesn't hold back the 4K fix, which can land first.
     hdFailedPreviewKeepsTheFocus PASSED      (this defect is 4K only)
     ```
 
+    On `6f92b64` (0.1.381) with the second set of tests:
+
+    ```
+    uhdEveryScreenChangeKeepsAFocus FAILED
+      expanded widget:podcast opened: the focus is on a frame, LinearLayout 'null'
+      notice editor opened: the focus is on a frame, ScrollView 'null'
+      notice editor, Button 'Archived messages': the focus is on a frame, Modal 'null'
+      … 19 places
+    hdEveryScreenChangeKeepsAFocus FAILED
+      notice editor, Button 'Archived messages': nothing has the focus
+      … 18 places
+    uhdClosingAScreenAboveAnotherGivesTheArrowsBack FAILED
+      expected null, but was:<the focus is on a frame, Modal 'null'>
+    uhdTypingWindowKeepsTheSelection FAILED
+      all of it is selected expected:<[0, 1]> but was:<[1, 1]>
+    arrowsInsideTheText FAILED
+    ```
+
     On this change:
 
     ```
-    <testsuite name="com.gathin.tvhome.TextEntryTest" tests="25" skipped="0" failures="0" errors="0">
+    <testsuite name="com.gathin.tvhome.TextEntryTest" tests="30" skipped="0" failures="0" errors="0">
     <testsuite name="com.gathin.tvhome.TextEntryGuardTest" tests="2" skipped="0" failures="0" errors="0">
     ```
 
     **PASS.**
 
-13. Cast1, 0.1.381: the same screens in forced 4K and at ordinary 1080p, one in Thai, with the arrows alone. Nothing is subscribed, started or saved.
+13. Cast1: the same screens in forced 4K and at ordinary 1080p, one in Thai, with the arrows alone. Nothing is subscribed, started or saved.
 
 ### Checklist
 
 - [ ] **Steps recorded.**
-- [x] **Tests.** 27 new: `TextEntryTest` (25) and `TextEntryGuardTest` (2). Counts under steps 2 and 12.
+- [x] **Tests.** 32 new: `TextEntryTest` (30) and `TextEntryGuardTest` (2). Counts under steps 2 and 12.
 - [x] **Regression guard.** Fails on `main`, passes here (steps 1 to 3 and 12).
 - [ ] **Baseline failures.**
 - [x] **Generated files fresh.** n/a: nothing generated ships. The mockups were rendered again after their last change.

@@ -29,6 +29,8 @@ final class WidgetExpansion extends DashboardDialog {
         default boolean configurable() { return true; }
         default boolean back() { return false; }
         default void detailsClosed() { }
+        /** Where a remote starts, and goes when its control is gone; null leaves it to the first control. */
+        default View firstFocus() { return null; }
         default void close() { active(false); }
     }
     interface Factory { Content create(WidgetExpansion host, Bundle state); }
@@ -80,6 +82,7 @@ final class WidgetExpansion extends DashboardDialog {
             }return false;
         });
     }
+    @Override View firstFocus(){View first=content==null?null:content.firstFocus();return first!=null?first:body;}
     @Override public void onBackPressed(){back();}
     void open(View source, boolean animate) {
         if(released)return;show();

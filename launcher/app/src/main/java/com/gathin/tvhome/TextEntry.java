@@ -8,6 +8,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.text.Layout;
 import android.text.method.PasswordTransformationMethod;
 import android.util.TypedValue;
 import android.view.FocusFinder;
@@ -74,11 +75,16 @@ final class TextEntry {
             InputDevice device = event.getDevice();
             return device != null && device.getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC;
         }
-        /** A remote's arrows go to the next control, not first to the end of the text; moving inside the text belongs to the keyboard. */
+        /**
+         * Up and Down go to the next control from the text's first or last line, instead of first to the start or end of the text: in a one-line
+         * field, at once. From a remote and from a keyboard alike, as some remotes present themselves as one. Left and Right stay with the text.
+         */
         private boolean leaves(int key, KeyEvent event) {
-            if (keyboard(event)) return false;
-            if (key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_DPAD_DOWN) return embedded() || !multiline();
-            return (key == KeyEvent.KEYCODE_DPAD_LEFT || key == KeyEvent.KEYCODE_DPAD_RIGHT) && embedded();
+            if (key != KeyEvent.KEYCODE_DPAD_UP && key != KeyEvent.KEYCODE_DPAD_DOWN || !event.hasNoModifiers()) return false;
+            Layout lines = getLayout();
+            if (!multiline() || lines == null) return true;
+            int line = lines.getLineForOffset(Math.max(0, getSelectionEnd()));
+            return key == KeyEvent.KEYCODE_DPAD_UP ? line == 0 : line == lines.getLineCount() - 1;
         }
         /** Android looks for the next control by the cursor alone, a sliver at the left, so Down from a control on the right passed this field by. */
         @Override public void getFocusedRect(Rect bounds) { getDrawingRect(bounds); }
@@ -181,7 +187,7 @@ final class TextEntry {
             if (source.multiline()) { input.setMinLines(2); input.setMaxLines(4); input.setGravity(Gravity.TOP | Gravity.START); }
             // Some keyboards cover a landscape screen with their own copy of the field; this window already shows it.
             input.setImeOptions(source.keyboardAction() | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
-            input.setText(source.getText().toString()); input.setSelection(input.length());
+            input.setText(source.getText().toString());
             input.setOnEditorActionListener((v, id, event) -> {
                 if (source.multiline()) return false;
                 if (event == null || event.getAction() == KeyEvent.ACTION_DOWN) accept();
@@ -210,6 +216,9 @@ final class TextEntry {
                 if (source.isAttachedToWindow()) source.activity.onUserInteraction();
             });
             input.requestFocus();
+            // After the focus, which moves the cursor. A field selects its text so that typing replaces it; a cursor at the start was never placed.
+            int from = Math.min(Math.max(0, source.getSelectionStart()), input.length()), to = Math.min(Math.max(0, source.getSelectionEnd()), input.length());
+            input.setSelection(from == to && from == 0 ? input.length() : from, from == to && from == 0 ? input.length() : to);
         }
         /** Window focus is the moment Android will accept the request; asked earlier, it is ignored. */
         @Override public void onWindowFocusChanged(boolean focused) {

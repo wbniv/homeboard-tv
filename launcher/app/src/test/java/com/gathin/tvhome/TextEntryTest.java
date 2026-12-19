@@ -220,6 +220,75 @@ public class TextEntryTest {
         input=openKeyboard(field,KeyEvent.KEYCODE_DPAD_CENTER);input.setText("milk");call("render",ClassParameter.from(int.class,0));focusTopWindow();
         button(input.getRootView(),R.string.hb_wc_done).performClick();focusTopWindow();assertEquals("milk",field.getText().toString());assertTrue("focus stays on this screen",open().hasFocus());
     }
+    /** Android's own dialog on top, if one is open; Homeboard's dialogs are windows too at 1080p. */
+    private Dialog prompt(){Dialog d=ShadowDialog.getLatestDialog();return d!=null&&d.isShowing()&&!(d instanceof DashboardDialog)?d:null;}
+    /** What a person with a remote sees of the focus: a control that shows it, or the reason why there is none. */
+    private String lostFocus(){
+        View focus=screen().findFocus(),shown=open();
+        if(focus==null)return "nothing has the focus";if(!focus.isShown())return "the focus is on a hidden "+name(focus);if(shown.findFocus()!=focus)return "the focus is behind the screen, on "+name(focus);
+        if(focus==shown||focus instanceof ViewGroup g&&!g.isClickable()&&g.getOnFocusChangeListener()==null&&all(g).stream().anyMatch(v->v!=g&&v.isFocusable()&&v.isShown()&&v.isEnabled()))return "the focus is on a frame, "+name(focus);
+        return null;
+    }
+    /** A screen that replaces its contents must not take the focus with it: opens every dialog, presses every button on it, then Back. */
+    private void everyScreenChangeKeepsAFocus(int width,int height){
+        Map<String,Runnable> dialogs=new LinkedHashMap<>();
+        for(String key:new String[]{HomeLayout.PODCAST,HomeLayout.TIMER,HomeLayout.AIR,HomeLayout.RAIN,HomeLayout.TEMPERATURE,HomeLayout.CALENDAR,HomeLayout.WORLD_CLOCK,HomeLayout.GROCERY,HomeLayout.NOTICE,HomeLayout.FAVORITES})dialogs.put("expanded "+key,()->expand(key));
+        dialogs.put("podcast setup",()->podcasts("add"));dialogs.put("podcast queue",()->podcasts("queue"));
+        dialogs.put("notice editor",this::notices);dialogs.put("grocery editor",()->call("configureGroceries",HomeLayout.GROCERY));dialogs.put("clock editor",()->call("configureClock",HomeLayout.WORLD_CLOCK));
+        dialogs.put("appearance editor",()->call("widgetAppearance",HomeLayout.NOTICE,ClassParameter.from(Bundle.class,null),ClassParameter.from(String.class,null)));
+        Set<String> lost=new LinkedHashSet<>();int presses=0;
+        for(var dialog:dialogs.entrySet()){
+            start(width,height);ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(50));
+            for(int i=0,count=1;i<count;i++){
+                dialog.getValue().run();focusTopWindow();String why=lostFocus();if(why!=null)lost.add(dialog.getKey()+" opened: "+why);
+                Map<ViewParent,Integer> row=new HashMap<>();   // two of a row of presets are enough
+                List<View> buttons=all(open()).stream().filter(v->v instanceof Button&&v.isShown()&&v.isEnabled()&&row.merge(v.getParent(),1,Integer::sum)<=(v.getParent() instanceof LinearLayout l&&l.getOrientation()==LinearLayout.VERTICAL?12:2)).toList();count=buttons.size();
+                if(i<count){View b=buttons.get(i);String step=dialog.getKey()+", "+name(b);b.requestFocus();
+                    if(b.isFocused()){b.performClick();presses++;focusTopWindow();for(Dialog d;(d=prompt())!=null;){d.dismiss();focusTopWindow();if(prompt()==d)break;}
+                        if((why=lostFocus())!=null)lost.add(step+": "+why);
+                        press(KeyEvent.KEYCODE_BACK);if((why=lostFocus())!=null)lost.add(step+", then Back: "+why);}}
+                for(int left=0;left<6;left++){Dialog d=host!=null?a.nativeDashboardDialog():ShadowDialog.getLatestDialog();if(d==null||!d.isShowing())break;d.dismiss();focusTopWindow();}
+            }
+            close();controller=null;
+        }
+        assertTrue("buttons pressed: "+presses,presses>=60);assertEquals("",String.join("\n",lost));
+    }
+    @Test public void uhdEveryScreenChangeKeepsAFocus(){everyScreenChangeKeepsAFocus(3840,2160);}
+    @Test public void hdEveryScreenChangeKeepsAFocus(){everyScreenChangeKeepsAFocus(1920,1080);}
+    /** The podcast notification and the screensaver's timers open their screen above an editor that is still open. */
+    @Test public void uhdClosingAScreenAboveAnotherGivesTheArrowsBack(){
+        start(3840,2160);notices();View add=button(open(),R.string.hb_notice_add);add.requestFocus();View editor=open();
+        a.onNewIntent(new android.content.Intent("homeboard.OPEN_PODCAST"));focusTopWindow();assertNotSame("podcasts open above the editor",editor,open());
+        WidgetExpansion x=ReflectionHelpers.getField(a,"expandedWidget");x.dismiss();focusTopWindow();assertSame(editor,open());assertNull(lostFocus());
+        arrow(KeyEvent.KEYCODE_DPAD_DOWN,View.FOCUS_DOWN);View below=focused();assertNotNull(below);assertNotSame(add,below);arrow(KeyEvent.KEYCODE_DPAD_UP,View.FOCUS_UP);assertSame(add,focused());
+    }
+    /** A remote that presents itself as a keyboard, and a keyboard: up and down leave a line of text at once, left and right stay in it. */
+    @Test public void arrowsInsideTheText(){
+        for(int[] size:new int[][]{{3840,2160},{1920,1080}}){
+            for(int device:new int[]{0,KeyCharacterMap.VIRTUAL_KEYBOARD}){
+                start(size[0],size[1]);screens.get("grocery item").run();EditText f=field(R.string.hb_grocery_quantity);f.setText("abc");f.requestFocus();f.setSelection(1);idle();
+                key(device,KeyEvent.KEYCODE_DPAD_RIGHT);assertTrue("right stays with the text",f.isFocused());
+                for(boolean down:new boolean[]{true,false}){f.requestFocus();f.setSelection(1);assertFalse("one press must leave "+(down?"down":"up"),f.onKeyDown(down?KeyEvent.KEYCODE_DPAD_DOWN:KeyEvent.KEYCODE_DPAD_UP,event(device,KeyEvent.ACTION_DOWN,down?KeyEvent.KEYCODE_DPAD_DOWN:KeyEvent.KEYCODE_DPAD_UP)));assertEquals(1,f.getSelectionStart());}
+                close();controller=null;
+                start(size[0],size[1]);screens.get("notice").run();EditText n=field(R.string.hb_notice_message);n.setText("one\ntwo\nthree");n.requestFocus();n.setSelection(1);idle();
+                assertEquals(3,n.getLayout().getLineCount());   // "one", "two", "three": the cursor's line decides
+                for(int[] place:new int[][]{{1,KeyEvent.KEYCODE_DPAD_DOWN,1},{1,KeyEvent.KEYCODE_DPAD_UP,0},{5,KeyEvent.KEYCODE_DPAD_DOWN,1},{5,KeyEvent.KEYCODE_DPAD_UP,1},{9,KeyEvent.KEYCODE_DPAD_UP,1},{9,KeyEvent.KEYCODE_DPAD_DOWN,0}}){
+                    n.requestFocus();n.setSelection(place[0]);assertEquals("cursor at "+place[0]+", key "+place[1],place[2]==1,n.onKeyDown(place[1],event(device,KeyEvent.ACTION_DOWN,place[1])));}
+                close();controller=null;
+            }
+        }
+    }
+    private static KeyEvent event(int device,int action,int key){return new KeyEvent(0,0,action,key,0,0,device,0);}
+    private void key(int device,int key){Dialog d=host==null?ShadowDialog.getLatestDialog():null;for(int action:new int[]{KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP}){if(d!=null)d.dispatchKeyEvent(event(device,action,key));else a.dispatchKeyEvent(event(device,action,key));}idle();}
+    /** The calendar selects its number so that typing replaces it; a cursor placed in the middle stays there. */
+    @Test public void uhdTypingWindowKeepsTheSelection(){
+        start(3840,2160);screens.get("calendar days").run();EditText days=field(R.string.hb_cal_custom_hint);EditText input=openKeyboard(days,KeyEvent.KEYCODE_DPAD_CENTER);
+        assertEquals("all of it is selected",List.of(0,input.length()),List.of(input.getSelectionStart(),input.getSelectionEnd()));assertEquals("7",input.getText().toString());input.getText().replace(input.getSelectionStart(),input.getSelectionEnd(),"1");assertEquals("1",input.getText().toString());
+        ShadowDialog.getLatestDialog().cancel();focusTopWindow();close();controller=null;
+        start(3840,2160);screens.get("grocery item").run();EditText name=field(R.string.hb_grocery_name);name.setText("eggs");
+        name.setSelection(2);input=openKeyboard(name,KeyEvent.KEYCODE_DPAD_CENTER);assertEquals(List.of(2,2),List.of(input.getSelectionStart(),input.getSelectionEnd()));ShadowDialog.getLatestDialog().cancel();focusTopWindow();
+        name.setSelection(0);input=openKeyboard(name,KeyEvent.KEYCODE_DPAD_CENTER);assertEquals("a cursor nobody placed goes to the end",List.of(4,4),List.of(input.getSelectionStart(),input.getSelectionEnd()));
+    }
     /** The preview button hides the keyboard first; with a remote that must not throw the focus away. */
     private void failedPreviewKeepsTheFocus(int width,int height) throws Exception {
         start(width,height);PodcastExpanded p=podcasts("feed");Button preview=button(open(),R.string.hb_pc_preview);preview.requestFocus();press(KeyEvent.KEYCODE_DPAD_CENTER);

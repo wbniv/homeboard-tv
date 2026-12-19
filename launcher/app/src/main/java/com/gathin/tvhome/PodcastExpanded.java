@@ -112,6 +112,9 @@ final class PodcastExpanded implements WidgetExpansion.Content {
     private void refreshIfStale(){if(!selected.isEmpty()&&store.shows().containsKey(selected)&&PodcastTimeline.stale(store.fetched(selected),System.currentTimeMillis()))fetch(selected,false);}
     private void search(){if(busy)return;previewError=null;hideKeyboard();busy=true;message="";update();String text=query.getText().toString();worker.execute(()->{try{var shows=PodcastDirectory.shared().search(text,java.util.Locale.getDefault().getCountry());handler.post(()->{if(closed)return;busy=false;results.removeAllViews();if(shows.isEmpty())results.addView(h.text(h.activity.getString(R.string.hb_pc_no_results),16));for(var show:shows){addSearchResult(show);}update();});}catch(Exception e){handler.post(()->{if(closed)return;busy=false;message=h.activity.getString(R.string.hb_pc_search_error)+" · "+e.getMessage();update();});}});}
     private TextView previewError;
+    private View waiting;
+    /** Until the player has connected, Play is off: the first episode holds the focus, and update() then moves it to Play. */
+    @Override public View firstFocus(){return openedFocus||tvRows.isEmpty()?null:(waiting=tvRows.get(0).open());}
     private void hideKeyboard(){View focus=h.activity.getCurrentFocus();if(focus!=null){android.view.inputmethod.InputMethodManager ime=(android.view.inputmethod.InputMethodManager)h.activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE);if(ime!=null)ime.hideSoftInputFromWindow(focus.getWindowToken(),0);if(touch())focus.clearFocus();}}
     private void addSearchResult(PodcastDirectory.Show show){
         LinearLayout card=h.column();card.setPadding(h.dp(12),h.dp(10),h.dp(12),h.dp(10));
@@ -164,7 +167,7 @@ final class PodcastExpanded implements WidgetExpansion.Content {
         if(p!=null&&screen.equals("library")&&preview==null&&!id.equals(renderedPlaying)){render();return;}
         if(pause!=renderedPause){renderedPause=pause;for(TvRow r:tvRows)setText(r.action(),actionLabel(r.id(),r.saved()));}
         for(TvRow r:tvRows)if(r.position()!=null)setText(r.position(),h.activity.getString(R.string.hb_pc_position,clock(position),duration>0?clock(duration):"—"));
-        if(!openedFocus&&p!=null){View f=root.findFocus();if(f==null||f==root){if(playPause.isEnabled())playPause.requestFocus();else if(!tvRows.isEmpty())tvRows.get(0).open().requestFocus();}openedFocus=true;}
+        if(!openedFocus&&p!=null){View f=root.findFocus();if(f==null||f==root||f==waiting){if(playPause.isEnabled())playPause.requestFocus();else if(!tvRows.isEmpty())tvRows.get(0).open().requestFocus();}openedFocus=true;}
     }
     /** "Updated 4 min ago", from the stored fetch time of the selected show. */
     private String updatedText(){
