@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/a3b5653) | Pairing plan: checks and step 9 on Cast1 recorded; Pixel steps left |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/a491d55) | Devices panel: no cut labels; step 9 passes on Cast1 |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/20c428a) | Pairing: device steps move to Cast1, step 14 is a unit test |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/a6cfc83) | Pairing: unit results in the plan, the pending Pixel recipe, a pair-only e2e mode |
@@ -7,6 +8,11 @@
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/c16d39e) | Plan: prefer Homeboard over Cast on a paired TV (pair a phone once) |
 
 <!--history-meta v1
+a3b5653	author	Will Norris
+a3b5653	added	42
+a3b5653	deleted	10
+a3b5653	files	1
+a3b5653	body	Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 a491d55	author	Will Norris
 a491d55	added	22
 a491d55	deleted	2

@@ -542,7 +542,7 @@ front, are separate decisions, not needed here.
 - [x] Docs: this plan, [the how-to](../how-to/stream-from-phone.md), the remembered-TVs plan's merge rule, the phone widget editor plan's step 4
 - [x] TODO: `[verify T3]` on the "Prefer Homeboard over Cast" item
 - [x] Commits: `7ad49b7`, `20c428a`, `a491d55` and their merge to main
-- [ ] Cleanup: worktrees and branches removed
+- [x] Cleanup: worktree, branch and scratch removed
 
 **Not verified:**
 
