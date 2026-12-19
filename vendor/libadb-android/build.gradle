@@ -1,0 +1,19 @@
+// Homeboard's build file for the vendored libadb-android sources (see provenance.json and dev/vendor-adb-client.py).
+// Upstream depends on spake2-android (JNI); Homeboard's PairingAuthCtx reaches SPAKE2 through launcher/spake2, which
+// wraps the pure-Java spake2-java module (no NDK). provenance.json lists the replacements in PairingAuthCtx.
+plugins { id 'com.android.library' }
+android {
+    namespace 'io.github.muntashirakon.adb'
+    compileSdk 34
+    defaultConfig { minSdk 26 }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+dependencies {
+    implementation 'androidx.annotation:annotation:1.8.2'
+    implementation 'org.bouncycastle:bcprov-jdk15to18:1.81'
+    // SPAKE2 only through Homeboard's narrow interface; spake2-java sits behind it (launcher/spake2).
+    implementation project(':spake2')
+    // TLS 1.3 and exportKeyingMaterial for the pairing; the platform's Conscrypt is a hidden API.
+    implementation 'org.conscrypt:conscrypt-android:2.5.3'
+}

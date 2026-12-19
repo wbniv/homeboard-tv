@@ -27,3 +27,11 @@ include ":widget-provider"
 include ':tester'
 
 include ':dashboard-proof'
+
+// The ADB client of TV cleanup on the TV (docs/plans/2026-12-19-tv-cleanup-on-the-tv.md), vendored sources.
+include ':libadb'
+project(':libadb').projectDir = file('../vendor/libadb-android')
+// Homeboard's narrow SPAKE2 interface; the one class behind it names spake2-java, replaced before public release.
+include ':spake2'
+include ':spake2-java'
+project(':spake2-java').projectDir = file('../vendor/spake2-java')

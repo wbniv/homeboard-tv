@@ -1,0 +1,3 @@
+// Homeboard's build file for the vendored spake2-java pure-Java module (see provenance.json and dev/vendor-adb-client.py).
+plugins { id 'java-library' }
+java { sourceCompatibility = JavaVersion.VERSION_1_8; targetCompatibility = JavaVersion.VERSION_1_8 }

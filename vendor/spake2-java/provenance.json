@@ -1,0 +1,27 @@
+{
+  "repository": "https://github.com/MuntashirAkon/spake2-java",
+  "tag": "2.2.1+39dc3b8",
+  "commit": "39dc3b803874bebbaf0237bc9d6bba2ea0b3f31b",
+  "licence": "LGPL-3.0",
+  "upstream_dependencies": [],
+  "files": {
+    "LICENSE": "a5681bf9b05db14d86776930017c647ad9e6e56ff6bbcfdf21e5848288dfaf1b",
+    "README.md": "094aa8438239eff38f506b9d6c8b5e9fa154e31d235e84150dd26524e2088213",
+    "src/main/java/io/github/muntashirakon/crypto/ed25519/Curve.java": "262187119daf2eaa2b4c4a6361658332bc4d4eae16efe69ff277368160285e70",
+    "src/main/java/io/github/muntashirakon/crypto/ed25519/Ed25519.java": "ef07e995b61e5367caa3d95fb432318c98c91c36f39a7133e3f187f51fd9bd5b",
+    "src/main/java/io/github/muntashirakon/crypto/ed25519/Ed25519CurveParameterSpec.java": "4fbb2b2ca7d0f7eaa21cb0449ddb076caeddea4c2eb5458e7134e4a3d3959109",
+    "src/main/java/io/github/muntashirakon/crypto/ed25519/Ed25519Field.java": "c9788fb637260b293b7955e9daef8dd111fd4ae20fa4960aaec17ba19669a231",
+    "src/main/java/io/github/muntashirakon/crypto/ed25519/Ed25519FieldElement.java": "0df89cbd44304f990b6413794adffb5bc5f4fb87ccba36643384a0d4e4ae3142",
+    "src/main/java/io/github/muntashirakon/crypto/ed25519/Ed25519LittleEndianEncoding.java": "eb414015b6ffababed322299b24e2134a8541c45ae6a0276c6d2087324ca6442",
+    "src/main/java/io/github/muntashirakon/crypto/ed25519/FieldElement.java": "65280b5f2e97090b917ee0514370a93b4d87b04c8de29c5d8f879078ed21fbb1",
+    "src/main/java/io/github/muntashirakon/crypto/ed25519/GroupElement.java": "a011ddcd0b567a94503d53ca6b9cc92362b1824e9c4511d5a2cff592ac8695cc",
+    "src/main/java/io/github/muntashirakon/crypto/ed25519/Utils.java": "d50f0f8989d9b63a640ec4a04a4a18238a14c7a7b2cd92dda10b9c744003b247",
+    "src/main/java/io/github/muntashirakon/crypto/spake2/Spake2Context.java": "c16fd9b47484da76daa5c82a58a4a49cc23c1e44e3ed7f8a20f5367570d1ce93",
+    "src/main/java/io/github/muntashirakon/crypto/spake2/Spake2Role.java": "1c2dc54edb3504fd96a88cc2c6faae5cf0b3f12458eff490ef6257de8156209b",
+    "src/main/java/io/github/muntashirakon/crypto/x25519/x25519Scalar.java": "56f684acd1a57d0b17938ef0350e15260e61695ed47f2d705e286fed91d24e37"
+  },
+  "local_changes": [
+    "src/main/java/io/github/muntashirakon/crypto/ed25519/GroupElement.java: dropped 1 line(s) matching ^\\s*System\\.out\\.print",
+    "src/main/java/io/github/muntashirakon/crypto/spake2/Spake2Context.java: dropped 5 line(s) matching ^\\s*System\\.out\\.print"
+  ]
+}
