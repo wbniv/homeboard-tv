@@ -479,6 +479,30 @@ public class StreamActivity extends Activity {
         }
         add.setEnabled(!stopping && now.screens.size() < StreamScreens.MAX_SCREENS);
         show(change, now.screens.size() == 1); change.setEnabled(!stopping);
+        keyOrder();
+    }
+
+    /**
+     * The order a keyboard's Down and Up take below the transport: each screen's controls, then the buttons under them. By position alone Down
+     * went past a screen's slider or its Mute, and Left and Right on a slider turn it, so Mute could not be reached. Ids, because that is all a
+     * scrolling page asks about. It follows the order of the layout, which is also what a screen reader reads.
+     */
+    private void keyOrder() {
+        List<View> below = new ArrayList<>();
+        for (ScreenRow row : rows.values()) for (View v : new View[]{row.retry, row.remove, row.loud, row.volume, row.mute}) below.add(v);
+        for (View v : new View[]{add, change, chooseAnother}) below.add(v);
+        View last = keyPlay.isEnabled() ? keyPlay : keyStop;
+        for (View v : below) {
+            boolean hidden = v.getVisibility() != View.VISIBLE || v.getParent() instanceof View box && box.getVisibility() != View.VISIBLE;   // a screen without volume hides the slider's whole line
+            if (hidden || !v.isEnabled()) continue;
+            for (View from : last == keyPlay || last == keyStop ? new View[]{keyStop, keyBack, keyPlay, keyForward} : new View[]{last}) from.setNextFocusDownId(keyId(v));
+            v.setNextFocusUpId(keyId(last)); last = v;
+        }
+    }
+    /** An id made for this page only, so nothing is saved under it. */
+    private static int keyId(View v) {
+        if (v.getId() == View.NO_ID) { v.setId(View.generateViewId()); v.setSaveEnabled(false); }
+        return v.getId();
     }
 
     private final class ScreenRow extends LinearLayout {
