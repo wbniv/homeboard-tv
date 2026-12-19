@@ -86,8 +86,20 @@ final class TextEntry {
             int line = lines.getLineForOffset(Math.max(0, getSelectionEnd()));
             return key == KeyEvent.KEYCODE_DPAD_UP ? line == 0 : line == lines.getLineCount() - 1;
         }
-        /** Android looks for the next control by the cursor alone, a sliver at the left, so Down from a control on the right passed this field by. */
-        @Override public void getFocusedRect(Rect bounds) { getDrawingRect(bounds); }
+        /**
+         * Android looks for the next control by the cursor alone, a sliver at the left, so Down from a control on the right passed this field by.
+         * It also prefers the control whose centre is nearest, so this field answers with the part of it above or below the focused control:
+         * otherwise a field across the whole screen loses to a small button beyond it.
+         */
+        @Override public void getFocusedRect(Rect bounds) {
+            getDrawingRect(bounds);
+            View from = isFocused() ? null : getRootView().findFocus();
+            if (from == null) return;
+            int[] here = new int[2], there = new int[2]; getLocationInWindow(here); from.getLocationInWindow(there);
+            Rect source = new Rect(); from.getFocusedRect(source); source.offset(bounds.left + there[0] - here[0], 0);
+            int left = Math.max(bounds.left, source.left), right = Math.min(bounds.right, source.right);
+            if (left < right) { bounds.left = left; bounds.right = right; }
+        }
         @Override public boolean onKeyDown(int key, KeyEvent event) {
             if (leaves(key, event)) return false;
             if (!ok(key, event)) return super.onKeyDown(key, event);

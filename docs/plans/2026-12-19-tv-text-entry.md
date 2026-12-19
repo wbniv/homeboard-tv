@@ -130,6 +130,14 @@ The second run (0.1.381, 2026‑12‑20 00:39–00:56, the same forced 4K) typed
 | **Down needed two presses** in a field with text. | Every TV, with a keyboard or a remote that presents itself as one | The rule made an exception for keyboards. | Up and Down leave from the text's first or last line, for every device: at once in a one‑line field. Left and Right stay with the text. |
 | **A selected number was added to, not replaced** (1 made 7 into 71). | 4K | The typing window didn't take over the field's selection. | It does, and a cursor placed in the middle stays there. |
 
+The third run (0.1.383, 2026‑12‑20 01:34–01:47) covered the ordinary 1080p dashboard, Thai and one of Android's own prompts. It found:
+
+| Finding | Which TVs | Cause | Result |
+|---|---|---|---|
+| **A field across the whole screen was passed by** when a small button sat beyond it. Seen on the test screen only: Up from its first button passed the field above. | Every TV | The first fix above. Android prefers the control whose *centre* is nearest, and the middle of a wide field is far from a small button at the left. No real screen had that layout: `arrowsReachEveryField` tries every control beside every field on 12 screens, at both sizes. | Fixed. The field now answers with the part of it above or below the focused control. `arrowsVisitAWideFieldBetweenSmallButtons` fails without it. |
+| **A selected number is still added to** (1 makes 7 into 71) in calendar days. | Cast1, forced 4K and ordinary 1080p alike | Not proven. It also happens at 1080p, where Homeboard does nothing to the selection, so the TV's keyboard probably moves the cursor to the end when it opens. | Open. The typing window does take over the selection (tested), but on Cast1 that changes nothing. |
+| **A popup on the 4K drawing gets no keys.** Back closed the screen under the test popup, and the popup stayed. | 4K | The same one as the keyboard: the embedded window never has the focus. "Podcast options" and the icon picker in widget appearance are popups of this kind. Neither was opened. | Not part of this change: its own item in [TODO.md](../../TODO.md), "Pop-up menus get no remote keys on a 4K TV". |
+
 **What Will saw was probably the first defect.** It needs no 4K TV: after OK on "Feed address", the natural next press, Down,
 skips the field, so no keyboard ever opens. On a 4K TV the keyboard was refused as well.
 
@@ -277,15 +285,52 @@ The sweep doesn't hold back the 4K fix, which can land first.
 
 5. Cast1, debug probe, embedded path: OK on a plain field opens no keyboard; OK on a `TextEntry` field opens the typing window and Android's keyboard; typing and ✓ return the text.
 
+    0.1.381, session J‑91f445e80bf8, what the frames showed:
+
+    ```
+    OK on "Before: EditText"   key 23 · surface [3840, 2160] · field window focus false · no keyboard
+    OK on "After: TextEntry"   typing window, keyboard shown; OK on q -> the window says "afterq"
+    Feed address               typing window, keyboard shown; q; Done -> the field says "q", highlight on "Preview feed"
+    ```
+
+    <a href="2026-12-19-tv-text-entry/cast1-4k-feed.png"><img src="2026-12-19-tv-text-entry/cast1-4k-feed.png" width="480" alt="Cast1, forced 4K drawing: the typing window for the feed address with Android's keyboard"></a>
+
+    **PASS** by hand.
+
 6. Cast1, debug probe, Add podcast → Discover: type a name with the remote, accept, reach Search.
+
+    0.1.381: the search field typed and returned its text through the typing window. Nothing was searched for or subscribed to.
+
+    **PASS.**
 
 7. Cast1, debug probe: Back closes only the keyboard and lands on Done; Back again keeps the old text and the field has focus.
 
+    0.1.381: the probe's field kept "after", the feed address "q", and calendar days 7. 0.1.383, in Thai: the notice message typed
+    q; Back closed the keyboard and highlighted เสร็จสิ้น (Done); Back again returned to the empty field, which had the focus.
+
+    **PASS.**
+
 8. Cast1, ordinary 1080p dashboard: the keyboard still opens on the field in Add podcast.
+
+    0.1.383, session J‑6e9c02803aa9, arrows only, from Home 2/4: Podcasts, Add podcast, Feed address, Down, OK.
+
+    ```
+    Down from "Feed address"   the feed field has the focus (0.1.380 went to "Preview feed")
+    OK                         keyboard on the field, no typing window; OK on q -> "q"
+    Back                       keyboard closed, the text stays
+    Discover, Down, OK, q      "q" in the search field
+    Back, Back                 the library, highlight on "Restore dashboard"
+    ```
+
+    <a href="2026-12-19-tv-text-entry/cast1-1080p-feed.png"><img src="2026-12-19-tv-text-entry/cast1-1080p-feed.png" width="480" alt="Cast1 at 1080p: the keyboard open on the feed address field itself"></a>
+
+    **PASS.**
 
 9. The release build has no `TextEntryProbeActivity`.
 
 10. On a 4K TV: step 6 on the real dashboard.
+
+    **NOT RUN.** Cast2 is the only 4K TV, and it is in personal use. Every 4K result here is 4K drawing forced on Cast1's 1080p output.
 
 11. Interface sweep: the table in "Interface sweep" has a row for every place and no empty cell. A search of the code and the web
     pages for text inputs finds none that is missing from the table. Every *broken* or *missing* cell links to its fix or its
@@ -332,10 +377,22 @@ The sweep doesn't hold back the 4K fix, which can land first.
     arrowsInsideTheText FAILED
     ```
 
+    On `0b1f52d` (0.1.383) with the test for a wide field, before that field's rule was changed:
+
+    ```
+    arrowsVisitAWideFieldBetweenSmallButtons FAILED
+      Down from row 0 went to Button 'row 3'
+      Up from row 3 went to Button 'row 0'
+    ```
+
+    The same run showed that leaving a wide field can still pass a small button when a wide one follows (Down from row 2 went to
+    row 4). That is Android's rule for every wide control, not only fields, and no screen with a field has such a layout:
+    `arrowsReachEveryField` now checks the way out of every field too.
+
     On this change:
 
     ```
-    <testsuite name="com.gathin.tvhome.TextEntryTest" tests="30" skipped="0" failures="0" errors="0">
+    <testsuite name="com.gathin.tvhome.TextEntryTest" tests="31" skipped="0" failures="0" errors="0">
     <testsuite name="com.gathin.tvhome.TextEntryGuardTest" tests="2" skipped="0" failures="0" errors="0">
     ```
 
@@ -343,10 +400,26 @@ The sweep doesn't hold back the 4K fix, which can land first.
 
 13. Cast1: the same screens in forced 4K and at ordinary 1080p, one in Thai, with the arrows alone. Nothing is subscribed, started or saved.
 
+    | Screen | Forced 4K | Ordinary 1080p |
+    |---|---|---|
+    | Podcast search | typed and returned (0.1.381) | typed (0.1.383) |
+    | Feed address | typed and returned (0.1.381) | typed (0.1.383) |
+    | Find episode | reached with the arrows (0.1.381) | reached with the arrows (0.1.383) |
+    | Timer minutes | 5 to 51, on to Seconds (0.1.381) | 5 to 51, one Down to "Start timer" (0.1.383) |
+    | Notice message | typed and returned (0.1.381); in Thai (0.1.383) | not checked |
+    | Calendar days | typed, but 71 where 1 should replace 7 (0.1.383, Thai) | the same (0.1.383, Thai, opened from the test screen) |
+    | Rain coordinates, Android's own prompt | normal size, number keyboard opens (0.1.383, Thai) | not checked |
+    | Highlight when the notice editor opens, and arrows after closing it and Podcasts | yes (0.1.383) | not checked |
+
+    The TV had no Android widgets before or after, and was left on Google TV Home. One slip in the first run started the TV's
+    podcast, as noted above.
+
+    **PASS,** except the selected number.
+
 ### Checklist
 
 - [ ] **Steps recorded.**
-- [x] **Tests.** 32 new: `TextEntryTest` (30) and `TextEntryGuardTest` (2). Counts under steps 2 and 12.
+- [x] **Tests.** 33 new: `TextEntryTest` (31) and `TextEntryGuardTest` (2). Counts under steps 2 and 12.
 - [x] **Regression guard.** Fails on `main`, passes here (steps 1 to 3 and 12).
 - [ ] **Baseline failures.**
 - [x] **Generated files fresh.** n/a: nothing generated ships. The mockups were rendered again after their last change.
@@ -362,4 +435,4 @@ The sweep doesn't hold back the 4K fix, which can land first.
 
 - A real 4K TV (step 10). Cast2 is the only one, and it is in personal use.
 - TalkBack itself. The tests check the label, hint and click action it uses, not its speech.
-- A keyboard app other than the Chromecast's own.
+- A keyboard app other than the Chromecast's own, and a physical keyboard. The tests send a keyboard's keys.

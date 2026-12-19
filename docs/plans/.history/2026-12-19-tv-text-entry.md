@@ -1,9 +1,15 @@
 | Date | Change |
 |------|--------|
+| [2026-12-20](https://github.com/wbniv/homeboard-tv/commit/0b1f52d) | Dialogs always show where the focus is, and arrows leave a line of text at once |
 | [2026-12-20](https://github.com/wbniv/homeboard-tv/commit/6f92b64) | Text entry: arrows reach every field, and open 4K screens keep their focus and size |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/9127edd) | Text fields: the remote gets Android's keyboard on a 4K TV too (0.1.380) |
 
 <!--history-meta v1
+0b1f52d	author	Will Norris
+0b1f52d	added	30
+0b1f52d	deleted	3
+0b1f52d	files	1
+0b1f52d	body	Found in the second run on Cast1 (0.1.381), each now with a test that failed there.\n\n- Every TV: a screen that replaced its contents lost the highlight, in all four\n  editors and podcasts. At 4K the focus was often on the dialog's frame, where\n  arrows lead nowhere. DashboardDialog now gives it to a control after each\n  layout, for every dialog.\n- 4K: closing a screen above another one left dead arrows. The focus moves\n  before the closed screen is removed.\n- Up and Down leave from a text's first or last line for every device, also for\n  a keyboard or a remote that presents itself as one.\n- The typing window takes over the field's selection, so a number that is\n  selected is replaced.\n\nVersion 0.1.383.\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 6f92b64	author	Will Norris
 6f92b64	added	68
 6f92b64	deleted	2

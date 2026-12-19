@@ -1,5 +1,6 @@
 package com.gathin.tvhome;
 
+import android.annotation.SuppressLint;
 import android.appwidget.AppWidgetHost;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -32,7 +33,7 @@ public final class TextEntryProbeActivity extends MainActivity {
     private TextView report;
     private EditText plain;
     private boolean shown;
-    private String days = "";
+    private String days = "", selected = "";
     @Override protected void attachBaseContext(Context base) {
         if (!thai) { super.attachBaseContext(base); return; }
         Configuration configuration = new Configuration(base.getResources().getConfiguration()); configuration.setLocale(new Locale("th"));
@@ -62,7 +63,7 @@ public final class TextEntryProbeActivity extends MainActivity {
         DashboardDialog dialog = new DashboardDialog(this);
         LinearLayout column = new LinearLayout(this); column.setOrientation(LinearLayout.VERTICAL); column.setPadding(60, 30, 60, 30); column.setBackgroundColor(palette.surface);
         report = line(column, "", palette);
-        line(column, "Before: EditText", palette); plain = new EditText(this); plain.setSingleLine(); plain.setTextColor(palette.text);
+        line(column, "Before: EditText", palette); plain = new Before(); plain.setSingleLine(); plain.setTextColor(palette.text);
         plain.setText("before"); plain.setSelection(plain.length()); column.addView(plain);   // at the end, so Down leaves the field
         line(column, "After: TextEntry", palette); EditText after = TextEntry.field(this, palette, "After: TextEntry"); after.setSingleLine(); after.setTextColor(palette.text); after.setText("after"); column.addView(after);
         LinearLayout screens = new LinearLayout(this), checks = new LinearLayout(this); column.addView(screens); column.addView(checks);
@@ -76,11 +77,23 @@ public final class TextEntryProbeActivity extends MainActivity {
         button(checks, ordinary ? "Use 4K path" : "Use 1080p path", v -> { ordinary = !ordinary; dialog.dismiss(); recreate(); });
         button(checks, thai ? "Use TV language" : "Use Thai", v -> { thai = !thai; dialog.dismiss(); recreate(); });
         button(checks, "Show state", v -> state("state"));
+        button(checks, "Select all", v -> { plain.requestFocus(); plain.selectAll(); });
         dialog.setContentView(column);
         dialog.setDashboardLayout(-1, -2); dialog.show();
         column.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> state("focus"));
         plain.setOnKeyListener((v, key, event) -> { v.post(() -> state("key " + key)); return false; });
         plain.requestFocus(); state("opened");
+    }
+    /** Says who moves the selection: a keyboard does it through the field's input connection. */
+    @SuppressLint({"ViewConstructor", "AppCompatCustomView"})
+    private final class Before extends EditText {
+        Before() { super(TextEntryProbeActivity.this); }
+        @Override protected void onSelectionChanged(int from, int to) {
+            super.onSelectionChanged(from, to);
+            boolean keyboard = Arrays.stream(Thread.currentThread().getStackTrace()).anyMatch(frame -> frame.getClassName().contains("InputConnection"));
+            selected = " · selection " + from + "–" + to + " by the " + (keyboard ? "keyboard" : "app");
+            if (shown) post(() -> state("selection"));
+        }
     }
     private void call(String name, Class<?>[] types, Object... values) {
         try { Method method = MainActivity.class.getDeclaredMethod(name, types); method.setAccessible(true); method.invoke(this, values); }
@@ -104,7 +117,7 @@ public final class TextEntryProbeActivity extends MainActivity {
     private void state(String event) {
         InputMethodManager keyboard = getSystemService(InputMethodManager.class);
         report.setText(event + " · " + (dashboardRenderingSurface() == null ? "ordinary window" : "surface " + Arrays.toString(dashboardRenderingSurface())) + " · field window focus " + plain.hasWindowFocus()
-                + " · keyboard serves the Before field " + keyboard.isActive(plain) + days
+                + " · keyboard serves the Before field " + keyboard.isActive(plain) + selected + days
                 + "\nTV's Android widgets before " + Arrays.toString(widgetsBefore) + " now " + Arrays.toString(householdWidgets()));
     }
     private TextView line(LinearLayout column, String text, PaletteColors palette) {

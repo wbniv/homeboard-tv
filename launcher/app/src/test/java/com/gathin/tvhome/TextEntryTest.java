@@ -180,12 +180,29 @@ public class TextEntryTest {
                         arrow(down?KeyEvent.KEYCODE_DPAD_DOWN:KeyEvent.KEYCODE_DPAD_UP,down?View.FOCUS_DOWN:View.FOCUS_UP);View now=focused();
                         if(now==f)direct=true;if(now==null||!beside(at(now),here))wrong.add(place.getKey()+" "+(down?"Down":"Up")+" from "+name(from)+" missed "+name(f)+" and went to "+name(now));}
                 }
+                if(!place.getKey().equals("calendar days"))for(boolean down:new boolean[]{true,false}){   // that one is an overlay: the dashboard's cards behind it are no way out
+                    var side=controls.stream().filter(v->{var r=at(v);return v.isShown()&&v.isFocusable()&&(down?r.top>=here.bottom-2:r.bottom<=here.top+2)&&r.left<here.right&&here.left<r.right;}).toList();
+                    if(side.isEmpty())continue;
+                    View nearest=side.stream().min(Comparator.comparingInt(v->down?at(v).top:-at(v).bottom)).get();
+                    for(boolean end:new boolean[]{true,false}){f.requestFocus();f.setSelection(end?f.length():0);arrow(down?KeyEvent.KEYCODE_DPAD_DOWN:KeyEvent.KEYCODE_DPAD_UP,down?View.FOCUS_DOWN:View.FOCUS_UP);View now=focused();
+                        if(now==null||!beside(at(now),at(nearest)))wrong.add(place.getKey()+" "+(down?"Down":"Up")+" from "+name(f)+" passed "+name(nearest)+" and went to "+name(now));}
+                }
                 if(neighbours&&!direct){boolean sideways=false;for(View v:controls)if(v!=f&&beside(at(v),here))for(int d:new int[]{KeyEvent.KEYCODE_DPAD_LEFT,KeyEvent.KEYCODE_DPAD_RIGHT}){v.requestFocus();for(int i=0;i<20&&focused()==v;i++)arrow(d,d==KeyEvent.KEYCODE_DPAD_LEFT?View.FOCUS_LEFT:View.FOCUS_RIGHT);sideways|=focused()==f;}
                     if(!sideways)wrong.add(place.getKey()+": no arrow leads to "+name(f));}
             }
             close();controller=null;
         }
         assertTrue("fields seen: "+fields,fields>=15);assertEquals("",String.join("\n",wrong));
+    }
+    /** Android scores the next control by the distance between centres, so a field across the whole screen lost to a small button beyond it (seen on Cast1). */
+    @Test public void arrowsVisitAWideFieldBetweenSmallButtons(){
+        start(1920,1080);Dialog d=new Dialog(a);LinearLayout column=new LinearLayout(a);column.setOrientation(LinearLayout.VERTICAL);List<View> order=new ArrayList<>();
+        for(int i=0;i<6;i++){boolean field=i==1||i==2;TextView v=field?TextEntry.field(a,PaletteColors.from(0xff101a23),"field "+i):new Button(a);v.setText("row "+i);if(field)v.setSingleLine();v.setFocusableInTouchMode(true);order.add(v);column.addView(v,new LinearLayout.LayoutParams(field||i==4?-1:160,90));}
+        d.setContentView(column,new ViewGroup.LayoutParams(1800,-1));d.show();idle();List<String> wrong=new ArrayList<>();
+        for(int i=0;i<order.size();i++)for(int step:new int[]{1,-1}){if(i+step<0||i+step>=order.size()||i+step!=1&&i+step!=2)continue;   // into a field
+            order.get(i).requestFocus();arrow(step>0?KeyEvent.KEYCODE_DPAD_DOWN:KeyEvent.KEYCODE_DPAD_UP,step>0?View.FOCUS_DOWN:View.FOCUS_UP);View now=column.findFocus();
+            if(now!=order.get(i+step))wrong.add((step>0?"Down":"Up")+" from row "+i+" went to "+name(now));}
+        d.dismiss();assertEquals("",String.join("\n",wrong));
     }
     @Test public void uhdArrowsReachEveryField(){arrowsReachEveryField(3840,2160);}
     @Test public void hdArrowsReachEveryField(){arrowsReachEveryField(1920,1080);}
