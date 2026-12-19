@@ -3,9 +3,10 @@
 19 December 2026 · Verification plan and one fix · TODO item **Phone streaming volume** ([TODO.md](../../TODO.md)) ·
 design: [Volume from the phone](2026-12-14-multi-screen-broadcast.md#volume-from-the-phone)
 
-**Status:** built vs designed written down (below). Three defects are fixed in code with regression tests: the reset on a new video,
-Mute and the sliders out of a keyboard's reach, and a sound kept for only one of a paired TV's two routes. The build for the device
-steps is 0.1.365, on top of pairing. Steps 4–9 have not run: they need about 25 minutes in which nobody touches the Pixel.
+**Status:** built vs designed written down (below). Four defects are fixed in code with regression tests: the reset on a new video,
+Mute and the sliders out of a keyboard's reach, a sound kept for only one of a paired TV's two routes, and a keyboard stuck at the bottom of
+the page after Stop. On 0.1.365 steps 4 to 6 and the first Stop of step 8 passed on screen. Step 7 and the second Stop are left: the short key run
+on 0.1.368, 15 minutes in which nobody touches the Pixel. Not merged to main until step 7 has passed.
 
 ## Built vs designed
 
@@ -308,8 +309,8 @@ stop there. Never tick or use Project Room.
 | 15 | `CENTER` | "Mute" again, 30 % | 6 |
 | 16 | `UP*2` | focus on **Pause** | – |
 | 17 | `LEFT*2` | focus on **Stop** | – |
-| 18 | `CENTER` | the stream has stopped, no volume controls, kitchen still chosen | 8 |
-| 19 | `DOWN`, one at a time, at most 4 | focus on **Stream to kitchen** | – |
+| 18 | `CENTER` | the stream has stopped, no volume controls, kitchen still chosen; the focus lands on **Choose another video** | 8 |
+| 19 | `UP`, one at a time, at most 4 (first written as `DOWN`: wrong) | focus on **Stream to kitchen** | – |
 | 20 | `CENTER`, frames until "Playing" | the row says 30 %, never 100 % | 7 |
 | 21 | `DOWN`, one at a time, at most 8 | focus on **Volume · kitchen** | – |
 | 22 | `UP`, then `LEFT*2` | focus on **Stop** | – |
@@ -323,12 +324,119 @@ does not start at 100 %, a level is already remembered; that is expected from th
 install takes 2 min 30 s with its queueing (it ran 29 s), the group's start 1 min, the two video starts about 1 min each and the
 finish with the Nest's read-back 2 min. That is 20 min, plus 5 min for rows that need a second frame.
 
+### The key run's result: `G-b11d7e1ac36a`, 0.1.365
+
+2026‑12‑19 10:08–10:28Z, keys only. Pixel job `J‑49d16c269b24`, Nest job `J‑bd9e3fe59135`.
+
+```text
+install    J-94b3ce972f6b  installed_sha256 e4103ce212769cdad411a9c92dc4eb0925293f3f8fb22482dbe3603cf5bc66f5 (the frozen APK)
+rows 0-9   as written; n = 1, m = 3; only kitchen ticked; "Ready to stream to kitchen"
+row 10     "Playing", slider, 100%, Mute; the Nest reports PLAYING at 0.5 s at 10:21:12Z (preparing took about 75 s)
+row 11-12  one DOWN to the slider; LEFT*14 -> 30%
+row 13-15  DOWN -> Mute; "Playing · Muted", Unmute, 30% kept; then "Playing", Mute, 30%
+row 16-18  UP*2 -> Pause; LEFT*2 -> Stop; stopped, no volume controls, "Continues from 4:18"; the Nest has no app at 10:25:36Z
+row 19     the focus was on "Choose another video", below Stream. DOWN: no change. UP (allowed by the coordinator): no change
+row 19     second UP refused: "The owned app is not visibly available: device-locked"
+10:27:23Z  recording ended; 10:27:52Z cleanup-unverified, recovery-required; readd J-de608d8b28e1 completed, health ready
+Nest       J-e76568c20ea2, 10:28Z: Backdrop, level 0.76, muted false, no media
+```
+
+| Step | Verdict |
+|---|---|
+| 2, install 0.1.365 | PASS |
+| 4, the row's controls | PASS on screen; the log part is not verified |
+| 5, 30 % | PASS on screen; the log part is not verified. The Nest's own volume read 76 % before and after, not during play |
+| 6, Mute and Unmute | PASS on screen; the app's log grew by 156 and 152 bytes, exactly the lengths of the expected mute and unmute lines (indirect: the lines themselves were not saved) |
+| 7, the next video starts at 30 % | NOT RUN |
+| 8, no controls after Stop | first Stop PASS; second Stop NOT RUN |
+| 9, after | Nest PASS; the group did not finish cleanly: FAIL |
+
+**What the screen can show.** The percentage and "Muted" are the receiver's own report once a command is confirmed
+(`StreamScreens.volumeObserved`). The order paused LOAD, SET_VOLUME, PLAY is not visible in a frame; `CastScreenContractTest` covers it.
+
+**Why it stopped.** The Pixel's lock screen came up at about 10:27:21Z: the app was told it is not visible (10:27:20.8Z), the
+recording goes black, and the coordinator then found the phone locked, refused the key and ended the recording. The connection
+dropped only afterwards, between 10:27:38Z and 10:27:50Z, while the recording was copied off, and that left the cleanup
+unverified. It was not the duration (838 s of 1500 s) and no two commands overlapped. What locked the phone, and why
+wireless debugging came back on another port, is not in the records: the phone's system log of that minute was not saved.
+
+**The log proof was never there.** A recording keeps the last 5000 lines asked for with an app filter, and what is left is only
+the end: 18 lines (the last 10 s) in `J‑30b4ab3a1bd2`, 41 lines (2 s) in `J‑fba8a247d36f`, both finished normally, and 2 lines
+here. It looks as if the 5000 lines are counted before the filter. That is the coordinator's, and is
+being filed there.
+
+**How step 7 is judged** (agreed with the coordinating session, 2026‑12‑19). On a device: the first "Playing" frame says 30 %, and the
+recording, checked frame by frame from the press on **Stream to kitchen** onward, never shows 100 %. Stop and the finish follow
+soon after the start, so that the last seconds of the log may still hold the paused LOAD, the volume and PLAY. If they do not, that part is
+recorded as "not verified on a device, covered by tests" and does not hold the merge.
+
+### The fourth finding: after Stop, Up did not leave "Choose another video"
+
+The second finding's fix linked the controls by id while a stream runs and left the links in place when it ended. While a stream is
+stopping, "Choose another video" is the only control that is not disabled: the focus goes there, and its way up is then **Stop**. Once the
+stream has ended, Stop is disabled and inside the hidden transport. Android still follows such a link, cannot put the focus there, and the focus
+stays. "Stream to kitchen" could not be reached again with a keyboard.
+
+`StreamActivity.keyOrder` now runs on every refresh of the page, in every state: it removes the old links first, and links only
+what is shown now, counting every parent. Rejected: removing the links only on Stop, because an error, an ended video or a removed screen
+hides controls too. `StreamKeysTest` walks the page down and up before a stream, started, paused, with a screen added, with an
+error, with a screen that cannot be muted, with a screen removed, stopped, failed and ended.
+
+Final test file on the old code (`0072f4d`) and on the fix, in the build container:
+
+```text
+0072f4d: 13 tests, 3 failures
+  afterStopUpLeadsBackToStream                    expected Stream to kitchen but was Choose another video
+  afterStopUpLeadsBackToStreamWhenThePageScrolls  expected Stream to kitchen but was Choose another video
+  theOrderIsRightAfterAnErrorAndAfterTheVideoEnded  after FAILED, up: Choose another video, four times
+2f3df7a: 13 tests, 0 failures
+```
+
+PASS. It tells more than the phone did: the same happened after a stream that failed.
+
+### The build for the short run: 0.1.368
+
+```text
+commit 2f3df7a (the fix is a926dfe), 2026-12-19T11:07:49Z to 11:26:09Z
+$ task check   exit 0 · tests 1450, failures 0, errors 0, skipped 2 · lintDebug in the same run
+$ task build   exit 0 · versionCode 368
+bddb27371e5a7b868062e254fa4073ed4486451ce1f19eb4907c946ae41e7a77  artifacts/frozen/0.1.368/homeboard.apk
+```
+
+PASS for step 1. The two skipped tests (`MkvPreparationFixturesTest`, `StreamVideoHarnessTest`) need separately generated videos. Signed with
+the same key as 0.1.365, so it installs over it. Steps 2 to 9 are NOT RUN on this build.
+
+### The short key run: what is left
+
+For the build with the fourth fix. The rules of the key run stand (keys only, a frame opened before the next keys, a new file name for
+every frame, never Project Room, no keep-awake session). Arrow keys that only move the focus may correct a row, at most four,
+with a frame each; never Left or Right on a slider. Kitchen's 30 % is remembered on the phone from the run above.
+
+| # | Keys | Expected afterwards | Step |
+|---|---|---|---|
+| 0 | install, start the group, first frame | the installed hash is the frozen APK's; nothing chosen | 2 |
+| 1 | `DOWN` | focus on **Choose a screen** | – |
+| 2 | `CENTER` | the list is open, nothing ticked; read kitchen's row *n* and the number of rows *m* | – |
+| 3 | `DOWN` × *n* | focus on **kitchen** | – |
+| 4 | `CENTER` | only kitchen is ticked | – |
+| 5 | `DOWN` × (*m* − *n* + 1), then `RIGHT` | focus on **Use** | – |
+| 6 | `CENTER` | "Ready to stream to kitchen" | – |
+| 7 | `DOWN` until there, at most 4 | focus on **Stream to kitchen** (**Start over** may come first) | – |
+| 8 | `CENTER`, frames until "Playing" | the first "Playing" frame says 30 %, never 100 %; the focus is on **Stop** | 7 |
+| 9 | `CENTER`, at once after that frame | stopped, no volume controls | 8 |
+| 10 | `UP` until there, at most 4 | focus on **Stream to kitchen** | fourth finding |
+| 11 | finish the group at once, `cast:receiver-status` | finished, cleanup verified; Backdrop, 76 %, not muted | 9 |
+| 12 | off the phone: the recording from row 8 on, frame by frame; the log's last lines | the percentage is never 100 %; paused LOAD, `start volume`, PLAY if the log reaches that far | 7 |
+
+**Time: 15 min.** Measured in the run above: install 1 min 20 s, the group's start 1 min, a row 30 s, preparing the video 75 s,
+the end with the Nest's read-back about 1 min. That is about 10 min, plus 5 min for rows that need more frames.
+
 ### Checklist
 
 - [ ] **Steps recorded.** Every numbered step above has its raw output and a PASS/FAIL.
-- [ ] **Tests.** Added or updated, then run where the project runs them (its container, its CI). Record the command and the counts.
-- [ ] **Regression guard.** A fixed bug gets a test that fails before the fix and passes after.
-- [ ] **Baseline failures.** Name any failure that already existed before the change, so nobody takes it for a new one.
+- [x] **Tests.** Added or updated, then run where the project runs them (its container, its CI). Record the command and the counts. `task check` on `2f3df7a`: 1450 tests, 0 failures, 2 skipped.
+- [x] **Regression guard.** A fixed bug gets a test that fails before the fix and passes after. All four, recorded above.
+- [x] **Baseline failures.** Name any failure that already existed before the change, so nobody takes it for a new one. None.
 - [ ] **Generated files fresh.** Run the generator's `--check` or rebuild from a clean tree. Any drift is recorded and its cause is either explained or filed.
 - [ ] **Real target.** The change ran where it ships (device, browser, deployed host), not only in a simulation. Record the job or run IDs.
 - [ ] **Before and after evidence.** Anything visible has saved captures from both sides, with their paths.
@@ -340,7 +448,7 @@ finish with the Nest's read-back 2 min. That is 20 min, plus 5 min for rows t
 
 **Not verified:**
 
-- **Steps 4–8 on the fixed build.** They need the Pixel out of recovery.
+- **Step 7 and the second Stop on a device**, and the log part of steps 4 to 6 (see the key run's result).
 - **Kitchen against Bedroom on real screens.** Covered by `StreamScreensTest.screenVolumeIsIndependentAndIgnoresStaleReplies`;
   needs Cast1 free as a second screen.
 - **The phone's physical volume keys.** The coordinator's interactive session can hold only D-pad keys (`HOLD_KEYS`).
