@@ -34,4 +34,4 @@ Physical new-TV discovery/pairing, the TV's authorization prompts, host-network
 Docker connectivity and reconnect across computer restarts remain unverified.
 Package changes and restoration are separate integration work. See the
 [plan](../plans/2026-11-19-cleanup-connections.md) and
-[setup guide](../how-to/tv-cleanup.md).
+[setup guide](cleanup-companion.md).

@@ -14,7 +14,7 @@ inspection milestone now carries a separately pinned subset of recovery code,
 original fake-TV tests and reference profiles under `vendor/cleanyourtv-cleanup/`.
 That subset retains its own license/hashes, includes no direct transport, and does
 not enable real cleanup. Device sessions still belong to the shared coordinator.
-See the [cleanup guide](../how-to/tv-cleanup.md).
+See the [cleanup companion](../testing/cleanup-companion.md), a developer and test tool.
 Compare future changes against the pinned upstream subtree in a temporary checkout;
 port focused fixes and update provenance deliberately. Do not blindly merge upstream root history
 into this extracted project.

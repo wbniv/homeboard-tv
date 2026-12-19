@@ -205,9 +205,9 @@ See the [rain plan and size gallery](docs/plans/2026-11-16-rain-widget.md) and
 
 The dashboard images above have [capture receipts and visual review](docs/testing/2026-11-19-youtube-dashboard-images.md).
 The [default Favorites checks](docs/testing/2026-11-19-default-youtube-favorite.md)
-cover one-time YouTube seeding. The standalone cleanup companion’s
-[execution and recovery checks](docs/testing/2026-11-19-cleanup-execution.md)
-use controlled fixtures; physical cleanup acceptance remains separate.
+cover one-time YouTube seeding. The [cleanup companion](docs/testing/cleanup-companion.md),
+a developer and test tool, has [execution and recovery checks](docs/testing/2026-11-19-cleanup-execution.md)
+on controlled fixtures; physical cleanup acceptance remains separate.
 
 Groceries debug build **0.1.81** passed 510 JVM tests, Android lint,
 Chromium/WebKit phone workflows and coordinator-owned Cast1 input/restoration/
@@ -216,12 +216,12 @@ stock-detail acceptance. The identical Cast2 install failed
 [grocery verification record](docs/testing/2026-11-19-grocery-cooper.md) and
 [Phase 3 offline shopping/sync plan](docs/plans/2026-11-19-grocery-shopping-sync.md).
 
-The optional [TV cleanup companion](docs/how-to/tv-cleanup.md) connects standalone
-TVs and provides coordinator-owned inspection for shared devices. Its standalone
-review, execution and recovery workflow is fixture-tested; real cleanup requires
-an exact approved device profile, a reviewed package selection and physical restore
-acceptance. Selected CleanYourTV recovery code and original tests are separately
-pinned and licensed.
+[TV cleanup](docs/how-to/tv-cleanup.md) on the TV is not ready yet: its screen says so
+and changes nothing. The [cleanup companion](docs/testing/cleanup-companion.md) is a
+developer and test tool on a computer, never used by the app; its standalone review,
+execution and recovery workflow is fixture-tested, and real cleanup requires an exact
+approved device profile, a reviewed package selection and physical restore acceptance.
+Selected CleanYourTV recovery code and original tests are separately pinned and licensed.
 
 Earlier build **0.1.69** added calculated offline Wan Phra/flower dates, persistent
 current/next-year holiday storage, automatic checks and manual source refresh.

@@ -48,4 +48,4 @@ recovery independent of the TV dashboard; loss of both host recovery directories
 requires separately verified recovery import tooling before restoration.
 
 See the [execution plan](../plans/2026-11-19-cleanup-execution.md) and
-[setup instructions](../how-to/tv-cleanup.md).
+[setup instructions](cleanup-companion.md).
