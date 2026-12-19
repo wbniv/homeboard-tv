@@ -1,8 +1,14 @@
 | Date | Change |
 |------|--------|
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/7ad49b7) | Pair a phone with a TV once; a paired TV plays in Homeboard |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/c16d39e) | Plan: prefer Homeboard over Cast on a paired TV (pair a phone once) |
 
 <!--history-meta v1
+7ad49b7	author	Will Norris
+7ad49b7	added	16
+7ad49b7	deleted	0
+7ad49b7	files	1
+7ad49b7	body	A scan from the Homeboard app pairs the phone with that TV: a P-256 key per\nTV in the phone's Android Keystore, its public half kept by the TV. The phone\nrenews its short session silently with a signed challenge, so a paired TV\nstays usable until it is removed on the TV or forgotten on the phone (Will,\n2026-12-19). ScreenFinder.merge follows the plan's table: a paired TV being\nchecked is a Homeboard row with its Cast screen behind it; not open, removed,\nnever paired and a different TV leave the Cast row with the reason.\n\nTV: PairedPhones, /api/pair-phone, /api/paired-session, /api/paired-forget,\nthe Devices panel with Remove and Remove all. Phone: PairingKeys,\nScreenApprovals renewal with backoff and moved-TV search, mid-stream renewal,\nthe row menu with Edit this TV's dashboard and Forget this TV, and the\neditor page's #session hand-off. English and Thai.\n\nPlan: docs/plans/2026-12-19-prefer-homeboard-pairing.md\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 c16d39e	author	Will Norris
 c16d39e	added	357
 c16d39e	deleted	0

@@ -330,17 +330,106 @@ front, are separate decisions, not needed here.
    holds no token and no private key; a new `ScreenApprovals` lists a paired TV as checking and reaches ready with no
    scan; 401 gives removed and deletes the key; a wrong TV signature gives different TV and sends no phone signature;
    refused and timed-out connections give not open.
+
+   **PASS** (2026‑12‑19T00:35Z, `dev/container.sh run ./gradlew --no-daemon :app:testDebugUnitTest --tests …PairingKeysTest --tests …PairedPhonesTest --tests …PhoneEditorServerPairingTest --tests …ScreenApprovalsTest --tests …ScreenFinderTest --tests …StreamPageLooksTest --tests …PhoneEditorTest --tests …StreamApprovalLinkTest`, `BUILD SUCCESSFUL in 10m 31s`):
+
+   ```
+   PairingKeysTest: tests=4 failures=0 errors=0
+      ok   aKeySignsAndOnlyItsSignatureChecksOut
+      ok   aSignatureMadeForOneRoleNeverPassesForAnother
+      ok   aDeletedKeyCannotSign
+      ok   onlyP256PublicKeysAndPlainFieldsAreAccepted
+   ScreenApprovalsTest: tests=21 failures=0 errors=0
+      ok   aScanFromTheAppPairsAndOnlyPublicValuesAreSaved
+      ok   aNewProcessListsAPairedTvAsCheckingAndReachesReadyWithNoScan
+      ok   removedOnTheTvGivesRemovedAndDeletesTheKey
+      ok   aWrongTvSignatureGivesDifferentTvAndSendsNoPhoneSignature
+      ok   refusedAndTimedOutConnectionsGiveNotOpen
+      ok   notOpenIsRetriedWithBackoffOnlyWhenTicked
+      ok   aSessionThatLapsedDuringAStreamIsRenewed
+      ok   forgetThisTvTellsTheTvAndDeletesTheKey
+      ok   forgetThisTvWithTheTvAwayStillDeletesTheKey
+      ok   aNinthPhoneIsToldAndKeepsNoKey
+      (and the 11 earlier tests, all ok)
+   ```
+
 2. Test (TV, `PairedPhonesTest`): a good signature gives a session; an unknown `pairId`, a bad signature, a reused or
    31‑second-old nonce are refused; Remove ends the live session at once; the ninth pairing is refused and no paired
    phone is dropped; a pairing unused for a year still renews (no expiry).
+
+   **PASS** (same run):
+
+   ```
+   PairedPhonesTest: tests=9 failures=0 errors=0
+      ok   aGoodSignatureGivesASession
+      ok   anUnknownPairingIsRefusedWithTheTvsSignature
+      ok   aBadSignatureIsRefused
+      ok   aNonceCannotBeReplayedNorUsedAfter30SecondsNorByAnotherPairing
+      ok   removeEndsTheLiveSessionAtOnce
+      ok   theNinthPhoneIsRefusedAndNoPairedPhoneIsDropped
+      ok   aPairingUnusedForAYearStillRenews
+      ok   whatTheTvKeepsIsPublic
+      ok   tenFailuresAMinuteBlockTheEleventhForFiveMinutes
+   ```
+
 3. Test (`PhoneEditorServerPairingTest`): a renewed session can open the editor and apply a change, named by its
    device in the undo history; a browser session from a scan still lapses after 15 minutes idle; the rate limit blocks
    the eleventh failure in a minute.
+
+   **PASS** (same run):
+
+   ```
+   PhoneEditorServerPairingTest: tests=7 failures=0 errors=0
+      ok   aRenewedSessionOpensTheEditorAndItsChangeIsNamedByItsDevice
+      ok   aBrowserSessionFromAScanStillLapsesAfter15MinutesIdle
+      ok   theRateLimitBlocksTheEleventhFailureInAMinute
+      ok   onlyAScanPairsAndEachScanPairsOnce
+      ok   theNinthPhoneIsToldWhy
+      ok   anUnknownPairingIs401WithTheTvsSignatureAndForgetDeletesIt
+      ok   theNewEndpointsKeepTheOriginCheck
+   PhoneEditorTest: tests=12 failures=0 errors=0   (the existing editor tests, unchanged)
+   StreamApprovalLinkTest: tests=3 failures=0 errors=0
+   ```
+
 4. Regression test for Will's report (`ScreenFinderTest`): a paired TV whose session lapsed, with a Cast screen at its
    address, ends as a Homeboard row once renewal answers. It must fail on the current code (expired gives Cast).
+
+   **PASS**, and seen failing on the old behaviour. With the pairing branch in `ScreenApprovals.remember` switched off
+   (every remembered TV listed as expired, as before), 2026‑12‑19T00:56Z:
+
+   ```
+   ScreenFinderTest > aPairedTvWhoseSessionLapsedEndsAsAHomeboardRowOnceRenewalAnswers FAILED
+       org.junit.ComparisonFailure: expected:<[homeboard:cast2]> but was:<[cast:pr]>
+   BUILD FAILED in 2m 5s
+   ```
+
+   With the change: `ok   aPairedTvWhoseSessionLapsedEndsAsAHomeboardRowOnceRenewalAnswers` (the step 1 run).
+
 5. Test (`ScreenFinderTest`): every row of the table in part 5, in both languages' strings.
+
+   **PASS** (the step 1 run): `ok   everyRowOfThePlansTableInBothLanguages`, 10 rows, each checked against
+   `StreamActivity.detail` in English and Thai.
+
 6. Test: a TV that moved is found at a Cast screen's address and its address updated; a different TV there is not.
+
+   **PASS** (the step 1 run): `ok   aTvThatMovedIsFoundAtACastAddressAndADifferentTvThereIsNot`.
+
 7. `StreamPageLooksTest`: the four mocked phone states fit 384 × 790 dp and 390 × 763 dp, English and Thai.
+
+   **PASS** (the step 1 run): `ok   pairedStatesFitThePhone`, `ok   pairedStatesFitAnIPhone12`; ⋮ only on states 1
+   and 2. Drawings in `launcher/app/build/reports/stream-page/<lang>-<device>-paired-N.png`.
+
+   ```
+   paired screens, phone, en, state 1: needs 370 dp of 790      paired screens, phone, th, state 1: needs 374 dp of 790
+   paired screens, phone, en, state 2: needs 376 dp of 790      paired screens, phone, th, state 2: needs 412 dp of 790
+   paired screens, phone, en, state 3: needs 317 dp of 790      paired screens, phone, th, state 3: needs 326 dp of 790
+   paired screens, phone, en, state 4: needs 314 dp of 790      paired screens, phone, th, state 4: needs 318 dp of 790
+   paired screens, iphone12, en, state 1: needs 370 dp of 763   paired screens, iphone12, th, state 1: needs 374 dp of 763
+   paired screens, iphone12, en, state 2: needs 378 dp of 763   paired screens, iphone12, th, state 2: needs 412 dp of 763
+   paired screens, iphone12, en, state 3: needs 318 dp of 763   paired screens, iphone12, th, state 3: needs 326 dp of 763
+   paired screens, iphone12, en, state 4: needs 314 dp of 763   paired screens, iphone12, th, state 4: needs 318 dp of 763
+   ```
+
 8. `task stream:check` and `task check` pass.
 9. E2E from the host against Cast2 (`dev/paired-stream-e2e.cjs`, new): scan token from a fresh invitation, pair, drop
    the session (Disconnect phones · new code), renew silently, start a fixture video, Remove on the TV through a remote
@@ -356,6 +445,29 @@ front, are separate decisions, not needed here.
 14. Pixel and Cast1, Homeboard not in front: the row cannot be chosen and says why. Forget this TV on the phone: Cast1's
     Devices panel no longer lists the Pixel.
 15. Steps 10–13 with the phone in Thai.
+
+   **Steps 10–15: pending deploy.** The Pixel was offline on 2026‑12‑19, so these wait for the parent session's next
+   deploy. Recipe, from the main checkout once this is merged:
+
+   1. `task deploy DEVICE=phone-pixel-8-pro,chromecast-test-02` (Cast1 too for step 14), then
+      `task chromecast:remote-start DEVICE=phone-pixel-8-pro` and `task chromecast:remote-start DEVICE=chromecast-test-02`
+      for two sessions (`JOB=` each below). Evidence: `task chromecast:remote-frame JOB=…` on both after every step.
+   2. Step 10: on Cast2, Home with its code (`remote-launch APP=homeboard-tv`). On the Pixel, the stream page → Scan →
+      the code; the TV shows "Pixel 8 Pro paired". Force-close the app (`task chromecast:submit` an `am force-stop`, or
+      Settings → Apps), wait 20 minutes (the TV's session lapses at 15), reopen: Cast2's row reads
+      "Homeboard · Connected"; play a video; Cast2's frame shows Homeboard's player, not the Default Media Receiver.
+   3. Step 11: press Home on Cast2 (Google TV home in front). The row reads "Cast · Homeboard isn’t open on this TV";
+      Play goes through Cast. `remote-launch APP=homeboard-tv`; the row turns to Homeboard within 60 s (backoff) or at
+      the next Cast route change.
+   4. Step 12: ⋮ on Cast2's row → Edit this TV's dashboard. The browser opens the editor with no scan; change one
+      widget setting, Update; Cast2 shows it, and its undo history (hold Back) names "Pixel 8 Pro".
+   5. Step 13: on Cast2, phone tile → Devices → Remove 1 → Remove. The Pixel's row reads "Cast · Removed on the TV…";
+      Play goes through Cast. Scan again: "paired" again.
+   6. Step 14: Cast1 with Homeboard not in front; the row cannot be chosen as Homeboard and says why. Pair with Cast1
+      first if it is not paired, then ⋮ → Forget this TV → Forget; Cast1's Devices panel no longer lists the Pixel.
+   7. Step 15: Settings → System → Languages → ไทย on the Pixel (or the app's language setting), then 10–13 again;
+      the Thai rows are in [the mockups](2026-12-19-prefer-homeboard-pairing/).
+   8. Leave the Pixel paired with Cast2 (Will wants it); remove any test pairing from Cast1.
 
 ### Checklist
 

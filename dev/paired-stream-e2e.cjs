@@ -7,11 +7,13 @@
    4. That session starts a fixture video, which plays, and stops it.
    5. Remove on the TV (Devices, Remove 1, Remove): the session ends at once and the next renewal answers 401, signed by the TV.
    Nothing waits a guessed time: each step polls the TV or its frames until the change shows, and fails at a deadline.
-   Run:  node dev/paired-stream-e2e.cjs   (E2E_DEVICE=chromecast-test-02 by default; JOB=J-... reuses an open remote session) */
+   Run:  node dev/paired-stream-e2e.cjs   (E2E_DEVICE=chromecast-test-02 by default; JOB=J-... reuses an open remote session;
+         E2E_STEPS=pair stops after step 1's Keystore key check) */
 const {execFileSync,execFile}=require('child_process'),crypto=require('crypto'),fs=require('fs'),http=require('http'),os=require('os'),path=require('path');
 const ROOT=path.resolve(__dirname,'..');
 const {PNG}=require(ROOT+'/artifacts/phone-browser/node_modules/pngjs'),jsQR=require(ROOT+'/artifacts/phone-browser/node_modules/jsqr');
 const DEVICE=process.env.E2E_DEVICE||'chromecast-test-02',DEADLINE_MS=Number(process.env.DEADLINE_MS||40000);
+const PAIR_ONLY=process.env.E2E_STEPS==='pair';   // E2E_STEPS=pair: scan, pair, check the TV's key, forget; nothing else on the TV
 const VIDEO=process.env.VIDEO||path.join(ROOT,'launcher/app/src/debug/res/raw/stream_fixture.mp4');
 const OUT=path.join(ROOT,'artifacts/paired-stream',DEVICE);
 const cleanEnv=()=>Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^(TASK_|WF_CC_|DEVICE$|FEATURE$|CLI_|E2E_DEVICE$)/.test(k)));
@@ -74,8 +76,10 @@ process.on('uncaughtException',e=>{console.error('FAIL: '+e.message);if(started&
   if(paired.status!==200)fail('pairing refused: '+paired.status+' '+JSON.stringify(paired.json));
   ({pairId,tvKey}=paired.json);
   if(paired.json.tvId!==tvId||!tvKey)fail('pairing answer incomplete: '+JSON.stringify(paired.json));
-  crypto.createPublicKey({key:Buffer.from(tvKey,'base64url'),format:'der',type:'spki'});
-  ok(`scanned ${base} and paired (TV ${tvId}); the TV's public key is pinned`);
+  const curve=crypto.createPublicKey({key:Buffer.from(tvKey,'base64url'),format:'der',type:'spki'}).asymmetricKeyDetails.namedCurve;
+  if(curve!=='prime256v1')fail('the TV key is not EC P-256: '+curve);
+  ok(`scanned ${base} and paired (TV ${tvId}); the TV's Keystore key is EC P-256 (${curve}) and is pinned`);
+  if(PAIR_ONLY)return;   // the Keystore check alone: the finally block forgets the test pairing
   const again=await tv('/api/pair-phone',{publicKey,name:'Pairing e2e'},scanned.json.token);
   if(again.status!==403)fail('the same scan paired twice: '+again.status);
   ok('the same scan cannot pair a second time (403)');
