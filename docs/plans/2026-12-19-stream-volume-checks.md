@@ -199,10 +199,24 @@ can hold Will's notifications and stay private (`docs/diagnostics/`, gitignored;
     timeline: INJECT,2 … ABORT,app-content-unavailable … CANCEL,270134286,0
     ```
 
-    NOT RUN: no video was started. Tapping **Use** closed the chooser between finger-down and finger-up, so the coordinator's
-    touch helper aborted, and its cancel command was killed (exit 137), also in the automatic readd (`J‑4c54146ba37a`). This is a
-    known coordinator fault, not Homeboard's; a restart of the phone cleared it before, which needs Will's approval. The Nest read
-    back unchanged afterwards (`J‑38f37df53eb5`: Backdrop, 76 %, not muted).
+    NOT RUN: no video was started. Both finger edges of the tap on **Use** were accepted. The coordinator's touch helper then
+    checked the page once more, after the finger was up, found the chooser closing and aborted. Its cancel was rejected, because no
+    finger was down, and that marks the phone as needing recovery. The automatic readd (`J‑4c54146ba37a`) failed too. Will approved
+    a restart (`J‑dd064b36fe67`). The Nest read back unchanged (`J‑38f37df53eb5`: Backdrop, 76 %, not muted).
+
+    Second try, 2026‑12‑19 08:02Z, with the installed build confirmed as 0.1.361 (sha256 `6a4684db…593b`, exact match):
+
+    ```text
+    G-2be9aa17a221 · phone J-d9f37640b01f · recovery-required · cleanup-unverified
+    08:06:57Z frame: chooser open, only kitchen ticked
+    TRACE,2 / ANCHOR,395880,1797667619547 / ABORT,app-content-changed,395947     (no INJECT line)
+    CANCEL_STAGE,connect / CANCEL_STAGE,inject / CANCEL,397418,0
+    ```
+
+    NOT RUN: no video was started. This time no touch was injected: the chooser had already closed at the helper's first check, and
+    kitchen had not been applied. The app process and activity were the same afterwards, and no command in the job's log closes a
+    dialog. What closed it is not established. The rejected cancel put the phone in recovery again. The shared fault is the
+    coordinator's: it sends a cancel when its own trace shows no finger down.
 5. Set Kitchen to about 30 % with the slider. The frame and the log show the receiver's reported level near 30 %;
    `cast:receiver-status` shows the Nest's own volume unchanged.
 6. Mute: the row says Unmute with the muted icon and "Muted"; the log shows muted. Unmute: the level comes back to the
