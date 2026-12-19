@@ -55,6 +55,34 @@ public class StreamActivityTest {
     private View named(String description) { return find(page.getWindow().getDecorView(), description, true); }
     private View words(String text) { return find(page.getWindow().getDecorView(), text, false); }
 
+    private static StreamScreens.Status status(String id, String name, StreamScreens.State state) {
+        return new StreamScreens.Status(id, name, state, "", StreamScreens.SeekState.NONE, -1, "", 0, 0, 0, false, -1, false, false, false, false, "", -1);
+    }
+    /** Plan step 2: the conversion's progress reaches the preparing card and the Cast screen's row, while a Homeboard TV already plays. */
+    @Test public void aConversionShowsHowFarItHasGotOnTheCardAndTheScreensRow() {
+        List<StreamScreens.Status> both = List.of(status("homeboard:b", "Bedroom", StreamScreens.State.PLAYING), status("cast:k", "kitchen", StreamScreens.State.PREPARING));
+        ReflectionHelpers.setStaticField(StreamService.class, "state", new StreamState(StreamState.Phase.LIVE, "Night Train (2019) 1080p.mkv", "", 4_600_000_000L, 0,
+            both, 0, 0, -1, 0, 0, new StreamSource.Preparing(true, 37, 180_000)));
+        show();
+        assertNotNull(words("Converting the Dolby audio to stereo · 37\u00a0% · about 3\u00a0min left"));
+        assertNotNull(words("Preparing video · 37\u00a0%"));
+        android.widget.ProgressBar bar = (android.widget.ProgressBar) ReflectionHelpers.getField(page, "prepareBar");
+        assertEquals(View.VISIBLE, bar.getVisibility()); assertEquals(37, bar.getProgress());
+        ReflectionHelpers.setStaticField(StreamService.class, "state", new StreamState(StreamState.Phase.LIVE, "Night Train (2019) 1080p.mkv", "", 4_600_000_000L, 0,
+            List.of(status("homeboard:b", "Bedroom", StreamScreens.State.PLAYING), status("cast:k", "kitchen", StreamScreens.State.PLAYING)), 0, 0, -1, 0, 0));
+        show();
+        assertEquals("gone once prepared", View.GONE, bar.getVisibility()); assertNull(words("Converting the Dolby audio"));
+    }
+    @Test public void theTimeLeftIsInWholeMinutesAndHours() {
+        assertEquals("under a minute", StreamService.duration(page, 59_000));
+        assertEquals("3\u00a0min", StreamService.duration(page, 150_000));
+        assertEquals("1\u00a0h 05\u00a0min", StreamService.duration(page, 65 * 60_000));
+        assertEquals("Preparing the video · 4\u00a0%", StreamService.preparing(page, new StreamSource.Preparing(false, 4, -1)));
+    }
+    @Test @Config(qualifiers = "th") public void theProgressIsInThaiToo() {
+        assertEquals("กำลังแปลงเสียง Dolby เป็นสเตอริโอ · 37% · เหลืออีกราว 3\u00a0นาที", StreamService.preparing(page, new StreamSource.Preparing(true, 37, 180_000)));
+    }
+
     @Test public void screensAndAVideoAreChosenInEitherOrderAndNoCredentialIsSaved() {
         named("Choose a screen").performClick();
         AlertDialog list = ShadowAlertDialog.getLatestAlertDialog(); View root = list.getWindow().getDecorView();

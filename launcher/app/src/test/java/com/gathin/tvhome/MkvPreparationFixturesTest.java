@@ -96,10 +96,11 @@ public class MkvPreparationFixturesTest {
     }
 
     private static final class Row {
-        final String name, reason; final boolean eligible; final String[] declared, android;
+        /** {@code expect} is MkvPlan's toString on a phone with Dolby decoders: REMUX, CONVERT, or REFUSE and its reason. */
+        final String name, reason, expect; final boolean eligible; final String[] declared, android;
         Row(String line) {
             String[] c = line.split("\t");
-            name = c[0]; eligible = "eligible".equals(c[1]); declared = c[2].split(" "); android = c[3].split(" "); reason = c[4];
+            name = c[0]; expect = c[1]; eligible = "REMUX".equals(c[1]); declared = c[2].split(" "); android = c[3].split(" "); reason = c[4];
         }
         long bytes() { return Arrays.stream(android).mapToLong(m -> m.startsWith("video/") ? 25L * VIDEO_SAMPLE : 47L * AUDIO_SAMPLE).sum(); }
         @Override public String toString() { return name + " (" + reason + ")"; }
@@ -115,7 +116,7 @@ public class MkvPreparationFixturesTest {
             String[] lines = new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n");
             for (int i = 1; i < lines.length; i++) if (!lines[i].isBlank()) rows.add(new Row(lines[i]));
         }
-        assertTrue("manifest lists the fixtures", rows.size() >= 8);
+        assertTrue("manifest lists the fixtures", rows.size() >= 9);
         return rows;
     }
 
@@ -161,12 +162,73 @@ public class MkvPreparationFixturesTest {
         for (Row row : manifest()) {
             if (!Arrays.asList(row.declared).contains("subtitle")) continue;
             assertEquals(row.toString(), List.of("video/avc", "audio/mp4a-latm"), Arrays.asList(row.android));
-            assertFalse(row.toString(), MkvPreparation.eligible(context, register(row, copy(row.name))));
+            MkvPlan plan = MkvPreparation.plan(context, register(row, copy(row.name)), DOLBY);
+            assertEquals(row.toString(), MkvPlan.Reason.SUBTITLES, plan.reason);
+            assertEquals("Cannot prepare: subtitles", plan.label(context));
         }
     }
 
-    @Test public void eligibleMatchesTheManifestForEveryFixture() throws Exception {
-        for (Row row : manifest()) assertEquals(row.toString(), row.eligible, MkvPreparation.eligible(context, register(row, copy(row.name))));
+    /** The Pixel 8 Pro's decoders, as platform-facts read them on 2026-12-19: Dolby's AC-3 and E-AC-3, no DTS. */
+    private static final java.util.function.Predicate<String> DOLBY = mime -> mime.equals("audio/ac3") || mime.equals("audio/eac3");
+    private static final java.util.function.Predicate<String> NO_DOLBY = mime -> false;
+
+    /**
+     * Plan step 1: the plan for each fixture with a fake codec list. Before this change the folder list said "Cannot prepare: unsupported
+     * tracks" for h264_eac3, the layout of Will's own films (docs/plans/2026-12-19-mkv-dolby-audio.md).
+     */
+    @Test public void planMatchesTheManifestForEveryFixture() throws Exception {
+        for (Row row : manifest()) assertEquals(row.toString(), row.expect, MkvPreparation.plan(context, register(row, copy(row.name)), DOLBY).toString());
+    }
+
+    @Test public void eachFixtureSaysWhatWillHappenOrNamesItsFirstReason() throws Exception {
+        Map<String, String> labels = new HashMap<>();
+        for (Row row : manifest()) labels.put(row.name, MkvPreparation.plan(context, register(row, copy(row.name)), DOLBY).label(context));
+        assertEquals("Appears suitable for preparation · playback unverified", labels.get("h264_aac.mkv"));
+        assertEquals("Dolby audio will be converted to stereo · playback unverified", labels.get("h264_eac3.mkv"));
+        assertEquals("Dolby audio will be converted to stereo · playback unverified", labels.get("h264_ac3.mkv"));
+        assertEquals("Cannot prepare: DTS audio", labels.get("h264_dts.mkv"));
+        assertEquals("Cannot prepare: subtitles", labels.get("h264_aac_srt.mkv"));
+        assertEquals("Cannot prepare: 2 audio tracks", labels.get("h264_aac_2audio.mkv"));
+        assertEquals("Cannot prepare: H.265 video", labels.get("hevc_aac.mkv"));
+    }
+
+    @Test public void dolbyAudioIsRefusedByNameOnAPhoneWithoutADecoder() throws Exception {
+        for (Row row : manifest()) {
+            MkvPlan plan = MkvPreparation.plan(context, register(row, copy(row.name)), NO_DOLBY);
+            if (!row.expect.equals("CONVERT")) { assertEquals(row.toString(), row.expect, plan.toString()); continue; }
+            assertEquals(row.toString(), MkvPlan.Reason.NO_DOLBY_DECODER, plan.reason);
+            assertEquals("This phone can’t convert Dolby audio · Homeboard TVs play it", plan.label(context));
+            ScreenCodecs.Cannot no = plan.cannot(context);   // the screen list's words for a Cast screen, which is not offered
+            assertEquals(row.toString(), row.name.equals("h264_eac3.mkv") ? "Can’t play Dolby Digital Plus audio" : "Can’t play Dolby Digital audio", context.getString(no.words(), no.codec));
+        }
+    }
+
+    /** Without a fake: the phone's own codec list, through MediaCodecList, decides. Robolectric starts with none. */
+    @Test public void withNoDecoderInThePhonesListDolbyIsRefused() throws Exception {
+        Row eac3 = manifest().stream().filter(r -> r.name.equals("h264_eac3.mkv")).findFirst().orElseThrow();
+        assertFalse(MkvPreparation.hasDecoder("audio/eac3"));
+        assertEquals(MkvPlan.Reason.NO_DOLBY_DECODER, MkvPreparation.plan(context, register(eac3, copy(eac3.name))).reason);
+    }
+
+    /** MediaCodecList reads the list once per process, so the decoder is added before anything asks. */
+    @Test public void thePhonesOwnDecodersDecide() throws Exception {
+        Row eac3 = manifest().stream().filter(r -> r.name.equals("h264_eac3.mkv")).findFirst().orElseThrow();
+        MediaFormat type = new MediaFormat(); type.setString(MediaFormat.KEY_MIME, "audio/eac3");
+        org.robolectric.shadows.ShadowMediaCodecList.addCodec(org.robolectric.shadows.MediaCodecInfoBuilder.newBuilder()
+            .setName("c2.dolby.eac3.decoder.eac3").setIsEncoder(false)
+            .setCapabilities(org.robolectric.shadows.MediaCodecInfoBuilder.CodecCapabilitiesBuilder.newBuilder().setMediaFormat(type).build()).build());
+        assertTrue(MkvPreparation.hasDecoder("audio/eac3")); assertFalse(MkvPreparation.hasDecoder("audio/vnd.dts"));
+        assertEquals("CONVERT", MkvPreparation.plan(context, register(eac3, copy(eac3.name))).toString());
+    }
+
+    @Test public void prepareRefusesWithTheNamedReasonAndLeavesNoOutput() throws Exception {
+        for (Row row : manifest()) {
+            if (!row.expect.startsWith("REFUSE")) continue;
+            File file = copy(row.name);
+            try { MkvPreparation.prepare(context, register(row, file), file.length(), () -> false, (converting, percent) -> { }); fail(row + " must be refused"); }
+            catch (MkvPreparation.Refused expected) { assertTrue(row + ": " + expected.getMessage(), expected.getMessage().startsWith("Cannot prepare: ")); }
+            assertEquals(row + " left a partial file", 0, prepared().length);
+        }
     }
 
     @Test public void remuxRefusesIneligibleFixturesAndLeavesNoOutput() throws Exception {
@@ -187,8 +249,11 @@ public class MkvPreparationFixturesTest {
         for (Row row : manifest()) {
             if (!row.eligible) continue;
             File file = copy(row.name);
-            File out = MkvPreparation.remux(context, register(row, file), file.length(), () -> false);
+            List<Integer> percents = new ArrayList<>();
+            File out = MkvPreparation.remux(context, register(row, file), file.length(), () -> false, (converting, percent) -> { assertFalse(converting); percents.add(percent); });
             try {
+                assertEquals(row + ": progress ends at 100", Integer.valueOf(100), percents.get(percents.size() - 1));
+                for (int i = 1; i < percents.size(); i++) assertTrue(row + ": progress only rises " + percents, percents.get(i) > percents.get(i - 1));
                 assertEquals(new File(context.getCacheDir(), "cast-preparation"), out.getParentFile());
                 assertTrue(out.getName().startsWith("video-") && out.getName().endsWith(".mp4"));
                 assertEquals(row + ": the muxer shadow writes raw samples", row.bytes(), out.length());
@@ -244,22 +309,25 @@ public class MkvPreparationFixturesTest {
                 fail("a file cut at " + cut + " bytes must fail");
             } catch (IOException failure) { assertEquals("cut at " + cut + " bytes", expected, failure.getMessage()); }
             try {
-                MkvPreparation.eligible(context, register(row, part));
+                MkvPreparation.plan(context, register(row, part), DOLBY);
                 fail("a file cut at " + cut + " bytes must fail the check");
             } catch (IOException failure) { assertEquals("check of a file cut at " + cut + " bytes", expected, failure.getMessage()); }
         }
         File intact = copy(row.name); // the platform extractor refuses a file the Matroska check accepted
-        try { MkvPreparation.eligible(context, Uri.fromFile(intact)); fail("extractor failure must surface"); }
+        try { MkvPreparation.remux(context, Uri.fromFile(intact), intact.length(), () -> false); fail("extractor failure must surface"); }
         catch (IOException failure) { assertEquals(expected, failure.getMessage()); }
         assertEquals(0, prepared().length);
     }
 
-    /** The 22-minute fixture is not committed: dev/mkv-fixtures.sh --long writes it. */
-    @Test public void longFixtureWhenGenerated() throws Exception {
-        File long22 = new File("../../artifacts/mkv-fixtures/long_h264_aac.mkv");
-        Assume.assumeTrue("dev/mkv-fixtures.sh --long not run", long22.isFile());
-        try (RandomAccessFile in = new RandomAccessFile(long22, "r")) { assertTrue(MatroskaTracks.simpleAudioVideo(in.getChannel())); }
-        Row row = new Row("long_h264_aac.mkv\teligible\tvideo audio\tvideo/avc audio/mp4a-latm\t22 minutes");
-        assertTrue(MkvPreparation.eligible(context, register(row, long22)));
+    /** The 22-minute fixtures are not committed: dev/mkv-fixtures.sh --long writes them. */
+    @Test public void longFixturesWhenGenerated() throws Exception {
+        for (String line : new String[] {"long_h264_aac.mkv\tREMUX\tvideo audio\tvideo/avc audio/mp4a-latm\t22 minutes",
+                "long_h264_eac3.mkv\tCONVERT\tvideo audio\tvideo/avc\t22 minutes, E-AC-3 5.1"}) {
+            Row row = new Row(line);
+            File long22 = new File("../../artifacts/mkv-fixtures/" + row.name);
+            Assume.assumeTrue("dev/mkv-fixtures.sh --long not run", long22.isFile());
+            try (RandomAccessFile in = new RandomAccessFile(long22, "r")) { assertTrue(MatroskaTracks.simpleAudioVideo(in.getChannel())); }
+            assertEquals(row.expect, MkvPreparation.plan(context, register(row, long22), DOLBY).toString());
+        }
     }
 }

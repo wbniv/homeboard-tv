@@ -21,9 +21,16 @@ final class StreamState {
     /** Where a jump is going until the screens are there, or -1. */
     final long targetMs;
     final int seekArrivals, seekFailures;
+    /** The MKV's preparation for Cast screens while it runs, or null (docs/plans/2026-12-19-mkv-dolby-audio.md). */
+    final StreamSource.Preparing preparing;
 
     StreamState(Phase phase, String name, String detail, long size, long sent, List<StreamScreens.Status> screens, long positionMs, long lengthMs,
                 long targetMs, int seekArrivals, int seekFailures) {
+        this(phase, name, detail, size, sent, screens, positionMs, lengthMs, targetMs, seekArrivals, seekFailures, null);
+    }
+    StreamState(Phase phase, String name, String detail, long size, long sent, List<StreamScreens.Status> screens, long positionMs, long lengthMs,
+                long targetMs, int seekArrivals, int seekFailures, StreamSource.Preparing preparing) {
+        this.preparing = preparing;
         this.phase = phase; this.name = name; this.detail = detail == null ? "" : detail; this.size = size; this.sent = sent;
         this.screens = Collections.unmodifiableList(screens); this.positionMs = positionMs; this.lengthMs = lengthMs;
         this.targetMs = targetMs; this.seekArrivals = seekArrivals; this.seekFailures = seekFailures;
@@ -38,7 +45,7 @@ final class StreamState {
         boolean shown = same && before.phase == Phase.LIVE;
         for (StreamScreens.Status status : screens) shown |= status.state.ready();
         return new StreamState(stopping ? Phase.STOPPING : shown ? Phase.LIVE : Phase.STARTING, session.name(), "", session.size(), session.bytesSent(), screens,
-            position, length, session.target(), session.seekArrivals(), session.seekFailures());
+            position, length, session.target(), session.seekArrivals(), session.seekFailures(), stopping ? null : session.preparing());
     }
     StreamState over(Phase how, String why) { return new StreamState(how, name, why, size, sent, Collections.emptyList(), 0, 0, -1, seekArrivals, seekFailures); }
 

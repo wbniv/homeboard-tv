@@ -20,7 +20,6 @@
     <string name="hb_folder_checking">"Checking…"</string>
     <string name="hb_folder_unknown">"Compatibility unknown until played"</string>
     <string name="hb_folder_can_prepare">"Appears suitable for preparation · playback unverified"</string>
-    <string name="hb_folder_unsupported">"Cannot prepare: unsupported tracks"</string>
     <string name="hb_folder_format">"This file type is not supported for Cast yet"</string>
     <string name="hb_folder_advisory">"Video checks are estimates; the screen confirms playback."</string>
     <string name="hb_folder_unavailable">"Cannot open this folder. Choose another folder or a file."</string>
@@ -131,4 +130,20 @@
     <string name="hb_stream_pair_full">"%1$s already has 8 paired phones. Remove one under Devices on the TV to pair this one."</string>
     <string name="hb_stream_edit_unavailable">"Couldn’t reach Homeboard on %1$s. Open it on the TV and try again."</string>
     <string name="hb_stream_this_tv">"this TV"</string>
+    <string name="hb_folder_will_convert">"Dolby audio will be converted to stereo · playback unverified"</string>
+    <string name="hb_folder_no_dolby_decoder">"This phone can’t convert Dolby audio · Homeboard TVs play it"</string>
+    <string name="hb_folder_cannot_prepare">"Cannot prepare: %1$s"</string>
+    <string name="hb_mkv_reason_audio">"%1$s audio"</string>
+    <string name="hb_mkv_reason_subtitles">"subtitles"</string>
+    <string name="hb_mkv_reason_audio_tracks">"%1$d audio tracks"</string>
+    <string name="hb_mkv_reason_video">"%1$s video"</string>
+    <string name="hb_mkv_reason_hdr">"HDR video"</string>
+    <string name="hb_mkv_reason_tracks">"unsupported tracks"</string>
+    <string name="hb_stream_converting">"Converting the Dolby audio to stereo"</string>
+    <string name="hb_stream_preparing_short">"Preparing the video"</string>
+    <string name="hb_stream_percent">"%1$d %%"</string>
+    <string name="hb_stream_time_left">"about %1$s left"</string>
+    <string name="hb_stream_minutes">"%1$d min"</string>
+    <string name="hb_stream_hours_minutes">"%1$d h %2$02d min"</string>
+    <string name="hb_stream_under_minute">"under a minute"</string>
 </resources>

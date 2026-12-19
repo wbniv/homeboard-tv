@@ -53,10 +53,12 @@ final class ScreenCodecs {
 
     /** Why a screen cannot play the video: which codec, and whether it is the picture or the sound. Null when it can or nobody knows. */
     static final class Cannot {
-        final boolean video; final String codec;
-        Cannot(boolean video, String codec) { this.video = video; this.codec = codec; }
+        final boolean video; final String codec; private final int words;
+        Cannot(boolean video, String codec) { this(video, codec, video ? R.string.hb_stream_cannot_play_codec_video : R.string.hb_stream_cannot_play_codec_audio); }
+        /** Words of their own, such as "Cannot prepare: %1$s" for an MKV refused for its subtitles; {@code codec} fills them in. */
+        Cannot(boolean video, String codec, int words) { this.video = video; this.codec = codec; this.words = words; }
         /** The row's words: "Can't play H.265 video". */
-        int words() { return video ? R.string.hb_stream_cannot_play_codec_video : R.string.hb_stream_cannot_play_codec_audio; }
+        int words() { return words; }
     }
 
     /** For a Cast screen of this model: what it certainly cannot play of this video, or null. */

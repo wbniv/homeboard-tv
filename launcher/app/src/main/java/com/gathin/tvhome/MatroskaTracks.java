@@ -7,7 +7,8 @@ import java.nio.channels.FileChannel;
 
 /** Reads the Matroska Tracks declarations independently of platform codec support. */
 final class MatroskaTracks {
-    private static final long SEGMENT = 0x18538067L, TRACKS = 0x1654ae6bL, ENTRY = 0xaeL, TYPE = 0x83L, CODEC = 0x86L;
+    private static final long SEGMENT = 0x18538067L, TRACKS = 0x1654ae6bL, ENTRY = 0xaeL, TYPE = 0x83L, CODEC = 0x86L,
+        VIDEO = 0xe0L, COLOUR = 0x55b0L, TRANSFER = 0x55baL, MASTERING = 0x55d0L, ENCODINGS = 0x6d80L, ENCODING = 0x6240L, ENCRYPTION = 0x5035L;
     private MatroskaTracks() { }
     private static final class Element { long id, start, end; }
     private static long variable(FileChannel in, boolean id) throws IOException {
@@ -29,9 +30,21 @@ final class MatroskaTracks {
     }
     /** Accept only exactly one declared video and one declared audio; reject all other track types. */
     static boolean simpleAudioVideo(FileChannel in) throws IOException {
-        Element tracks = tracksElement(in);
-        return tracks != null && tracks(in, tracks.end);
+        Summary tracks = read(in);
+        return tracks != null && tracks.video == 1 && tracks.audio == 1 && tracks.subtitles == 0 && tracks.other == 0;
     }
+
+    /** What a file's Tracks element declares: how many tracks of each type, the first video and audio CodecIDs, and whether the video is HDR. */
+    static final class Summary {
+        int video, audio, subtitles, other;
+        /** The CodecID of the first video and of the first audio track, such as "V_MPEG4/ISO/AVC" and "A_EAC3"; null where there is none. */
+        String videoCodec, audioCodec;
+        /** The first video track declares a PQ or HLG transfer, or HDR mastering metadata. */
+        boolean hdr;
+        /** A track declares encrypted content. */
+        boolean encrypted;
+    }
+
     /** The Tracks element, with the channel at its first child; null when the file has none. */
     private static Element tracksElement(FileChannel in) throws IOException {
         in.position(0); long length = in.size(); Element segment = null; int elements = 0;
@@ -48,53 +61,81 @@ final class MatroskaTracks {
         }
         return null;
     }
+
     /** The CodecID of the first video track and of the first audio track, such as "V_MPEGH/ISO/HEVC" and "A_EAC3"; null where there is none. */
     static String[] codecIds(FileChannel in) throws IOException {
-        String[] found = new String[2];
+        Summary tracks = read(in);
+        return tracks == null ? new String[2] : new String[] {tracks.videoCodec, tracks.audioCodec};
+    }
+
+    /** Every TrackEntry in the Tracks element; null when the file has no Tracks element. Throws on a malformed one. */
+    static Summary read(FileChannel in) throws IOException {
         Element tracks = tracksElement(in);
-        if (tracks == null) return found;
-        int entries = 0;
+        if (tracks == null) return null;
+        Summary found = new Summary(); int entries = 0;
         while (in.position() < tracks.end && entries < 1000) {
             Element e = element(in, tracks.end, false);
-            if (e.id == ENTRY) {
-                entries++; int type = -1; String codec = null; int elements = 0;
-                while (in.position() < e.end && ++elements <= 1000) {
-                    Element field = element(in, e.end, false); long size = field.end - field.start;
-                    if (field.id == TYPE && size == 1) { ByteBuffer b = ByteBuffer.allocate(1); if (in.read(b) != 1) throw new EOFException(); type = b.array()[0] & 255; }
-                    else if (field.id == CODEC && size > 0 && size <= 64) {
-                        ByteBuffer b = ByteBuffer.allocate((int) size); while (b.hasRemaining()) if (in.read(b) < 0) throw new EOFException();
-                        codec = new String(b.array(), java.nio.charset.StandardCharsets.US_ASCII).replace("\0", "");
-                    }
-                    in.position(field.end);
-                }
-                if (type == 1 && found[0] == null) found[0] = codec; else if (type == 2 && found[1] == null) found[1] = codec;
-            }
+            if (e.id == ENTRY) { entries++; entry(in, e.end, found); }
             in.position(e.end);
         }
         return found;
     }
-    private static boolean tracks(FileChannel in, long end) throws IOException {
-        int video = 0, audio = 0, entries = 0;
-        while (in.position() < end && entries < 1000) {
-            Element e = element(in, end, false);
-            if (e.id == ENTRY) {
-                entries++; int type = trackType(in, e.end);
-                if (type == 1) video++; else if (type == 2) audio++; else return false;
-            }
-            in.position(e.end);
-        }
-        return in.position() == end && entries == 2 && video == 1 && audio == 1;
-    }
-    private static int trackType(FileChannel in, long end) throws IOException {
-        int type = -1, elements = 0;
+
+    private static void entry(FileChannel in, long end, Summary found) throws IOException {
+        int type = -1, types = 0, elements = 0; String codec = null; boolean hdr = false, encrypted = false;
         while (in.position() < end && ++elements <= 1000) {
-            Element e = element(in, end, false);
-            if (e.id == TYPE) {
-                long size = e.end - e.start; if (type != -1 || size != 1) return -1;
-                ByteBuffer b = ByteBuffer.allocate(1); if (in.read(b) != 1) throw new EOFException(); type = b.array()[0] & 255;
+            Element field = element(in, end, false); long size = field.end - field.start;
+            if (field.id == TYPE) { types++; type = size == 1 ? (int) unsigned(in, size) : -1; }
+            else if (field.id == CODEC && size > 0 && size <= 64) {
+                ByteBuffer b = ByteBuffer.allocate((int) size); while (b.hasRemaining()) if (in.read(b) < 0) throw new EOFException();
+                codec = new String(b.array(), java.nio.charset.StandardCharsets.US_ASCII).replace("\0", "");
             }
-            in.position(e.end);
+            else if (field.id == VIDEO) hdr = hdr(in, field.end);
+            else if (field.id == ENCODINGS) encrypted = encrypted(in, field.end, 0);
+            in.position(field.end);
         }
-        return type;
+        if (types != 1) type = -1;
+        if (type == 1) { if (found.video++ == 0) { found.videoCodec = codec; found.hdr = hdr; } }
+        else if (type == 2) { if (found.audio++ == 0) found.audioCodec = codec; }
+        else if (type == 0x11) found.subtitles++;
+        else found.other++;
+        found.encrypted |= encrypted;
+    }
+
+    /** Video / Colour: TransferCharacteristics 16 (PQ, HDR10) or 18 (HLG), or MasteringMetadata. */
+    private static boolean hdr(FileChannel in, long end) throws IOException {
+        int elements = 0;
+        while (in.position() < end && ++elements <= 1000) {
+            Element field = element(in, end, false);
+            if (field.id == COLOUR) {
+                int inner = 0;
+                while (in.position() < field.end && ++inner <= 1000) {
+                    Element colour = element(in, field.end, false); long size = colour.end - colour.start;
+                    if (colour.id == MASTERING) return true;
+                    if (colour.id == TRANSFER && size >= 1 && size <= 8) { long transfer = unsigned(in, size); if (transfer == 16 || transfer == 18) return true; }
+                    in.position(colour.end);
+                }
+            }
+            in.position(field.end);
+        }
+        return false;
+    }
+
+    /** ContentEncodings / ContentEncoding / ContentEncryption, at any depth up to three. */
+    private static boolean encrypted(FileChannel in, long end, int depth) throws IOException {
+        int elements = 0;
+        while (in.position() < end && ++elements <= 1000) {
+            Element field = element(in, end, false);
+            if (field.id == ENCRYPTION) return true;
+            if (field.id == ENCODING && depth < 3 && encrypted(in, field.end, depth + 1)) return true;
+            in.position(field.end);
+        }
+        return false;
+    }
+
+    private static long unsigned(FileChannel in, long size) throws IOException {
+        ByteBuffer b = ByteBuffer.allocate((int) size); while (b.hasRemaining()) if (in.read(b) < 0) throw new EOFException();
+        long value = 0; for (byte x : b.array()) value = (value << 8) | (x & 255);
+        return value;
     }
 }

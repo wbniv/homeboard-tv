@@ -228,7 +228,7 @@ What it shows:
 
 | Need | Media3 Transformer | libvlc (already shipped) | FFmpegKit-style fork |
 |---|---|---|---|
-| Read MKV with AC‑3/E‑AC‑3 | Demuxes (Media3's own Matroska extractor) but decodes only with the phone's MediaCodec decoders; Transformer does not use ExoPlayer's software decoder modules. Pixel AC‑3/E‑AC‑3 decoders: unverified. | Yes: VLC's own demuxer and FFmpeg decoders (E‑AC‑3 strings present in `libvlc.so`). | Yes. |
+| Read MKV with AC‑3/E‑AC‑3 | Demuxes (Media3's own Matroska extractor) but decodes only with the phone's MediaCodec decoders; Transformer does not use ExoPlayer's software decoder modules. Pixel 8 Pro AC‑3/E‑AC‑3 decoders: **yes**, Dolby's `c2.dolby.eac3.decoder.ac3` and `.eac3`; no DTS decoder (`platform-facts`, 2026‑12‑19, in the [Dolby audio plan](../plans/2026-12-19-mkv-dolby-audio.md), finding 1). Chosen for AC‑3/E‑AC‑3 → AAC on 2026‑12‑19. | Yes: VLC's own demuxer and FFmpeg decoders (E‑AC‑3 strings present in `libvlc.so`). | Yes. |
 | AC‑3/E‑AC‑3 → AAC, video copied | Only if the device decodes AC‑3; then transmux video and encode AAC. | `#transcode{acodec=mp4a}:std{mux=mp4}` appears possible: transcode, MP4 muxer and file output are in the shipped `libvlc.so`. Untested. | Yes (`-c:v copy -c:a aac`). |
 | HEVC → H.264 | Hardware decode and encode on the phone (MediaCodec): practical speed. | x264 software encode is in the binary; on a phone CPU it is slow for 1080p. | Software (x264, GPL build) unless built with MediaCodec. |
 | Two audio tracks | One audio track per output item (single audio renderer). | Can keep or select; untested. | Yes. |
@@ -335,6 +335,75 @@ The 0.1.346 bump (`5891e0b`) had no deployment: its deploy stopped before submit
 | 19:07–19:09 | `J‑98e8acc9e428` Nest observer | The Default Media Receiver stayed loaded and idle after the clip ended. `CastScreen.ended()` calls `finish()`, which disconnects but does not stop the receiver app, so the Nest stays on the receiver's idle screen instead of returning to Backdrop. The coordinator cannot attribute that session and fences the Nest. Open: [TODO](../../TODO.md). Fixed in `1b09824` (2026‑12‑19): an ended video closes the receiver; device check with the next deploy. |
 | 19:20 | `J‑243a8f687942` Nest readd, `J‑ac6fddde426e` status | Readd completed; Nest Backdrop, 76 %, not muted. Whether the readd or the receiver's own idle timeout closed the receiver app is not recorded. |
 | 19:20 | `task chromecast:devices` | Pixel disconnected again, last battery 11 %. Stopped here, as instructed, rather than retrying. |
+
+### Receiver close check, 2026‑12‑19 (0.1.351)
+
+The [TODO](../../TODO.md) `[verify]` steps for `1b09824` (an ended or stopped video closes the receiver app), on 0.1.351
+(`J‑ece965c33947`, bytes verified; the job reads `install-foreground-changed` because the phone was in use). Group
+`G‑7a894de9e698`: Pixel recording on `StreamFixture_H264Aac` (`h264_aac.mkv`, 29 s), the kitchen Nest observing every
+5.1 s. Times are UTC.
+
+1. `task chromecast:cast:receiver-status DEVICE=nest-14cbd06f-a0d2-a5e5-b826-0acf6c04a1e4` reads Backdrop.
+
+    ```
+    ▱ nest-14cbd06f-a0d2-a5e5-b826-0acf6c04a1e4: receiver observation (J-0db7df5fed55)
+      Applications: Backdrop
+      Volume: 76%
+      Media: none
+    ```
+
+    PASS (02:55:29Z).
+
+2. Stream a short clip from the Pixel to the kitchen Nest and let it end. The page remembered Bedroom TV, and the first
+   play (02:57) went there alone; the kitchen was then added, so plays 1 and 2 ran on the kitchen and Bedroom TV
+   together. A tap of mine meant for the screen dialog landed on the kitchen's volume slider after the dialog had
+   closed (frames lag about 20 s) and set that video's volume to 7 %; the Nest's own volume stayed 76 % (step 5).
+   PASS.
+
+3. Within 10 s of the end, the receiver is gone. Nest observer `J‑6a1f7658d5af`, changes only:
+
+    ```
+    02:56:09 (None, 'no-active-application', (), 'observed')
+    03:00:16 ('CC1AD845', 'observed', (('PLAYING', None),), 'observed')
+    03:00:47 (None, 'no-active-application', (), 'observed')
+    03:02:34 ('CC1AD845', 'observed', (('PLAYING', None),), 'observed')
+    03:03:06 (None, 'no-active-application', (), 'observed')
+    03:05:04 ('CC1AD845', 'observed', (('PLAYING', None),), 'observed')
+    03:05:24 (None, 'no-active-application', (), 'observed')
+    last app sample 03:00:41.98 PLAYING 26.6 -> first no-app 03:00:47.16
+    last app sample 03:03:00.95 PLAYING 26.5 -> first no-app 03:03:06.12
+    last app sample 03:05:19.69 PLAYING 16.4 -> first no-app 03:05:24.90
+    sample interval min/median/max 5.1 5.1 5.2
+    ```
+
+    PASS: plays 1 and 2 ended naturally at about 29 s and the receiver app was gone by the next sample, at most 5.2 s
+    after 26.5 s, so within about 3 s of the end. On 2026‑12‑18 it stayed loaded for over 2 minutes.
+
+4. Cleanup completed, no `external-session-ownership-unknown` fence, no readd needed. `correlation.json`:
+   `"cleanup_complete": true`; group status `Cleanup: verified`; `task chromecast:status` straight after: Nest
+   `ready`, `unowned`. PASS, with one harness note: the Nest member ended `recovery-required` /
+   `cleanup-unverified` (`DeadlineExpired`, stage `wait-for-group-senders`). Its 600 s window (`duration: 600` in my
+   recipe) ended at about 03:06:09, before the phone member finished at 03:06:57 after my late `phone-cast:finish`,
+   so its 30 s wait for the group's senders ran out. That is test timing, not the receiver: the next read below was
+   Backdrop with no readd. Next time finish the group well inside its duration.
+
+5. Stream again, press Stop on the phone mid‑video. Play 3 started 03:05:04; Stop at position 16.4 s (of 29 s); the
+   receiver app was gone at the next sample, 03:05:24.90. Afterwards:
+
+    ```
+    ▱ nest-14cbd06f-a0d2-a5e5-b826-0acf6c04a1e4: receiver observation (J-392141b578d5)
+      Applications: Backdrop
+      Volume: 76%
+      Media: none
+    ```
+
+    PASS. A first Stop attempt (03:03:27) landed after play 2 had already ended, so it counts as a second natural end.
+
+**Not checked:** Bedroom TV (Cast1) also played all three, but its enrolment refuses `cast-receiver-status`
+(`Workflow is unsupported by selected enrollment`), so only the phone's "The stream ended" was seen for it.
+**Found:** an alias relaunch (`input:launch` `StreamFixture_LongH264Aac`, outcome `delivered-to-top`) on a page whose
+stream had ended kept `h264_aac.mkv`, although the 18 December `onNewIntent` fix is in 0.1.351; [TODO](../../TODO.md).
+Evidence: `~/tmp/nest-close-evidence/G-7a894de9e698` (private, not committed).
 
 **Made for the Pixel steps.** The 15 December runs failed when the system picker took the foreground
 (`target-process-unverified`) and when a tap changed activity (`target-process-changed`). The debug build

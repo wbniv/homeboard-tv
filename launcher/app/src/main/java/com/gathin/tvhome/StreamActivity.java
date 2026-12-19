@@ -56,7 +56,7 @@ public class StreamActivity extends Activity {
     private static final int PICK = 41, NOTIFICATIONS = 42, PICK_FOLDER = 43;
     private static final ScreenApprovals APPROVALS = new ScreenApprovals(SystemClock::elapsedRealtime);
     static ScreenApprovals approvals() { return APPROVALS; }
-    private static final int MUTED = 0xFFB5C6CD, ACCENT = 0xFF8FE3C7, ACCENT_DARK = 0xFF06241A, TEXT = 0xFFEDF5F7, DISC = 0xFF1C2B38, LINE = 0xFF2B3A47, TROUBLE = 0xFFFFB4A2;
+    private static final int MUTED = 0xFFB5C6CD, ACCENT = 0xFF8FE3C7, ACCENT_DARK = 0xFF06241A, TEXT = 0xFFEDF5F7, DISC = 0xFF1C2B38, LINE = 0xFF2B3A47, TROUBLE = 0xFFFFB4A2, PREPARING = 0xFFF2C94C;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable refresh = new Runnable() { @Override public void run() { APPROVALS.tick(); show(); handler.postDelayed(this, StreamService.state().targetMs >= 0 ? 250 : 1000); } };   // quicker while a jump is on its way; paired TVs that are not open are retried only while this page is in front
@@ -84,9 +84,13 @@ public class StreamActivity extends Activity {
     /** The chosen video's codecs, read when it is chosen; unknown until then, or when they cannot be read. */
     private VideoCodecs codecs = VideoCodecs.UNKNOWN;
     private int codecsRevision;
-    private int inputError, selectionAssessment, selectionRevision;
+    private int inputError, selectionRevision;
+    /** The folder list's words for the chosen MKV ("Dolby audio will be converted to stereo"), or null; and the plan they come from. */
+    private String selectionAssessment;
+    private MkvPlan selectionPlan;
     private boolean checkingSelection, replaceWhenChecked;
-    private TextView title, target, fileName, fileMeta, status, cardHeader;
+    private TextView title, target, fileName, fileMeta, status, cardHeader, prepareWords;
+    private android.widget.ProgressBar prepareBar;
     private ActionButton choose, chooseAnother, start, destination, add, change;
     /** The chosen video and what acts on it live in one card, its screens in another; choosing a different video is a separate section below. */
     private LinearLayout nowCard, screensCard, screenRows;
@@ -139,6 +143,9 @@ public class StreamActivity extends Activity {
         chooseAnother = new ActionButton(R.drawable.ic_stream_choose, false); chooseAnother.setLabel(getString(R.string.hb_stream_choose_another)); chooseAnother.setOnClickListener(v -> pick());   // works while streaming: the new video replaces the old
         fileName = line("", 18, true); fileName.setMaxLines(2); fileName.setEllipsize(TextUtils.TruncateAt.MIDDLE);   // a long name keeps its start and its extension
         fileMeta = line("", 14, false); fileMeta.setTextColor(MUTED);
+        prepareBar = new android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); prepareBar.setMax(100);   // a long film's conversion takes minutes: it shows it moving
+        prepareBar.setProgressTintList(android.content.res.ColorStateList.valueOf(PREPARING)); prepareBar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(LINE));
+        prepareWords = line("", 14, false); prepareWords.setTextColor(MUTED);
         resume = new StreamResume(this);
         resumeRow = new LinearLayout(this); resumeRow.setGravity(Gravity.CENTER_VERTICAL);   // a video that stopped part-way: where it picks up, and the way to start over
         resumeWords = line("", 14, false); resumeWords.setTextColor(ACCENT);
@@ -151,7 +158,7 @@ public class StreamActivity extends Activity {
         cardHeader = heading("");
         nowCard = card();
         nowCard.setClipChildren(false);   // the scrubber's time bubble rises over the line above it
-        for (View v : new View[]{cardHeader, fileName, fileMeta, resumeRow, vtr, start}) nowCard.addView(v, spaced(v == start ? 12 : v == resumeRow ? 4 : 0));
+        for (View v : new View[]{cardHeader, fileName, fileMeta, prepareBar, prepareWords, resumeRow, vtr, start}) nowCard.addView(v, spaced(v == start ? 12 : v == resumeRow || v == prepareBar ? 4 : 0));
         screensCard = card();
         screenRows = new LinearLayout(this); screenRows.setOrientation(LinearLayout.VERTICAL);
         add = new ActionButton(R.drawable.ic_stream_add, false); add.setLabel(getString(R.string.hb_stream_add)); add.setOnClickListener(v -> chooseScreens(Choosing.ADD));
@@ -264,7 +271,7 @@ public class StreamActivity extends Activity {
         StreamState now = StreamService.state();
         if (now.running()) { for (StreamScreens.Status s : now.screens) if (!s.state.over() && s.id.startsWith(ScreenFinder.CAST)) return true; return false; }
         for (String id : selected) if (id.startsWith(ScreenFinder.CAST)) return true;
-        return false;
+        return checkGuardPassed && checkingChosen();   // no answer came, so that TV plays through its Cast screen
     }
 
     private void selectVideo(Uri chosen) {
@@ -273,24 +280,31 @@ public class StreamActivity extends Activity {
         show();
     }
 
-    /** The folder list, the file picker and Share all get the same advisory check. */
+    /**
+     * The folder list, the file picker and Share all get the same advisory check. An MKV's plan is read whatever screens are chosen, so that a
+     * Cast screen that cannot have it says why in the list of screens (docs/plans/2026-12-19-mkv-dolby-audio.md).
+     */
     private void checkSelection() {
-        int revision = ++selectionRevision; selectionAssessment = 0; checkingSelection = false; replaceWhenChecked = false;
-        if (video == null || !castInvolved() || !CastPlaybackRules.mkv(videoName)) return;
-        Uri checked = video; checkingSelection = true; selectionAssessment = R.string.hb_folder_checking;
+        int revision = ++selectionRevision; selectionAssessment = null; selectionPlan = null; checkingSelection = false; replaceWhenChecked = false;
+        if (video == null || !CastPlaybackRules.mkv(videoName)) return;
+        Uri checked = video; checkingSelection = true; selectionAssessment = getString(R.string.hb_folder_checking);
+        android.content.Context app = getApplicationContext();
         new Thread(() -> {
-            int result;
-            try { result = MkvPreparation.eligible(getApplicationContext(), checked) ? R.string.hb_folder_can_prepare : R.string.hb_folder_unsupported; }
-            catch (Exception unavailable) { result = R.string.hb_folder_unknown; }
-            final int assessment = result;
+            MkvPlan plan = null; String words;
+            try { plan = MkvPreparation.plan(app, checked); words = plan.label(app); }
+            catch (Exception unavailable) { words = app.getString(R.string.hb_folder_unknown); }
+            final MkvPlan found = plan; final String assessment = words;
             handler.post(() -> {
                 if (revision != selectionRevision || isFinishing() || isDestroyed()) return;
-                checkingSelection = false; selectionAssessment = assessment;
+                checkingSelection = false; selectionAssessment = assessment; selectionPlan = found;
                 if (replaceWhenChecked) { replaceWhenChecked = false; if (StreamService.state().running()) begin(); }
                 show();
             });
         }, "selected-video-check").start();
     }
+
+    /** The chosen MKV cannot be prepared for Cast screens, and one is involved. */
+    private boolean refusedForCast() { return selectionPlan != null && selectionPlan.refused() && castInvolved(); }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         if (result != RESULT_OK || data == null || data.getData() == null) return;
@@ -323,7 +337,9 @@ public class StreamActivity extends Activity {
 
     /** What this screen certainly cannot play of the chosen video, or null. Only Cast screens are known; a Homeboard TV is unknown. */
     private ScreenCodecs.Cannot cannot(ScreenFinder.Found found) {
-        return found.cast() ? ScreenCodecs.cast(finder.model(found.id), codecs) : null;
+        if (!found.cast()) return null;
+        if (selectionPlan != null && selectionPlan.refused()) return selectionPlan.cannot(this);   // an MKV that cannot be prepared reaches no Cast screen
+        return ScreenCodecs.cast(finder.model(found.id), codecs);
     }
 
     /** "kitchen: Can't play H.265 video" for the first chosen screen that cannot play the video, before a stream starts; null otherwise. */
@@ -338,9 +354,9 @@ public class StreamActivity extends Activity {
 
     /** Starts the chosen video on the chosen screens or, while a stream runs, on the screens it has. */
     private void begin() {
-        if (video == null || remote == null || checkingSelection || selectionAssessment == R.string.hb_folder_unsupported) return;
+        if (video == null || remote == null || checkingSelection || refusedForCast()) return;
         if (castInvolved() && !CastPlaybackRules.supported(videoName) && !CastPlaybackRules.mkv(videoName)) { inputError = R.string.hb_stream_compatible; show(); return; }
-        selectionAssessment = 0;
+        selectionAssessment = null;
         boolean running = StreamService.state().running();
         try {
             if (!running) {
@@ -388,6 +404,9 @@ public class StreamActivity extends Activity {
         long shownSize = running && now.size > 0 ? now.size : videoSize;
         StreamScreens.Status main = now.main();
         boolean preparing = running && !now.showing() && main != null && main.state == StreamScreens.State.PREPARING;
+        StreamSource.Preparing progress = running ? now.preparing : null;   // also while a Homeboard TV already plays and a Cast screen waits
+        show(prepareBar, progress != null); show(prepareWords, progress != null);
+        if (progress != null) { prepareBar.setProgress(progress.percent); prepareWords.setText(StreamService.preparing(this, progress)); }
         cardHeader.setText(preparing ? R.string.hb_stream_preparing_title : running ? R.string.hb_stream_now_streaming : R.string.hb_stream_selected);
         fileName.setText(shownName);
         fileMeta.setText(!running && castInvolved() && CastPlaybackRules.mkv(shownName) ? getString(R.string.hb_stream_mkv_notice, size(shownSize))
@@ -398,7 +417,7 @@ public class StreamActivity extends Activity {
         resumeToggle.setText(fromStart ? getString(R.string.hb_stream_resume_at, clock(stoppedAt)) : getString(R.string.hb_stream_start_over));
         start.setLabel(getString(R.string.hb_stream_start, chosenNames()));
         show(start, !running && !selected.isEmpty());
-        start.setEnabled(remote != null && remote.canStart() && video != null && allReady() && !checkingSelection && selectionAssessment != R.string.hb_folder_unsupported);
+        start.setEnabled(remote != null && remote.canStart() && video != null && allReady() && !checkingSelection && !refusedForCast());
         showVtr(now); showScreens(now);
         status.setText(words(now, preparing)); show(status, status.length() > 0);
         if (chooser != null) chooser.update();
@@ -424,9 +443,9 @@ public class StreamActivity extends Activity {
     private String words(StreamState now, boolean preparing) {
         if (now.phase == StreamState.Phase.STOPPING) return getString(R.string.hb_stream_stopping);
         if (waitingForCheck) return getString(R.string.hb_stream_checking);
-        if (preparing) return getString(R.string.hb_stream_preparing);
+        if (preparing) return now.preparing != null ? "" : getString(R.string.hb_stream_preparing);   // the card shows how far it has got
         if (inputError != 0) return getString(inputError);
-        if (selectionAssessment != 0) return getString(selectionAssessment);
+        if (selectionAssessment != null && (castInvolved() || selectionPlan != null && selectionPlan.refused())) return selectionAssessment;
         String cannot = now.running() ? null : chosenCannot();
         if (cannot != null) return cannot;
         if (now.phase == StreamState.Phase.ENDED) return getString(R.string.hb_stream_stopped);
@@ -539,7 +558,11 @@ public class StreamActivity extends Activity {
         if (s.state == StreamScreens.State.FAILED && !s.detail.isEmpty()) return s.detail;
         int word;
         switch (s.state) {
-            case PREPARING: word = R.string.hb_stream_preparing_title; break;
+            case PREPARING: {
+                StreamSource.Preparing progress = StreamService.state().preparing;   // "Preparing video · 37 %"
+                if (progress != null) return getString(R.string.hb_stream_preparing_title) + " · " + getString(R.string.hb_stream_percent, progress.percent);
+                word = R.string.hb_stream_preparing_title; break;
+            }
             case CONNECTING: word = R.string.hb_stream_starting; break;
             case BUFFERING: word = R.string.hb_stream_buffering; break;
             case PLAYING: word = R.string.hb_stream_playing; break;
