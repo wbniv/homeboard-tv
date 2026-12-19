@@ -36,7 +36,7 @@ public class CleanupInfoProbeActivity extends MainActivity {
         new Handler().postDelayed(()->{JSONObject result=new JSONObject();try{
             call("homeSettings");Object menu=get(this,"activeMenu");String[] labels=(String[])get(menu,"labels");int index=Arrays.asList(labels).indexOf(getString(R.string.hb_cleanup_title));
             if(index<0)throw new IllegalStateException("Settings entry missing");select(menu,index);
-            String content=text((View)get(this,"overlay"));if(!content.contains(getString(R.string.hb_cleanup_intro))||!content.contains("task cleanup:serve"))throw new IllegalStateException("Instructions not rendered");
+            String content=text((View)get(this,"overlay"));if(!content.contains(getString(R.string.hb_cleanup_intro))||!content.contains(getString(R.string.hb_cleanup_setup)))throw new IllegalStateException("Instructions not rendered");
             long down=android.os.SystemClock.uptimeMillis();
             dispatchKeyEvent(new android.view.KeyEvent(down,down,android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_BACK,0));
             dispatchKeyEvent(new android.view.KeyEvent(down,down+80,android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_BACK,0));
