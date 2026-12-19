@@ -105,7 +105,7 @@ dependencies {
     implementation 'com.google.android.gms:play-services-cast-framework:21.2.0'
     implementation 'androidx.media3:media3-exoplayer:1.4.1'
     implementation 'androidx.media3:media3-session:1.4.1'
-    // VLC's engine for the video player: widest format coverage (LGPL-2.1, dynamically linked).
+    // VLC's engine for the video player: widest format coverage (its binary includes x264 and is GPL-2.0-or-later, so the APK is GPL-3.0-or-later; see THIRD_PARTY_NOTICES.md).
     implementation 'org.videolan.android:libvlc-all:3.7.2'
     implementation 'org.nanohttpd:nanohttpd:2.3.1'
     implementation 'com.google.zxing:core:3.5.4'

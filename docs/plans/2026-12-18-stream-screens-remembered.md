@@ -96,6 +96,17 @@ Homeboard, a setting or the coordinator:
   Will at the TV, so this waits for his go-ahead. If Cast1 announces after a fresh boot, the fault is the receiver's own
   restart path. A later fix for that could live in Homeboard: binding `CastReceiverService`, as
   [cleanyourtv's notes](../../vendor/cleanyourtv-cleanup/docs/TROUBLESHOOTING.md) describe. That is a separate decision.
+- **The restart has not happened yet (found 2026‑12‑18T23:31Z).** Job J‑6572b8c89c9a, which was meant to restart Cast1,
+  was an ordinary readd: its events show no `rebooting-device` or `awaiting-device-boot` phase, its `commands.json` is
+  empty and its receipt has no reboot record. The inspect after it (J‑52964963c0f9) reads an uptime of 963,539 s,
+  so Cast1 last booted at about 2026‑12‑07T19:51Z. Cast1 connects over TLS Wireless debugging, and the coordinator
+  refuses `REBOOT=true` on a TLS device unless `ACK_WIRELESS_DEBUG_LOSS=true` comes with it
+  (`scripts/wf_device/service.py` in the coordinator, the `readd` admission check), so an accepted job without that
+  flag cannot have carried a reboot. The two scans after it therefore show the receiver still stopped by the
+  12:23:43 force stop, not a fresh boot without discovery; that inspect has no `cast_core`, `mediashell`, mDNS or SSDP
+  line in its 1,172 log lines. The step is unchanged: `task chromecast:readd DEVICE=chromecast-test-01 REBOOT=true
+  ACK_WIRELESS_DEBUG_LOSS=true` (Will has approved a restart), an inspect within a few minutes of `ready` for the
+  receiver's start-up log, then the mDNS scan.
 
 ### As built (parts 1 and 2, 2026‑12‑18)
 
@@ -197,6 +208,23 @@ Homeboard, a setting or the coordinator:
     | J‑2944268c932a (saved in the coordinator's `docs/diagnostics/`) | Cast1, 2026‑12‑16 | pid 4325: a 300 s summary with `CastV2.Transport.Accept=15` and no `Cast.Discovery` line |
     | J‑2f35b0461cf9, J‑2a7b3738f613 | Cast1 | Remote: Cast settings at their defaults; force stop of Google Cast at 12:23:43 UTC; Home, Cast settings, Google Home and Audio output did not restart it; both sessions ended with no unresolved effects |
     | J‑e952fd373b4d | Cast1 | after the force stop: no `cast_core` or `mediashell` line in the log |
+    | J‑6572b8c89c9a | Cast1, 2026‑12‑19 | restart approved by Will (`readd REBOOT=true`, 06:2x +07:00); came back `ready` with Wireless debugging still on, **but did not reboot**: no reboot phase, no commands, no reboot record (it was submitted without `ACK_WIRELESS_DEBUG_LOSS=true`, which a TLS device needs for `REBOOT=true` to be accepted) |
+    | J‑52964963c0f9 | Cast1, 2026‑12‑18T23:29Z | uptime 963,539 s, last boot about 2026‑12‑07T19:51Z; no `cast_core`, `mediashell`, mDNS or SSDP line in 1,172 log lines; `mediashell` 508210640 still installed |
+
+    **Correction, 2026‑12‑18T23:31Z: there was no restart** (J‑6572b8c89c9a and J‑52964963c0f9 above; Cast1's uptime is 11 days). The paragraph below was written believing there had been one. Cast1 still has the receiver that was force-stopped at 12:23:43, so these scans say nothing about a fresh boot; the start-up log cannot be read because no start-up happened. A third scan at 2026‑12‑18T23:33:38Z matched them:
+
+    ```text
+    2026-12-18T23:33:38Z mDNS responders for _googlecast._tcp.local, _googlezone._tcp.local, _services._dns-sd._udp.local over 8 s
+    192.168.4.27   multicast and unicast PTR _googlecast._tcp.local  Chromecast-5e305387266b84a6639e50805d1f…
+    192.168.4.39   multicast and unicast PTR _googlecast._tcp.local  Google-Nest-Hub-Max-14cbd06fa0d2a5e5b82…
+    192.168.4.61
+      multicast PTR  _services._dns-sd._udp.local   _androidtvremote2._tcp.local
+      unicast   PTR  _services._dns-sd._udp.local   _adb-tls-connect._tcp.local
+    ```
+
+    (The 192.168.4.27 and .39 lines are abridged from their full PTR, SRV and TXT records; .61 is complete.)
+
+    After what was taken for a restart, two mDNS scans from the host (`mdns2.py`, 8 s each, 2026‑12‑18T23:24:45Z and about 23:27Z, 2 and 4 minutes after `ready`) saw 192.168.4.61 answer only `_androidtvremote2._tcp` and `_adb-tls-connect._tcp`, with **no `_googlecast`**; Project Room (192.168.4.27) and kitchen (192.168.4.39) announced as before. `cast-receiver-status` is not supported for Cast1's enrollment. ~~**Still FAIL after a fresh boot**, so the cause is not only the receiver's restart path: either the receiver does not start at boot on Cast1, or it starts without discovery.~~ (Withdrawn: there was no boot, see the correction above.) The receiver's start-up log is inside the last 1,000 lines only shortly after a boot; reading it is the next step after a real restart. **Still FAIL**, and still waiting on the restart.
 
     mDNS scan before the experiment (`~/tmp/cast1-cast/mdns2.py`, which queries both unicast and multicast and keeps
     every record):

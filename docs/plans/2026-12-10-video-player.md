@@ -29,7 +29,8 @@ and is currently unreachable.
 **One engine, one player screen, four ways in.**
 
 - **Engine: libvlc, VLC's own engine** (`org.videolan.android:libvlc-all:3.7.2`,
-  LGPL‑2.1). It is the newest 3.x whose AAR does not demand a newer `compileSdk`:
+  ~~LGPL‑2.1~~ **GPL‑2.0‑or‑later, corrected 2026‑12‑19**: the POM says LGPL‑2.1, but the shipped binary includes x264
+  and declares GPL‑2.0‑or‑later; see [third-party notices](../../THIRD_PARTY_NOTICES.md)). It is the newest 3.x whose AAR does not demand a newer `compileSdk`:
   3.7.3 onward declare `minCompileSdk` 36 or 37, and this project builds at 34 on
   Android Gradle Plugin 8.5.2, so a toolchain upgrade would be a separate change.
   3.7.8 (published 2026‑11‑23) is the newest overall; the 4.0 line is early-access
@@ -101,8 +102,12 @@ and is currently unreachable.
   must stop Homeboard's own screensaver and idle timer; the player requests audio
   focus, which pauses the podcast player, and the podcast does not restart when the
   video ends.
-- **Licence.** libvlc is LGPL‑2.1 and ships as dynamically linked `.so` files; the
-  app adds the notice and the source offer to its third-party notices (step 4).
+- **Licence.** ~~libvlc is LGPL‑2.1 and ships as dynamically linked `.so` files; the
+  app adds the notice and the source offer to its third-party notices (step 4).~~
+  **Corrected 2026‑12‑19:** libvlc 3.7.2's binary contains x264 and declares GPL‑2.0‑or‑later, so the APK is
+  distributed under GPL‑3.0‑or‑later terms (Will, 2026‑12‑19: accepted). The app's third-party notices say so and
+  point to the complete source. If libvlc is ever rebuilt without its GPL parts, revisit the TV cleanup's ADB
+  client and choose a permissive SPAKE2 library.
 - **Fixtures reach Cast1 without a coordinator file push** (it has none). The debug
   build carries generated clips as assets and a debug-only action that copies them
   into `Movies/Homeboard-fixtures` through `MediaStore`. The release build has none.
@@ -307,8 +312,8 @@ frame-rate matching, audio-only files, subtitle search).
    `broken` one shows the nothing-playable screen.
 3. **APK size and start-up cost.** Record APK size before and after libvlc with the
    two-ABI filter, the time to first frame for the H.264 fixture, and peak memory.
-4. **Licence notice.** The third-party notices contain the libvlc LGPL‑2.1 text and
-   source offer; the release APK contains the `.so` files and no fixtures.
+4. **Licence notice.** ~~The third-party notices contain the libvlc LGPL‑2.1 text and
+   source offer;~~ (2026‑12‑19: they state the GPL‑3.0‑or‑later distribution and the source location instead;)  the release APK contains the `.so` files and no fixtures.
 5. **Unit tests pass in `task check`:** `VideoStoreTest` (resume rules: under 30 s,
    over 95 %, key mismatch), `VideoErrorsTest` (engine events to messages),
    `VideoKeysTest` (seek steps and key map), `VideoLibraryTest` (MediaStore listing and

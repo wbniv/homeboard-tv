@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><title>Paired TVs on the stream page</title><style>*{box-sizing:border-box}body{margin:0;width:1440px;height:900px;overflow:hidden;background:#080d12;color:#edf5f7;font:15px/1.4 system-ui,"Segoe UI","Noto Sans","Noto Sans Thai",sans-serif}
+main{width:1440px;height:900px;overflow:hidden}
+h1{font-size:20px;margin:12px 30px 0}h1 small{font-weight:400;color:#b5c6cd;font-size:16px;margin-left:8px}
+.row{display:flex;gap:28px;padding:10px 30px 0}.col{width:330px;position:relative}
+.phone{width:330px;height:712px;border:2px solid #2b3a47;border-radius:28px;background:#101a23;padding:12px 14px;position:relative;overflow:hidden}
+.bar{display:flex;justify-content:space-between;font-size:12px;color:#b5c6cd;margin-bottom:8px}
+h2{font-size:18px;margin:0 0 8px}.card{background:#16222d;border:1px solid #2b3a47;border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.cap{font-size:11px;letter-spacing:.06em;color:#b5c6cd;font-weight:700;text-transform:uppercase}.name{font-size:15px;font-weight:700;margin:2px 0 2px}.meta{font-size:12px;color:#b5c6cd}
+.btn{border:1px solid #2b3a47;border-radius:12px;padding:10px;text-align:center;font-weight:600;background:#101a23;margin-top:8px;font-size:14px}.btn.main{background:#8fe3c7;color:#06241a;border-color:#8fe3c7}.btn.dis{opacity:.45}.two{display:flex;gap:8px}.two .btn{flex:1}
+.n{position:absolute;width:28px;height:28px;border-radius:50%;background:#ffcf5c;color:#1b1400;font-weight:800;display:grid;place-items:center;z-index:5;border:2px solid #080d12;left:-12px;top:300px}
+.dim{position:absolute;inset:0;background:#000a}.sheet{position:absolute;left:0;right:0;bottom:0;background:#1a2834;border-radius:22px 22px 0 0;padding:14px;border-top:1px solid #3a4d5c}
+.sc{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #2b3a47}.sc:first-of-type{border-top:0}.sc .t{flex:1;min-width:0}.sc .t div{font-weight:600;font-size:15px}.sc .t span{display:block;font-size:12px;color:#b5c6cd}
+.box{width:22px;height:22px;flex:none;border:2px solid #b5c6cd;border-radius:6px;display:grid;place-items:center;font-weight:800;font-size:13px}.box.on{background:#8fe3c7;border-color:#8fe3c7;color:#06241a}.off{opacity:.55}.ok{color:#8fe3c7!important}.warn{color:#ffcf5c!important}
+.kebab{flex:none;color:#b5c6cd;font-size:18px;width:18px;text-align:center}
+.toast{position:absolute;left:12px;right:12px;top:262px;background:#203443;border:1px solid #8fe3c7;border-radius:12px;padding:9px 11px;font-size:13px;z-index:3}
+.menu{position:absolute;right:30px;top:360px;line-height:1.9;background:#22333f;border:1px solid #3a4d5c;border-radius:10px;padding:8px 12px;font-size:13px;z-index:4;box-shadow:0 6px 18px #0008}
+.note{position:absolute;left:0;right:0;top:720px;font-size:13px;color:#b5c6cd;line-height:1.35}.note b{color:#edf5f7}
+mark{background:none;color:#ffcf5c;font-weight:700}</style></head><body><main><h1 id="h"></h1><div class="row" id="row"></div></main>
+<script>
+const th = document.documentElement.lang === 'th';
+const T = th ? {
+  h: 'TV ที่จับคู่ไว้ในหน้าสตรีม', hs: 'แผน 2026-12-19 · ภาพย่อจาก 384 × 790 dp',
+  title: 'สตรีมไปยังหน้าจอ', selected: 'วิดีโอที่เลือก', choose: 'เลือกหน้าจอ', cancel: 'ยกเลิก', use: 'ใช้',
+  scan: 'มีทีวีเครื่องอื่นที่ใช้ Homeboard หรือไม่ สแกนคิวอาร์โค้ดที่แถวบนสุดของทีวีเครื่องนั้น สแกนครั้งเดียวก็พอ',
+  connected: 'Homeboard · เชื่อมต่อแล้ว', cast: 'Cast · พร้อมใช้งาน',
+  castNotOpen: 'Cast · Homeboard ไม่ได้เปิดอยู่บนทีวีเครื่องนี้', notOpen: 'Homeboard ไม่ได้เปิดอยู่บนทีวีเครื่องนี้ เปิด Homeboard หรือเปิดทีวี',
+  castRemoved: 'Cast · ถูกลบออกที่ทีวีแล้ว สแกนโค้ดเพื่อจับคู่อีกครั้ง', castScan: 'Cast · สแกนโค้ดบนทีวีเครื่องนี้เพื่อใช้ Homeboard',
+  forget: 'แก้ไขแดชบอร์ดของทีวีเครื่องนี้<br>ลืมทีวีเครื่องนี้', paired: n => 'จับคู่กับ ' + n + ' แล้ว ต่อไปจะใช้ Homeboard บนทีวีเครื่องนี้เสมอ',
+  ready: n => 'พร้อมสตรีมไปยัง ' + n, stream: n => 'สตรีมไปยัง ' + n,
+  notes: ['<b>จับคู่แล้ว Homeboard เปิดอยู่</b> Cast1 และ Cast2 เล่นใน Homeboard โดยไม่ต้องสแกน ปุ่ม ⋮ มี “แก้ไขแดชบอร์ด” และ “ลืมทีวีเครื่องนี้”',
+          '<b>จับคู่แล้ว แต่ทีวีหลับหรือ Homeboard ไม่ได้อยู่หน้าจอ</b> Cast2 เล่นผ่าน Cast และบอกเหตุผล Cast1 ไม่มี Cast จึงเลือกไม่ได้',
+          '<b>ถูกลบออกที่ทีวี</b> Cast2 ยังเล่นผ่าน Cast ได้ แถวบอกให้สแกนเพื่อจับคู่อีกครั้ง',
+          '<b>โทรศัพท์เครื่องใหม่</b> ยังไม่รู้จักทีวีใด Cast2 ปรากฏด้วยชื่อ Cast สแกนครั้งเดียวแล้วจับคู่ทันที']
+} : {
+  h: 'Paired TVs on the stream page', hs: 'Plan 2026-12-19 · drawn smaller than 384 × 790 dp',
+  title: 'Stream to a screen', selected: 'Selected video', choose: 'Choose a screen', cancel: 'Cancel', use: 'Use',
+  scan: 'Another TV running Homeboard? Scan the QR code on its top row. Once is enough.',
+  connected: 'Homeboard · Connected', cast: 'Cast · Available',
+  castNotOpen: 'Cast · Homeboard isn’t open on this TV', notOpen: 'Homeboard isn’t open on this TV. Open it, or turn the TV on.',
+  castRemoved: 'Cast · Removed on the TV. Scan its code to pair again.', castScan: 'Cast · Scan its code to use Homeboard',
+  forget: 'Edit this TV’s dashboard<br>Forget this TV', paired: n => 'Paired with ' + n + '. It plays in Homeboard from now on.',
+  ready: n => 'Ready to stream to ' + n, stream: n => 'Stream to ' + n,
+  notes: ['<b>Paired, Homeboard open.</b> Cast1 and Cast2 play in Homeboard with no scan. ⋮ offers “Edit this TV’s dashboard” and “Forget this TV”.',
+          '<b>Paired, but the TV is asleep or Homeboard is not in front.</b> Cast2 plays through Cast and says why; Cast1 has no Cast, so it cannot be chosen.',
+          '<b>Removed on the TV.</b> Cast2 still plays through Cast; the row says how to pair again.',
+          '<b>A new phone.</b> It knows no TV yet, so Cast2 is listed by its Cast name. One scan pairs it at once.']
+};
+// rows: [name, detail, ticked, disabled, detailClass, kebab]
+const states = [
+  {rows: [['Cast2', T.connected, true, false, 'ok', true], ['Cast1', T.connected, false, false, 'ok', true], ['kitchen', T.cast]], picked: 'Cast2', menu: true},
+  {rows: [['Cast2', T.castNotOpen, true, false, 'warn', true], ['Cast1', T.notOpen, false, true, '', true], ['kitchen', T.cast]], picked: 'Cast2'},
+  {rows: [['Cast2', T.castRemoved, true, false, 'warn'], ['kitchen', T.cast]], picked: 'Cast2'},
+  {rows: [['Project Room', T.castScan, true, false], ['kitchen', T.cast]], picked: 'Project Room', toast: true},
+];
+document.getElementById('h').innerHTML = T.h + '<small>' + T.hs + '</small>';
+document.getElementById('row').innerHTML = states.map((s, i) => `<div class="col"><div class="n">${i + 1}</div>
+<div class="phone"><div class="bar"><span>20:14</span><span>Wi-Fi ▮▮▮</span></div><h2>${T.title}</h2>
+<div class="card"><div class="cap">${T.selected}</div><div class="name">The Traitors US S05E09.mkv</div><div class="meta">1.4 GB</div></div>
+<div class="meta">${T.ready(s.picked)}</div><div class="btn">${T.choose}</div><div class="btn main dis">${T.stream(s.picked)}</div>
+<div class="dim"></div>${s.toast ? `<div class="toast">✓ ${T.paired('Cast2')}</div>` : ''}${s.menu ? `<div class="menu">${T.forget}</div>` : ''}<div class="sheet"><h2>${T.choose}</h2>
+${s.rows.map(r => `<div class="sc${r[3] ? ' off' : ''}"><div class="box${r[2] ? ' on' : ''}">${r[2] ? '✓' : ''}</div><div class="t"><div>${r[0]}</div><span class="${r[4] || ''}">${r[1]}</span></div>${r[5] ? '<div class="kebab">⋮</div>' : ''}</div>`).join('')}
+<div class="sc"><div style="font-size:20px">▦</div><div class="t"><span>${T.scan}</span></div></div>
+<div class="two"><div class="btn">${T.cancel}</div><div class="btn main">${T.use}</div></div></div></div>
+<div class="note">${T.notes[i]}</div></div>`).join('');
+</script></body></html>
