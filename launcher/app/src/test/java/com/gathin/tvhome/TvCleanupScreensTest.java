@@ -279,6 +279,27 @@ public class TvCleanupScreensTest {
         assertTrue(adbd.closed);
     }
 
+    /** Robolectric has no network service discovery; here it finds nothing. */
+    @org.robolectric.annotation.Implements(android.net.nsd.NsdManager.class)
+    public static class FindsNothing {
+        @org.robolectric.annotation.Implementation protected void discoverServices(String type, int protocol, android.net.nsd.NsdManager.DiscoveryListener l) { }
+        @org.robolectric.annotation.Implementation protected void stopServiceDiscovery(android.net.nsd.NsdManager.DiscoveryListener l) { }
+    }
+
+    /** The real way in, with Homeboard's own session on the TV's own settings: on Cast1 this crashed, because opening the
+     *  session redrew the page inside its first drawing (0.1.366, 2026-12-19). */
+    @Test @Config(shadows = FindsNothing.class) public void choosingTheEntryOpensANewVisit() throws Exception {
+        ReflectionHelpers.setField(activity, "cleanupSession", null);
+        show();
+        assertNotNull(ReflectionHelpers.getField(activity, "cleanupSession"));
+        List<TextView> texts = new ArrayList<>();
+        collect(overlay(), texts, new ArrayList<>());
+        assertEquals("drawn once", 1, texts.stream().filter(t -> t.getText().toString().equals(activity.getString(R.string.hb_cleanup_setup_intro))).count());
+        assertNotNull("a button has focus", overlay().findFocus());
+        back();
+        assertNull(ReflectionHelpers.getField(activity, "cleanupSession"));
+    }
+
     @Test public void anotherAppEndsAConnectedVisit() throws Exception {
         connectedWith(review(true)); show();
         controller.pause().stop(); idle();

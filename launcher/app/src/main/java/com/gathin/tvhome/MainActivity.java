@@ -4049,7 +4049,15 @@ public class MainActivity extends NativeDashboardActivity {
         TvCleanupSession s = cleanupSession; cleanupSession = null; s.close();
     }
 
+    /** Starts the visit before anything is drawn: opening it changes its state, and a redraw then would be inside a drawing. */
+    private void openCleanupSession() {
+        boolean[] opening = {true};
+        cleanupSession = new TvCleanupSession(this, () -> { if (!opening[0] && cleanupShowing() && cleanupSession != null) drawCleanupInstructions(); });
+        try { cleanupSession.open(); } finally { opening[0] = false; }
+    }
+
     private void drawCleanupInstructions() {
+        if (TvCleanupScreens.ready(this) && cleanupSession == null) openCleanupSession();
         if (overlay != null) root.removeView(overlay);
         overlay = new FrameLayout(this); overlay.setBackgroundColor(paletteColors.scrim);
         LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
@@ -4057,10 +4065,6 @@ public class MainActivity extends NativeDashboardActivity {
         panel.setBackground(shape(paletteColors.raised, paletteColors.edge, 2));
         View focus;
         if (TvCleanupScreens.ready(this)) {
-            if (cleanupSession == null) {
-                cleanupSession = new TvCleanupSession(this, () -> { if (cleanupShowing() && cleanupSession != null) drawCleanupInstructions(); });
-                cleanupSession.open();
-            }
             focus = TvCleanupScreens.fill(this, panel, cleanupSession, new TvCleanupScreens.Ui() {
                 @Override public TextView text(String value, float size) { TextView t = MainActivity.this.text(value, size); t.setLineSpacing(0, 1.12f); return t; }
                 @Override public TextView button(String label, Runnable action) { return infoButton(label, action); }

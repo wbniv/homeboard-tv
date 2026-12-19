@@ -21,11 +21,14 @@ const focusBox=(label,move,n=10)=>{for(let i=0;i<=n;i++){if(label.test(focused(f
 /** Focus a button, then OK. Buttons are in one row (Right); lists are above them (Down reaches the row). */
 const press=(label,move='DPAD_RIGHT')=>{focusBox(label,move);keys(['DPAD_CENTER']);};
 
+const RING={centre:'840,465,240,50',UP:'700,130,520,60',RIGHT:'1200,510,190,60',DOWN:'700,885,520,60',LEFT:'530,510,190,60'};
 /** Homeboard's Home → Menu → Home settings → TV cleanup, as a person does it. */
 const openCleanup=()=>{
   launch('com.gathin.tvhome.MainActivity');
-  until('Home settings',f=>{if(/Home settings/i.test(ocr(f)))return true;keys(['MENU']);return false;});
-  press(/TV cleanup/i,'DPAD_DOWN');
+  /* Home settings is a ring: its name and page in the middle, OK turns the page, a direction opens that slice. */
+  until('Home settings',f=>{if(/Home settings/i.test(look(f,RING.centre)))return true;keys(['MENU']);return false;});
+  const way=until('TV cleanup on the ring',f=>{const at=['UP','RIGHT','DOWN','LEFT'].find(d=>/cleanup/i.test(look(f,RING[d])));if(at)return at;keys(['DPAD_CENTER']);return null;});
+  keys(['DPAD_'+way]);
 };
 const REPORT=/reviewed list for this model and build: 1 app/i;
 const report=()=>{const t=until('the read-only report',f=>{const t=ocr(f);if(/no reviewed list/i.test(t))fail('the rehearsal profile does not match this build: '+t);if(/Homeboard stopped/i.test(t))fail('the check stopped (logcat TvCleanup): '+t);return REPORT.test(t)&&t;});return t;};
