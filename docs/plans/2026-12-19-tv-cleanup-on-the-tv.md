@@ -486,6 +486,10 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
   (`config_deviceProvisioningPackage`) and refuses that app when the TV names one. Cast1 gives no name there, and
   its setup app has no "provision" in its name either: only the rule for names that suggest setup and the `com.google.*`
   rule keep it. Another maker's setup app needs a look by a person when its profile is reviewed.
+- **A release knows no rehearsal app.** In a release APK built from the branch (sha256 `4440ed1e…464f`), neither
+  `org.example.rehearsal` nor the names of the cleanup debug screens, nor the commands they send, occur in the code or
+  the manifest; two strings that belong there were found, so the search works. `task release` itself stops at a lint
+  error in `ScopeCaptureService.java`, which main has too: the APK was built with `:app:assembleRelease` alone.
 - **A test screen could delete a TV's real Android widgets.** Homeboard deletes every widget its layout does not mention,
   also when a screen resumes, and the cleanup probe had a layout of its own. Found in the source by another agent. Cast1's
   four dashboard pages show no "Widget unavailable" tile, so nothing on them was lost. A widget kept only in the undo
