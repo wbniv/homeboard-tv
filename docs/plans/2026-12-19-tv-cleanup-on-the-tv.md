@@ -326,6 +326,14 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
    ```
 
    **PASS**
+   Again with the fixes from the first Cast1 runs (steps 2, 4, 5 and 6 together):
+   ```
+   $ dev/container.sh run ./gradlew --no-daemon :app:testDebugUnitTest --tests 'com.gathin.tvhome.TvCleanup*' --tests 'com.gathin.tvhome.TvAdb*' --tests 'com.gathin.tvhome.PairingKeypad*' --tests 'com.gathin.tvhome.Cleanup*' --tests 'io.github.muntashirakon.*'
+   BUILD SUCCESSFUL in 5m 25s
+   CleanupPolicyTest 20 0 | PairingKeypadKeysTest 2 0 | TvAdbTest 12 0 | TvCleanupFlowTest 16 0 | TvCleanupInterimTest 3 0 | TvCleanupScreensTest 7 0 | TvCleanupSessionTest 8 0 | AdbStreamEndTest 6 0 | PairingCryptoTest 2 0
+   total 76 failed 0
+   ```
+   Each pair is tests, then failures. **PASS**
 5. Test: the Java policy and journal pass every case of `cleanup/tests/test_core.py` and `test_workflow.py`, read from
    the shared JSON fixtures; the Python tests still pass (`task cleanup:check`).
 
