@@ -323,7 +323,7 @@ public class StreamScreensTest {
             assertFalse(sound.get("a").muted); assertEquals(100, sound.get("a").level);
             a.observer.volume(true, 35, false, 0, false, true); assertEquals("another remote", 35, sound.get("a").level);
             a.observer.volume(true, 50, false, 0, false, false); assertEquals("a device's own volume keeps itself", 35, sound.get("a").level);
-            a.report(StreamScreens.State.ENDED); assertEquals(50, group.lastSound("a").level);
+            a.report(StreamScreens.State.ENDED); assertEquals("kept after the end", 35, group.lastSound("a").level);
         }
     }
     @Test public void aUsersChangeCancelsAVolumeNotYetGivenBack() {
@@ -333,6 +333,38 @@ public class StreamScreensTest {
             group.volume("a", "set", 60); s.observer.volume(true, 60, false, s.volumeGenerations.get(0), false, true);
             s.observer.volume(true, 60, false, 0, false, true);
             assertEquals("only the user's command was sent", 1, s.volumeGenerations.size());
+        }
+    }
+    /** A Homeboard TV reports mute as level 0 (NowPlaying.volume), which must not become the level Unmute gives back. */
+    @Test public void muteReportedAsLevelZeroKeepsTheLevelForUnmute() {
+        ScreenSound sound = ScreenSound.inMemory(); Screen a = new Screen();
+        try (StreamScreens group = new StreamScreens(() -> 0, sound)) {
+            group.add("a", "TV", a); a.report(StreamScreens.State.PLAYING);
+            a.observer.volume(true, 100, false, 0, false, true); a.observer.volume(true, 30, false, 0, false, true); a.observer.volume(true, 0, true, 0, false, true);
+            assertEquals(30, sound.get("a").level); assertTrue(sound.get("a").muted);
+        }
+    }
+    @Test public void ourUnmuteGivesTheLevelBackAndAnUnmuteOnTheScreenStands() {
+        for (boolean ours : new boolean[]{true, false}) {
+            List<String> sent = new ArrayList<>(); Screen s = new Screen();
+            StreamScreens.Receiver r = new StreamScreens.Receiver() {
+                public void start(StreamScreens.Observer o) { s.start(o); } public void control(String a, long p) { } public void stop() { }
+                public void volume(String a, int level, long g) { sent.add(a + level); s.observer.volume(true, a.equals("set") ? level : 100, false, g, false, true); }
+            };
+            try (StreamScreens group = new StreamScreens()) {
+                group.add("a", "TV", r, 30); s.report(StreamScreens.State.PLAYING); s.observer.volume(true, 0, true, 0, false, true);
+                if (ours) group.volume("a", "unmute", 0); else s.observer.volume(true, 60, false, 0, false, true);
+                assertEquals(ours ? List.of("unmute0", "set30") : List.of(), sent);
+                assertEquals(ours ? 30 : 60, group.statuses().get(0).volumeLevel);
+            }
+        }
+    }
+    /** Somebody may turn a Nest down between two videos: the phone must not put its device volume back up. */
+    @Test public void aDevicesOwnVolumeIsNeverGivenBack() {
+        Screen a = new Screen();
+        try (StreamScreens group = new StreamScreens()) {
+            group.add("a", "Nest", a); a.report(StreamScreens.State.PLAYING); a.observer.volume(true, 76, false, 0, false, false);
+            a.report(StreamScreens.State.ENDED); assertNull(group.lastSound("a"));
         }
     }
 }

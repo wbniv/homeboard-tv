@@ -220,7 +220,7 @@ final class StreamSession implements AutoCloseable {
             if (status.state.over() && status.state != StreamScreens.State.FAILED && status.state != StreamScreens.State.ENDED) continue;
             Target target = targets.get(status.id);
             ScreenSound.Level was = startSound(status.id);   // read before the row is replaced, and kept even when the last video ended
-            boolean silent = was != null ? was.muted : muted.getOrDefault(status.id, false);
+            boolean silent = was != null ? was.muted : status.volumeAvailable ? status.volumeMuted : muted.getOrDefault(status.id, false);
             group.replace(status.id, status.name, receiver(target, group.playback(status.id), from(silent, level(was))), level(was));
         }
         sentBefore = 0;
@@ -231,7 +231,7 @@ final class StreamSession implements AutoCloseable {
         if (closed) return;
         StreamScreens.Status last = status(id);
         ScreenSound.Level was = group.lastSound(id);
-        if (last != null) removed = new Removed(targets.get(id), was != null ? was.muted : muted.getOrDefault(id, false), level(was));
+        if (last != null) removed = new Removed(targets.get(id), was != null ? was.muted : last.volumeAvailable ? last.volumeMuted : muted.getOrDefault(id, false), level(was));
         EndpointReceiver endpoint = endpoints.remove(id);
         if (endpoint != null) sentBefore += endpoint.sent();
         targets.remove(id); muted.remove(id); group.remove(id);

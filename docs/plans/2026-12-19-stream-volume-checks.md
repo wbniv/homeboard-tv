@@ -95,7 +95,10 @@ sequenceDiagram
   mechanism that already keeps an added screen silent (`CastScreen.quiet`), generalised to a level. A screen without its
   own video volume ignores the level.
 - **Homeboard TVs:** the existing after-start restore (`StreamScreens.restoreLevel`) gets the remembered level too; a
-  user's own change cancels a restore that has not happened yet.
+  user's own change cancels a restore that has not happened yet. A TV that starts muted gets its level back on our Unmute;
+  an unmute on the TV itself stands. A Homeboard TV reports mute as level 0, which is never remembered as its level.
+- **A device's own volume is never given back** (a Cast screen without a video volume): it keeps itself, and somebody may
+  have turned it down between two videos.
 - **Logged:** `HomeboardCast` logs each reported volume change and each command, so device runs have the receiver's own
   numbers in the app log, not only in frames.
 
@@ -133,7 +136,8 @@ can hold Will's notifications and stay private (`docs/diagnostics/`, gitignored;
    (`CastScreenContractTest.aScreenStartsAtTheVolumeItWasLeftAtAndNeverLouder`, `…aMutedScreenStartsMutedAtItsLevelAndUnmutesToIt`,
    `…aScreenWithoutAVideoVolumeIgnoresTheLevel`; `StreamSessionTest.theNextStreamStartsAScreenAtTheVolumeItWasLeftAt`,
    `…theNextVideoKeepsTheVolumeOfAScreenWhoseVideoEnded`, `…aScreenThatJoinedMutedIsNotRememberedMuted`;
-   `StreamScreensTest.aScreenRemembersOnlyChangesAfterItStarted`).
+   `StreamScreensTest.aScreenRemembersOnlyChangesAfterItStarted`, `…muteReportedAsLevelZeroKeepsTheLevelForUnmute`,
+   `…ourUnmuteGivesTheLevelBackAndAnUnmuteOnTheScreenStands`, `…aDevicesOwnVolumeIsNeverGivenBack`).
 
     Focused run first (2026‑12‑19, container, `:app:testDebugUnitTest` on the seven stream classes), counts from the JUnit XML:
 

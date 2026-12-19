@@ -105,7 +105,9 @@ final class StreamScreens implements AutoCloseable {
         boolean correcting;
         /** The volume to give it once it has one, or -1. */
         int restoreLevel = -1;
-        /** The sound it was last heard with while it showed the video; kept after it ends, for the next video. */
+        /** Seen muted while {@link #restoreLevel} waits: our own Unmute gives the level back, a change on the screen itself stands. */
+        boolean restoreMuted;
+        /** The video's own sound it was last heard with; kept after it ends, for the next video. */
         boolean soundKnown, soundMuted; int soundLevel;
         Entry(String id, String name, Receiver receiver) { this.id = id; this.name = name; this.receiver = receiver; }
     }
@@ -230,17 +232,29 @@ final class StreamScreens implements AutoCloseable {
         entry.volumeAvailable = available;
         if (available) { entry.volumeLevel = level; entry.volumeMuted = muted; entry.playbackVolume = playbackVolume; }
         if (available && entry.restoreLevel >= 0 && entry.state.ready()) {
-            int wanted = entry.restoreLevel; entry.restoreLevel = -1;
-            if (!muted && wanted > 0 && Math.abs(wanted - level) > 2) volume(entry.id, "set", wanted);
+            if (muted) entry.restoreMuted = true;
+            else {
+                int wanted = entry.restoreLevel; entry.restoreLevel = -1;
+                if (!(entry.restoreMuted && generation == 0) && wanted > 0 && Math.abs(wanted - level) > 2) volume(entry.id, "set", wanted);
+            }
         }
-        if (available && entry.state.ready() && entry.volumePending == 0) {
-            // Only a change after the screen started is remembered: the sound it started with was ours (an added screen joins muted).
-            if (playbackVolume && entry.soundKnown && (level != entry.soundLevel || muted != entry.soundMuted)) sound.put(entry.id, new ScreenSound.Level(level, muted));
-            entry.soundKnown = true; entry.soundLevel = level; entry.soundMuted = muted;
-        }
+        if (available && playbackVolume && entry.state.ready() && entry.volumePending == 0) hear(entry, entry.volumeLevel, entry.volumeMuted);
     }
 
-    /** The sound a screen was last heard with in this stream, even after its video ended; null when it never said. */
+    /**
+     * Only a change after the screen started is remembered: the sound it started with was ours (an added screen joins muted). A device's own
+     * volume is not: it keeps itself, and may be changed there between two videos.
+     */
+    private void hear(Entry entry, int level, boolean muted) {
+        if (muted && level == 0) {   // a Homeboard TV reports mute as level 0; the level Unmute gives back is the one before it
+            ScreenSound.Level before = entry.soundKnown ? new ScreenSound.Level(entry.soundLevel, false) : sound.get(entry.id);
+            if (before != null) level = before.level;
+        }
+        if (entry.soundKnown && (level != entry.soundLevel || muted != entry.soundMuted)) sound.put(entry.id, new ScreenSound.Level(level, muted));
+        entry.soundKnown = true; entry.soundLevel = level; entry.soundMuted = muted;
+    }
+
+    /** The video's own sound a screen was last heard with in this stream, even after its video ended; null when it never said. */
     synchronized ScreenSound.Level lastSound(String id) {
         Entry entry = entries.get(id);
         return entry == null || !entry.soundKnown ? null : new ScreenSound.Level(entry.soundLevel, entry.soundMuted);
@@ -256,7 +270,7 @@ final class StreamScreens implements AutoCloseable {
         long generation = ++entry.volumeGeneration;
         entry.volumePending = generation; entry.volumeFailed = false;
         entry.volumeAction = action; entry.volumeTarget = level;
-        entry.restoreLevel = -1;   // the user's own choice stands
+        if ("set".equals(action)) entry.restoreLevel = -1;   // the user's own choice stands
         try { entry.receiver.volume(action, level, generation); }
         catch (RuntimeException failure) { entry.volumePending = 0; entry.volumeFailed = true; }
     }
