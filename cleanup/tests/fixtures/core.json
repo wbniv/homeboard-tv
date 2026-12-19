@@ -1,0 +1,187 @@
+{
+ "_comment": "Shared by cleanup/tests/test_core.py, test_workflow.py and launcher/app/src/test/java/com/gathin/tvhome/CleanupPolicyTest.java (docs/plans/2026-12-19-tv-cleanup-on-the-tv.md, step 6). A controlled fake TV; no real device.",
+ "tv": {
+  "format": 1,
+  "user": 0,
+  "identity_verified": true,
+  "device": {
+   "id": "fixture-tv",
+   "manufacturer": "Example",
+   "model": "Fixture",
+   "product": "fixture",
+   "board": "fixture",
+   "fingerprint": "example/fixture/1"
+  },
+  "home": "net.biohack.homeboard.debug/com.gathin.tvhome.MainActivity",
+  "packages": {
+   "net.biohack.homeboard.debug": {
+    "enabled": 0,
+    "uid": 10001,
+    "version": "62",
+    "roles": [
+     "home"
+    ],
+    "dependencies_verified": true
+   },
+   "org.example.promotions": {
+    "enabled": 0,
+    "uid": 10002,
+    "version": "1",
+    "roles": [],
+    "dependencies_verified": true
+   },
+   "org.example.suggestions": {
+    "enabled": 1,
+    "uid": 10003,
+    "version": "1",
+    "roles": [],
+    "dependencies_verified": true
+   },
+   "org.example.alreadyoff": {
+    "enabled": 3,
+    "uid": 10004,
+    "version": "1",
+    "roles": [],
+    "dependencies_verified": true
+   }
+  }
+ },
+ "core_profile": {
+  "approved": true,
+  "revision": "fixture-1",
+  "source_commit": "fixture-only",
+  "packages": [
+   {
+    "package": "org.example.promotions",
+    "label": "Fixture app",
+    "reason": "Controlled test only"
+   },
+   {
+    "package": "org.example.suggestions",
+    "label": "Fixture app",
+    "reason": "Controlled test only"
+   },
+   {
+    "package": "org.example.alreadyoff",
+    "label": "Fixture app",
+    "reason": "Controlled test only"
+   }
+  ]
+ },
+ "workflow_profile": {
+  "approved": true,
+  "revision": "fixture",
+  "source_commit": "fixture",
+  "packages": [
+   {
+    "package": "org.example.promotions",
+    "label": "Fixture",
+    "reason": "Rehearsal"
+   }
+  ]
+ },
+ "protected_names": [
+  "android",
+  "android.ext.services",
+  "com.cltv.mal",
+  "com.android.location.fused",
+  "com.google.android.apps.tv.launcherx",
+  "com.vendor.cast",
+  "com.vendor.updater",
+  "com.vendor.keyboard",
+  "com.vendor.tvinput",
+  "net.biohack.homeboard.debug"
+ ],
+ "default_plan": [
+  "org.example.promotions",
+  "org.example.suggestions"
+ ],
+ "match_cases": [
+  {
+   "why": "every TV of this exact build",
+   "match": {
+    "manufacturer": "Example",
+    "model": "Fixture",
+    "product": "fixture",
+    "board": "fixture",
+    "fingerprint": "example/fixture/1"
+   },
+   "matches": true
+  },
+  {
+   "why": "pinned to this one TV",
+   "match": {
+    "manufacturer": "Example",
+    "model": "Fixture",
+    "product": "fixture",
+    "board": "fixture",
+    "fingerprint": "example/fixture/1",
+    "id": "fixture-tv"
+   },
+   "matches": true
+  },
+  {
+   "why": "pinned to another TV",
+   "match": {
+    "manufacturer": "Example",
+    "model": "Fixture",
+    "product": "fixture",
+    "board": "fixture",
+    "fingerprint": "example/fixture/1",
+    "id": "another-tv"
+   },
+   "matches": false
+  },
+  {
+   "why": "newer firmware",
+   "match": {
+    "manufacturer": "Example",
+    "model": "Fixture",
+    "product": "fixture",
+    "board": "fixture",
+    "fingerprint": "example/fixture/2"
+   },
+   "matches": false
+  },
+  {
+   "why": "brand only",
+   "match": {
+    "manufacturer": "Example"
+   },
+   "matches": false
+  },
+  {
+   "why": "no fingerprint",
+   "match": {
+    "manufacturer": "Example",
+    "model": "Fixture",
+    "product": "fixture",
+    "board": "fixture"
+   },
+   "matches": false
+  },
+  {
+   "why": "an unknown field",
+   "match": {
+    "manufacturer": "Example",
+    "model": "Fixture",
+    "product": "fixture",
+    "board": "fixture",
+    "fingerprint": "example/fixture/1",
+    "brand": "Example"
+   },
+   "matches": false
+  },
+  {
+   "why": "an empty field",
+   "match": {
+    "manufacturer": "Example",
+    "model": "Fixture",
+    "product": "fixture",
+    "board": "",
+    "fingerprint": "example/fixture/1"
+   },
+   "matches": false
+  }
+ ]
+}

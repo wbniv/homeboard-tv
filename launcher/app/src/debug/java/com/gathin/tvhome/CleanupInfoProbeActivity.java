@@ -30,8 +30,10 @@ public class CleanupInfoProbeActivity extends MainActivity {
     private void call(String name)throws Exception{Method m=MainActivity.class.getDeclaredMethod(name);m.setAccessible(true);m.invoke(this);}
     private void select(Object menu,int index)throws Exception{Method m=MainActivity.class.getDeclaredMethod("selectMenuChoice",menu.getClass(),int.class,int.class);m.setAccessible(true);m.invoke(this,menu,index/((Integer)get(menu,"pageSize")),index);}
     private String text(View view){StringBuilder b=new StringBuilder();if(view instanceof TextView)b.append(((TextView)view).getText()).append('\n');if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)b.append(text(((ViewGroup)view).getChildAt(i)));return b.toString();}
+    @Override protected void onDestroy(){TvCleanupScreens.forced=null;super.onDestroy();}
     @Override protected void onCreate(Bundle state){
         Map<String,?> original=new LinkedHashMap<>(super.getSharedPreferences("widget-home",0).getAll());String mode=AppLanguage.mode(this);
+        TvCleanupScreens.forced=false;// the interim screen, which release builds show until the plan's step 8
         super.onCreate(state);getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         new Handler().postDelayed(()->{JSONObject result=new JSONObject();try{
             call("homeSettings");Object menu=get(this,"activeMenu");String[] labels=(String[])get(menu,"labels");int index=Arrays.asList(labels).indexOf(getString(R.string.hb_cleanup_title));

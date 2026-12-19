@@ -91,7 +91,7 @@ sequenceDiagram
     H->>U: keypad over the pairing screen (helper overlay)
     U->>H: 6 digits
     H->>A: pair on 127.0.0.1 (TLS + SPAKE2), Homeboard's public key
-    A-->>S: paired: "Homeboard on this TV" under Paired devices
+    A-->>S: paired: "Homeboard" under Paired devices
     H->>A: connect to _adb-tls-connect._tcp, key authentication
     H->>A: pm grant net.biohack.homeboard WRITE_SECURE_SETTINGS
     H->>H: helper off again if it was off, Homeboard back in front
@@ -168,7 +168,7 @@ changes, never by waiting a fixed time.
   reset clears it too. The Apply confirmation says so, and says to turn the apps back on before uninstalling Homeboard.
 - **The key.** An RSA key made on the TV, held in Android Keystore where the TLS stack can use it; otherwise wrapped
   with a Keystore AES key in no-backup storage. It never leaves the TV and is never backed up or logged; pairing codes
-  are never logged or kept. It shows in Settings as "Homeboard on this TV", where the person can forget it.
+  are never logged or kept. It shows in Settings as "Homeboard" (Android lists only the first word of a key's name), where the person can forget it.
 - **Wireless debugging later turned off.** Nothing breaks: the apps stay as they are and the journal keeps. Next time,
   Homeboard turns it on itself when Developer options is on and the network was allowed before; otherwise it says so and
   opens Developer options (mockup below). It never turns Developer options on, never changes the 7‑day limit
@@ -234,10 +234,22 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
   ask people to grant it with `adb`; it is what lets Homeboard switch Wireless debugging and the helper back off.
 - **Wireless debugging left as found**; Developer options and the 7‑day limit never changed by Homeboard.
 - **The client library:** libadb-android under Apache‑2.0, with its LGPL‑3.0 SPAKE2 dependency, vendored. Homeboard's
-  source is public under MIT, so the LGPL's relinking terms are met by rebuilding. Will, 2026‑12‑19: "A, as long as the
-  APK stays GPL because of libvlc anyway." The APK is distributed under GPL‑3.0‑or‑later terms already (see
-  [third-party notices](../../THIRD_PARTY_NOTICES.md)); if libvlc is ever rebuilt without its GPL parts, revisit this
-  choice and use a permissive SPAKE2 implementation.
+  source is public under MIT, so the LGPL's relinking terms are met by rebuilding. **Settled by Will, 2026‑12‑19:** "A,
+  as long as the APK stays GPL because of libvlc anyway." The APK is already distributed under GPL terms because
+  libvlc-all carries GPL x264. **Condition:** if libvlc is ever rebuilt without its GPL parts, revisit the ADB client and
+  choose a permissive SPAKE2 (BoringSSL's, as Shizuku pairs). The client stays behind the small `TvAdb` interface
+  (pair, connect, one shell command) so that swap touches one class.
+- **The condition now has its answer: it will.** Will decided on 2026‑12‑19 that libvlc is rebuilt without its GPL
+  modules before the first public release, because the GPL cannot cover the bundled closed-source Cast framework. The
+  APK then stops being GPL, so spake2-java is replaced before release: most likely by BoringSSL's own SPAKE2 through a
+  small JNI bridge (the code adbd itself runs), otherwise by Homeboard's own Java SPAKE2 on BouncyCastle. That work is
+  parked in [TODO.md](../../TODO.md) under the "libvlc without its GPL modules" item. Until then pairing builds on
+  spake2-java, reached only through Homeboard's narrow `Spake2` interface (`launcher/spake2`: `adbClient()`,
+  `adbServer()`, `start`, `finish`, `destroy`, and adb's names with their NUL). libadb's `PairingAuthCtx` calls only
+  that interface, a recorded replacement in its `provenance.json`; `Spake2Java` is the one class that names the library,
+  so the swap touches that class and its tests. `Spake2Test` pins the behaviour a replacement must keep (one key from
+  one password, different keys from different passwords, fresh messages, wrong sizes and order refused), then it must
+  pair with a real TV.
 - **Profiles ship in the APK**, from the same JSON the companion reads; no download, no brand-level fallback.
 - **The interim screen stays reachable** with an honest "not ready yet", rather than hiding the entry.
 - **The companion and coordinator transport stay** as developer and test tools; the app never talks to the coordinator.
@@ -253,16 +265,94 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
 
 1. Test: the interim strings name no computer, project, `task`, companion or coordinator, in English and Thai; the
    cleanup screen still opens and Back returns (resource test plus the existing menu test).
+
+   `task check` on step 1 over main at 9d11fe3; pushed as 77e4065:
+
+   ```
+   $ task check
+   Ran 7 tests in 0.559s      OK      (calendar)
+   Ran 71 tests in 176.793s   OK      (cleanup)
+   Ran 8 tests in 1.224s      OK      (deploy)
+   BUILD SUCCESSFUL in 32m 6s
+   TEST-com.gathin.tvhome.TvCleanupInterimTest.xml: tests="3" skipped="0" failures="0" errors="0"
+   ```
+
+   **PASS**
 2. Test: `CleanupCommands` builds only its enum's commands, refuses a package name outside the profile or journal and
    any name failing `[A-Za-z0-9_.]+`, and is the only class that opens an ADB stream (a source scan test).
+
+   ```
+   $ dev/container.sh run ./gradlew --no-daemon :app:testDebugUnitTest --tests "com.gathin.tvhome.TvAdbTest" --tests "com.gathin.tvhome.PairingKeypad*" --tests "com.gathin.tvhome.Spake2Test" --tests "io.github.muntashirakon.adb.PairingCryptoTest" --tests "com.gathin.tvhome.Cleanup*" --tests "com.gathin.tvhome.TvCleanup*"
+   BUILD SUCCESSFUL in 3m 49s
+   TEST-com.gathin.tvhome.TvAdbTest.xml tests="12" skipped="0" failures="0" errors="0"
+   TEST-com.gathin.tvhome.PairingKeypadKeysTest.xml tests="2" skipped="0" failures="0" errors="0"
+   TEST-com.gathin.tvhome.Spake2Test.xml tests="6" skipped="0" failures="0" errors="0"
+   TEST-io.github.muntashirakon.adb.PairingCryptoTest.xml tests="2" skipped="0" failures="0" errors="0"
+   ```
+
+   **PASS**
 3. On Cast1 (coordinator job, test only): the debug probe pairs Homeboard with Cast1's own adbd through the keypad,
    `id` prints `uid=2000(shell)`, the pairing is forgotten, and the coordinator's next readd ends `ready`.
+
+   Homeboard 0.1.352 (`da34dd80…`, J‑8802959e08ef), sessions J‑841c59ac3e06 (pair) and J‑8263b5438179 (forget):
+
+   ```
+   $ node dev/tv-cleanup-probe-e2e.cjs
+   2026-12-19T06:16:07Z ok   Developer options opened with Homeboard's hint over it
+   2026-12-19T06:18:45Z ok   the pairing screen shows a code and Homeboard's keypad over it
+   RESULT: PASS - uid=2000(shell)
+   2026-12-19T06:19:26Z ok   Homeboard paired with its own TV and ran id as uid=2000(shell)
+   FAIL: timed out waiting for: Developer options (the relaunch reused the open probe; the script was fixed)
+   $ FORGET_ONLY=1 node dev/tv-cleanup-probe-e2e.cjs
+   2026-12-19T07:15:21Z ok   the pairing "Homeboard" is forgotten on the TV
+   RESULT: PASS
+   $ task chromecast:readd DEVICE=chromecast-test-01
+   J-f26d7ef85d00: completed {"error": null, "health": "ready"}
+   ```
+
+   [On screen](../testing/2026-12-19-tv-cleanup-on-the-tv/step3-probe-pass-cast1.png): paired on 127.0.0.1:41077, connected on
+   127.0.0.1:39443, `id` → `uid=2000(shell)`, the helper off again as found.
+   [The keypad over the pairing screen](../testing/2026-12-19-tv-cleanup-on-the-tv/step3-keypad-cast1.png) (an earlier run).
+   [Paired devices afterwards](../testing/2026-12-19-tv-cleanup-on-the-tv/step3-forgotten-cast1.png), names covered. **PASS**, in two runs:
+   the pairing and the forget were not done in one unbroken run of the final script.
 4. Test: the state machine reaches every state in the diagram from fakes for Settings values, mDNS and the ADB client,
    including a wrong code, a forgotten key, Wireless debugging off on an allowed and on a new network, and a lost reply.
+
+   The same run:
+
+   ```
+   TEST-com.gathin.tvhome.TvCleanupFlowTest.xml tests="15" skipped="0" failures="0" errors="0"
+   TEST-com.gathin.tvhome.TvCleanupSessionTest.xml tests="8" skipped="0" failures="0" errors="0"
+   ```
+
+   **PASS**
 5. Test: the Java policy and journal pass every case of `cleanup/tests/test_core.py` and `test_workflow.py`, read from
    the shared JSON fixtures; the Python tests still pass (`task cleanup:check`).
+
+   The same run, then the Python tests:
+
+   ```
+   TEST-com.gathin.tvhome.CleanupPolicyTest.xml tests="20" skipped="0" failures="0" errors="0"
+   $ task cleanup:check
+   Ran 74 tests in 91.016s
+   OK
+   ```
+
+   **PASS**
 6. Test: every screen in the mockups renders from the real code in English and Thai at 1920 × 1080 and fits, with focus
    reachable by the remote alone; screenshots saved under `launcher/app/build/reports/cleanup/`.
+
+   The same run:
+
+   ```
+   TEST-com.gathin.tvhome.TvCleanupScreensTest.xml tests="6" skipped="0" failures="0" errors="0"
+   TEST-com.gathin.tvhome.TvCleanupInterimTest.xml tests="3" skipped="0" failures="0" errors="0"
+   ```
+
+   [English](../testing/2026-12-19-tv-cleanup-on-the-tv/step6-screens-en.png) and
+   [Thai](../testing/2026-12-19-tv-cleanup-on-the-tv/step6-screens-th.png). **PASS.** They differ from the mockups in
+   layout only: each app is one row instead of two lines, and switching off has no progress bar. The guidance line and
+   the keypad over Android's own screens are drawn by the helper; step 3 shows them on the TV.
 7. On Cast1 and Cast2: full setup from the not-paired state through the keypad to a read-only report; then Wireless
    debugging switched off from Settings, and Homeboard switches it back on and reconnects with no new code.
 8. On Cast1 and Cast2: the disposable `fixture` app switched off and back on through Homeboard, with exact original
@@ -271,6 +361,45 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
 9. On each TV with its own reviewed profile: apply, use the TV (casting, streaming, the remote, Home, updates, inputs),
    restore, and compare the package states with the inspection before.
 10. `task check` passes.
+
+### Findings on Cast1, 2026‑12‑19
+
+- **spake2-java 2.2.1 could not pair.** Its Ed25519 arithmetic overflowed and sign-extended a byte, so the right code
+  failed while the TV kept showing it. The vendored copy is two commits later (39dc3b8); `PairingCryptoTest` fails at
+  2.2.1 and passes there. Its debug prints, one of them SPAKE2's private scalar, are dropped when vendoring.
+- **The keypad's window takes focus.** The helper's key filter alone missed keys sent with `input keyevent`, and was off
+  when no remote-button feature was set. A focused accessibility overlay gets every key, and the pairing screen below
+  stays open with the same code.
+- **The pairing service ends before its reply is handled.** mDNS reports `_adb-tls-pairing._tcp` lost first, then the
+  pairing succeeds, so a lost service means nothing while a code is on its way.
+- **Android lists only the first word of a key's name,** so the pairing is called "Homeboard".
+- **Wireless debugging was off after a restart of Cast1** until it was switched on again.
+
+### Decided while building
+
+- **A profile matches five fields, not the TV's serial.** The Python review compared the whole identity, serial included,
+  so a shipped profile would have fitted one TV only and put its serial in a public repository. Both languages now need
+  manufacturer, model, product, board and fingerprint, all exact; a profile may also pin one TV by serial.
+- **Package commands name only the matched profile's apps and the journal's,** as Safety says; the first port allowed
+  every shipped profile's.
+- **The rehearsal app is `org.example.rehearsal`,** the `fixture` app built with `-PfixtureId`: cleanup always keeps
+  `net.biohack.homeboard*`, and that rule stays.
+- **spake2-java is the pure-Java module,** not upstream's JNI one, so the build needs no NDK.
+- **The visit survives Android's screens.** On a TV, Homeboard closes its menus whenever another screen covers it, so
+  after pairing the person would have landed on the dashboard. The same visit now shows again, over Home settings. The
+  Home button, or opening another app, ends a connected visit: no connection stays behind.
+- **What a check finds is said and written down:** "is off", "is on, as it was before", or "has changed". **Turn apps back
+  on** lists only apps that are still off on the TV, so one enabled in Settings → Apps leaves the list.
+- **A cut while turning an app back on** ends in **Check what happened** too. A refusal before any change does not: it
+  says Homeboard stopped, and **Check again** makes a new connection.
+- **Without a connection,** each app Homeboard switched off has a button that opens its own page in Settings.
+- **The state digest leaves out which apps are running.** Processes start and stop between two inspections on a real TV,
+  so almost every change would have been refused. A chosen app that is running is still refused, before each change.
+- **Only the "Packages:" section of `dumpsys package` is read:** Android lists the factory copy of each updated system app
+  again under "Hidden system packages:", which looked like a duplicate. Both fixes are in the Python and the Java.
+- **A release's source archive holds `vendor/libadb-android`, `vendor/spake2-java` and `cleanup/profiles`,** which the app
+  is now built from; a test compares the archive with the Gradle files.
+- **Debug builds open the real screens; release builds keep the interim one** until step 8.
 
 ### Checklist
 
@@ -287,11 +416,11 @@ Wireless-debugging-off states. App names on the choose screen are examples, not 
 
 **Not verified (at planning time):**
 
-- That an app can pair with its own TV's adbd on Google TV: step 3 is the gate.
-- That the accessibility overlay draws over TV Settings' pairing screen and leaves it resumed on Cast1 and Cast2.
-- That mDNS on the TV sees its own `_adb-tls-pairing._tcp` advertisement; Cast2's connect advertisement has lapsed
+- That the accessibility overlay draws over TV Settings' pairing screen and leaves it resumed on Cast2 (it does on
+  Cast1).
+- That mDNS on Cast2 sees its own `_adb-tls-pairing._tcp` advertisement (Cast1 does); Cast2's connect advertisement has lapsed
   while reachable before ([coordinator TODO, 2026‑11‑28](../../../chromecast-coordinator/TODO.md)).
 - That Google's TV Settings opens Developer options with its top switch when Developer options is off, as AOSP does.
-- Whether Wireless debugging is back on after a reboot of Cast1 or Cast2.
-- Whether libadb-android can use a Keystore-held key for its TLS client certificate.
+- Whether Wireless debugging is back on after a reboot of Cast2 (on Cast1 it was not).
+- Whether libadb-android could use a Keystore-held key directly: the key is wrapped with a Keystore AES key instead.
 - Wireless debugging over Ethernet: AOSP 14 TV Settings labels an "Ethernet pairing code", but neither TV was tried wired.

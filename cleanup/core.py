@@ -74,7 +74,11 @@ def validate_snapshot(snapshot, *, fresh=True, now=None):
 
 
 def state_digest(snapshot):
-    return digest({key: snapshot[key] for key in ('device', 'user', 'home', 'packages')})
+    """Everything a change could disturb. Which apps happen to be running is left out: on a real TV that changes by
+    itself between two inspections; a chosen app that is running is refused by protected_reason instead."""
+    packages = {name: {**item, 'roles': [r for r in item['roles'] if r != 'active process']}
+                for name, item in snapshot['packages'].items()}
+    return digest({**{key: snapshot[key] for key in ('device', 'user', 'home')}, 'packages': packages})
 
 
 def protected_reason(name, item, snapshot):
@@ -98,9 +102,24 @@ def protected_reason(name, item, snapshot):
     return ''
 
 
+MATCH_KEYS = ('manufacturer', 'model', 'product', 'board', 'fingerprint')
+
+
+def profile_matches(profile, device):
+    """An approved profile names this exact make, model, product, board and firmware; all five, no brand-only fallback.
+
+    A profile may also pin one TV by its serial (id). Shipped profiles do not: they fit every TV of that exact build,
+    and a serial number has no place in a public repository.
+    """
+    match = profile.get('match')
+    return (profile.get('approved') is True and isinstance(match, dict)
+            and set(MATCH_KEYS) <= set(match) <= {*MATCH_KEYS, 'id'}
+            and all(isinstance(v, str) and v.strip() and v == device.get(k) for k, v in match.items()))
+
+
 def review(snapshot, profiles, *, now=None):
     validate_snapshot(snapshot, now=now)
-    matches = [p for p in profiles if p.get('approved') is True and p.get('match') == snapshot['device']]
+    matches = [p for p in profiles if profile_matches(p, snapshot['device'])]
     if len(matches) != 1:
         return {'status': 'scan-only', 'reason': 'No exact reviewed profile for this device and firmware',
                 'device': snapshot['device'], 'candidates': [], 'kept': [], 'apply_available': False}
@@ -246,6 +265,10 @@ class Session:
                 self.record['status'] = 'conflict'
                 self.save()
                 raise Refused('TV state changed; no further package will be changed')
+            if protected_reason(name, fresh['packages'][name], fresh):
+                self.record['status'] = 'conflict'
+                self.save()
+                raise Refused('An app to switch off is in use; no further package will be changed')
             item['phase'] = 'intent'
             self.record['status'] = 'applying'
             self.save()

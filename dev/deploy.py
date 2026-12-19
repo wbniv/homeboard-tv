@@ -13,6 +13,9 @@ import tarfile
 
 # The coordinator's default per-APK upload limit (apk_policy.MAX_APK). Above it, LARGE_APK must be named.
 DEFAULT_APK_LIMIT = 64 * 1024 * 1024
+# What a public release's source archive holds besides top-level files: everything the app is built from.
+SOURCE_ROOTS = ('launcher/', 'docs/upstream/', 'vendor/pythaidate/', 'vendor/libadb-android/', 'vendor/spake2-java/',
+                'cleanup/profiles/')
 
 
 def main():
@@ -89,7 +92,7 @@ def main():
             for relative in tracked:
                 # Publish app build inputs and license/provenance records, not
                 # household/device evidence or unrelated companion development.
-                if '/' in relative and not relative.startswith(('launcher/', 'docs/upstream/', 'vendor/pythaidate/')) and relative != 'dev/container.sh':
+                if '/' in relative and not relative.startswith(SOURCE_ROOTS) and relative != 'dev/container.sh':
                     continue
                 if relative and (root / relative).is_file():
                     archive.add(root / relative, arcname=relative, recursive=False)

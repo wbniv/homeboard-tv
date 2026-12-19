@@ -22,6 +22,9 @@ class InventoryTest(unittest.TestCase):
     def test_missing_state_version_user_or_package_refused(self):
         for text in [DUMP.replace('enabled=0',''),DUMP.replace('versionCode=3','versionName=3'),DUMP.replace('User 0:','User 10:'),DUMP.replace('installed=true','installed=false'),DUMP.split('  Package [net.')[0]]:
             with self.subTest(text=text),self.assertRaises(Refused):parse_packages(LIST,text)
+    def test_the_factory_copy_of_an_updated_app_is_not_a_second_state(self):
+        hidden='Hidden system packages:\n  Package [org.example.promotions] (fff):\n    userId=10012\n    versionCode=1 minSdk=24\n    User 0: installed=true enabled=1\n'
+        self.assertEqual(parse_packages(LIST,DUMP+hidden+'Shared users:\n  SharedUser [x] (1):\n'),parse_packages(LIST,DUMP))
     def test_duplicate_and_malformed_reports_refused(self):
         for listing,text in [(LIST,DUMP+DUMP),(LIST+'\ninvalid',DUMP),('',DUMP)]:
             with self.assertRaises(Refused):parse_packages(listing,text)

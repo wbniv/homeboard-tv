@@ -446,6 +446,8 @@ public class MainActivity extends NativeDashboardActivity {
         if (returningToScreensaver != null) { String entry = returningToScreensaver; returningToScreensaver = null; handler.post(() -> reopenScreensaver(entry)); }
         screensaverPausedPicker = null;
         resumeHomeButton();
+        boolean back = cleanupStopped; cleanupStopped = false;
+        if (cleanupSession != null && cleanupAway) handler.post(() -> returnToCleanup(back));
         if(returningToProvider!=null) {
             ProviderCatalog.Entry entry=returningToProvider;returningToProvider=null;
             handler.post(()->{providerDirectory();openMenu(new MenuSpec(entry.name,()->drawProviderEntry(entry)));});
@@ -460,6 +462,7 @@ public class MainActivity extends NativeDashboardActivity {
         });
     }
     @Override protected void onPause() {
+        if (cleanupSession != null && cleanupShowing()) cleanupAway = true;   // the menus close below
         handler.removeCallbacks(phoneLinkRetry);
         AudioSignalHub.INSTANCE.foreground=false;AudioSignalHub.INSTANCE.clear();ScopeCaptureService.releaseIfUnused(this);
         boolean keepTouchPanel=touchUi()&&overlay!=null&&!phonePanelOpen;
@@ -501,9 +504,12 @@ public class MainActivity extends NativeDashboardActivity {
     }
     @Override protected void onStop() {
         super.onStop();
+        cleanupStopped = true;
+        if (cleanupSession != null && !cleanupSession.hidden()) leaveCleanup();
         if(phoneEditor!=null&&!HomeboardScreens.get(getApplication()).visible())phoneEditor.stop();
     }
     @Override protected void onDestroy() {
+        closeCleanup();
         if(phoneEditor!=null)phoneEditor.stop();
         if (HomeKeyService.stateListener != null) HomeKeyService.stateListener = null;
         handler.removeCallbacks(homeButtonGiveUp);
@@ -4005,21 +4011,71 @@ public class MainActivity extends NativeDashboardActivity {
         openMenu(new MenuSpec(getString(R.string.hb_cleanup_title), this::drawCleanupInstructions));
     }
 
+    /** One visit to TV cleanup; null when its screens are closed (no background connection). */
+    private TvCleanupSession cleanupSession;
+
+    private boolean cleanupShowing() {
+        return activeMenu != null && getString(R.string.hb_cleanup_title).equals(activeMenu.title);
+    }
+
+    /** The menus closed with the pause while TV cleanup was showing. */
+    private boolean cleanupAway, cleanupStopped;
+
+    /** Back from the Android screen that setup opened: the same visit shows again, over Home settings as before. After a
+     *  short pause nothing covered Homeboard, so only the Home button closed the menus: that leaves TV cleanup. */
+    private void returnToCleanup(boolean fromAnotherScreen) {
+        cleanupAway = false;
+        if (cleanupSession == null || cleanupShowing() || !active) return;
+        if (!fromAnotherScreen) { leaveCleanup(); return; }
+        homeSettings();
+        boolean invoking = invokingMenuAction; invokingMenuAction = true;
+        try { cleanupInstructions(); } finally { invokingMenuAction = invoking; }
+        cleanupSession.shown();
+    }
+
+    /** Homeboard's screens were left: the visit ends, after the one app being changed is checked. */
+    private void leaveCleanup() {
+        if (cleanupSession == null) return;
+        TvCleanupSession s = cleanupSession; cleanupSession = null; s.finish();
+    }
+
+    /** Leaves TV cleanup: closes the connection and puts Wireless debugging back as found. */
+    private void closeCleanup() {
+        if (cleanupSession == null) return;
+        TvCleanupSession s = cleanupSession; cleanupSession = null; s.close();
+    }
+
     private void drawCleanupInstructions() {
         if (overlay != null) root.removeView(overlay);
         overlay = new FrameLayout(this); overlay.setBackgroundColor(paletteColors.scrim);
         LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(26), dp(22), dp(26), dp(20));
         panel.setBackground(shape(paletteColors.raised, paletteColors.edge, 2));
-        TextView heading = text(getString(R.string.hb_cleanup_title), 25); heading.setTypeface(null, Typeface.BOLD);
-        panel.addView(heading);
-        TextView description = text(getString(R.string.hb_cleanup_intro) + "\n\n" + getString(R.string.hb_cleanup_setup), 18);
-        description.setPadding(0, dp(18), 0, dp(18)); description.setLineSpacing(0, 1.12f); panel.addView(description);
-        View back = infoButton(getString(R.string.hb_hint_back), this::backMenu);
-        panel.addView(back, new LinearLayout.LayoutParams(-1, dp(48)));
-        int width = Math.min(dp(800), dashboardWidthPixels() - dp(80));
+        View focus;
+        if (TvCleanupScreens.ready(this)) {
+            if (cleanupSession == null) {
+                cleanupSession = new TvCleanupSession(this, () -> { if (cleanupShowing() && cleanupSession != null) drawCleanupInstructions(); });
+                cleanupSession.open();
+            }
+            focus = TvCleanupScreens.fill(this, panel, cleanupSession, new TvCleanupScreens.Ui() {
+                @Override public TextView text(String value, float size) { TextView t = MainActivity.this.text(value, size); t.setLineSpacing(0, 1.12f); return t; }
+                @Override public TextView button(String label, Runnable action) { return infoButton(label, action); }
+                @Override public int dp(int value) { return MainActivity.this.dp(value); }
+                @Override public void back() { closeCleanup(); backMenu(); }
+            });
+        } else {
+            TextView heading = text(getString(R.string.hb_cleanup_title), 25); heading.setTypeface(null, Typeface.BOLD);
+            panel.addView(heading);
+            TextView description = text(getString(R.string.hb_cleanup_intro) + "\n\n" + getString(R.string.hb_cleanup_setup), 18);
+            description.setPadding(0, dp(18), 0, dp(18)); description.setLineSpacing(0, 1.12f); panel.addView(description);
+            View back = infoButton(getString(R.string.hb_hint_back), this::backMenu);
+            panel.addView(back, new LinearLayout.LayoutParams(-1, dp(48)));
+            focus = back;
+        }
+        int width = Math.min(dp(TvCleanupScreens.ready(this) ? 1100 : 800), dashboardWidthPixels() - dp(80));
         overlay.addView(panel, new FrameLayout.LayoutParams(width, -2, Gravity.CENTER));
-        root.addView(overlay, new FrameLayout.LayoutParams(-1, -1)); updateUndoHint(); back.requestFocus();
+        root.addView(overlay, new FrameLayout.LayoutParams(-1, -1)); updateUndoHint();
+        if (focus != null) focus.requestFocus();
     }
 
     private void widgetsAndRestore() {
@@ -5320,6 +5376,12 @@ public class MainActivity extends NativeDashboardActivity {
         handler.post(()->{if(active&&hasWindowFocus()&&overlay==null&&expandedWidget!=null&&expandedWidget.configuring())expandedWidget.resumeAfterConfiguration();});
     }
     private void backMenu() {
+        if (cleanupSession != null && cleanupShowing()) {
+            TvCleanupSession.Page page = cleanupSession.page;
+            if (page == TvCleanupSession.Page.PROGRESS) return;   // one app at a time, each checked: Stop after this one
+            if (page != TvCleanupSession.Page.STATUS) { cleanupSession.page = TvCleanupSession.Page.STATUS; drawCleanupInstructions(); return; }
+            closeCleanup();
+        }
         if(touchUi()&&touchWide()&&touchSettingsRoot!=null&&menuStack.size()==1&&menuStack.get(0)==touchSettingsRoot){closeTouchSettings();return;}
         if(touchDraft!=null){cancelTouchArrangement();return;}
         if(androidWidgets!=null)androidWidgets.menuDismissed();

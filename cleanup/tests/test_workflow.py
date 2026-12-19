@@ -1,15 +1,15 @@
 from pathlib import Path
 import tempfile
 import unittest
-from cleanup.tests.test_core import TV
+from copy import deepcopy
+from cleanup.tests.test_core import FIXTURE, TV
 from cleanup.workflow import Workflow
 from cleanup.core import Refused
 
 class WorkflowTest(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
-        self.tv=TV();self.profile={'approved':True,'revision':'fixture','source_commit':'fixture',
-          'match':self.tv.state['device'],'packages':[{'package':'org.example.promotions','label':'Fixture','reason':'Rehearsal'}]}
+        self.tv=TV();self.profile=dict(deepcopy(FIXTURE['workflow_profile']),match=self.tv.state['device'])
         self.flow=Workflow(None,Path(self.tmp.name),[self.profile],lambda device:self.tv)
     def test_review_apply_check_export_restart_restore(self):
         self.assertFalse(self.flow.inspect('tv')['candidates'][0]['selected'])

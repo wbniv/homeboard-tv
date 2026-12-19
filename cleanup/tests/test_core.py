@@ -7,20 +7,14 @@ import time
 import unittest
 from unittest.mock import patch
 
+FIXTURE = json.loads((Path(__file__).parent / 'fixtures/core.json').read_text())
+
 from cleanup.core import Refused, Session, digest, protected_reason, review, selection, verify_vendor
 
 
 class TV:
     def __init__(self):
-        self.state = {'format': 1, 'user': 0, 'identity_verified': True,
-            'device': {'id': 'fixture-tv', 'manufacturer': 'Example', 'model': 'Fixture',
-                       'product': 'fixture', 'board': 'fixture', 'fingerprint': 'example/fixture/1'},
-            'home': 'net.biohack.homeboard.debug/com.gathin.tvhome.MainActivity',
-            'packages': {
-                'net.biohack.homeboard.debug': {'enabled': 0, 'uid': 10001, 'version': '62', 'roles': ['home'], 'dependencies_verified': True},
-                'org.example.promotions': {'enabled': 0, 'uid': 10002, 'version': '1', 'roles': [], 'dependencies_verified': True},
-                'org.example.suggestions': {'enabled': 1, 'uid': 10003, 'version': '1', 'roles': [], 'dependencies_verified': True},
-                'org.example.alreadyoff': {'enabled': 3, 'uid': 10004, 'version': '1', 'roles': [], 'dependencies_verified': True}}}
+        self.state = deepcopy(FIXTURE['tv'])
         self.calls = []
         self.fail = None
 
@@ -44,17 +38,14 @@ class CleanupTest(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.tv = TV()
-        self.profile = {'approved': True, 'revision': 'fixture-1', 'source_commit': 'fixture-only',
-            'match': deepcopy(self.tv.state['device']),
-            'packages': [{'package': p, 'label': 'Fixture app', 'reason': 'Controlled test only'} for p in
-                         ['org.example.promotions', 'org.example.suggestions', 'org.example.alreadyoff']]}
+        self.profile = dict(deepcopy(FIXTURE['core_profile']), match=deepcopy(self.tv.state['device']))
         self.profiles = [self.profile]
 
     def session(self):
         return Session(self.root / 'primary', self.root / 'recovery-copy')
 
     def plan(self, names=None):
-        return selection(self.tv.inspect(), self.profiles, names or ['org.example.promotions', 'org.example.suggestions'])
+        return selection(self.tv.inspect(), self.profiles, names or FIXTURE['default_plan'])
 
     def test_unknown_and_ambiguous_profiles_are_read_only(self):
         for profiles in ([], [self.profile, self.profile]):
@@ -63,6 +54,12 @@ class CleanupTest(unittest.TestCase):
             self.assertFalse(result['apply_available'])
             self.assertEqual(result['candidates'], [])
         self.assertEqual(self.tv.calls, [])
+
+    def test_a_profile_names_the_exact_build_and_may_pin_one_tv(self):
+        for case in FIXTURE['match_cases']:
+            profile = dict(deepcopy(FIXTURE['core_profile']), match=case['match'])
+            status = review(self.tv.inspect(), [profile])['status']
+            self.assertEqual(case['matches'], status == 'review', case['why'])
 
     def test_every_candidate_starts_unselected_and_existing_disabled_is_kept(self):
         r = review(self.tv.inspect(), self.profiles)
@@ -73,9 +70,7 @@ class CleanupTest(unittest.TestCase):
 
     def test_copied_guards_and_stricter_retained_services(self):
         s = self.tv.inspect()
-        for name in ['android', 'android.ext.services', 'com.cltv.mal', 'com.android.location.fused',
-                     'com.google.android.apps.tv.launcherx', 'com.vendor.cast', 'com.vendor.updater',
-                     'com.vendor.keyboard', 'com.vendor.tvinput', 'net.biohack.homeboard.debug']:
+        for name in FIXTURE['protected_names']:
             self.assertTrue(protected_reason(name, s['packages']['org.example.promotions'], s), name)
         self.tv.state['packages']['org.example.promotions']['uid'] = 10003
         self.assertIn('Shared', protected_reason('org.example.promotions', self.tv.state['packages']['org.example.promotions'], self.tv.inspect()))
@@ -89,6 +84,21 @@ class CleanupTest(unittest.TestCase):
         self.assertEqual(s.restore(self.tv)['status'], 'restored')
         self.assertEqual(self.tv.state, before)
         self.assertNotIn(('org.example.alreadyoff', 1), self.tv.calls)
+
+    def test_running_apps_come_and_go_but_a_chosen_one_that_runs_is_refused(self):
+        p = self.plan(['org.example.promotions'])
+        self.tv.state['packages']['org.example.suggestions']['roles'].append('active process')
+        s = self.session()
+        self.assertEqual(s.apply(self.tv, self.profiles, p, p['confirmation'])['status'], 'applied')
+        self.setUp()
+        both = self.plan(['org.example.promotions', 'org.example.suggestions'])
+        asked = []
+        def stop():
+            asked.append(1)
+            if len(asked) == 2: self.tv.state['packages']['org.example.suggestions']['roles'].append('active process')
+            return False
+        with self.assertRaises(Refused): self.session().apply(self.tv, self.profiles, both, both['confirmation'], stop=stop)
+        self.assertEqual(self.tv.calls, [('org.example.promotions', 3)])
 
     def test_no_mutation_when_either_backup_fails(self):
         s = self.session(); p = self.plan()

@@ -59,4 +59,10 @@
     <string name="hb_cleanup_title">TV cleanup</string>
     <string name="hb_cleanup_intro">Soon Homeboard will switch off TV apps you don\'t use, and switch them back on whenever you like, right here with the remote.</string>
     <string name="hb_cleanup_setup">It isn\'t ready yet. Nothing on this TV has been changed.</string>
+    <string name="hb_pair_keypad_title">Homeboard · Type the code shown above</string>
+    <string name="hb_pair_keypad_port">Homeboard · Type the port shown above, the number after the colon</string>
+    <string name="hb_pair_keypad_help">Left and right choose a number, OK types it, Back closes the keypad.</string>
+    <string name="hb_pair_hint_choose">Homeboard: choose Pair device with pairing code. A keypad will appear for the code.</string>
+    <string name="hb_pair_pairing">Pairing…</string>
+    <string name="hb_pair_wrong_code">That code didn\'t work. Android shows a new code: type that one.</string>
 </resources>

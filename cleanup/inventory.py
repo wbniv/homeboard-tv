@@ -1,7 +1,7 @@
 """Strict parsing of Android package state; missing facts never imply eligibility."""
 import re
 import time
-from .core import Refused, validate_snapshot
+from .core import Refused, profile_matches, validate_snapshot
 
 
 def parse_packages(listing, dump):
@@ -10,7 +10,12 @@ def parse_packages(listing, dump):
         match=re.fullmatch(r'package:([A-Za-z0-9_.]+)',line.strip())
         if not match:raise Refused('Incomplete installed-package list')
         names.add(match[1])
-    sections=re.split(r'(?m)^\s{2}Package \[([^\]]+)\].*$',dump)
+    # Only the "Packages:" section: "Hidden system packages:" lists the factory copy of each updated system app again.
+    kept,inside=[],False
+    for line in dump.splitlines():
+        if line and not line[0].isspace():inside=line.strip()=='Packages:'
+        elif inside:kept.append(line)
+    sections=re.split(r'(?m)^\s{2}Package \[([^\]]+)\].*$','\n'.join(kept))
     result={}
     for i in range(1,len(sections),2):
         name,body=sections[i:i+2]
@@ -61,7 +66,7 @@ class Executor:
         # Dependency eligibility comes only from an exact reviewed profile, never
         # from a name heuristic or facts supplied by the browser.
         for profile in self.profiles:
-            if profile.get('approved') is True and profile.get('match')==device:
+            if profile_matches(profile,device):
                 for entry in profile.get('packages',[]):
                     name=entry.get('package');item=packages.get(name)
                     if item and entry.get('dependencies_reviewed') is True and entry.get('version')==item['version']:

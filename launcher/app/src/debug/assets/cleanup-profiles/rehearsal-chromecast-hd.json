@@ -1,0 +1,21 @@
+{
+  "approved": true,
+  "revision": "rehearsal-1",
+  "source_commit": "homeboard-rehearsal",
+  "match": {
+    "manufacturer": "Google",
+    "model": "Chromecast HD",
+    "product": "boreal",
+    "board": "boreal",
+    "fingerprint": "google/boreal/boreal:14/UTTA.260813.002/16086604:user/release-keys"
+  },
+  "packages": [
+    {
+      "package": "org.example.rehearsal",
+      "version": "1",
+      "label": "Rehearsal app",
+      "reason": "Made for this test; nothing needs it",
+      "dependencies_reviewed": true
+    }
+  ]
+}

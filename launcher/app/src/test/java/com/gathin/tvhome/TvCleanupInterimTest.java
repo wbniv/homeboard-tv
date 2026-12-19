@@ -33,7 +33,10 @@ public class TvCleanupInterimTest {
             "คอมพิวเตอร์", "โครงการ", "โปรแกรมช่วยตั้งค่า", "ตัวประสานงาน", "ลงทะเบียน");
     private ActivityController<Home> controller;
 
-    @After public void close() { if (controller != null) controller.pause().stop().destroy(); }
+    /** The interim screen is what release builds show until the plan's step 8; debug builds open the real screens. */
+    @org.junit.Before public void interim() { TvCleanupScreens.forced = false; }
+
+    @After public void close() { if (controller != null) controller.pause().stop().destroy(); TvCleanupScreens.forced = null; }
 
     private static void idle() { Shadows.shadowOf(Looper.getMainLooper()).idle(); }
 

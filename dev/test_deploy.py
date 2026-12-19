@@ -6,6 +6,7 @@ import io
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -112,6 +113,18 @@ class DeploymentTest(unittest.TestCase):
         for call in calls:
             if call[1] in ('chromecast:app-register', 'chromecast:submit'):
                 self.assertIn('APP=homeboard-tv-public', call)
+
+    def test_the_source_archive_holds_every_directory_the_app_is_built_from(self):
+        root = Path(__file__).resolve().parent.parent
+        outside = set()
+        for script in ['settings.gradle', 'app/build.gradle']:
+            for path in re.findall(r"'((?:\.\./)+[^'*]+)'", (root / 'launcher' / script).read_text()):
+                found = (root / 'launcher' / script).parent.joinpath(path).resolve()
+                if found.is_dir() and not found.is_relative_to(root / 'launcher') and found != root:
+                    outside.add(str(found.relative_to(root)) + '/')
+        self.assertIn('vendor/spake2-java/', outside)
+        for directory in outside:
+            self.assertTrue(directory.startswith(deploy.SOURCE_ROOTS), directory)
 
     def test_pre_admission_cancellation_without_receipt_still_follows_second_target(self):
         root, calls = self.run_deploy(missing_first_receipt=True)

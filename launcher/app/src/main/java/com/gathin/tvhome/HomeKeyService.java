@@ -98,6 +98,40 @@ public class HomeKeyService extends AccessibilityService {
     private boolean steppingOut;
     /** The bound helper, so the opt-in broadcast can arm it without waiting for a new connection. */
     static HomeKeyService running;
+    /** TV cleanup's keypad and hints over Android's Settings screens; made on first use, main thread only. */
+    private PairingKeypadOverlay pairingOverlay;
+    /** Keys filtered for the configured remote-button features, and while TV cleanup's keypad or hint shows. */
+    private boolean configuredFilterKeys, pairingKeys;
+
+    /**
+     * The pairing keypad needs the remote's keys even when no remote-button feature filters them: without
+     * FLAG_REQUEST_FILTER_KEY_EVENTS onKeyEvent never runs and the keys go to Settings below (Cast1, 2026-12-19).
+     */
+    void pairingKeysNeeded(boolean on) {
+        if (pairingKeys == on) return;
+        pairingKeys = on;
+        applyKeyFilter();
+    }
+
+    private void applyKeyFilter() {
+        AccessibilityServiceInfo info = getServiceInfo();
+        if (info == null) return;
+        if (filtersKeys()) info.flags |= AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
+        else info.flags &= ~AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
+        setServiceInfo(info);
+    }
+
+    /** Whether the helper asks Android for key events: for a remote-button feature, or for TV cleanup's keypad. */
+    boolean filtersKeys() { return configuredFilterKeys || pairingKeys; }
+
+    /** The bound helper's overlay, or null when the helper is off: TV cleanup then asks for it first. Main thread. */
+    static PairingKeypadOverlay pairingOverlay() {
+        HomeKeyService service = running;
+        if (service == null) return null;
+        if (service.pairingOverlay == null) service.pairingOverlay = new PairingKeypadOverlay(service, service::pairingKeysNeeded);
+        return service.pairingOverlay;
+    }
+
     /** Home settings → Home button listens, so its screen shows when the helper connects or goes; main thread. */
     static Runnable stateListener;
 
@@ -158,6 +192,7 @@ public class HomeKeyService extends AccessibilityService {
     @Override
     public void onDestroy() {
         if (running == this) running = null;
+        if (pairingOverlay != null) pairingOverlay.hide();
         notifyState();
         RemoteKeys.frontPackage = "";
         RemoteKeys.release(this);
@@ -254,12 +289,13 @@ public class HomeKeyService extends AccessibilityService {
         boolean keyFeatures = settingsScancodes.length > 0 || settingsKeycodes.length > 0 || !config.appKeys.isEmpty()
                 || homeLongPressHome || consumeVolumeKeys;
         boolean filterKeys = HomeButtonRules.filterKeys(config.keyFilter, !stockHome.isEmpty(), keyFeatures);
+        configuredFilterKeys = filterKeys;
         if (info != null) {
             if (watchWindows) info.eventTypes |= AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
             else info.eventTypes &= ~AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
             // Written every time, both ways: setServiceInfo() rewrites the flags and drops the XML's
             // flagRequestFilterKeyEvents, and turning the Home button setting off must bring filtering back.
-            if (filterKeys) info.flags |= AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
+            if (filtersKeys()) info.flags |= AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
             else info.flags &= ~AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
             setServiceInfo(info);
         }
@@ -291,6 +327,10 @@ public class HomeKeyService extends AccessibilityService {
 
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
+        // TV cleanup's pairing keypad over Settings takes the remote first, while it shows.
+        if (pairingOverlay != null && pairingOverlay.onKey(event)) return true;
+        // Filtering only for the keypad: every other key goes on untouched, as with no filter at all.
+        if (!configuredFilterKeys) return false;
         // power_on_home: the first key after power-on hands the TV to the user (power and wake keys don't count).
         if (event.getAction() == KeyEvent.ACTION_DOWN) redirectGuard.keyPressed();
         if (powerOnUntil != 0 && event.getAction() == KeyEvent.ACTION_DOWN

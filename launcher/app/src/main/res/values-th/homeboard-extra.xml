@@ -59,4 +59,10 @@
     <string name="hb_cleanup_title">ปรับลดแอปทีวี</string>
     <string name="hb_cleanup_intro">อีกไม่นาน Homeboard จะปิดแอปทีวีที่คุณไม่ได้ใช้ และเปิดกลับได้ทุกเมื่อ ทำได้ที่นี่ด้วยรีโมต</string>
     <string name="hb_cleanup_setup">ฟีเจอร์นี้ยังไม่พร้อมใช้งาน ยังไม่มีการเปลี่ยนแปลงใด ๆ บนทีวีเครื่องนี้</string>
+    <string name="hb_pair_keypad_title">Homeboard · พิมพ์รหัสที่แสดงด้านบน</string>
+    <string name="hb_pair_keypad_port">Homeboard · พิมพ์พอร์ตที่แสดงด้านบน คือตัวเลขหลังเครื่องหมายทวิภาค</string>
+    <string name="hb_pair_keypad_help">ปุ่มซ้ายและขวาเลือกตัวเลข ปุ่ม OK พิมพ์ตัวเลข ปุ่มย้อนกลับปิดแป้นตัวเลข</string>
+    <string name="hb_pair_hint_choose">Homeboard: เลือก จับคู่อุปกรณ์ด้วยรหัสการจับคู่ แป้นตัวเลขจะปรากฏขึ้นให้พิมพ์รหัส</string>
+    <string name="hb_pair_pairing">กำลังจับคู่…</string>
+    <string name="hb_pair_wrong_code">รหัสนี้ใช้ไม่ได้ Android แสดงรหัสใหม่แล้ว ให้พิมพ์รหัสนั้น</string>
 </resources>
