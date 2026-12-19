@@ -8,6 +8,13 @@
 
 The earlier 14 December direction limited preparation to lossless remuxing and compatible packaging; that restriction is now revoked. Inspect representative failing MKV and MP4 files, including their codecs, track layout and container metadata, before expanding support or attributing buffering to a particular cause. Preserve subtitles, audio tracks and HDR or explain that the file cannot yet be prepared; never silently discard them.
 
+## Engine decision for Dolby audio, 19 December
+
+**AC‑3 and E‑AC‑3 → AAC is decided and built:** Media3 Transformer 1.4.1 with the phone's own Dolby decoder,
+video copied, stereo AAC at 192&nbsp;kb/s. Will said yes on 2026‑12‑19. DTS, subtitles, two audio tracks, H.265 and
+HDR are refused, each by name. The [Dolby audio plan](2026-12-19-mkv-dolby-audio.md) has the comparison, the build and
+its verification. H.265 → H.264 is still open.
+
 ## Host evidence, 18 December
 
 The phone-free part of the representative MKV test is recorded in

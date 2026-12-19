@@ -228,7 +228,7 @@ What it shows:
 
 | Need | Media3 Transformer | libvlc (already shipped) | FFmpegKit-style fork |
 |---|---|---|---|
-| Read MKV with AC‑3/E‑AC‑3 | Demuxes (Media3's own Matroska extractor) but decodes only with the phone's MediaCodec decoders; Transformer does not use ExoPlayer's software decoder modules. Pixel AC‑3/E‑AC‑3 decoders: unverified. | Yes: VLC's own demuxer and FFmpeg decoders (E‑AC‑3 strings present in `libvlc.so`). | Yes. |
+| Read MKV with AC‑3/E‑AC‑3 | Demuxes (Media3's own Matroska extractor) but decodes only with the phone's MediaCodec decoders; Transformer does not use ExoPlayer's software decoder modules. Pixel 8 Pro AC‑3/E‑AC‑3 decoders: **yes**, Dolby's `c2.dolby.eac3.decoder.ac3` and `.eac3`; no DTS decoder (`platform-facts`, 2026‑12‑19, in the [Dolby audio plan](../plans/2026-12-19-mkv-dolby-audio.md), finding 1). Chosen for AC‑3/E‑AC‑3 → AAC on 2026‑12‑19. | Yes: VLC's own demuxer and FFmpeg decoders (E‑AC‑3 strings present in `libvlc.so`). | Yes. |
 | AC‑3/E‑AC‑3 → AAC, video copied | Only if the device decodes AC‑3; then transmux video and encode AAC. | `#transcode{acodec=mp4a}:std{mux=mp4}` appears possible: transcode, MP4 muxer and file output are in the shipped `libvlc.so`. Untested. | Yes (`-c:v copy -c:a aac`). |
 | HEVC → H.264 | Hardware decode and encode on the phone (MediaCodec): practical speed. | x264 software encode is in the binary; on a phone CPU it is slow for 1080p. | Software (x264, GPL build) unless built with MediaCodec. |
 | Two audio tracks | One audio track per output item (single audio renderer). | Can keep or select; untested. | Yes. |

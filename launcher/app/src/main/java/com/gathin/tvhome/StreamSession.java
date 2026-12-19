@@ -224,6 +224,8 @@ final class StreamSession implements AutoCloseable {
     synchronized int seekFailures() { return group.seekFailures(); }
     synchronized boolean allOver() { return group.allOver(); }
     synchronized String name() { return source.name; }
+    /** The video's preparation for Cast screens while it runs, or null. */
+    synchronized StreamSource.Preparing preparing() { return source.preparing(); }
     /** Bytes of this video sent to all its screens. */
     synchronized long bytesSent() { long sum = sentBefore; for (EndpointReceiver endpoint : endpoints.values()) sum += endpoint.sent(); return sum; }
     synchronized long size() { long size = 0; for (EndpointReceiver endpoint : endpoints.values()) size = Math.max(size, endpoint.size); return size; }

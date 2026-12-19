@@ -25,10 +25,14 @@ final class FolderVideoBrowser {
     private static final class Item {
         final String id, name; final Uri uri; final boolean directory;
         int message;
+        /** An MKV's checked words ("Cannot prepare: DTS audio"), which replace {@code message}; and whether they say it cannot be. */
+        String checked; boolean refused;
         Item(String id, String name, Uri uri, boolean directory, int message) {
             this.id = id; this.name = name; this.uri = uri; this.directory = directory; this.message = message;
         }
     }
+    /** The words' colours: a file a Cast screen can have, and one it cannot (docs/plans/2026-12-19-mkv-dolby-audio.md). */
+    private static final int PREPARABLE = 0xFF8FE3C7, REFUSED = 0xFFFFB4A2;
     private FolderVideoBrowser() { }
 
     static void show(Activity activity, Uri tree, boolean cast, Actions actions) {
@@ -52,11 +56,14 @@ final class FolderVideoBrowser {
                 else {
                     row = new LinearLayout(activity); row.setOrientation(LinearLayout.VERTICAL); row.setPadding(24, 16, 24, 16);
                     TextView title = new TextView(activity); title.setTextSize(16); row.addView(title);
-                    TextView detail = new TextView(activity); detail.setTextSize(13); row.addView(detail);
+                    TextView detail = new TextView(activity); detail.setTextSize(13); detail.setTag(detail.getTextColors()); row.addView(detail);
                 }
                 Item item = items.get(position);
                 ((TextView) row.getChildAt(0)).setText(item.name);
-                ((TextView) row.getChildAt(1)).setText(item.message);
+                TextView detail = (TextView) row.getChildAt(1);
+                if (item.checked != null) detail.setText(item.checked); else detail.setText(item.message);
+                if (item.checked != null) detail.setTextColor(item.refused ? REFUSED : PREPARABLE);
+                else detail.setTextColor((android.content.res.ColorStateList) detail.getTag());
                 return row;
             }
         };
@@ -122,11 +129,16 @@ final class FolderVideoBrowser {
                 for (Item item : found) {
                     if (!active.get() || Thread.currentThread().isInterrupted()) break;
                     if (item.message != R.string.hb_folder_checking) continue;
-                    int result;
-                    try { result = MkvPreparation.eligible(activity.getApplicationContext(), item.uri) ? R.string.hb_folder_can_prepare : R.string.hb_folder_unsupported; }
-                    catch (Exception unavailable) { result = R.string.hb_folder_unknown; }
-                    final int label = result;
-                    activity.runOnUiThread(() -> { if (active.get() && !activity.isFinishing() && !activity.isDestroyed()) { item.message = label; adapter.notifyDataSetChanged(); } });
+                    android.content.Context app = activity.getApplicationContext();
+                    String words; boolean refused = false;
+                    try { MkvPlan plan = MkvPreparation.plan(app, item.uri); words = plan.label(app); refused = plan.refused(); }
+                    catch (Exception unavailable) { words = null; }
+                    final String label = words; final boolean no = refused;
+                    activity.runOnUiThread(() -> {
+                        if (!active.get() || activity.isFinishing() || activity.isDestroyed()) return;
+                        if (label == null) item.message = R.string.hb_folder_unknown; else { item.checked = label; item.refused = no; }
+                        adapter.notifyDataSetChanged();
+                    });
                 }
             } catch (Exception unavailable) {
                 activity.runOnUiThread(() -> { if (active.get() && !activity.isFinishing() && !activity.isDestroyed()) info.setText(R.string.hb_folder_unavailable); });

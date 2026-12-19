@@ -7,9 +7,9 @@
 #                                                  MkvPreparationFixturesTest
 #   launcher/app/src/test/resources/codec-fixtures/  the same tiny clips copied into MP4,
 #                                                  committed, read by VideoCodecsTest
-#   artifacts/mkv-fixtures/                        30 s 640x360 clips and one 22-minute
-#                                                  clip, not committed, for the host
-#                                                  remux, sync and browser checks
+#   artifacts/mkv-fixtures/                        30 s 640x360 clips and two 22-minute
+#                                                  clips (AAC, E-AC-3), not committed, for
+#                                                  the host checks and the Pixel's timing
 #
 # Every fixture is synthetic (ffmpeg lavfi); none is copied from a real video.
 # Needs ffmpeg and ffprobe on the host. See docs/testing/2026-12-18-nest-mkv-conversion.md.
@@ -22,7 +22,7 @@ usage: dev/mkv-fixtures.sh [--tiny] [--samples] [--long] [--clean]
   --tiny     the committed 1 s clips under launcher/app/src/test/resources/mkv-fixtures,
              and MP4 copies of four of them under .../codec-fixtures
   --samples  30 s 640x360 clips under artifacts/mkv-fixtures
-  --long     one 22-minute H.264+AAC clip under artifacts/mkv-fixtures
+  --long     two 22-minute clips under artifacts/mkv-fixtures: H.264+AAC and H.264+E-AC-3 5.1
   --clean    delete what the chosen sets would write first
 With no set named, all three are written. Existing files are kept unless --clean.
 Needs ffmpeg and ffprobe.
@@ -87,7 +87,8 @@ ASS
 # Not a real font: the bytes only stand in for the attachment real ASS releases carry.
 printf 'fixture font placeholder\n' > "$TMP/FixtureSans.ttf"
 
-# Manifest columns: "expect" is what MkvPreparation.eligible should answer; "declared" is the
+# Manifest columns: "expect" is MkvPlan's answer (its toString) on a phone with Dolby decoders, as the
+# Pixel 8 Pro has (REMUX, CONVERT, or REFUSE and the reason it names); "declared" is the
 # Matroska TrackType of each track; "android" is what Android's Matroska extractor exposes
 # (media/module/extractors/mkv/MatroskaExtractor.cpp skips A_AC3, A_EAC3, A_DTS and every
 # subtitle track). The picture is ffmpeg input 0 and the beep input 1.
@@ -110,22 +111,25 @@ write_set() { # dir size rate seconds
   (( CLEAN )) && rm -f "$d"/*.mkv "$d/manifest.tsv"
   mkdir -p "$d"
   printf 'name\texpect\tdeclared\tandroid\treason\n' > "$d/manifest.tsv"
-  fixture "$d" "$s" "$r" "$t" h264_aac.mkv eligible "video audio" "video/avc audio/mp4a-latm" "one H.264 and one AAC track" -- -- \
+  fixture "$d" "$s" "$r" "$t" h264_aac.mkv REMUX "video audio" "video/avc audio/mp4a-latm" "one H.264 and one AAC track" -- -- \
     -map 0:v -map 1:a "${x264[@]}" -c:a aac -b:a 96k
-  fixture "$d" "$s" "$r" "$t" h264_ac3.mkv refused "video audio" "video/avc" "AC-3 audio: Android drops the track" -- -- \
+  fixture "$d" "$s" "$r" "$t" h264_ac3.mkv CONVERT "video audio" "video/avc" "AC-3 audio: Android drops the track; converted with the phone's decoder" -- -- \
     -map 0:v -map 1:a "${x264[@]}" -c:a ac3 -ac 6 -b:a 384k
-  fixture "$d" "$s" "$r" "$t" h264_eac3.mkv refused "video audio" "video/avc" "E-AC-3 audio: Android drops the track" -- -- \
+  fixture "$d" "$s" "$r" "$t" h264_eac3.mkv CONVERT "video audio" "video/avc" "E-AC-3 audio: Android drops the track; converted with the phone's decoder" -- -- \
     -map 0:v -map 1:a "${x264[@]}" -c:a eac3 -ac 6 -b:a 256k
-  fixture "$d" "$s" "$r" "$t" hevc_aac.mkv refused "video audio" "video/hevc audio/mp4a-latm" "HEVC video is not H.264" -- -- \
+  # ffmpeg's DTS encoder is experimental (-strict -2); the stream is still a real DTS core.
+  fixture "$d" "$s" "$r" "$t" h264_dts.mkv "REFUSE AUDIO_CODEC DTS" "video audio" "video/avc" "DTS audio: Android drops the track, and phones have no DTS decoder" -- -- \
+    -map 0:v -map 1:a "${x264[@]}" -c:a dca -strict -2 -ac 6 -b:a 768k
+  fixture "$d" "$s" "$r" "$t" hevc_aac.mkv "REFUSE VIDEO_CODEC H.265" "video audio" "video/hevc audio/mp4a-latm" "HEVC video is not H.264" -- -- \
     -map 0:v -map 1:a "${x265[@]}" -c:a aac -b:a 96k
-  fixture "$d" "$s" "$r" "$t" h264_aac_2audio.mkv refused "video audio audio" "video/avc audio/mp4a-latm audio/mp4a-latm" "two audio tracks" -- \
+  fixture "$d" "$s" "$r" "$t" h264_aac_2audio.mkv "REFUSE AUDIO_TRACKS 2" "video audio audio" "video/avc audio/mp4a-latm audio/mp4a-latm" "two audio tracks" -- \
     -f lavfi -i "$(beep "$t" 500)" -- \
     -map 0:v -map 1:a -map 2:a "${x264[@]}" -c:a aac -b:a 96k \
     -metadata:s:a:0 language=eng -metadata:s:a:1 language=jpn -disposition:a:0 default -disposition:a:1 0
-  fixture "$d" "$s" "$r" "$t" h264_aac_srt.mkv refused "video audio subtitle" "video/avc audio/mp4a-latm" "an SRT subtitle track: Android hides it" -- \
+  fixture "$d" "$s" "$r" "$t" h264_aac_srt.mkv "REFUSE SUBTITLES" "video audio subtitle" "video/avc audio/mp4a-latm" "an SRT subtitle track: Android hides it" -- \
     -i "$TMP/en.srt" -- \
     -map 0:v -map 1:a -map 2 "${x264[@]}" -c:a aac -b:a 96k -c:s srt -metadata:s:s:0 language=eng
-  fixture "$d" "$s" "$r" "$t" h264_aac_ass_font.mkv refused "video audio subtitle" "video/avc audio/mp4a-latm" "an ASS subtitle track and a font attachment: Android hides the subtitle" -- \
+  fixture "$d" "$s" "$r" "$t" h264_aac_ass_font.mkv "REFUSE SUBTITLES" "video audio subtitle" "video/avc audio/mp4a-latm" "an ASS subtitle track and a font attachment: Android hides the subtitle" -- \
     -i "$TMP/en.ass" -- \
     -map 0:v -map 1:a -map 2 "${x264[@]}" -c:a aac -b:a 96k -c:s ass -metadata:s:s:0 language=eng \
     -attach "$TMP/FixtureSans.ttf" -metadata:s:t mimetype=font/ttf
@@ -135,7 +139,7 @@ write_set() { # dir size rate seconds
     "${F[@]}" -f lavfi -i "$(video "$s" "$r" "$t")" -f lavfi -i "$(beep "$t")" -map 0:v -map 1:a \
       "${x264[@]}" -c:a aac -b:a 96k "${BX[@]}" -t "$t" -f matroska - > "$d/h264_aac_live.mkv"
   fi
-  printf '%s\t%s\t%s\t%s\t%s\n' h264_aac_live.mkv eligible "video audio" "video/avc audio/mp4a-latm" "written to a pipe: unknown-size Segment, no Cues" >> "$d/manifest.tsv"
+  printf '%s\t%s\t%s\t%s\t%s\n' h264_aac_live.mkv REMUX "video audio" "video/avc audio/mp4a-latm" "written to a pipe: unknown-size Segment, no Cues" >> "$d/manifest.tsv"
   log "ok $d/h264_aac_live.mkv"
 }
 
@@ -158,12 +162,21 @@ if (( TINY )); then write_set "$TINY_DIR" 96x54 10 1; write_mp4s "$TINY_DIR" "$R
 if (( SAMPLES )); then write_set "$ART_DIR" 640x360 25 30; fi
 if (( LONG )); then
   mkdir -p "$ART_DIR"
-  (( CLEAN )) && rm -f "$ART_DIR/long_h264_aac.mkv"
+  (( CLEAN )) && rm -f "$ART_DIR/long_h264_aac.mkv" "$ART_DIR/long_h264_eac3.mkv"
   if [[ ! -s "$ART_DIR/long_h264_aac.mkv" ]]; then
     # 22 minutes: past the 20-minute mark, enough samples for a moov of about a megabyte.
     "${F[@]}" -f lavfi -i "$(video 320x180 25 1320)" -f lavfi -i "$(beep 1320)" -map 0:v -map 1:a \
       "${x264[@]}" -crf 32 -c:a aac -b:a 64k "${BX[@]}" -t 1320 "$ART_DIR/long_h264_aac.mkv"
   fi
-  printf '%s\t%s\t%s\t%s\t%s\n' long_h264_aac.mkv eligible "video audio" "video/avc audio/mp4a-latm" "22 minutes" > "$ART_DIR/long.tsv"
+  # The same 22 minutes with E-AC-3 5.1, as Will's films have: the conversion's time per minute of video (plan step 4).
+  if [[ ! -s "$ART_DIR/long_h264_eac3.mkv" ]]; then
+    "${F[@]}" -f lavfi -i "$(video 320x180 25 1320)" -f lavfi -i "$(beep 1320)" -map 0:v -map 1:a \
+      "${x264[@]}" -crf 32 -c:a eac3 -ac 6 -b:a 256k "${BX[@]}" -t 1320 "$ART_DIR/long_h264_eac3.mkv"
+  fi
+  {
+    printf '%s\t%s\t%s\t%s\t%s\n' long_h264_aac.mkv REMUX "video audio" "video/avc audio/mp4a-latm" "22 minutes"
+    printf '%s\t%s\t%s\t%s\t%s\n' long_h264_eac3.mkv CONVERT "video audio" "video/avc" "22 minutes, E-AC-3 5.1"
+  } > "$ART_DIR/long.tsv"
   log "ok $ART_DIR/long_h264_aac.mkv"
+  log "ok $ART_DIR/long_h264_eac3.mkv"
 fi

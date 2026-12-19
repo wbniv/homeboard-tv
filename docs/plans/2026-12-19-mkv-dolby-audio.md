@@ -1,6 +1,6 @@
 # MKVs with Dolby audio: sound on Cast screens
 
-**Status: decided 2026‑12‑19 (Will: "ofc" to adding Media3 Transformer, option A); being built.** TODO: **MKV
+**Status: built 2026‑12‑19 (Will: "ofc" to adding Media3 Transformer, option A); steps 1 to 3 pass, steps 4 and 5 wait for the next deploy.** TODO: **MKV
 Dolby audio on Cast screens**. It answers the audio half of the older TODO item **MKV converter choice** (AC‑3 and
 E‑AC‑3 to AAC); the HEVC half is not part of this plan.
 
@@ -239,33 +239,153 @@ follow-up. The last one depends on the time measured in step 4.
    does not. A new `h264_dts` fixture is refused naming DTS. `h264_aac_srt` names subtitles, `h264_aac_2audio` names two
    audio tracks and `hevc_aac` names H.265. **Before:** the same test on today's code shows `h264_eac3` refused as
    "unsupported tracks" (the regression guard for Will's files).
+
+   **Before** (`a6d3294`, in a detached worktree; `planStep1BeforeTheChange` asks the folder list's rule as it was,
+   `eligible ? hb_folder_can_prepare : hb_folder_unsupported`, for the words the plan wants):
+
+   ```text
+   $ dev/container.sh run ./gradlew --no-daemon -q :app:testDebugUnitTest \
+       --tests com.gathin.tvhome.MkvPreparationFixturesTest.planStep1BeforeTheChange
+   exit=1
+   org.junit.ComparisonFailure: expected:<[]> but was:<[
+     h264_ac3.mkv: shows "Cannot prepare: unsupported tracks", plan wants "Dolby audio will be converted to stereo · playback unverified"
+     h264_eac3.mkv: shows "Cannot prepare: unsupported tracks", plan wants "Dolby audio will be converted to stereo · playback unverified"
+     hevc_aac.mkv: shows "Cannot prepare: unsupported tracks", plan wants "Cannot prepare: H.265 video"
+     h264_aac_2audio.mkv: shows "Cannot prepare: unsupported tracks", plan wants "Cannot prepare: 2 audio tracks"
+     h264_aac_srt.mkv: shows "Cannot prepare: unsupported tracks", plan wants "Cannot prepare: subtitles"]>
+   ```
+
+   **After** (`MkvPreparationFixturesTest`: real fixture bytes; fake codec lists `DOLBY` = `audio/ac3` and
+   `audio/eac3`, `NO_DOLBY` = none; and Robolectric's own `MediaCodecList` with `c2.dolby.eac3.decoder.eac3`
+   added). The manifest's `expect` column is now the plan: `REMUX`, `CONVERT`, `REFUSE AUDIO_CODEC DTS`,
+   `REFUSE VIDEO_CODEC H.265`, `REFUSE AUDIO_TRACKS 2`, `REFUSE SUBTITLES`. The new `h264_dts.mkv` is in it.
+
+   ```text
+   com.gathin.tvhome.MkvPreparationFixturesTest tests 14 skipped 0 failures 0 errors 0
+      planMatchesTheManifestForEveryFixture
+      eachFixtureSaysWhatWillHappenOrNamesItsFirstReason
+      dolbyAudioIsRefusedByNameOnAPhoneWithoutADecoder
+      withNoDecoderInThePhonesListDolbyIsRefused
+      thePhonesOwnDecodersDecide
+      prepareRefusesWithTheNamedReasonAndLeavesNoOutput
+      subtitlesAreRefusedEvenThoughAndroidReportsTwoUsableTracks
+      longFixturesWhenGenerated            (long_h264_aac REMUX, long_h264_eac3 CONVERT)
+      and the six remux tests from 2026-12-18
+   com.gathin.tvhome.MatroskaTracksTest tests 5 skipped 0 failures 0 errors 0   (counts, first codecs, PQ and HLG are HDR)
+   ```
+
+   **PASS.**
 2. Test: the downmix coefficients take 5.1 and 7.1 to stereo without clipping, LFE dropped; cancelling a conversion
    part-way deletes the output; the conversion's progress reaches the screen row and the preparing card.
+
+   ```text
+   com.gathin.tvhome.StereoDownmixTest tests 4 skipped 0 failures 0 errors 0   (16-bit PCM through Media3's own ChannelMixingAudioProcessor)
+      fullScaleOnEveryChannelDoesNotClip
+      theLfeIsDropped
+      leftStaysLeftAndTheCentreGoesToBothAtMinus3dB
+      stereoPassesUnchangedAndMonoReachesBoth
+   com.gathin.tvhome.DolbyAudioPreparationTest tests 5 skipped 0 failures 0 errors 0   (a fake engine in Transformer's place)
+      cancellingPartWayStopsTheEngineAndDeletesTheOutput
+      aFinishedConversionIsKeptAndItsProgressReachesTheStreamPage   (true:37 then true:100; every call on the "dolby-audio" looper)
+      aFailedConversionGivesTheLocalizedMessageAndLeavesNothing
+      noSpaceIsRefusedBeforeStarting
+      theAudioEncoderIsAskedFor192Kbps
+   com.gathin.tvhome.StreamSourceTest      progressIsSharedWhileThePreparationRunsAndGoneAfter   (25 % in 60 s: 180,000 ms left)
+   com.gathin.tvhome.StreamActivityTest    aConversionShowsHowFarItHasGotOnTheCardAndTheScreensRow,
+                                           theTimeLeftIsInWholeMinutesAndHours, theProgressIsInThaiToo
+   com.gathin.tvhome.StreamDolbyAudioPageTest  card "Converting the Dolby audio to stereo · 37 % · about 3 min left",
+                                           row "Preparing video · 37 %", in English and Thai
+   ```
+
+   **PASS.** Transformer itself does not run in the JVM (Robolectric has no codecs); its run on the phone is step 4.
 3. `task check` passes; the stream page still fits 384 × 790 dp and 390 × 763 dp with the new labels, in English and
    Thai.
+
+   ```text
+   $ task check            (worktree dolby-audio, after the change)
+   BUILD SUCCESSFUL in 17m 13s
+   tests 1374 skipped 1 failures 0 errors 0        (lintDebug in the same run)
+
+   StreamDolbyAudioPageTest (drawn to build/reports/stream-page/*-dolby-*.png):
+   en-phone-dolby-preparing: needs 751 dp of 790
+   th-phone-dolby-preparing: needs 743 dp of 790
+   en-iphone12-dolby-preparing: needs 758 dp of 763
+   th-iphone12-dolby-preparing: needs 750 dp of 763
+   en-phone-dolby-no-decoder-list: needs 314 dp of 790
+   th-phone-dolby-no-decoder-list: needs 318 dp of 790
+   en-iphone12-dolby-no-decoder-list: needs 314 dp of 763
+   th-iphone12-dolby-no-decoder-list: needs 318 dp of 763
+   ```
+
+   **PASS.** The baseline on `a6d3294` had 1,350 tests, 2 skipped, 0 failures. The skip that went is
+   `longFixturesWhenGenerated`, which runs now that `--long` has been generated.
 4. On the Pixel, the seeded `h264_ac3` fixture and a 22‑minute E‑AC‑3 fixture (`dev/mkv-fixtures.sh --long`, new layout)
    prepare. The `HB_MKV prepared` line gives the time per minute of video, the box order and both tracks' first and last
    timestamps. Pass: both prepare, and the measured rate puts a 2 h film under 5 minutes. Otherwise record the rate
    and open the stream-while-converting follow-up.
+
+   **Pending deploy.** Will was using the Pixel: nothing was installed or started on it, on Cast1, Cast2 or on the
+   kitchen Nest. Recipe, through the coordinator only:
+
+   1. `dev/mkv-fixtures.sh --samples --long` (the long set now also writes `long_h264_eac3.mkv`: 22 minutes, E‑AC‑3
+      5.1, 64 MB). Put `h264_ac3.mkv`, `h264_eac3.mkv`, `h264_dts.mkv` (30 s each) and `long_h264_eac3.mkv` in
+      `artifacts/video-fixtures/assets/` with their `manifest.tsv` rows, build with `HB_FIXTURES=1 HB_ABIS=arm64-v8a`
+      (`LARGE_APK` if over 64 MiB), deploy with the parent session's `task deploy DEVICE=phone-pixel-8-pro`, and launch
+      `FixtureInstallActivity` through a coordinator job. Pass: its `HB_FIXTURES` line lists the files.
+   2. In a coordinator-owned Pixel session, open the folder list on `Movies/Homeboard-fixtures`. Pass: both Dolby
+      files say "Dolby audio will be converted to stereo · playback unverified", and `h264_dts` says "Cannot prepare:
+      DTS audio".
+   3. Stream `h264_ac3.mkv`, then `long_h264_eac3.mkv`, to the kitchen in a reviewed `phone-cast:start` group. Read the
+      phone's log for `HB_MKV prepared convert ms=… in=… out=… boxes=… audioEncoder=… channels=2 rate=… audioBitrate=…
+      video=N@first..last audio=N@first..last`. Pass: both lines appear with `channels=2`, the audio's last timestamp
+      is within 100 ms of the video's, and `ms` for the 22-minute file times 120 / 22 is under 300,000. Otherwise
+      record the rate and open the stream-while-converting follow-up.
+
 5. On the Pixel with the kitchen Nest: stream `h264_eac3` and confirm sound. Then Will streams one of his own MKVs to the
    kitchen and to a Homeboard TV together: the TV starts at once, the kitchen after "Preparing video", both with sound
    and in step at the white flash and beep markers (fixture) or by ear (his film). Pass: sound on the Nest, confirmed
    by Will, and the Nest ends as it was found.
 
+   **Pending deploy.** Recipe: after step 4's deploy, a reviewed `phone-cast:start` group with the kitchen Nest
+   streams the 30 s `h264_eac3.mkv`. `task chromecast:cast:receiver-status DEVICE=<kitchen>` runs before (volume and
+   mute recorded) and twice during playback (position advancing). Will confirms the sound. Then Will streams one of
+   his own MKVs to the kitchen and a Homeboard TV together: the TV starts at once, the kitchen after "Preparing video
+   · N %". Pass: sound on the Nest, confirmed by Will; the closing `receiver-status` shows the Nest back on its own
+   display with the volume as recorded.
+
 ### Checklist
 
-- [ ] Tests: steps 1 and 2 written and passing; step 1's before-run recorded failing
-- [ ] Baseline failures: `task check` on main before the change
-- [ ] Generated files: the mockups and their PNGs (`dev/plan-mockup-check.cjs`, passed 2026‑12‑19 for the plan); the new
-  `h264_dts` and long E‑AC‑3 fixtures
-- [ ] Real target: steps 4 and 5 on the Pixel and the kitchen Nest
-- [ ] Evidence: test output, `HB_MKV prepared` lines, Nest observer reads
-- [ ] Shared state restored: the Nest as found; no fixture left in the Pixel's library unless seeded on purpose
-- [ ] Docs: [stream how-to](../how-to/stream-from-phone.md), the [MKV conversion plan](2026-12-14-mkv-conversion.md), the
-  [MKV test record](../testing/2026-12-18-nest-mkv-conversion.md)'s engine table (Pixel decoders now known)
-- [ ] TODO: this item, and the audio half of **MKV converter choice**
+- [x] Tests: steps 1 and 2 written and passing; step 1's before-run recorded failing: `planStep1BeforeTheChange` on `a6d3294`, five rows wrong
+- [x] Baseline failures: `task check` on main before the change: none (`a6d3294`: 1,350 tests, 2 skipped, lint passed, 20 min 39 s)
+- [x] Generated files: the mockups and their PNGs (`dev/plan-mockup-check.cjs`, passed 2026‑12‑19 for the plan); the new
+  `h264_dts` and long E‑AC‑3 fixtures: `h264_dts.mkv` committed (100,878 bytes), `long_h264_eac3.mkv` generated and not
+  committed; the stream page drawn by `StreamDolbyAudioPageTest`
+- [ ] Real target: steps 4 and 5 on the Pixel and the kitchen Nest: pending deploy, recipes above
+- [ ] Evidence: test output, `HB_MKV prepared` lines, Nest observer reads: test output recorded above; the device lines wait for steps 4 and 5
+- [ ] Shared state restored: the Nest as found; no fixture left in the Pixel's library unless seeded on purpose: no device was touched; applies at steps 4 and 5
+- [x] Docs: [stream how-to](../how-to/stream-from-phone.md), the [MKV conversion plan](2026-12-14-mkv-conversion.md), the
+  [MKV test record](../testing/2026-12-18-nest-mkv-conversion.md)'s engine table (Pixel decoders now known): all three updated
+- [x] TODO: this item, and the audio half of **MKV converter choice**: marked `[verify T3]`; the H.265 half is left open
 - [ ] Commits: on main
 - [ ] Cleanup: worktree and branch removed
+
+**Built differently from the plan, and why:**
+
+- **The card's heading.** While a Homeboard TV already plays, the card keeps "Now streaming" (and its transport
+  keys) and shows the bar and the progress words under the file's name; mockup 2 shows "Preparing video" as the
+  heading there. "Preparing video" stays the heading while nothing plays yet, as before.
+- **Refusals in the screen list.** A refused MKV marks every Cast screen with its reason ("Can't play Dolby Digital
+  Plus audio", "Cannot prepare: subtitles"), which is what mockup 3 shows. `ScreenCodecs`' table stays video-only,
+  as the plan says; the refusal comes from the MKV's plan, through `MkvPlan.cannot`.
+- **`media3-muxer` is named in `build.gradle`.** Transformer brings it only at runtime, and the conversion wraps its
+  muxer to log each track's first and last timestamps. It is the same AAR, so it adds nothing.
+- **The `HB_MKV prepared` line** now says `remux` or `convert`, and the conversion's line has the encoder, channels,
+  sample rate and bitrate but not the decoder: Transformer 1.4.1 keeps the decoder's name in a field that is not
+  public.
+- **Mono and 3, 4 and 5 channels** get matrices too (mono at −3 dB in each speaker); 7 channels have no common
+  Android layout and fail with the general message.
+- **The size check before converting** is the remux's (free space at least the source's size plus 128 MB). The
+  output is smaller than the source, so it errs on the safe side.
 
 **Not verified, for this plan:**
 
@@ -275,3 +395,9 @@ follow-up. The last one depends on the time measured in step 4.
 - Whether the Project Room Chromecast plays E‑AC‑3 by passthrough today. It would need an MP4, and it does not change
   the plan.
 - Dolby decoders on phones other than the Pixel.
+- That Transformer 1.4.1 on the Pixel copies the H.264 samples rather than re-encoding them (step 4's
+  `videoEncoder=null` in the log line will show it), and the moov position of its MP4.
+- The folder list's colours and words on the phone itself: the list is a dialog over a document tree, which the JVM
+  tests do not open; its words come from `MkvPlan.label`, which they do test.
+- The APK size on the phone: the release bundle grew by 288,787 bytes (49,952,496 → 50,241,283), the debug APK by
+  299,671 bytes.

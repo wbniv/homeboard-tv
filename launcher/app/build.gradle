@@ -105,6 +105,9 @@ dependencies {
     implementation 'com.google.android.gms:play-services-cast-framework:21.2.0'
     implementation 'androidx.media3:media3-exoplayer:1.4.1'
     implementation 'androidx.media3:media3-session:1.4.1'
+    // Converts MKVs' Dolby audio to stereo AAC with the phone's own decoder, video copied (docs/plans/2026-12-19-mkv-dolby-audio.md).
+    implementation 'androidx.media3:media3-transformer:1.4.1'
+    implementation 'androidx.media3:media3-muxer:1.4.1'   // Transformer's own muxer, named here because its Muxer interface is used directly
     // VLC's engine for the video player: widest format coverage (LGPL-2.1, dynamically linked).
     implementation 'org.videolan.android:libvlc-all:3.7.2'
     implementation 'org.nanohttpd:nanohttpd:2.3.1'

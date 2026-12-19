@@ -17,7 +17,18 @@ import java.util.function.BooleanSupplier;
  */
 final class StreamSource implements Closeable {
     interface Opener { StreamFileServer.Source open() throws IOException; }
-    interface Preparer { File prepare(BooleanSupplier cancelled) throws IOException; }
+    interface Preparer { File prepare(BooleanSupplier cancelled, Progress progress) throws IOException; }
+    /** How far a preparation has got: {@code converting} when the audio is being converted rather than copied, {@code percent} 0 to 100. */
+    interface Progress { void update(boolean converting, int percent); }
+    /** A preparation under way, as the stream page shows it: "Converting the Dolby audio to stereo · 37 % · about 3 min left". */
+    static final class Preparing {
+        final boolean converting; final int percent;
+        /** -1 until there is enough to go on. */
+        final long leftMs;
+        Preparing(boolean converting, int percent, long leftMs) { this.converting = converting; this.percent = percent; this.leftMs = leftMs; }
+        /** The time left at a steady rate: what has taken {@code elapsedMs} is {@code percent} of the whole. Unknown below 1 %. */
+        static long left(long elapsedMs, int percent) { return percent < 1 || elapsedMs <= 0 ? -1 : percent >= 100 ? 0 : elapsedMs * (100 - percent) / percent; }
+    }
     /** This kind of screen cannot play this video. The message is for the person. */
     static final class Unplayable extends IOException { Unplayable(String message) { super(message); } }
 
@@ -29,11 +40,17 @@ final class StreamSource implements Closeable {
     private final List<BooleanSupplier> waiting = new ArrayList<>();
     private File prepared;
     private volatile boolean closed;
+    private volatile Preparing progress;
+    private final java.util.function.LongSupplier clock;
 
-    StreamSource(String name, Opener original, Preparer preparer, String unsupported) {
+    StreamSource(String name, Opener original, Preparer preparer, String unsupported) { this(name, original, preparer, unsupported, () -> System.nanoTime() / 1_000_000); }
+    StreamSource(String name, Opener original, Preparer preparer, String unsupported, java.util.function.LongSupplier clock) {
         if (original == null) throw new IllegalArgumentException("Missing video");
-        this.name = name == null || name.isBlank() ? "video" : name; this.original = original; this.preparer = preparer; this.unsupported = unsupported;
+        this.name = name == null || name.isBlank() ? "video" : name; this.original = original; this.preparer = preparer; this.unsupported = unsupported; this.clock = clock;
     }
+
+    /** The preparation under way, or null when none is. */
+    Preparing preparing() { return progress; }
 
     boolean needsPreparing(boolean cast) { return cast && CastPlaybackRules.mkv(name); }
 
@@ -53,7 +70,11 @@ final class StreamSource implements Closeable {
         try {
             synchronized (preparing) {   // the first screen prepares; the others wait here and share the result
                 if (prepared == null) {
-                    File made = preparer.prepare(this::unwanted);
+                    long began = clock.getAsLong();
+                    progress = new Preparing(false, 0, -1);
+                    File made;
+                    try { made = preparer.prepare(this::unwanted, (converting, percent) -> progress = new Preparing(converting, percent, Preparing.left(clock.getAsLong() - began, percent))); }
+                    finally { progress = null; }
                     if (closed) { made.delete(); throw new IOException("The stream is over"); }
                     prepared = made;
                 }
