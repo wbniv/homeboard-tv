@@ -433,7 +433,16 @@ front, are separate decisions, not needed here.
 
 8. `task stream:check` and `task check` pass.
 
-   @@CHECK@@
+   **PASS**, both on `fa358c9` (0.1.364, main merged in).
+
+   ```
+   task check          BUILD SUCCESSFUL in 16m      total 1421 failed 0 skipped 2   (unit tests, then lintDebug)
+     skipped MkvPreparationFixturesTest longFixturesWhenGenerated
+     skipped StreamVideoHarnessTest twoReceiversFetchAndSeekRealVideoIndependently
+   task stream:check   BUILD SUCCESSFUL in 2m 18s   total 336 failed 0 skipped 0
+   ```
+
+   Both skips were for generated video fixtures missing from the worktree; `stream:check` had its fixture and ran the second.
 9. E2E from the host against Cast1 (`dev/paired-stream-e2e.cjs`, new): scan token from a fresh invitation, pair, drop
    the session (Disconnect phones · new code), renew silently, start a fixture video, Remove on the TV through a remote
    session, renewal answers 401.
@@ -471,6 +480,23 @@ front, are separate decisions, not needed here.
    The captures showed a fault the steps did not test: two labels in the Devices panel were cut. Buttons there are now as
    wide as their words and wrap, as in the mockup (`PanelButtons`, `PanelButtonsTest`, English and Thai).
 
+   **Again on the merged build: PASS** (0.1.364, install J‑f0bec0def0ee, remote session J‑b4fda12a90a1). The Devices panel
+   shows every label whole.
+
+   ```
+   2026-12-19T08:55:19Z remote session J-b4fda12a90a1 on chromecast-test-01
+   2026-12-19T08:55:52Z ok   scanned http://192.168.4.61:8765 and paired (TV e1562596-4bef-4c6e-9ba8-f4ceaa05d6eb); the TV's Keystore key is EC P-256 (prime256v1) and is pinned
+   2026-12-19T08:55:52Z ok   the same scan cannot pair a second time (403)
+   2026-12-19T08:56:46Z ok   Disconnect phones · new code ended the session and changed the code
+   2026-12-19T08:56:47Z ok   renewed with no scan: the TV's signature checked out, the session is approved for 15 minutes, as "Pairing e2e"
+   2026-12-19T08:56:54Z ok   a renewal leaves the code on the top row as it was
+   2026-12-19T08:57:04Z ok   the renewed session started the fixture video, and it plays
+   2026-12-19T08:57:10Z ok   stopped; Home is back
+   2026-12-19T08:58:17Z ok   Remove ended the paired session at once
+   2026-12-19T08:58:17Z ok   the next renewal answers 401, signed by the TV
+   RESULT: PASS
+   ```
+
 10. Pixel and Cast1: scan once in the app, force-close, wait 20 minutes, reopen: Cast1 reads "Homeboard · Connected" and
     the video plays in Homeboard's player (TV capture shows Homeboard, not the Default Media Receiver).
 11. Pixel and Cast1 with Google TV's home in front: the row reads "Cast · Homeboard isn't open on this TV" and the video
@@ -483,7 +509,8 @@ front, are separate decisions, not needed here.
     the phone: the TV's Devices panel no longer lists the phone. Unit test (`ScreenFinderTest`), since no TV here is in
     that state any more.
 
-    @@S14@@
+    **PASS** (the `task check` run in step 8): `ScreenFinderTest`: tests=8 failures=0 errors=0, with
+    `aPairedTvWithNoCastCannotBeChosenWhileHomeboardIsNotOpenAndForgetRemovesItFromTheTv`. Not seen on a device.
 
 15. Steps 10–13 with the phone in Thai.
 
@@ -506,15 +533,20 @@ front, are separate decisions, not needed here.
 
 ### Checklist
 
-- [ ] Tests: steps 1–7 written and passing; step 4 seen failing on the old code
-- [ ] Baseline failures: `task check` on main before the change, recorded
+- [x] Tests: steps 1–7 and 14 written and passing; step 4 seen failing on the old code
+- [x] Baseline failures: none. The last full check on main before the branch passed (`1efc866`, 0.1.349, 21 commits before the branch point); not run at the branch point itself
 - [x] Generated files: mockups in the bundle, `.html` with same-name `.png` (`dev/plan-mockup-check.cjs`: PASS, 4 mockups, 2026‑12‑19)
 - [ ] Real target: steps 10–13 and 15 on the Pixel with Cast1
-- [ ] Evidence: job IDs and TV captures for steps 9–15
-- [ ] Shared state restored: test pairings removed from Cast1; the Pixel's pairing with it kept, since Will wants it
-- [ ] Docs: this plan, [the how-to](../how-to/stream-from-phone.md), the remembered-TVs plan's merge rule, the phone widget editor plan's step 4
-- [ ] TODO: the "Prefer Homeboard over Cast" item
-- [ ] Commits: on main
+- [ ] Evidence: step 9 has its job IDs and captures (`artifacts/paired-stream/chromecast-test-01/`); steps 10–13 and 15 wait for the Pixel
+- [x] Shared state restored: test pairings removed from Cast1 (0.1.364 is left installed there); the Pixel's pairing with it kept, since Will wants it
+- [x] Docs: this plan, [the how-to](../how-to/stream-from-phone.md), the remembered-TVs plan's merge rule, the phone widget editor plan's step 4
+- [x] TODO: `[verify T3]` on the "Prefer Homeboard over Cast" item
+- [x] Commits: `7ad49b7`, `20c428a`, `a491d55` and their merge to main
 - [ ] Cleanup: worktrees and branches removed
 
-**Not verified:** nothing yet; this is the plan.
+**Not verified:**
+
+- Steps 10–13 and 15: nothing has run on a real phone. The phone's Keystore key, the scan from the app, the ⋮ menu, the
+  editor hand-off and the Thai rows are covered by unit tests with software keys only.
+- Step 14 on a device: no TV here is without Cast any more.
+- Cast2: 0.1.351 was installed there; no pairing check ran, because it is in personal use.
