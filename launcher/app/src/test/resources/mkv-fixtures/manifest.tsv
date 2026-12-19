@@ -1,9 +1,10 @@
 name	expect	declared	android	reason
-h264_aac.mkv	eligible	video audio	video/avc audio/mp4a-latm	one H.264 and one AAC track
-h264_ac3.mkv	refused	video audio	video/avc	AC-3 audio: Android drops the track
-h264_eac3.mkv	refused	video audio	video/avc	E-AC-3 audio: Android drops the track
-hevc_aac.mkv	refused	video audio	video/hevc audio/mp4a-latm	HEVC video is not H.264
-h264_aac_2audio.mkv	refused	video audio audio	video/avc audio/mp4a-latm audio/mp4a-latm	two audio tracks
-h264_aac_srt.mkv	refused	video audio subtitle	video/avc audio/mp4a-latm	an SRT subtitle track: Android hides it
-h264_aac_ass_font.mkv	refused	video audio subtitle	video/avc audio/mp4a-latm	an ASS subtitle track and a font attachment: Android hides the subtitle
-h264_aac_live.mkv	eligible	video audio	video/avc audio/mp4a-latm	written to a pipe: unknown-size Segment, no Cues
+h264_aac.mkv	REMUX	video audio	video/avc audio/mp4a-latm	one H.264 and one AAC track
+h264_ac3.mkv	CONVERT	video audio	video/avc	AC-3 audio: Android drops the track; converted with the phone's decoder
+h264_eac3.mkv	CONVERT	video audio	video/avc	E-AC-3 audio: Android drops the track; converted with the phone's decoder
+h264_dts.mkv	REFUSE AUDIO_CODEC DTS	video audio	video/avc	DTS audio: Android drops the track, and phones have no DTS decoder
+hevc_aac.mkv	REFUSE VIDEO_CODEC H.265	video audio	video/hevc audio/mp4a-latm	HEVC video is not H.264
+h264_aac_2audio.mkv	REFUSE AUDIO_TRACKS 2	video audio audio	video/avc audio/mp4a-latm audio/mp4a-latm	two audio tracks
+h264_aac_srt.mkv	REFUSE SUBTITLES	video audio subtitle	video/avc audio/mp4a-latm	an SRT subtitle track: Android hides it
+h264_aac_ass_font.mkv	REFUSE SUBTITLES	video audio subtitle	video/avc audio/mp4a-latm	an ASS subtitle track and a font attachment: Android hides the subtitle
+h264_aac_live.mkv	REMUX	video audio	video/avc audio/mp4a-latm	written to a pipe: unknown-size Segment, no Cues

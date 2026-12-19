@@ -20,7 +20,6 @@
     <string name="hb_folder_checking">"กำลังตรวจสอบ…"</string>
     <string name="hb_folder_unknown">"ยังไม่ทราบว่าเล่นได้หรือไม่"</string>
     <string name="hb_folder_can_prepare">"ดูเหมือนเตรียมได้ · ยังไม่ได้ยืนยันการเล่น"</string>
-    <string name="hb_folder_unsupported">"เตรียมไม่ได้: ไม่รองรับแทร็ก"</string>
     <string name="hb_folder_format">"ยังไม่รองรับไฟล์ประเภทนี้สำหรับ Cast"</string>
     <string name="hb_folder_advisory">"ผลตรวจเป็นเพียงการคาดการณ์ หน้าจอจะยืนยันการเล่น"</string>
     <string name="hb_folder_unavailable">"เปิดโฟลเดอร์ไม่ได้ เลือกโฟลเดอร์อื่นหรือไฟล์"</string>
@@ -115,4 +114,20 @@
     <string name="hb_stream_goto_two">"%1$s และ %2$s"</string>
     <string name="hb_stream_goto_too_long">"วิดีโอนี้ยาวแค่ %1$s"</string>
     <string name="hb_stream_goto_delete">"ลบตัวเลขตัวสุดท้าย"</string>
+    <string name="hb_folder_will_convert">"เสียง Dolby จะถูกแปลงเป็นสเตอริโอ · ยังไม่ได้ยืนยันการเล่น"</string>
+    <string name="hb_folder_no_dolby_decoder">"โทรศัพท์นี้แปลงเสียง Dolby ไม่ได้ · ทีวี Homeboard เล่นได้"</string>
+    <string name="hb_folder_cannot_prepare">"เตรียมไม่ได้: %1$s"</string>
+    <string name="hb_mkv_reason_audio">"เสียง %1$s"</string>
+    <string name="hb_mkv_reason_subtitles">"มีคำบรรยาย"</string>
+    <string name="hb_mkv_reason_audio_tracks">"มีเสียง %1$d แทร็ก"</string>
+    <string name="hb_mkv_reason_video">"วิดีโอ %1$s"</string>
+    <string name="hb_mkv_reason_hdr">"วิดีโอ HDR"</string>
+    <string name="hb_mkv_reason_tracks">"ไม่รองรับแทร็ก"</string>
+    <string name="hb_stream_converting">"กำลังแปลงเสียง Dolby เป็นสเตอริโอ"</string>
+    <string name="hb_stream_preparing_short">"กำลังเตรียมวิดีโอ"</string>
+    <string name="hb_stream_percent">"%1$d%%"</string>
+    <string name="hb_stream_time_left">"เหลืออีกราว %1$s"</string>
+    <string name="hb_stream_minutes">"%1$d นาที"</string>
+    <string name="hb_stream_hours_minutes">"%1$d ชม. %2$02d นาที"</string>
+    <string name="hb_stream_under_minute">"ไม่ถึงหนึ่งนาที"</string>
 </resources>

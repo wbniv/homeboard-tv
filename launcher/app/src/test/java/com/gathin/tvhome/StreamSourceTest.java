@@ -28,7 +28,7 @@ public class StreamSourceTest {
 
     @Test public void castScreensShareOnePreparationAndAHomeboardTvDoesNotWait() throws Exception {
         AtomicInteger preparations = new AtomicInteger(); CountDownLatch begun = new CountDownLatch(1), go = new CountDownLatch(1); File[] made = new File[1];
-        StreamSource video = new StreamSource("Film.MKV", StreamSourceTest::original, cancelled -> {
+        StreamSource video = new StreamSource("Film.MKV", StreamSourceTest::original, (cancelled, progress) -> {
             preparations.incrementAndGet(); begun.countDown();
             try { assertTrue(go.await(5, TimeUnit.SECONDS)); } catch (InterruptedException e) { throw new IOException(e); }
             return made[0] = prepared();
@@ -49,7 +49,7 @@ public class StreamSourceTest {
     }
     @Test public void preparationStopsOnlyWhenNoScreenWantsItAnyMore() throws Exception {
         AtomicBoolean firstGone = new AtomicBoolean(), secondGone = new AtomicBoolean(); CountDownLatch begun = new CountDownLatch(1), stopped = new CountDownLatch(1);
-        StreamSource video = new StreamSource("film.mkv", StreamSourceTest::original, cancelled -> {
+        StreamSource video = new StreamSource("film.mkv", StreamSourceTest::original, (cancelled, progress) -> {
             begun.countDown();
             while (!cancelled.getAsBoolean()) Thread.onSpinWait();
             stopped.countDown(); throw new CancellationException();
@@ -79,5 +79,25 @@ public class StreamSourceTest {
         assertEquals(9, video.open(false, () -> false).size());
         StreamSource mp4 = new StreamSource("film.mp4", StreamSourceTest::original, null, "");
         assertEquals(9, mp4.open(true, () -> false).size()); assertFalse(mp4.needsPreparing(true));
+    }
+    /** The conversion's progress is what the page and the notification show: how far, and the time left at the rate so far. */
+    @Test public void progressIsSharedWhileThePreparationRunsAndGoneAfter() throws Exception {
+        long[] now = {1_000}; CountDownLatch reported = new CountDownLatch(1), go = new CountDownLatch(1);
+        StreamSource video = new StreamSource("film.mkv", StreamSourceTest::original, (cancelled, progress) -> {
+            now[0] += 60_000; progress.update(true, 25); reported.countDown();   // a quarter in a minute: three minutes left
+            try { assertTrue(go.await(5, TimeUnit.SECONDS)); } catch (InterruptedException e) { throw new IOException(e); }
+            return prepared();
+        }, "", () -> now[0]);
+        assertNull("nothing runs before a Cast screen asks", video.preparing());
+        ExecutorService screens = Executors.newSingleThreadExecutor();
+        try {
+            Future<StreamFileServer.Source> one = screens.submit(() -> video.open(true, () -> false));
+            assertTrue(reported.await(5, TimeUnit.SECONDS));
+            StreamSource.Preparing seen = video.preparing();
+            assertTrue(seen.converting); assertEquals(25, seen.percent); assertEquals(180_000, seen.leftMs);
+            go.countDown(); one.get(5, TimeUnit.SECONDS).close();
+            assertNull("done: no progress is left behind", video.preparing());
+        } finally { go.countDown(); video.close(); screens.shutdownNow(); }
+        assertEquals(-1, StreamSource.Preparing.left(5_000, 0)); assertEquals(0, StreamSource.Preparing.left(5_000, 100));
     }
 }

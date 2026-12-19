@@ -75,14 +75,24 @@ The repository source is MIT (see [LICENSE](LICENSE)). The distributed APK is a 
 - libvlc-all 3.7.2 (VideoLAN): GPL‑2.0‑or‑later. Its Maven POM says LGPL‑2.1, but the shipped `libvlc.so`
   includes x264 and states "Licensed under the terms of the GNU General Public License, version 2 or later."
 - Apache‑2.0 libraries: AndroidX, Media3, ZXing, Lottie and the Projectivy API.
+- Google Play services Cast framework 21.2.0 (`play-services-cast-framework`): closed source, under Google's
+  [Android Software Development Kit License](https://developer.android.com/studio/terms.html) (its Maven POM).
 - nanohttpd 2.3.1: BSD‑3‑Clause. Outfit font: SIL Open Font License.
 - spake2-java (through libadb-android, for the TV cleanup, being added): LGPL‑3.0.
 
-Because of the GPL parts, the APK as a whole is distributed under GPL‑3.0‑or‑later terms (GPL‑2.0‑or‑later
-permits version 3, and Apache‑2.0 and LGPL‑3.0 code can be combined under it). The complete corresponding source,
-including the build files, is the [Homeboard TV repository](https://github.com/wbniv/homeboard-tv) at the tag or
-commit the APK was built from. libvlc's own source is in VideoLAN's
-[libvlcjni](https://code.videolan.org/videolan/libvlcjni) and VLC repositories.
+**The conflict, and the decision (2026‑12‑19).** The GPL cannot cover the closed-source Cast framework, which is
+packed into the APK and is not a system library, so an APK holding both GPL libvlc and the Cast framework cannot be
+distributed under the GPL's terms. Will decided on 2026‑12‑19 to rebuild libvlc without its GPL modules: Homeboard
+uses libvlc only to play video on the TV and never asks it to encode, so x264 and the other GPL modules do nothing
+for it (the Nest conversions use Android's own codecs through `MediaMuxer` and Media3 Transformer). With them gone,
+libvlc is LGPL‑2.1, which may sit beside closed-source libraries as long as users can replace it, and `libvlc.so` is
+a separate file in the APK. Until that build ships, APKs built from this repository still hold the GPL libvlc
+and should not be distributed publicly. See [TODO](TODO.md).
 
-If libvlc is ever rebuilt without its GPL parts, revisit the ADB client choice for the TV cleanup and use a
-permissive SPAKE2 library.
+The complete corresponding source, including the build files, is the
+[Homeboard TV repository](https://github.com/wbniv/homeboard-tv) at the tag or commit the APK was built from.
+libvlc's own source is in VideoLAN's [libvlcjni](https://code.videolan.org/videolan/libvlcjni) and VLC repositories.
+
+**The ADB client's SPAKE2.** Will accepted spake2-java's LGPL‑3.0 on 2026‑12‑19 "as long as the APK stays GPL
+because of libvlc anyway". It will not stay GPL, so that choice is being revisited (LGPL‑3.0 asks that the
+combined work's terms allow reverse engineering for debugging, which the Cast framework's terms may not).

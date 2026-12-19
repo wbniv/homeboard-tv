@@ -133,7 +133,7 @@ public final class StreamService extends Service {
         if (video == null || stopping || (session == null && targets == null)) { if (session == null) stopSelf(); return; }
         String name = intent.getStringExtra(EXTRA_NAME);
         StreamSource source = new StreamSource(name, () -> new ContentSource(getContentResolver(), video),
-            cancelled -> MkvPreparation.remux(this, video, size(video), cancelled), getString(R.string.hb_stream_compatible));
+            (cancelled, progress) -> MkvPreparation.prepare(this, video, size(video), cancelled, progress), getString(R.string.hb_stream_compatible));
         String key = StreamResume.key(name, intent.getLongExtra(EXTRA_SIZE, 0));
         boolean fromStart = intent.getBooleanExtra(EXTRA_FROM_START, false);
         if (session != null) {   // another video for the screens this stream already has
@@ -352,7 +352,22 @@ public final class StreamService extends Service {
         if (stopping) return getString(R.string.hb_stream_stopping);
         StreamScreens.Status main = state.main();
         if (state.showing() || main == null) return main == null ? getString(R.string.hb_stream_starting) : where();
-        return main.state == StreamScreens.State.PREPARING ? getString(R.string.hb_stream_preparing) : main.state.over() ? getString(R.string.hb_stream_could_not_play) : getString(R.string.hb_stream_starting);
+        return main.state == StreamScreens.State.PREPARING ? (state.preparing != null ? preparing(this, state.preparing) : getString(R.string.hb_stream_preparing)) : main.state.over() ? getString(R.string.hb_stream_could_not_play) : getString(R.string.hb_stream_starting);
+    }
+
+    /** "Converting the Dolby audio to stereo · 37 % · about 3 min left", for the page and the notification. */
+    static String preparing(android.content.Context context, StreamSource.Preparing now) {
+        StringBuilder words = new StringBuilder(context.getString(now.converting ? R.string.hb_stream_converting : R.string.hb_stream_preparing_short));
+        words.append(" · ").append(context.getString(R.string.hb_stream_percent, now.percent));
+        if (now.leftMs >= 0 && now.percent < 100) words.append(" · ").append(context.getString(R.string.hb_stream_time_left, duration(context, now.leftMs)));
+        return words.toString();
+    }
+
+    /** "under a minute", "3 min", "1 h 05 min": a time left, rounded up to the minute. */
+    static String duration(android.content.Context context, long ms) {
+        if (ms < 60_000) return context.getString(R.string.hb_stream_under_minute);
+        long minutes = (ms + 59_999) / 60_000;
+        return minutes < 60 ? context.getString(R.string.hb_stream_minutes, (int) minutes) : context.getString(R.string.hb_stream_hours_minutes, (int) (minutes / 60), (int) (minutes % 60));
     }
 
     private Notification.Action key(int icon, int title, String action, int code) {

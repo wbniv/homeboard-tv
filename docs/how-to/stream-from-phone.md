@@ -24,6 +24,24 @@ until the video ends.
    a screen of another model, and every Homeboard TV, is offered as before.
 3. Tap **Choose a video** if you haven't already, then **Stream to …**.
 
+### MKV files on a Nest display or Chromecast
+
+Cast screens don't play MKV files as they are, so the phone first makes an MP4
+copy for them. A TV running Homeboard plays the MKV itself and does not wait. The
+folder list says what will happen to each MKV:
+
+| The folder list says | What happens |
+| --- | --- |
+| Appears suitable for preparation | The video and sound are copied into an MP4, unchanged |
+| Dolby audio will be converted to stereo | The video is copied. The Dolby Digital or Dolby Digital Plus sound is converted to stereo, which every Cast screen plays. A Homeboard TV gets the original 5.1 sound |
+| This phone can't convert Dolby audio · Homeboard TVs play it | This phone has no Dolby decoder. Cast screens can't be ticked; a Homeboard TV can |
+| Cannot prepare: DTS audio, subtitles, 2 audio tracks, H.265 video or HDR video | The first reason the phone can't make a copy. Cast screens can't be ticked; a Homeboard TV can |
+
+While a copy is made, the card says how far it has got, for example "Converting
+the Dolby audio to stereo · 37&nbsp;% · about 3&nbsp;min left", and the Cast
+screen's row says "Preparing video · 37&nbsp;%". The copy needs free space on the
+phone about the size of the video, and is deleted when the stream ends.
+
 If something else is playing on a screen, its row says so. **Replace** takes the
 screen over.
 
@@ -70,7 +88,7 @@ Screens play close together, but not exactly in step.
 
 | The row says | What it means |
 | --- | --- |
-| Preparing video | An MKV is being made ready for a Cast screen. The others play on |
+| Preparing video · 37&nbsp;% | An MKV is being made ready for a Cast screen ([above](#mkv-files-on-a-nest-display-or-chromecast)). The others play on |
 | Not answering | The screen has missed several replies. The phone waits two minutes |
 | Couldn't play | Tap **Retry**. Cast screens play MP4, WebM and some MKV files |
 | This screen couldn't decode this video | The screen tried and could not decode the picture or the sound. Choose another screen |
