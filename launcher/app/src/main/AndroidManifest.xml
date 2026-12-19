@@ -115,7 +115,10 @@
         <activity android:name=".ScopeCaptureConsent" android:exported="false" />
         <!-- Stream a video from this phone to the TV (docs/plans/2026-12-13-stream-from-phone.md). The paired page opens the activity
              with an explicit-package intent (homeboard://stream?...), so no other app can receive the session it carries. -->
+        <!-- Turning the phone, resizing the window, a keyboard that connects or the dark theme switching on does not make the page anew, which closed its
+             open lists and dropped what was ticked in them (docs/plans/2026-12-19-stream-volume-checks.md). Nothing on the page is chosen by these. -->
         <activity android:name=".StreamActivity" android:exported="true" android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

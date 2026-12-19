@@ -22,7 +22,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowAlertDialog;
@@ -38,16 +40,17 @@ import static org.junit.Assert.*;
 public class StreamKeysTest {
     private static final int UP = KeyEvent.KEYCODE_DPAD_UP, DOWN = KeyEvent.KEYCODE_DPAD_DOWN, LEFT = KeyEvent.KEYCODE_DPAD_LEFT, RIGHT = KeyEvent.KEYCODE_DPAD_RIGHT, OK = KeyEvent.KEYCODE_DPAD_CENTER;
     private final StreamServiceTest.Screens screens = new StreamServiceTest.Screens();
-    private StreamService service; private StreamActivity page;
+    private StreamService service; private StreamActivity page; private ActivityController<StreamActivity> opened; private ScreenFinder finder; private ScreenApprovals approvals;
 
     @Before public void open() throws Exception {
         service = Robolectric.buildService(StreamService.class).create().get();
         ShadowInstrumentation.getInstrumentation().setInTouchMode(false);   // keys move a focus only outside touch mode; a page without a window counts as in it
-        page = Robolectric.buildActivity(StreamActivity.class, new Intent()).create().visible().get();
+        opened = Robolectric.buildActivity(StreamActivity.class, new Intent()).setup(); page = opened.get();
         assertFalse("the page takes keys", page.getWindow().getDecorView().isInTouchMode());
         ReflectionHelpers.setField(page, "remote", service.onBind(new Intent()));
         ReflectionHelpers.setField(page, "video", Uri.parse("content://fixture/video")); ReflectionHelpers.setField(page, "videoName", "film.mp4"); ReflectionHelpers.setField(page, "videoSize", 21_000_000L);
-        ScreenFinder finder = new ScreenFinder(page, new ScreenApprovals(() -> 0, () -> 1L, Runnable::run, (address, port, id, token) -> new LocalHttp.Answer(403, "{}")), () -> { });
+        approvals = new ScreenApprovals(() -> 0, () -> 1L, Runnable::run, (address, port, id, token) -> new LocalHttp.Answer(403, "{}"));
+        finder = new ScreenFinder(page, approvals, () -> { });
         Map<String, InetAddress> addresses = ReflectionHelpers.getField(finder, "addresses"); Map<String, String> names = ReflectionHelpers.getField(finder, "names");
         for (String name : new String[]{"Project Room", "kitchen", "Bedroom TV"}) { addresses.put("cast:" + name, InetAddress.getByName("127.0.0.1")); names.put("cast:" + name, name); }
         ReflectionHelpers.setField(page, "finder", finder); show();
@@ -257,6 +260,116 @@ public class StreamKeysTest {
         java.util.Set<String> selected = ReflectionHelpers.getField(page, "selected"); Map<String, String> chosen = ReflectionHelpers.getField(page, "selectedNames");
         selected.add("cast:kitchen"); chosen.put("cast:kitchen", "kitchen"); show();
         walks("one chosen", s(R.string.hb_stream_destinations), s(R.string.hb_stream_start, "kitchen"), s(R.string.hb_stream_choose_another));
+    }
+    // ---- a list that is open, or a page in use, when something else happens -----------------------------------
+
+    /** What the network search has found; a search that starts over finds nothing for a moment, and then the same screens in any order. */
+    private void found(String... names) throws Exception {
+        Map<String, InetAddress> addresses = ReflectionHelpers.getField(finder, "addresses"); addresses.clear();
+        for (String name : names) addresses.put("cast:" + name, InetAddress.getByName("Bedroom TV".equals(name) ? "192.168.4.61" : "Project Room".equals(name) ? "192.168.4.62" : "192.168.4.63"));
+        show();
+    }
+    private View open(int button) {
+        key(s(button)).requestFocus(); press(root(), OK); AlertDialog list = ShadowAlertDialog.getLatestAlertDialog(); assertTrue(list.isShowing());
+        View dialog = list.getWindow().getDecorView(); layOut(dialog); return dialog;
+    }
+    private static void boxes(View v, List<String> all) {
+        if (v instanceof CheckBox box) all.add((box.isChecked() ? "[x] " : "[ ] ") + box.getText().toString().replace("\n", ": "));
+        if (v instanceof ViewGroup g) for (int i = 0; i < g.getChildCount(); i++) boxes(g.getChildAt(i), all);
+    }
+    private static List<String> boxes(View dialog) { List<String> all = new ArrayList<>(); boxes(dialog, all); return all; }
+    private Button use(View dialog, int words) { return (Button) find(dialog, s(words)); }
+
+    /**
+     * Pixel, 2026-12-19, 0.1.368: 11 s after kitchen was ticked, the search lost every Cast screen for a tenth of a second. They came back
+     * without the tick and in another order, with the focus somewhere else.
+     */
+    @Test public void aTickItsPlaceAndTheFocusOutlastASearchThatStartsOver() throws Exception {
+        approvals.offer("tv", "Bedroom TV", "http://192.168.4.61:8765", "an-approval-that-expired-00000000");
+        found("kitchen", "Bedroom TV", "Project Room");
+        View dialog = open(R.string.hb_stream_destination); reach(dialog, DOWN, "kitchen"); press(dialog, OK);
+        List<String> before = boxes(dialog); assertEquals("[x] kitchen: Cast · Available", before.get(0)); assertEquals(before.toString(), 3, before.size());
+        found();
+        assertEquals("a screen that is not found now says so, and the TV it knows stays one row",
+            List.of("[x] kitchen: Cast · Not answering", "[ ] Bedroom TV: Approval expired. Scan the QR code on its top row again.", "[ ] Project Room: Cast · Not answering"), boxes(dialog));
+        assertFalse("nothing that is there is ticked", use(dialog, R.string.hb_stream_use).isEnabled());
+        assertEquals("kitchen", name(dialog.findFocus()));
+        found("Project Room", "Bedroom TV", "kitchen");
+        assertEquals(before, boxes(dialog)); assertEquals("kitchen", name(dialog.findFocus()));
+        Button use = use(dialog, R.string.hb_stream_use); assertTrue(use.isEnabled()); use.performClick(); Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ZERO); show();
+        assertNotNull(key(s(R.string.hb_stream_start, "kitchen")));
+    }
+    /** Use takes what is ticked and there: never a screen that has gone, and a change is to one screen only. */
+    @Test public void useTakesOnlyTickedScreensThatAreThere() throws Exception {
+        found("kitchen", "Bedroom TV", "Project Room");
+        View dialog = open(R.string.hb_stream_destination);
+        for (String name : new String[]{"kitchen", "Bedroom TV"}) ((CheckBox) find(dialog, name)).setChecked(true);
+        found("Bedroom TV", "Project Room"); use(dialog, R.string.hb_stream_use).performClick(); Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ZERO);
+        assertEquals(java.util.Set.of("cast:Bedroom TV"), ReflectionHelpers.getField(page, "selected"));
+
+        found("kitchen", "Bedroom TV", "Project Room"); StreamServiceTest.running(service, screens, "elsewhere"); show(); layOut(root());
+        dialog = open(R.string.hb_stream_change); ((CheckBox) find(dialog, "kitchen")).setChecked(true);
+        found("Bedroom TV", "Project Room"); ((CheckBox) find(dialog, "Bedroom TV")).setChecked(true); found("kitchen", "Bedroom TV", "Project Room");
+        assertEquals(List.of("[ ] kitchen: Cast · Available", "[x] Bedroom TV: Cast · Available", "[ ] Project Room: Cast · Available"), boxes(dialog));
+    }
+    /** A chosen screen stays chosen, and Stream keeps the focus, while the search starts over. */
+    @Test public void theChosenScreenAndTheFocusOutlastASearchThatStartsOver() throws Exception {
+        java.util.Set<String> selected = ReflectionHelpers.getField(page, "selected"); Map<String, String> chosen = ReflectionHelpers.getField(page, "selectedNames");
+        selected.add("cast:kitchen"); chosen.put("cast:kitchen", "kitchen"); found("kitchen", "Project Room"); layOut(root());
+        String stream = s(R.string.hb_stream_start, "kitchen"); View start = key(stream); assertTrue(start.isEnabled()); assertTrue(start.requestFocus());
+        found(); layOut(root()); assertTrue("Stream works for that moment too", start.isEnabled()); assertEquals(stream, name(root().findFocus()));
+        found("Project Room", "kitchen"); layOut(root());
+        assertTrue(start.isEnabled()); assertEquals(stream, name(root().findFocus())); walks("after it", s(R.string.hb_stream_destinations), stream, s(R.string.hb_stream_choose_another));
+        selected.clear(); chosen.clear(); selected.add("cast:never found"); chosen.put("cast:never found", "never found"); show();
+        assertFalse("a screen that was never found", start.isEnabled());
+    }
+
+    private void turn(boolean landscape) {
+        android.content.res.Configuration turned = new android.content.res.Configuration(page.getResources().getConfiguration());
+        turned.orientation = landscape ? android.content.res.Configuration.ORIENTATION_LANDSCAPE : android.content.res.Configuration.ORIENTATION_PORTRAIT;
+        turned.screenWidthDp = landscape ? 790 : 384; turned.screenHeightDp = landscape ? 384 : 790;
+        opened.configurationChange(turned);   // makes the page anew unless the manifest says that it stays, as Android does
+        RuntimeEnvironment.setQualifiers(landscape ? "w790dp-h384dp-land-420dpi" : "w384dp-h790dp-port-420dpi"); Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ZERO);
+    }
+    /** The same run: turning the phone closed the list, and what was ticked in it was lost. */
+    @Test public void turningThePhoneKeepsTheOpenListItsTicksAndTheFocus() throws Exception {
+        found("kitchen", "Project Room");
+        View dialog = open(R.string.hb_stream_destination); AlertDialog list = ShadowAlertDialog.getLatestAlertDialog(); reach(dialog, DOWN, "kitchen"); press(dialog, OK); List<String> before = boxes(dialog);
+        for (boolean landscape : new boolean[]{true, false}) {
+            turn(landscape); assertTrue("the list stays open", list.isShowing()); layOut(dialog);
+            assertEquals(before, boxes(dialog)); assertEquals("kitchen", name(dialog.findFocus()));
+        }
+        use(dialog, R.string.hb_stream_use).performClick(); Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ZERO); show();
+        assertNotNull(key(s(R.string.hb_stream_start, "kitchen")));
+    }
+    @Test public void turningThePhoneKeepsARunningStreamAndTheFocus() throws Exception {
+        streaming("kitchen"); key(volume("kitchen")).requestFocus(); press(root(), LEFT); assertEquals(List.of("set=45"), screens.get("kitchen").commands);
+        for (boolean landscape : new boolean[]{true, false}) {
+            turn(landscape); assertSame("the same page", page, opened.get()); show(); layOut(root());
+            assertEquals(volume("kitchen"), name(root().findFocus())); assertTrue(StreamService.state().running()); assertEquals("nothing is sent", 1, screens.get("kitchen").commands.size());
+        }
+        press(root(), LEFT); assertEquals(List.of("set=45", "set=40"), screens.get("kitchen").commands);
+    }
+    /** Go to a time keeps what was typed. A turned phone is less tall than the sheet, so Go is scrolled to. */
+    @Test public void turningThePhoneKeepsTheTypedTimeAndGoCanBeReached() throws Exception {
+        streaming("kitchen"); ReflectionHelpers.callInstanceMethod(page, "goToTime"); android.app.Dialog sheet = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        Object goTo = ReflectionHelpers.getField(page, "goTo"); StreamGoTo typed = ReflectionHelpers.getField(goTo, "typed"); typed.type(4); typed.type(5); ReflectionHelpers.callInstanceMethod(goTo, "update");
+        turn(true); assertTrue("the sheet stays open", sheet.isShowing()); assertEquals("0:00:45", ((TextView) ReflectionHelpers.getField(goTo, "time")).getText().toString());
+        View root = sheet.getWindow().getDecorView(); layOut(root); Button go = ReflectionHelpers.getField(goTo, "go");
+        go.requestRectangleOnScreen(new android.graphics.Rect(0, 0, go.getWidth(), go.getHeight()), true);
+        android.graphics.Rect seen = new android.graphics.Rect(); go.getDrawingRect(seen); ((ViewGroup) root).offsetDescendantRectToMyCoords(go, seen);
+        assertTrue("Go is at " + seen.bottom + " of " + page.getResources().getDisplayMetrics().heightPixels, seen.bottom <= page.getResources().getDisplayMetrics().heightPixels);
+        assertTrue(go.isEnabled()); go.performClick(); Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ZERO);
+        assertEquals(List.of("seek:45000"), screens.get("kitchen").commands);
+    }
+    /** When Android does make the page anew (a new language or text size, or the app was put away): the choices made before Play stay. */
+    @Test public void aPageMadeAnewKeepsTheScreensTheVideoAndStartOver() {
+        new StreamResume(page).note(StreamResume.key("video", 0), 258_000, 1_320_000, true);
+        ReflectionHelpers.callInstanceMethod(page, "select", ReflectionHelpers.ClassParameter.from(String.class, "cast:kitchen"), ReflectionHelpers.ClassParameter.from(String.class, "kitchen"));
+        ReflectionHelpers.setField(page, "videoName", "video"); ReflectionHelpers.setField(page, "videoSize", 0L); show(); layOut(root());
+        key(s(R.string.hb_stream_start_over)).performClick(); String fromStart = s(R.string.hb_stream_resume_at, "4:18"); assertNotNull(key(fromStart));
+        opened.recreate(); page = opened.get(); layOut(root());
+        assertEquals(Uri.parse("content://fixture/video"), ReflectionHelpers.getField(page, "video")); assertNotNull(key(s(R.string.hb_stream_start, "kitchen"))); assertNotNull(key(fromStart));
     }
     /** The plan's "accessible down/up": TalkBack's volume-key gesture on the slider sends these two actions. */
     @Test public void aScreenReaderTurnsAScreenDownAndUp() throws Exception {

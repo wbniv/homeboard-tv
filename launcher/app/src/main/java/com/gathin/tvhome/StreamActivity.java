@@ -130,6 +130,7 @@ public class StreamActivity extends Activity {
         build();
         Uri shared = sharedVideo(getIntent());
         if (shared != null) setVideo(shared);
+        fromStart = saved != null && video != null && video.equals(saved.getParcelable("selectedVideo")) && saved.getBoolean("fromStart");
         checkSelection();
     }
 
@@ -193,7 +194,7 @@ public class StreamActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         out.putStringArrayList("selected", new ArrayList<>(selected)); out.putStringArrayList("selectedNames", new ArrayList<>(selectedNames.values()));
-        out.putParcelable("selectedVideo", video); out.putParcelable("videoFolder", videoFolder);
+        out.putParcelable("selectedVideo", video); out.putBoolean("fromStart", fromStart); out.putParcelable("videoFolder", videoFolder);
     }
     @Override protected void onStart() { super.onStart(); finder.start(); bound = bindService(new Intent(this, StreamService.class), connection, Context.BIND_AUTO_CREATE); }
     @Override protected void onResume() { super.onResume(); handler.post(refresh); }
@@ -455,9 +456,10 @@ public class StreamActivity extends Activity {
 
     private String chosenNames() { return selected.size() == 1 ? selectedNames.get(selected.iterator().next()) : getString(R.string.hb_stream_count, selected.size()); }
     private boolean allReady() {
-        Set<String> ready = new LinkedHashSet<>();
-        for (ScreenFinder.Found found : finder.screens()) if (found.ready() && cannot(found) == null) ready.add(found.id);
-        return !selected.isEmpty() && ready.containsAll(selected);
+        Set<String> ready = new LinkedHashSet<>(), there = new LinkedHashSet<>();
+        for (ScreenFinder.Found found : finder.screens()) { there.add(found.id); if (found.ready() && cannot(found) == null) ready.add(found.id); }
+        for (String id : selected) if (!ready.contains(id) && (there.contains(id) || !finder.known(id))) return false;
+        return !selected.isEmpty();
     }
     private static void show(View v, boolean visible) { v.setVisibility(visible ? View.VISIBLE : View.GONE); }
 
@@ -621,15 +623,20 @@ public class StreamActivity extends Activity {
     private enum Choosing { START, ADD, CHANGE }
     private void chooseScreens(Choosing what) { if (chooser == null && !isFinishing()) chooser = new Chooser(what); }
 
-    /** The list of screens, to start on, to add or to change to. It keeps itself up to date while screens come and go. */
+    /**
+     * The list of screens, to start on, to add or to change to. It keeps itself up to date while screens come and go. A Cast screen that the
+     * search loses keeps its row, with its tick, its place and the focus, and says it is not answering: the search loses them all for a moment
+     * when it starts over, and rows that went and came back lost the tick and changed places under a finger
+     * (docs/plans/2026-12-19-stream-volume-checks.md).
+     */
     private final class Chooser {
         final Choosing what; final AlertDialog dialog; final LinearLayout list = new LinearLayout(StreamActivity.this);
-        private final Set<String> ticked = new LinkedHashSet<>(); private final Map<String, CheckBox> boxes = new LinkedHashMap<>();
-        /** Each row: its tick box and, for a paired TV, ⋮ with Edit this TV's dashboard and Forget this TV. */
-        private final Map<String, LinearLayout> lines = new LinkedHashMap<>(); private final Map<String, TextView> menus = new LinkedHashMap<>();
+        private final List<Choice> rows = new ArrayList<>();
+        /** Chosen before the list was opened, and not found since. */
+        private final Set<String> before = new LinkedHashSet<>();
         private final TextView none = text("", 15, false);
         Chooser(Choosing what) {
-            this.what = what; if (what == Choosing.START) ticked.addAll(selected);
+            this.what = what; if (what == Choosing.START) before.addAll(selected);
             LinearLayout body = new LinearLayout(StreamActivity.this); body.setOrientation(LinearLayout.VERTICAL); body.setPadding(dp(24), dp(8), dp(24), 0);
             list.setOrientation(LinearLayout.VERTICAL); none.setText(R.string.hb_stream_searching); none.setTextColor(MUTED);
             TextView scan = text(getString(R.string.hb_stream_scan), 14, false); scan.setTextColor(MUTED);
@@ -645,51 +652,74 @@ public class StreamActivity extends Activity {
             dialog.show(); update();
         }
         void update() {
-            Set<String> playing = new LinkedHashSet<>(), seen = new LinkedHashSet<>();
+            Set<String> playing = new LinkedHashSet<>(), there = new LinkedHashSet<>();
             if (what != Choosing.START) for (StreamScreens.Status s : StreamService.state().screens) playing.add(s.id);
-            for (ScreenFinder.Found found : finder.screens()) {
-                seen.add(found.id);
-                CheckBox box = boxes.get(found.id);
-                if (box == null) {
-                    box = new CheckBox(StreamActivity.this); box.setMinHeight(dp(56)); box.setTextSize(16); box.setTextColor(TEXT); box.setTag(found.id); box.setChecked(ticked.contains(found.id));
-                    box.setOnCheckedChangeListener((b, on) -> { String id = (String) b.getTag();
-                        if (on && what == Choosing.CHANGE) for (Map.Entry<String, CheckBox> other : boxes.entrySet()) if (!other.getKey().equals(id)) other.getValue().setChecked(false);
-                        if (on) ticked.add(id); else ticked.remove(id);
-                        buttons();
-                    });
-                    boxes.put(found.id, box);
-                    LinearLayout line = new LinearLayout(StreamActivity.this); line.setGravity(Gravity.CENTER_VERTICAL);
-                    line.addView(box, new LinearLayout.LayoutParams(0, -2, 1));
-                    TextView more = text("⋮", 22, true); more.setTextColor(MUTED); more.setGravity(Gravity.CENTER); more.setMinWidth(dp(40)); more.setMinHeight(dp(48));
-                    line.addView(more, new LinearLayout.LayoutParams(dp(40), dp(48)));
-                    lines.put(found.id, line); menus.put(found.id, more); list.addView(line);
-                }
-                TextView more = menus.get(found.id);
-                show(more, found.paired && found.tvId != null);
-                if (found.paired && found.tvId != null) {
+            List<ScreenFinder.Found> screens = finder.screens();
+            for (ScreenFinder.Found found : screens) there.add(found.id);
+            for (Choice row : rows) row.there = false;
+            for (ScreenFinder.Found found : screens) {
+                Choice row = row(found, there);
+                if (row == null) { row = new Choice(before.remove(found.id)); rows.add(row); list.addView(row.line); }
+                row.show(found, playing.contains(found.id));
+            }
+            for (Choice row : new ArrayList<>(rows)) if (!row.there) {
+                if (row.found.cast()) row.lost(playing.contains(row.found.id));
+                else { rows.remove(row); list.removeView(row.line); }   // a Homeboard TV is here until it is forgotten
+            }
+            show(none, rows.isEmpty()); buttons();
+        }
+        /** This screen's row, which may have stood for the same TV under its other id: its Homeboard one, or its Cast one. */
+        private Choice row(ScreenFinder.Found found, Set<String> there) {
+            for (Choice row : rows) if (row.found.id.equals(found.id)) return row;
+            if (found.tvId != null) for (Choice row : rows) if (found.tvId.equals(row.found.tvId) && !row.there && !there.contains(row.found.id)) return row;
+            return null;
+        }
+        /** What is ticked and there now. */
+        private List<ScreenFinder.Found> ticked() { List<ScreenFinder.Found> all = new ArrayList<>(); for (Choice row : rows) if (row.there && row.box.isChecked()) all.add(row.found); return all; }
+        private void buttons() { Button done = dialog.getButton(AlertDialog.BUTTON_POSITIVE); if (done != null) done.setEnabled(!ticked().isEmpty()); }
+        private void done() {
+            List<ScreenFinder.Found> ticked = ticked(); if (ticked.isEmpty()) return;
+            if (what == Choosing.ADD) { for (ScreenFinder.Found found : ticked) addScreen(found.id); return; }
+            if (what == Choosing.CHANGE) { changeTo(ticked.get(0).id); return; }
+            selected.clear(); selectedNames.clear(); for (ScreenFinder.Found found : ticked) select(found.id, found.name);
+            inputError = 0; checkSelection(); StreamActivity.this.show();
+        }
+
+        /** One screen's row: its tick box and, for a paired TV, ⋮ with Edit this TV's dashboard and Forget this TV. */
+        private final class Choice {
+            final CheckBox box = new CheckBox(StreamActivity.this); final LinearLayout line = new LinearLayout(StreamActivity.this); final TextView more = text("⋮", 22, true);
+            ScreenFinder.Found found; boolean there;
+            Choice(boolean checked) {
+                box.setMinHeight(dp(56)); box.setTextSize(16); box.setTextColor(TEXT); box.setChecked(checked);
+                box.setOnCheckedChangeListener((b, on) -> {
+                    if (on && what == Choosing.CHANGE) for (Choice other : rows) if (other != this) other.box.setChecked(false);
+                    buttons();
+                });
+                line.setGravity(Gravity.CENTER_VERTICAL); line.addView(box, new LinearLayout.LayoutParams(0, -2, 1));
+                more.setTextColor(MUTED); more.setGravity(Gravity.CENTER); more.setMinWidth(dp(40)); more.setMinHeight(dp(48));
+                line.addView(more, new LinearLayout.LayoutParams(dp(40), dp(48)));
+            }
+            void show(ScreenFinder.Found now, boolean here) {
+                found = now; there = true;
+                boolean paired = found.paired && found.tvId != null;
+                StreamActivity.show(more, paired);
+                if (paired) {
                     String tvId = found.tvId, tvName = found.name;
                     more.setContentDescription(getString(R.string.hb_stream_tv_menu, tvName));
                     more.setOnClickListener(v -> tvMenu(v, tvId, tvName));
                 }
-                boolean here = playing.contains(found.id);
                 ScreenCodecs.Cannot no = here ? null : cannot(found);   // says why, and is not offered (docs/plans/2026-12-18-screens-that-cannot-play.md)
                 if (no != null && box.isChecked()) box.setChecked(false);
-                String second = here ? getString(R.string.hb_stream_already_here) : no != null ? getString(no.words(), no.codec) : detail(StreamActivity.this, found);
-                SpannableString words = new SpannableString(found.name + "\n" + second);
-                if (no != null) words.setSpan(new ForegroundColorSpan(TROUBLE), found.name.length() + 1, words.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                box.setText(words);
-                box.setEnabled(!here && no == null && (found.ready() || ticked.contains(found.id)));
+                words(here ? getString(R.string.hb_stream_already_here) : no != null ? getString(no.words(), no.codec) : detail(StreamActivity.this, found), no != null);
+                box.setEnabled(!here && no == null && (found.ready() || box.isChecked()));
             }
-            for (String id : new ArrayList<>(boxes.keySet())) if (!seen.contains(id)) { boxes.remove(id); menus.remove(id); list.removeView(lines.remove(id)); ticked.remove(id); }
-            show(none, boxes.isEmpty()); buttons();
-        }
-        private void buttons() { Button done = dialog.getButton(AlertDialog.BUTTON_POSITIVE); if (done != null) done.setEnabled(!ticked.isEmpty()); }
-        private void done() {
-            if (what == Choosing.ADD) { for (String id : ticked) addScreen(id); return; }
-            if (what == Choosing.CHANGE) { changeTo(ticked.iterator().next()); return; }
-            Map<String, String> names = new LinkedHashMap<>(); for (ScreenFinder.Found found : finder.screens()) names.put(found.id, found.name);
-            selected.clear(); selectedNames.clear(); for (String id : ticked) select(id, names.getOrDefault(id, ""));
-            inputError = 0; checkSelection(); StreamActivity.this.show();
+            /** The search does not find it now. Its tick stays for when it is back, and counts only then. */
+            void lost(boolean here) { if (!here) words(getString(R.string.hb_stream_cast_reason, getString(R.string.hb_stream_not_answering)), false); }
+            private void words(String second, boolean trouble) {
+                SpannableString words = new SpannableString(found.name + "\n" + second);
+                if (trouble) words.setSpan(new ForegroundColorSpan(TROUBLE), found.name.length() + 1, words.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                box.setText(words);
+            }
         }
     }
 
@@ -865,7 +895,6 @@ public class StreamActivity extends Activity {
         GoToSheet() {
             LinearLayout sheet = new LinearLayout(StreamActivity.this); sheet.setOrientation(LinearLayout.VERTICAL); sheet.setPadding(dp(18), dp(16), dp(18), dp(18));
             GradientDrawable shape = new GradientDrawable(); float r = dp(24); shape.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0}); shape.setColor(0xFF1A2834); shape.setStroke(dp(1), 0xFF3A4D5C);
-            sheet.setBackground(shape);
             TextView title = text(getString(R.string.hb_stream_goto_title), 20, true); title.setPadding(0, 0, 0, dp(4)); if (Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
             time = text("", 40, true); time.setGravity(Gravity.CENTER); time.setLetterSpacing(0.04f); time.setPadding(0, dp(2), 0, 0);
             time.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -892,7 +921,8 @@ public class StreamActivity extends Activity {
             for (Button b : new Button[]{cancel, go}) { LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(48), 1); lp.setMargins(dp(4), dp(10), dp(4), 0); two.addView(b, lp); }
             sheet.addView(two, new LinearLayout.LayoutParams(-1, -2));
 
-            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE); dialog.setContentView(sheet);
+            ScrollView scroll = new ScrollView(StreamActivity.this); scroll.setBackground(shape); scroll.addView(sheet);   // a phone on its side is less tall than the sheet
+            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE); dialog.setContentView(scroll);
             Window w = dialog.getWindow();
             if (w != null) {
                 w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));

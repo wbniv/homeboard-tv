@@ -61,4 +61,13 @@ public class StreamFixtureActivityTest {
         controller.newIntent(alias("StreamFixture_H264Aac"));
         assertEquals(FIXTURE, video(controller.get()));
     }
+
+    /** Every way to the page stays as it is when the phone is turned: the page itself, and the fixture a device test opens. */
+    @Test public void theFixtureTurnsLikeTheStreamPage() throws Exception {
+        android.content.pm.PackageManager packages = RuntimeEnvironment.getApplication().getPackageManager();
+        int page = packages.getActivityInfo(new ComponentName(RuntimeEnvironment.getApplication(), StreamActivity.class), 0).configChanges;
+        int turned = android.content.pm.ActivityInfo.CONFIG_ORIENTATION | android.content.pm.ActivityInfo.CONFIG_SCREEN_SIZE;
+        assertEquals(turned, page & turned);
+        assertEquals(page, packages.getActivityInfo(new ComponentName(RuntimeEnvironment.getApplication(), StreamFixtureActivity.class), 0).configChanges);
+    }
 }

@@ -45,6 +45,7 @@ final class ScreenFinder {
     private final Context context;
     private final ScreenApprovals approvals;
     private final Runnable changed;
+    /** Every Cast screen found since the page opened, also one the search has lost again: {@link #addresses} has those that are there now. */
     private final Map<String, CastDevice> devices = new LinkedHashMap<>();
     private final Map<String, String> names = new LinkedHashMap<>();
     private final Map<String, InetAddress> addresses = new LinkedHashMap<>();
@@ -90,9 +91,9 @@ final class ScreenFinder {
             String id = CAST + device.getDeviceId();
             now.put(id, device); names.put(id, route.getName());
         }
-        devices.clear(); devices.putAll(now);
+        devices.putAll(now);
         addresses.clear(); for (Map.Entry<String, CastDevice> e : now.entrySet()) addresses.put(e.getKey(), e.getValue().getInetAddress());
-        models.clear(); for (Map.Entry<String, CastDevice> e : now.entrySet()) { String model = e.getValue().getModelName(); if (model != null) models.put(e.getKey(), model); }
+        for (Map.Entry<String, CastDevice> e : now.entrySet()) { String model = e.getValue().getModelName(); if (model != null) models.put(e.getKey(), model); }
         approvals.castScreens(addresses.values());   // a paired TV that woke, came back to Homeboard or moved is renewed now
         changed.run();
     }
@@ -114,6 +115,12 @@ final class ScreenFinder {
             for (Map.Entry<String, InetAddress> cast : addresses.entrySet()) if (cast.getValue().equals(tv.address)) sound.same(cast.getKey(), HOMEBOARD + tv.id);
         return merge(tvs, addresses, names);
     }
+
+    /**
+     * Whether this Cast screen was found, now or before. The search loses every screen for a moment when it starts over, so a screen that was
+     * chosen can still be streamed to; one that has really gone then says so on its row.
+     */
+    boolean known(String id) { return id.startsWith(CAST) && names.containsKey(id); }
 
     /** The Cast model name of this screen; null for a Homeboard TV or a Cast screen that gave none. */
     String model(String id) { return models.get(id); }
@@ -184,7 +191,7 @@ final class ScreenFinder {
             }
         }
         CastDevice device = devices.get(id);
-        if (device == null) throw new IllegalStateException("The Cast screen is no longer there");
+        if (device == null) throw new IllegalStateException("The Cast screen was never found");
         String name = names.getOrDefault(id, "Cast");
         for (Found found : screens()) if (found.id.equals(id)) name = found.name;   // the Homeboard TV's name when one is at its address
         return StreamSession.Target.cast(device, name, false);

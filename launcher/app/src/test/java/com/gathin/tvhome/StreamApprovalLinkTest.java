@@ -34,13 +34,16 @@ public class StreamApprovalLinkTest {
             assertNull(page.getIntent().getData()); assertFalse(approved("tv-3")); assertEquals(Set.of("homeboard:tv-2"), selected(page));
         }
     }
-    @Test public void rotationKeepsTheChosenScreenAndItsApproval() {
+    @Test public void rotationAndAPageMadeAnewKeepTheChosenScreenAndItsApproval() {
         ActivityController<StreamActivity> controller = Robolectric.buildActivity(StreamActivity.class, link("http://192.168.1.2:8080", "secret-token", "tv-4")).setup();
         try {
             StreamActivity before = controller.get();
             android.content.res.Configuration turned = new android.content.res.Configuration(before.getResources().getConfiguration());
             turned.orientation = turned.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE ? android.content.res.Configuration.ORIENTATION_PORTRAIT : android.content.res.Configuration.ORIENTATION_LANDSCAPE;
-            controller.configurationChange(turned); StreamActivity after = controller.get();
+            controller.configurationChange(turned); assertSame("a turned phone keeps the page", before, controller.get());
+            assertEquals(Set.of("homeboard:tv-4"), selected(before)); assertTrue(approved("tv-4"));
+            android.content.res.Configuration larger = new android.content.res.Configuration(before.getResources().getConfiguration()); larger.fontScale = 1.3f;
+            controller.configurationChange(larger); StreamActivity after = controller.get();   // another text size makes it anew
             assertNotSame(before, after); assertNull(after.getIntent().getData()); assertEquals(Set.of("homeboard:tv-4"), selected(after)); assertTrue(approved("tv-4"));
         } finally { controller.pause().stop().destroy(); }
     }
