@@ -11,6 +11,7 @@
    Every check reads the screen; nothing waits a guessed time. */
 const r=require('./tv-cleanup-remote.cjs');
 const {DEVICE,task,fail,ok,launch,frame,look,ocr,title,keys,until,focusOn,keypadPresses}=r;
+/* The profile's name for the app; Android shows its own label, "AAA Homeboard Test". */
 const APP='Rehearsal app',PKG='org.example.rehearsal',HARNESS='com.gathin.tvhome.CleanupRehearsalActivity';
 const shows=(what,re)=>until(what,f=>{const t=ocr(f);return re.test(t)&&t;});
 
@@ -36,7 +37,7 @@ const notOffered=()=>until('nothing left to turn back on',f=>{const t=ocr(f);ret
 /** Android's own page for the app: its button says Enable while the app is off and Disable or Uninstall otherwise. */
 const androidSays=off=>{
   task('chromecast:remote-launch','JOB='+r.job(),'APP=homeboard-tv','ACTION=android.settings.APPLICATION_DETAILS_SETTINGS','DATA=package:'+PKG);
-  until('Android\'s page for the rehearsal app, '+(off?'off':'on'),f=>{const t=ocr(f);return new RegExp(APP,'i').test(t)&&(/\bEnable\b/.test(t)===off);});
+  until('Android\'s page for the rehearsal app, '+(off?'off':'on'),f=>{const t=ocr(f);return /Homeboard Test/i.test(t)&&(/\bEnable\b/.test(t)===off);});
 };
 
 const phases={
