@@ -57,7 +57,7 @@
     <string name="hb_stream_to_more">"สตรีมไปยัง %1$s และอีก %2$d หน้าจอ"</string>
     <string name="hb_stream_no_screen">"เลือกหน้าจอที่จะเล่น"</string>
     <string name="hb_stream_destinations">"เลือกหน้าจออื่น"</string>
-    <string name="hb_stream_scan">"มีทีวีเครื่องอื่นที่ใช้ Homeboard หรือไม่ สแกนคิวอาร์โค้ดที่แถวบนสุดของทีวีเครื่องนั้น"</string>
+    <string name="hb_stream_scan">"มีทีวีเครื่องอื่นที่ใช้ Homeboard หรือไม่ สแกนคิวอาร์โค้ดที่แถวบนสุดของทีวีเครื่องนั้น สแกนครั้งเดียวก็พอ"</string>
     <string name="hb_stream_use">"ใช้"</string>
     <string name="hb_stream_add">"เพิ่มหน้าจอ"</string>
     <string name="hb_stream_add_confirm">"เพิ่ม"</string>
@@ -66,7 +66,6 @@
     <string name="hb_stream_cast_available_as">"Cast · พร้อมใช้งาน · %1$s"</string>
     <string name="hb_stream_approved">"Homeboard · เชื่อมต่อแล้ว"</string>
     <string name="hb_stream_checking">"Homeboard · กำลังตรวจสอบ…"</string>
-    <string name="hb_stream_unreachable">"Homeboard · เชื่อมต่อไม่ได้"</string>
     <string name="hb_stream_approval_expired">"การอนุมัติหมดอายุ สแกนคิวอาร์โค้ดที่แถวบนสุดอีกครั้ง"</string>
     <string name="hb_stream_identity_changed">"ทีวีเครื่องนี้เปลี่ยนไปแล้ว สแกนโค้ดบนเครื่องที่ต้องการ"</string>
     <string name="hb_stream_playing">"กำลังเล่น"</string>
@@ -115,4 +114,20 @@
     <string name="hb_stream_goto_two">"%1$s และ %2$s"</string>
     <string name="hb_stream_goto_too_long">"วิดีโอนี้ยาวแค่ %1$s"</string>
     <string name="hb_stream_goto_delete">"ลบตัวเลขตัวสุดท้าย"</string>
+    <!-- Paired TVs (docs/plans/2026-12-19-prefer-homeboard-pairing.md, part 5) -->
+    <string name="hb_stream_not_open">"Homeboard ไม่ได้เปิดอยู่บนทีวีเครื่องนี้ เปิด Homeboard หรือเปิดทีวี"</string>
+    <string name="hb_stream_removed_on_tv">"ถูกลบออกที่ทีวีแล้ว สแกนคิวอาร์โค้ดที่แถวบนสุดเพื่อจับคู่อีกครั้ง"</string>
+    <string name="hb_stream_cast_not_open">"Cast · Homeboard ไม่ได้เปิดอยู่บนทีวีเครื่องนี้"</string>
+    <string name="hb_stream_cast_removed">"Cast · ถูกลบออกที่ทีวีแล้ว สแกนโค้ดเพื่อจับคู่อีกครั้ง"</string>
+    <string name="hb_stream_cast_scan">"Cast · สแกนโค้ดบนทีวีเครื่องนี้เพื่อใช้ Homeboard"</string>
+    <string name="hb_stream_cast_reason">"Cast · %1$s"</string>
+    <string name="hb_stream_tv_menu">"ตัวเลือกเพิ่มเติมสำหรับ %1$s"</string>
+    <string name="hb_stream_edit_dashboard">"แก้ไขแดชบอร์ดของทีวีเครื่องนี้"</string>
+    <string name="hb_stream_forget">"ลืมทีวีเครื่องนี้"</string>
+    <string name="hb_stream_forget_title">"ลืม %1$s หรือไม่"</string>
+    <string name="hb_stream_forget_message">"โทรศัพท์เครื่องนี้จะต้องสแกนโค้ดบน %1$s อีกครั้งเพื่อใช้ Homeboard บนทีวีเครื่องนั้น"</string>
+    <string name="hb_stream_paired">"จับคู่กับ %1$s แล้ว ต่อไปจะใช้ Homeboard บนทีวีเครื่องนี้เสมอ"</string>
+    <string name="hb_stream_pair_full">"%1$s มีโทรศัพท์ที่จับคู่ไว้ 8 เครื่องแล้ว ลบออกหนึ่งเครื่องที่ “อุปกรณ์” บนทีวีเพื่อจับคู่เครื่องนี้"</string>
+    <string name="hb_stream_edit_unavailable">"เชื่อมต่อ Homeboard บน %1$s ไม่ได้ เปิด Homeboard บนทีวีแล้วลองอีกครั้ง"</string>
+    <string name="hb_stream_this_tv">"ทีวีเครื่องนี้"</string>
 </resources>

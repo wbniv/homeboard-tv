@@ -16,7 +16,7 @@ Other phone edits use the existing live-save and Undo behavior. Video sending an
 playback on the tablet require separate physical-device acceptance.
 
 A TV shows the same code on Home's top row for as long as Home is on screen. The
-code changes when a phone uses it and after 15 minutes without an active phone.
+code changes when a phone uses it and after 15 minutes without an active phone.
 If the tile says **No network**, connect the TV to your home network; the code
 appears within a few seconds.
 
@@ -37,8 +37,11 @@ appears within a few seconds.
    app order are sent together. **Undo update** restores the complete update. On the TV, return to Home or All
    Apps and hold Back for one second to undo the latest saved change.
 7. Open the target-TV menu and choose **Done editing** when finished. Leaving
-   Homeboard or 15 minutes without editor activity ends access. Pair again to
-   reconnect; background status polling does not extend access.
+   Homeboard or 15 minutes without editor activity ends access. Pair again to
+   reconnect; background status polling does not extend access. A phone paired
+   with the TV in the Homeboard app needs no scan: on the stream page, **⋮** on the
+   TV's row → **Edit this TV's dashboard** opens the editor, and its **Reconnect**
+   comes back through the app ([Paired TVs](stream-from-phone.md#paired-tvs)).
 
 The **Top bar** section contains **World clock · Fixed**. Edit its cities, labels,
 order and display settings there; its position beside Settings is fixed. Short OK
@@ -62,7 +65,7 @@ are also available. Phone geolocation is not requested by this local HTTP page.
 The phone layout diagram is schematic. Drag the selected card's move grip or
 resize corner; blocked placements cannot be dropped. Named size choices and
 explicit move/resize buttons provide alternatives. **Preview on TV** shows native
-geometry for 30 seconds; Rain/Air show the proposed configuration without fetching
+geometry for 30 seconds; Rain/Air show the proposed configuration without fetching
 draft-location data. Updating refreshes actual data. Back, Cancel, timeout or
 session end restores the saved dashboard. Preview creates no Undo entry.
 

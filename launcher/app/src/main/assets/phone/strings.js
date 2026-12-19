@@ -435,3 +435,5 @@ Object.assign(window.PhoneStrings.th,{
  pvClosed:'การเชื่อมต่อสิ้นสุดแล้ว ส่ง {name} ไปแล้ว {percent}%',pvClosedStep1:'เปิดการเชื่อมต่อโทรศัพท์บนอุปกรณ์ปลายทาง',pvClosedStep2:'สแกนรหัสและเชื่อมต่อใหม่',pvClosedStep3:'กลับมาที่นี่แล้วเลือก ส่งต่อ',pvWaitingTv:'ส่งต่อ (รออุปกรณ์)',pvBusy:'อุปกรณ์นี้กำลังรับวิดีโออื่น รอให้เสร็จหรือยกเลิกจากโทรศัพท์เครื่องนั้น',pvGone:'อุปกรณ์นี้ไม่มีวิดีโอนี้แล้ว กรุณาส่งอีกครั้ง',
  pvStreamHint:'เล่นและเลื่อนได้ทันทีโดยไม่ต้องคัดลอกไฟล์ก่อน โทรศัพท์พักหน้าจอได้ระหว่างเล่น',pvStreamNeed:'ต้องมีแอป Homeboard บนโทรศัพท์เครื่องนี้ หากไม่มี ให้ใช้ ส่งวิดีโอ ด้านล่างเพื่อคัดลอกไฟล์ก่อน'
 });
+Object.assign(window.PhoneStrings.en,{expiredApp:'The session with {tv} ended. Reconnect opens the Homeboard app, which reconnects this paired phone with no scan.'});
+Object.assign(window.PhoneStrings.th,{expiredApp:'เซสชันกับ {tv} สิ้นสุดแล้ว กด “เชื่อมต่ออีกครั้ง” เพื่อเปิดแอป Homeboard ซึ่งจะเชื่อมต่อโทรศัพท์ที่จับคู่ไว้นี้ให้โดยไม่ต้องสแกน'});

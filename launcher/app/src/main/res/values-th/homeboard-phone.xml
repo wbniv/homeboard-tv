@@ -23,7 +23,7 @@
     <string name="hb_phone_preview_data">"ตัวอย่างเค้าโครง · ข้อมูลจะรีเฟรชหลังใช้การเปลี่ยนแปลง"</string>
     <string name="hb_phone_receiving">"กำลังรับ %1$s จากโทรศัพท์ · %2$d%%"</string>
     <string name="hb_phone_new_device">"%1$s ขอเชื่อมต่อกับ %2$s"</string>
-    <string name="hb_phone_devices">"อุปกรณ์ที่เชื่อมต่อ (%1$d จาก %2$d)"</string>
+    <string name="hb_phone_devices">"เชื่อมต่ออยู่ (%1$d จาก %2$d)"</string>
     <string name="hb_phone_devices_button">"อุปกรณ์ (%1$d)"</string>
     <string name="hb_phone_devices_back">"กลับ"</string>
     <string name="hb_phone_disconnect">"ตัดการเชื่อมต่อ %1$s"</string>
@@ -36,4 +36,19 @@
     <string name="hb_live_history_hint">"ใหม่สุดก่อน การเปลี่ยนแปลงจากโทรศัพท์และแท็บเล็ตแสดงชื่อผู้ทำ การเลิกทำรายการเก่าจะเลิกทำรายการที่ใหม่กว่าด้วย"</string>
     <string name="hb_live_redone">"ทำซ้ำแล้ว "</string>
     <string name="hb_phone_joined">"%1$s เชื่อมต่อแล้ว"</string>
+    <!-- Paired phones (docs/plans/2026-12-19-prefer-homeboard-pairing.md) -->
+    <string name="hb_phone_paired_notice">"จับคู่ %1$s แล้ว ทีวีเครื่องนี้จะจำไว้ ลบได้ที่ “อุปกรณ์”"</string>
+    <string name="hb_phone_devices_title">"อุปกรณ์"</string>
+    <string name="hb_phone_paired_heading">"โทรศัพท์ที่จับคู่ไว้ (%1$d)"</string>
+    <string name="hb_phone_paired_line">"%1$s  ·  จับคู่ %2$s  ·  ใช้ล่าสุด %3$s"</string>
+    <string name="hb_phone_no_paired">"ไม่มีโทรศัพท์ที่จับคู่ไว้ โทรศัพท์ที่สแกนโค้ดจากแอป Homeboard จะจับคู่ไว้"</string>
+    <string name="hb_phone_paired_hint">"โทรศัพท์ที่จับคู่ไว้จะเชื่อมต่อเองเพื่อสตรีมและแก้ไขแดชบอร์ด โดยไม่ต้องสแกนอีก จนกว่าจะลบออก"</string>
+    <string name="hb_phone_remove">"ลบ %1$s"</string>
+    <string name="hb_phone_remove_all">"ลบโทรศัพท์ที่จับคู่ทั้งหมด"</string>
+    <string name="hb_phone_remove_title">"ลบ %1$s หรือไม่"</string>
+    <string name="hb_phone_remove_message">"%1$s จะใช้ทีวีเครื่องนี้ไม่ได้อีก จนกว่าจะสแกนคิวอาร์โค้ดอีกครั้ง"</string>
+    <string name="hb_phone_remove_all_title">"ลบโทรศัพท์ที่จับคู่ทั้งหมดหรือไม่"</string>
+    <string name="hb_phone_remove_all_message">"โทรศัพท์เหล่านั้นจะใช้ทีวีเครื่องนี้ไม่ได้อีก จนกว่าจะสแกนคิวอาร์โค้ดอีกครั้ง"</string>
+    <string name="hb_phone_remove_confirm">"ลบ"</string>
+    <string name="hb_phone_remove_cancel">"ยกเลิก"</string>
 </resources>

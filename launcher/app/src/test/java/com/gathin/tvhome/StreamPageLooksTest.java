@@ -76,6 +76,76 @@ public class StreamPageLooksTest {
     @Test @Config(sdk = 34, qualifiers = "w384dp-h790dp-420dpi") public void rememberedTvsAndCastScreensFitThePhone() throws Exception { chooserFits("phone", 790); }
     @Test @Config(sdk = 34, qualifiers = "w390dp-h763dp-xxhdpi") public void rememberedTvsAndCastScreensFitAnIPhone12() throws Exception { chooserFits("iphone12", 763); }
 
+    /**
+     * The four phone states in the pairing plan's mockups (docs/plans/2026-12-19-prefer-homeboard-pairing.md, verification step 7): paired with
+     * Homeboard open; paired but the TV asleep; removed on the TV; a new phone. Drawn as build/reports/stream-page/&lt;language&gt;-&lt;device&gt;-paired-N.png.
+     */
+    @Test @Config(sdk = 34, qualifiers = "w384dp-h790dp-420dpi") public void pairedStatesFitThePhone() throws Exception { pairedFits("phone", 790); }
+    @Test @Config(sdk = 34, qualifiers = "w390dp-h763dp-xxhdpi") public void pairedStatesFitAnIPhone12() throws Exception { pairedFits("iphone12", 763); }
+
+    private static final InetAddress CAST1 = address(61), CAST2 = address(27), KITCHEN = address(39);
+    private static InetAddress address(int host) { try { return InetAddress.getByAddress(new byte[]{(byte) 192, (byte) 168, 4, (byte) host}); } catch (Exception e) { throw new AssertionError(e); } }
+
+    private void pairedFits(String device, int heightDp) throws Exception {
+        for (String language : new String[]{"en", "th"}) {
+            RuntimeEnvironment.setQualifiers("+" + language);
+            try (PairingTestTv cast1 = new PairingTestTv("c1"); PairingTestTv cast2 = new PairingTestTv("c2")) {
+                PairingKeys.Software keys = new PairingKeys.Software();
+                java.util.concurrent.atomic.AtomicReference<String> kept = new java.util.concurrent.atomic.AtomicReference<>("");
+                ScreenApprovals.Store store = new ScreenApprovals.Store() { @Override public String load() { return kept.get(); } @Override public void save(String json) { kept.set(json); } };
+                java.util.concurrent.atomic.AtomicBoolean awake = new java.util.concurrent.atomic.AtomicBoolean(true);
+                ScreenApprovals.Net net = (a, port, path, token, json) -> {
+                    if (!awake.get()) throw new java.net.ConnectException("refused");
+                    return (a.equals(CAST1) ? cast1 : cast2).net(a).post(a, port, path, token, json);
+                };
+                ScreenApprovals.Check check = (a, port, id, token) -> net.post(a, port, "/api/status", token, "{}");
+                ScreenApprovals scanning = new ScreenApprovals(() -> 0, () -> 1L, Runnable::run, check, net, keys);
+                scanning.remember(store);
+                scanning.offer("c1", "Cast1", "http://192.168.4.61:" + cast1.port(), cast1.scan("Pixel 8"));
+                scanning.offer("c2", "Cast2", "http://192.168.4.27:" + cast2.port(), cast2.scan("Pixel 8"));
+                String[][][] states = {
+                    {{"Cast2", "hb_stream_approved"}, {"Cast1", "hb_stream_approved"}, {"kitchen", "hb_stream_cast_available"}},
+                    {{"Cast2", "hb_stream_cast_not_open"}, {"Cast1", "hb_stream_not_open"}, {"kitchen", "hb_stream_cast_available"}},
+                    {{"Cast2", "hb_stream_cast_removed"}, {"kitchen", "hb_stream_cast_available"}},
+                    {{"Project Room", "hb_stream_cast_available"}, {"kitchen", "hb_stream_cast_available"}},
+                };
+                for (int n = 1; n <= 4; n++) {
+                    if (n == 2) awake.set(false);
+                    if (n == 3) { awake.set(true); scanning.remove("c1"); cast2.phones.removeAll(); }
+                    ScreenApprovals approvals = new ScreenApprovals(() -> 0, () -> 1L, Runnable::run, check, net, keys);
+                    approvals.remember(n == 4 ? new ScreenApprovals.Store() { @Override public String load() { return ""; } @Override public void save(String json) { } } : store);
+                    service = Robolectric.buildService(StreamService.class).create().get();
+                    StreamActivity page = page();
+                    ScreenFinder finder = new ScreenFinder(page, approvals, () -> { });
+                    Map<String, InetAddress> addresses = ReflectionHelpers.getField(finder, "addresses"); Map<String, String> names = ReflectionHelpers.getField(finder, "names");
+                    addresses.put("cast:pr", CAST2); names.put("cast:pr", "Project Room");
+                    addresses.put("cast:nest", KITCHEN); names.put("cast:nest", "kitchen");
+                    ReflectionHelpers.setField(page, "finder", finder);
+                    find(page.getWindow().getDecorView(), page.getString(R.string.hb_stream_destination)).performClick();
+                    AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
+                    View root = list.getWindow().getDecorView();
+                    for (String[] row : states[n - 1]) {
+                        String words = row[0] + "\n" + page.getString(page.getResources().getIdentifier(row[1], "string", page.getPackageName()));
+                        assertNotNull(language + " state " + n + ": " + words, find(root, words));
+                    }
+                    View menu = find(root, page.getString(R.string.hb_stream_tv_menu, "Cast2"));
+                    assertEquals(language + " state " + n + ": ⋮ only on a paired TV", n <= 2, menu != null);
+                    float d = page.getResources().getDisplayMetrics().density;
+                    int w = page.getResources().getDisplayMetrics().widthPixels, h = page.getResources().getDisplayMetrics().heightPixels;
+                    root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                    int needs = Math.round(root.getMeasuredHeight() / d);
+                    System.out.println("paired screens, " + device + ", " + language + ", state " + n + ": needs " + needs + " dp of " + heightDp);
+                    assertTrue(device + ", " + language + ", state " + n + ": the list needs " + needs + " dp of the screen's " + heightDp, root.getMeasuredHeight() <= h);
+                    root.layout(0, 0, root.getMeasuredWidth(), root.getMeasuredHeight());
+                    Bitmap shot = Bitmap.createBitmap(root.getMeasuredWidth(), root.getMeasuredHeight(), Bitmap.Config.ARGB_8888); root.draw(new Canvas(shot));
+                    File out = new File("build/reports/stream-page"); out.mkdirs();
+                    try (FileOutputStream png = new FileOutputStream(new File(out, language + "-" + device + "-paired-" + n + ".png"))) { shot.compress(Bitmap.CompressFormat.PNG, 100, png); }
+                    list.dismiss(); service.onDestroy();
+                }
+            }
+        }
+    }
+
     /** The visible view whose description or text is exactly these words. */
     private static View find(View root, String value) {
         if (root.getVisibility() != View.VISIBLE) return null;
@@ -102,7 +172,7 @@ public class StreamPageLooksTest {
             find(page.getWindow().getDecorView(), page.getString(R.string.hb_stream_destination)).performClick();
             AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
             View root = list.getWindow().getDecorView();
-            assertNotNull(language + ": Cast2 is named after the TV", find(root, "Cast2\n" + page.getString(R.string.hb_stream_cast_available_as, "Project Room")));
+            assertNotNull(language + ": Cast2 is named after the TV", find(root, "Cast2\n" + page.getString(R.string.hb_stream_cast_scan)));
             assertNotNull(language + ": Cast1 says why it cannot be used", find(root, "Cast1\n" + page.getString(R.string.hb_stream_approval_expired)));
             assertNotNull(language + ": a lone Cast screen keeps its name", find(root, "kitchen\n" + page.getString(R.string.hb_stream_cast_available)));
             float d = page.getResources().getDisplayMetrics().density;

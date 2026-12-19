@@ -29,6 +29,18 @@ final class PhoneEditor implements PhoneEditorServer.Host {
         activity.getWindow().getDecorView().postDelayed(this,5000);
     }};
     PhoneEditor(MainActivity activity){this.activity=activity;}
+    private PairedPhones paired;
+    /** The phones paired with this TV; removing one ends the session it holds at once (docs/plans/2026-12-19-prefer-homeboard-pairing.md). */
+    @Override public synchronized PairedPhones paired(){
+        if(paired==null){
+            paired=PairedPhones.get(activity);
+            paired.onRemoved(pairId->{PhoneEditorSession live=session;if(live!=null&&live.dropPaired(pairId)>0)activity.runOnUiThread(()->activity.phoneConnectionChanged(live.clientCount()>0));});
+        }
+        return paired;
+    }
+    /** A phone scanned the code from the Homeboard app and paired: the TV says so in the corner. */
+    @Override public void phonePaired(String name){activity.runOnUiThread(()->activity.phoneNotice(activity.getString(R.string.hb_phone_paired_notice,name)));}
+    @Override public void pairedConnected(){activity.runOnUiThread(()->{if(server!=null)activity.phoneConnectionChanged(session.clientCount()>0);});}
     boolean running(){return server!=null&&session.running();}
     void open(){
         if(running()){show();return;}
@@ -108,24 +120,56 @@ final class PhoneEditor implements PhoneEditorServer.Host {
             return;
         }
     }
-    /** Connected devices with a Disconnect button for each (live sync plan, decision 5). */
+    /**
+     * Devices: the paired phones, each with Remove, apart from the devices connected now, each with Disconnect (live sync plan, decision 5;
+     * pairing plan, part 3). Numbered rows and numbered buttons, because five names do not fit on five buttons.
+     */
     private void devices(){
+        java.util.List<PairedPhones.Phone> pairs=paired().phones();
         java.util.List<PhoneEditorSession.Client> list=session.clients();
-        StringBuilder text=new StringBuilder();java.text.DateFormat time=java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT);
+        java.text.SimpleDateFormat time=new java.text.SimpleDateFormat("HH:mm",Locale.ROOT),day=new java.text.SimpleDateFormat("yyyy\u2011MM\u2011dd",Locale.ROOT);
+        java.util.function.LongFunction<String> when=ms->{String d=day.format(new java.util.Date(ms));return d.equals(day.format(new java.util.Date()))?time.format(new java.util.Date(ms)):d;};
+        StringBuilder text=new StringBuilder(activity.getString(R.string.hb_phone_paired_heading,pairs.size())).append('\n');
         int number=0;
+        for(PairedPhones.Phone p:pairs)text.append(++number).append("  ").append(activity.getString(R.string.hb_phone_paired_line,p.name,day.format(new java.util.Date(p.paired)),when.apply(p.lastUsed))).append('\n');
+        if(pairs.isEmpty())text.append(activity.getString(R.string.hb_phone_no_paired)).append('\n');
+        text.append('\n').append(activity.getString(R.string.hb_phone_devices,list.size(),PhoneEditorSession.MAX_CLIENTS)).append('\n');
+        number=0;
         for(PhoneEditorSession.Client c:list){
             text.append(++number).append("  ").append(c.name).append("  ·  ").append(activity.getString(R.string.hb_phone_device_since,time.format(new java.util.Date(System.currentTimeMillis()-(SystemClock.elapsedRealtime()-c.since)))));
             if(c.lastEdit>=0)text.append("  ·  ").append(activity.getString(R.string.hb_phone_device_edit,time.format(new java.util.Date(System.currentTimeMillis()-(SystemClock.elapsedRealtime()-c.lastEdit)))));
             text.append('\n');
         }
-        if(list.isEmpty())text.append(activity.getString(R.string.hb_phone_no_devices));
-        String[] choices=new String[list.size()+1];
-        for(int i=0;i<list.size();i++)choices[i]=activity.getString(R.string.hb_phone_disconnect,String.valueOf(i+1));   // numbered: five names do not fit on five buttons
-        choices[list.size()]=activity.getString(R.string.hb_phone_devices_back);
-        activity.phonePanel(activity.getString(R.string.hb_phone_devices,list.size(),PhoneEditorSession.MAX_CLIENTS),text.toString().trim(),null,choices,i->{
-            if(i<list.size()){session.disconnect(list.get(i).tag);activity.phoneConnectionChanged(session.clientCount()>0);devices();}
-            else show();
+        if(list.isEmpty())text.append(activity.getString(R.string.hb_phone_no_devices)).append('\n');
+        if(!pairs.isEmpty())text.append('\n').append(activity.getString(R.string.hb_phone_paired_hint));
+        java.util.List<String> choices=new java.util.ArrayList<>();
+        for(int i=0;i<pairs.size();i++)choices.add(activity.getString(R.string.hb_phone_remove,String.valueOf(i+1)));
+        for(int i=0;i<list.size();i++)choices.add(activity.getString(R.string.hb_phone_disconnect,String.valueOf(i+1)));
+        if(!pairs.isEmpty())choices.add(activity.getString(R.string.hb_phone_remove_all));
+        choices.add(activity.getString(R.string.hb_phone_stop));
+        choices.add(activity.getString(R.string.hb_phone_devices_back));
+        int removeAll=pairs.isEmpty()?-1:pairs.size()+list.size(),newCode=pairs.size()+list.size()+(pairs.isEmpty()?0:1);
+        activity.phonePanel(activity.getString(R.string.hb_phone_devices_title),text.toString().trim(),null,choices.toArray(new String[0]),i->{
+            if(i<pairs.size()){confirmRemove(pairs.get(i));return;}
+            if(i<pairs.size()+list.size()){session.disconnect(list.get(i-pairs.size()).tag);activity.phoneConnectionChanged(session.clientCount()>0);devices();return;}
+            if(i==removeAll){confirmRemoveAll();return;}
+            if(i==newCode){stop();start(false);activity.phoneDismiss();return;}   // every session ends and the code changes; paired phones come back by themselves
+            show();
         });
+    }
+    private void confirmRemove(PairedPhones.Phone phone){
+        activity.phonePanel(activity.getString(R.string.hb_phone_remove_title,phone.name),activity.getString(R.string.hb_phone_remove_message,phone.name),null,
+            new String[]{activity.getString(R.string.hb_phone_remove_confirm),activity.getString(R.string.hb_phone_remove_cancel)},i->{
+                if(i==0){paired().remove(phone.pairId);if(server!=null)activity.phoneConnectionChanged(session.clientCount()>0);}
+                if(server!=null)devices();else activity.phoneDismiss();
+            });
+    }
+    private void confirmRemoveAll(){
+        activity.phonePanel(activity.getString(R.string.hb_phone_remove_all_title),activity.getString(R.string.hb_phone_remove_all_message),null,
+            new String[]{activity.getString(R.string.hb_phone_remove_confirm),activity.getString(R.string.hb_phone_remove_cancel)},i->{
+                if(i==0){paired().removeAll();if(server!=null)activity.phoneConnectionChanged(session.clientCount()>0);}
+                if(server!=null)devices();else activity.phoneDismiss();
+            });
     }
     @Override public JSONObject command(String path,JSONObject body,String credential)throws Exception {
         if(path.equals("/api/podcast-search")||path.equals("/api/podcast-preview")){

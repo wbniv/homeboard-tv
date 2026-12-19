@@ -308,6 +308,22 @@ front, are separate decisions, not needed here.
 | Strings | English and Thai for every row and panel line in the mockups. |
 | Docs | [The how-to](../how-to/stream-from-phone.md): pairing, Remove, what "isn't open" means. [The phone widget editor plan](2026-11-17-phone-widget-editor.md) step 4: a note that paired phones renew. |
 
+### As built (2026‑12‑19)
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| `PairingCrypto` (new, shared) | phone and TV | The three signed context strings (`hb-pair-v1\|tv\|tvId\|phoneNonce\|tvNonce`, `hb-pair-v1\|phone\|tvId\|pairId\|tvNonce`, `hb-pair-v1\|unpaired\|tvId\|nonce`), nonces, P‑256 key parsing (any other curve is refused), signature checks. A field that could hold the separator is refused. |
+| `PairingKeys` (new) | phone and TV | Android Keystore: P‑256, `PURPOSE_SIGN`, SHA‑256, StrongBox where the device has it, `setUnlockedDeviceRequired` for the phone's keys. Only the public half is ever read out. If the Keystore refuses StrongBox or "unlocked only" (a phone with no lock screen), it retries without that flag and logs which; it never falls back to a key outside the Keystore. `Software` is for JVM tests only. |
+| `PairedPhones` (new) | TV | The `paired-phones` preferences (`pairId`, name, public key, paired, last used), the TV key `hb-tv-pairing`, single-use 30 s nonces (at most 64 outstanding), the cap of 8, the rate limit, and `onRemoved`, which ends the removed phone's session at once. |
+| `PhoneEditorSession` | TV | `joinPaired` (a session for a phone that proved itself; it replaces any session the same pairing holds), `claimPairing` (only a session that scanned the code may pair, once), `pairedAs`, `pairIdOf`, `dropPaired`. |
+| `PhoneEditorServer` | TV | `/api/pair-phone`, `/api/paired-session` (both steps), `/api/paired-forget`, behind the same Host and Origin checks. A 401 carries the TV's signature over the phone's nonce. |
+| `PhoneEditor`, `MainActivity` | TV | The Devices panel (paired phones with Remove, connected devices with Disconnect, Remove all, Disconnect phones · new code, Back) with confirmations, the paired notice; TV panels wrap to four buttons a row. |
+| `ScreenApprovals` | phone | States `CHECKING, READY, EXPIRED, NOT_OPEN, REMOVED, IDENTITY_CHANGED`. Pairs after a scan's session checks out; saves `pairId` and the TV key, never a token or a private key; renews a paired TV on start, when its session lapses, when a Cast screen appears, and with backoff while the page is in front (`tick`); tries Cast screens' addresses for a TV that moved; deletes the key only on a 401 the TV signed; Forget tells the TV with a session of its own, then deletes the key whatever the answer. |
+| `ScreenFinder` | phone | `merge` follows the table in part 5; a paired TV being checked carries its Cast screen as `fallback`; `sameScreen` keeps a chosen screen chosen when its row turns from Cast to Homeboard or back; `target` plays through the fallback when the check has not answered. |
+| `HomeboardScreen` | phone | A 403 during a stream to a paired TV renews the session and sends the request again, once. |
+| `StreamActivity` | phone | Pairing keys and the phone's name (`Build.MODEL`); Play waits for the check's answer with a 5 s guard; ⋮ with Edit this TV's dashboard and Forget this TV; the paired and "8 phones" notices; `homeboard://edit?tvId=…`. |
+| Editor page | `assets/phone/editor.js` | Takes `#session=…`, which the existing `replaceState` clears, and polls with it; when that session ends, **Reconnect** opens `intent://edit?tvId=…` in the app. |
+
 ## Verification
 
 1. Test (phone, `PairingKeysTest`, `ScreenApprovalsTest`): a pairing saves `pairId` and the TV key, and the saved JSON

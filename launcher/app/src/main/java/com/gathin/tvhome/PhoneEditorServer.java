@@ -14,7 +14,13 @@ import java.util.concurrent.*;
 final class PhoneEditorServer extends NanoHTTPD {
     interface Host {JSONObject command(String path,JSONObject body,String credential)throws Exception;void pairing(String request,String code);default void joined(String name){}default String name(){return "TV";}default String id(){return "";}default long revision(){return 0;}
         /** One video upload slice; {@code length} bytes of {@code in}, already bounded by {@link SentVideoStore#SLICE}. */
-        default JSONObject upload(String uploadId,String contentRange,long length,InputStream in,String credential)throws Exception{throw new IllegalArgumentException("Unknown action");}}
+        default JSONObject upload(String uploadId,String contentRange,long length,InputStream in,String credential)throws Exception{throw new IllegalArgumentException("Unknown action");}
+        /** The phones paired with this TV, or null where pairing is not offered (docs/plans/2026-12-19-prefer-homeboard-pairing.md). */
+        default PairedPhones paired(){return null;}
+        /** A phone that scanned the code has paired: the TV says so. */
+        default void phonePaired(String name){}
+        /** A paired phone has a new session, which the TV does not announce. */
+        default void pairedConnected(){}}
     /** A refusal with its own status and extra fields, such as 409 with the offset the TV really has. */
     static final class Rejected extends Exception {
         final int code;final String field;final JSONObject extra;
@@ -90,6 +96,9 @@ final class PhoneEditorServer extends NanoHTTPD {
                 return response(new JSONObject().put("token",id).put("code",session.code(id)).put("status","pending").put("tv",host.name()).put("tvId",host.id()));
             }
             String token=request.getHeaders().getOrDefault("x-homeboard-session","");
+            if(path.equals("/api/paired-session"))return pairedSession(body,request.getRemoteIpAddress());
+            if(path.equals("/api/pair-phone"))return pairPhone(body,token,request.getHeaders().get("user-agent"));
+            if(path.equals("/api/paired-forget"))return pairedForget(token);
             if(path.equals("/api/status"))return response(new JSONObject().put("status",session.status(token)).put("remaining",session.remaining(token)).put("revision",host.revision()).put("tvId",host.id()).put("who",session.name(token)).put("reason",session.reason(token)));
             // Reading what plays is a poll, like /api/status: it must not keep an idle phone attached (15 min idle rule).
             boolean polling=(path.equals("/api/operation")||path.equals("/api/video-status")||path.equals("/api/events")||((path.equals("/api/video-volume")||path.equals("/api/video-volume-conditional"))&&body.optString("action").equals("get")))&&!body.optBoolean("keepAlive",false);   // a poll that says keepAlive is activity: the stream screen on a phone is in use while the video is paused
@@ -110,6 +119,53 @@ final class PhoneEditorServer extends NanoHTTPD {
         String token=request.getHeaders().getOrDefault("x-homeboard-session","");
         if(!session.authorized(token,true))return json(403,"Approval expired or revoked; reconnect on TV");
         return response(host.upload(uploadId,request.getHeaders().getOrDefault("content-range",""),length,request.getInputStream(),token));
+    }
+    /**
+     * Pairs the Homeboard app on a phone that has just scanned the code (part 1). The scan is the consent; a session that was allowed after
+     * typing the address, or that came from a pairing, cannot pair, and each scan pairs once. The TV keeps the phone's public key only.
+     */
+    private Response pairPhone(JSONObject body,String token,String userAgent)throws Exception{
+        PairedPhones phones=host.paired();if(phones==null)return json(404,"Unknown action");
+        if(!session.authorized(token,true))return json(403,"Approval expired or revoked; reconnect on TV");
+        String key=body.optString("publicKey","");
+        try{PairingCrypto.publicKey(key);}catch(IllegalArgumentException invalid){return error(422,"publicKey","Not a P-256 public key");}
+        if(!session.claimPairing(token))return error(403,"pair","Only a phone that scanned this TV's code can pair");
+        PairedPhones.Phone phone;
+        try{phone=phones.pair(PhoneEditorSession.deviceName(body.optString("name",""),userAgent),key);}
+        catch(PairedPhones.Full full){return error(409,"pair",full.getMessage());}
+        session.pairedAs(token,phone.pairId);host.phonePaired(phone.name);
+        return response(new JSONObject().put("pairId",phone.pairId).put("tvKey",phones.tvKey()).put("tvId",host.id()).put("tv",host.name()));
+    }
+    /**
+     * Silent renewal (part 2). With {@code phoneNonce}: the TV's nonce and its signature. With {@code tvNonce} and {@code signature}: a session
+     * token, as from a scan. An unknown pairing is 401 with the TV's signature over the nonce, so the phone deletes its key only on the real TV's word.
+     */
+    private Response pairedSession(JSONObject body,String address)throws Exception{
+        PairedPhones phones=host.paired();if(phones==null)return json(404,"Unknown action");
+        String pairId=body.optString("pairId","");
+        try{
+            if(body.has("phoneNonce")){
+                PairedPhones.Challenge challenge=phones.challenge(address,pairId,body.optString("phoneNonce",""));
+                return response(new JSONObject().put("tvId",host.id()).put("tvNonce",challenge.tvNonce).put("signature",challenge.signature));
+            }
+            PairedPhones.Phone phone=phones.answer(address,pairId,body.optString("tvNonce",""),body.optString("signature",""));
+            String id;
+            try{id=session.joinPaired(phone.pairId,phone.name);}catch(IllegalArgumentException full){return error(409,"request","This TV already has "+PhoneEditorSession.MAX_CLIENTS+" devices connected",new JSONObject().put("reason","full"));}
+            host.pairedConnected();
+            return response(new JSONObject().put("token",id).put("status","approved").put("remaining",session.remaining(id)).put("tvId",host.id()).put("who",session.name(id)));
+        }catch(PairedPhones.Unpaired unpaired){
+            return error(401,"pairId","This phone is not paired with this TV",new JSONObject().put("tvId",host.id()).put("nonce",unpaired.nonce).put("signature",phones.unpairedSignature(unpaired.nonce)));
+        }catch(PairedPhones.Blocked blocked){return error(429,"request","Too many attempts; try again in a few minutes");}
+        catch(PairedPhones.Refused refused){return error(403,"request","Pairing check failed");}
+    }
+    /** Forget this TV on the phone (part 3): the phone's live session names the pairing to delete. */
+    private Response pairedForget(String token)throws Exception{
+        PairedPhones phones=host.paired();if(phones==null)return json(404,"Unknown action");
+        if(!session.authorized(token,false))return json(403,"Approval expired or revoked; reconnect on TV");
+        String pairId=session.pairIdOf(token);
+        if(pairId==null)return error(422,"pairId","This session is not a paired phone's");
+        phones.remove(pairId);session.dropPaired(pairId);
+        return response(new JSONObject().put("ok",true));
     }
     private String shortcutName(IHTTPSession request){String name=request.getParms().get("name");return name==null||name.isBlank()||name.length()>60?host.name():name;}
     private static String escape(String value){return value.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;").replace("'","&#39;");}
