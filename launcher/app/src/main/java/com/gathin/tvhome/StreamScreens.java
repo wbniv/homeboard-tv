@@ -105,6 +105,8 @@ final class StreamScreens implements AutoCloseable {
         boolean correcting;
         /** The volume to give it once it has one, or -1. */
         int restoreLevel = -1;
+        /** The sound it was last heard with while it showed the video; kept after it ends, for the next video. */
+        boolean soundKnown, soundMuted; int soundLevel;
         Entry(String id, String name, Receiver receiver) { this.id = id; this.name = name; this.receiver = receiver; }
     }
     private final Map<String, Entry> entries = new LinkedHashMap<>();
@@ -118,11 +120,22 @@ final class StreamScreens implements AutoCloseable {
     /** Where the video was when any screen last said, for a screen that comes back when it is the only one; -1 for nowhere yet. */
     private long lastPositionMs = -1;
 
+    /** What each screen's own video volume was last changed to, across streams. */
+    private final ScreenSound sound;
+
     StreamScreens() { this(() -> System.nanoTime() / 1_000_000); }
-    StreamScreens(LongSupplier clock) { if (clock == null) throw new IllegalArgumentException("Missing clock"); this.clock = clock; }
+    StreamScreens(LongSupplier clock) { this(clock, ScreenSound.inMemory()); }
+    StreamScreens(LongSupplier clock, ScreenSound sound) {
+        if (clock == null || sound == null) throw new IllegalArgumentException("Missing clock");
+        this.clock = clock; this.sound = sound;
+    }
 
     synchronized void add(String id, String name, Receiver receiver) {
-        add(id, name, receiver, null);
+        add(id, name, receiver, (java.util.function.Consumer<Entry>) null);
+    }
+    /** As above, and gives the screen {@code level} once it plays, unless it is that already; -1 for its own. */
+    synchronized void add(String id, String name, Receiver receiver, int level) {
+        add(id, name, receiver, entry -> entry.restoreLevel = level);
     }
 
     /**
@@ -220,6 +233,17 @@ final class StreamScreens implements AutoCloseable {
             int wanted = entry.restoreLevel; entry.restoreLevel = -1;
             if (!muted && wanted > 0 && Math.abs(wanted - level) > 2) volume(entry.id, "set", wanted);
         }
+        if (available && entry.state.ready() && entry.volumePending == 0) {
+            // Only a change after the screen started is remembered: the sound it started with was ours (an added screen joins muted).
+            if (playbackVolume && entry.soundKnown && (level != entry.soundLevel || muted != entry.soundMuted)) sound.put(entry.id, new ScreenSound.Level(level, muted));
+            entry.soundKnown = true; entry.soundLevel = level; entry.soundMuted = muted;
+        }
+    }
+
+    /** The sound a screen was last heard with in this stream, even after its video ended; null when it never said. */
+    synchronized ScreenSound.Level lastSound(String id) {
+        Entry entry = entries.get(id);
+        return entry == null || !entry.soundKnown ? null : new ScreenSound.Level(entry.soundLevel, entry.soundMuted);
     }
 
     synchronized void volume(String id, String action, int level) {
@@ -232,6 +256,7 @@ final class StreamScreens implements AutoCloseable {
         long generation = ++entry.volumeGeneration;
         entry.volumePending = generation; entry.volumeFailed = false;
         entry.volumeAction = action; entry.volumeTarget = level;
+        entry.restoreLevel = -1;   // the user's own choice stands
         try { entry.receiver.volume(action, level, generation); }
         catch (RuntimeException failure) { entry.volumePending = 0; entry.volumeFailed = true; }
     }

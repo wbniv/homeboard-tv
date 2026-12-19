@@ -46,7 +46,10 @@ beginning: update it.
   1:31:07. **Go** moves every screen there. A time past the end says how long
   the video is.
 - **Each screen has its own volume and mute.** The phone's volume keys turn every
-  screen up or down that has its sound on.
+  screen up or down that has its sound on. A screen keeps the volume you left it at:
+  the next video on it starts there, and muted if you muted it, even after the app
+  was closed. A Cast screen starts each video at full volume by itself, so the phone
+  sets the volume before the video plays.
 - **Add a screen** joins it where the video is now. It comes up **muted**, so two
   screens in one room don't echo. Tap **Unmute** on its row. The other screens
   play on.

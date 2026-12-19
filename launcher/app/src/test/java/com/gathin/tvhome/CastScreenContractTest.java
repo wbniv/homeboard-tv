@@ -27,7 +27,7 @@ public class CastScreenContractTest extends ScreenContractTest {
         private boolean silent, connected, playing, channel, muted, videoVolume = true, heard, stuck;
         private String app = "", content = "", idle = "";
         private long session, position;
-        private int level = 80, looks, sessions, deviceLevel = 50; private boolean deviceMuted;
+        private int level = 80, looks, sessions, deviceLevel = 50, loudest = -1; private boolean deviceMuted;
 
         public StreamScreens.Receiver receiver(String video, boolean replaceApproved, String replaces, StreamSession.Joining joining, Runnable released) {
             return new CastScreen(this, video, replaceApproved || !replaces.isEmpty(), joining, code -> code == 0 ? "cannot play" : "cannot play " + code, released, () -> { });
@@ -80,7 +80,7 @@ public class CastScreenContractTest extends ScreenContractTest {
                 JSONObject in = new JSONObject(message); String type = in.getString("type");
                 switch (type) {
                     case "GET_STATUS": looks++; break;
-                    case "LOAD": commands.add("load"); content = in.getJSONObject("media").getString("contentId"); session = ++sessions; idle = ""; playing = in.getBoolean("autoplay"); muted = false; position = Math.round(in.optDouble("currentTime", position / 1000.0) * 1000); break;
+                    case "LOAD": commands.add("load"); content = in.getJSONObject("media").getString("contentId"); session = ++sessions; idle = ""; playing = in.getBoolean("autoplay"); muted = false; level = 100; position = Math.round(in.optDouble("currentTime", position / 1000.0) * 1000); break;
                     case "SEEK": position = Math.round(in.getDouble("currentTime") * 1000); commands.add("seek:" + position); break;
                     case "PAUSE": commands.add("pause"); playing = false; break;
                     case "PLAY": commands.add("play"); playing = true; break;
@@ -89,6 +89,7 @@ public class CastScreenContractTest extends ScreenContractTest {
                     default: fail(type);
                 }
                 heard |= playing && !content.isEmpty() && !content.equals("theirs") && !muted();
+                if (playing && !content.isEmpty() && !content.equals("theirs") && !muted()) loudest = Math.max(loudest, volume());
                 reply(in.getLong("requestId"));
             } catch (Exception bad) { throw new AssertionError(bad); }
         }
@@ -202,6 +203,34 @@ public class CastScreenContractTest extends ScreenContractTest {
     @Test public void aScreenJoiningAPausedVideoOpensPausedAndSilent() throws Exception {
         join(60_000, true, true); until("paused", () -> seen.now() == StreamScreens.State.PAUSED);
         screen.pass(3_000); assertEquals(StreamScreens.State.PAUSED, seen.now()); assertFalse(screen.heard()); assertTrue(screen.muted());
+    }
+    // ---- docs/plans/2026-12-19-stream-volume-checks.md: a receiver starts every video at 100 %, so a screen turned down played the next one loud ----
+
+    private void startsWith(int level, boolean muted) {
+        StreamSession.Joining how = new StreamSession.Joining() {
+            public long positionMs() { return 0; } public boolean paused() { return false; } public boolean muted() { return muted; } public int level() { return level; }
+        };
+        receiver = screen.receiver(VIDEO, false, "", how, () -> released = true); receiver.start(seen);
+    }
+    @Test public void aScreenStartsAtTheVolumeItWasLeftAtAndNeverLouder() throws Exception {
+        startsWith(7, false); until("playing", () -> seen.now() == StreamScreens.State.PLAYING);
+        until("7%", () -> seen.available && seen.level == 7);
+        assertEquals(7, cast().level); assertEquals("never a moment at the receiver's own 100 %", 7, cast().loudest);
+        assertEquals(List.of("load", "play"), screen.commands());
+    }
+    @Test public void aMutedScreenStartsMutedAtItsLevelAndUnmutesToIt() throws Exception {
+        startsWith(30, true); until("playing", () -> seen.now() == StreamScreens.State.PLAYING);
+        until("muted at 30%", () -> seen.available && seen.muted && seen.level == 30); assertFalse(screen.heard());
+        receiver.volume("unmute", 0, 1); until("sound at 30%", () -> !seen.muted && seen.level == 30 && !screen.muted());
+        assertEquals(30, cast().loudest);
+    }
+    @Test public void aScreenAtFullVolumeStartsPlainly() throws Exception {
+        startsWith(100, false); until("playing", () -> seen.now() == StreamScreens.State.PLAYING);
+        assertEquals("no paused load, no extra round trip", List.of("load"), screen.commands());
+    }
+    @Test public void aScreenWithoutAVideoVolumeIgnoresTheLevel() throws Exception {
+        cast().videoVolume = false; startsWith(30, false); until("playing", () -> seen.now() == StreamScreens.State.PLAYING);
+        assertEquals("the device keeps its own volume", 50, cast().deviceLevel); assertFalse(cast().deviceMuted);
     }
     @Test public void aScreenWithoutAVideoVolumeUsesTheDevices() throws Exception {
         cast().videoVolume = false; play();

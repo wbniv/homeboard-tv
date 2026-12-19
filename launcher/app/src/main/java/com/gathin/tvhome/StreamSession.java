@@ -25,6 +25,8 @@ final class StreamSession implements AutoCloseable {
         long positionMs();
         boolean paused();
         boolean muted();
+        /** The video's own volume to start at, 0 to 100, or -1 for the screen's own. */
+        default int level() { return -1; }
     }
 
     static final class Target {
@@ -80,6 +82,7 @@ final class StreamSession implements AutoCloseable {
     private Removed removed;
     private String changeFrom = "", changeTo = "";
     private final Receivers receivers;
+    private final ScreenSound sound;
     private final InetAddress bind;
     private final LongSupplier clock;
     private final Drain drain = new Drain();
@@ -93,14 +96,27 @@ final class StreamSession implements AutoCloseable {
     private long startMs;
 
     StreamSession(android.content.Context context, StreamSource source, InetAddress bind, LongSupplier clock) {
-        this(source, bind, clock, defaultReceivers(context));
+        this(source, bind, clock, defaultReceivers(context), ScreenSound.of(context));
     }
 
     StreamSession(StreamSource source, InetAddress bind, LongSupplier clock, Receivers receivers) {
-        if (source == null || bind == null || clock == null || receivers == null) throw new IllegalArgumentException("Missing stream input");
-        this.source = source; this.bind = bind; this.clock = clock; this.receivers = receivers;
-        group = new StreamScreens(clock);
+        this(source, bind, clock, receivers, ScreenSound.inMemory());
     }
+    StreamSession(StreamSource source, InetAddress bind, LongSupplier clock, Receivers receivers, ScreenSound sound) {
+        if (source == null || bind == null || clock == null || receivers == null || sound == null) throw new IllegalArgumentException("Missing stream input");
+        this.source = source; this.bind = bind; this.clock = clock; this.receivers = receivers; this.sound = sound;
+        group = new StreamScreens(clock, sound);
+    }
+
+    /**
+     * The sound a screen starts with: as it was in this stream, else as it was last left in any stream, else null for the screen's own. A
+     * Cast receiver starts every video at 100 %, so this is what keeps a screen that was turned down from playing the next one at full volume.
+     */
+    private ScreenSound.Level startSound(String id) {
+        ScreenSound.Level here = group.lastSound(id);
+        return here != null ? here : sound.get(id);
+    }
+    private static int level(ScreenSound.Level sound) { return sound == null ? -1 : sound.level; }
 
     private static Receivers defaultReceivers(android.content.Context context) {
         android.content.Context app = context.getApplicationContext();
@@ -113,20 +129,28 @@ final class StreamSession implements AutoCloseable {
     synchronized void startAt(long positionMs) { startMs = Math.max(0, positionMs); }
 
     /** A screen the video starts on: with sound, from the beginning or from {@link #startAt}. */
-    synchronized void add(Target target) { muted.put(open(target).id, false); group.add(target.id, target.name, receiver(target, "", from(false))); }
+    synchronized void add(Target target) {
+        ScreenSound.Level was = startSound(open(target).id);
+        boolean silent = was != null && was.muted;
+        muted.put(target.id, silent);
+        group.add(target.id, target.name, receiver(target, "", from(silent, level(was))), level(was));
+    }
 
     /** A screen that joins the running video where the others are. */
     synchronized void join(Target target, boolean silent) { join(target, silent, -1); }
+    /** {@code silent} is what the user chose (an added screen joins muted, a changed one with sound); the level is the one it was left at. */
     private void join(Target target, boolean silent, int level) {
-        muted.put(open(target).id, silent); removed = null;
-        group.join(target.id, target.name, receiver(target, "", where(target.id, silent)), level);
+        int at = level >= 0 ? level : level(startSound(open(target).id));
+        muted.put(target.id, silent); removed = null;
+        group.join(target.id, target.name, receiver(target, "", where(target.id, silent, at)), at);
     }
 
     /** Tries a screen again in its place in the list, muted if it was added muted; {@code withSound} drops that. */
     synchronized void retry(Target target, boolean withSound) {
         if (!targets.containsKey(open(target).id)) throw new IllegalArgumentException("Unknown screen");
         if (withSound) muted.put(target.id, false);
-        group.rejoin(target.id, target.name, receiver(target, "", where(target.id, muted.getOrDefault(target.id, false))), -1);
+        int at = level(startSound(target.id));
+        group.rejoin(target.id, target.name, receiver(target, "", where(target.id, muted.getOrDefault(target.id, false), at)), at);
     }
     /** As above, with the address and approval it was added with; {@code replace} also takes over whatever is playing there. */
     synchronized void retry(String id, boolean replace, boolean withSound) {
@@ -151,21 +175,23 @@ final class StreamSession implements AutoCloseable {
     private StreamScreens.Status status(String id) { for (StreamScreens.Status s : group.statuses()) if (s.id.equals(id)) return s; return null; }
 
     /** Where a screen that loads now starts. The questions are answered at that moment, on the screen's own thread. */
-    private Joining where(String id, boolean silent) {
+    private Joining where(String id, boolean silent, int level) {
         return new Joining() {
             @Override public long positionMs() { return group.joinPosition(id); }
             @Override public boolean paused() { return group.othersPaused(id); }
             @Override public boolean muted() { return silent; }
+            @Override public int level() { return level; }
         };
     }
     /** How a screen starts the video for everybody: at {@link #startAt}, playing. Null for the plain start, from the beginning with sound. */
-    private Joining from(boolean silent) {
+    private Joining from(boolean silent, int level) {
         long at = startMs;
-        if (at == 0 && !silent) return null;
+        if (at == 0 && !silent && level < 0) return null;
         return new Joining() {
             @Override public long positionMs() { return at; }
             @Override public boolean paused() { return false; }
             @Override public boolean muted() { return silent; }
+            @Override public int level() { return level; }
         };
     }
 
@@ -193,8 +219,9 @@ final class StreamSession implements AutoCloseable {
         for (StreamScreens.Status status : group.statuses()) {
             if (status.state.over() && status.state != StreamScreens.State.FAILED && status.state != StreamScreens.State.ENDED) continue;
             Target target = targets.get(status.id);
-            boolean silent = status.volumeAvailable ? status.volumeMuted : muted.getOrDefault(status.id, false);
-            group.replace(status.id, status.name, receiver(target, group.playback(status.id), from(silent)), status.volumeAvailable && !silent ? status.volumeLevel : -1);
+            ScreenSound.Level was = startSound(status.id);   // read before the row is replaced, and kept even when the last video ended
+            boolean silent = was != null ? was.muted : muted.getOrDefault(status.id, false);
+            group.replace(status.id, status.name, receiver(target, group.playback(status.id), from(silent, level(was))), level(was));
         }
         sentBefore = 0;
         old.close();
@@ -203,7 +230,8 @@ final class StreamSession implements AutoCloseable {
     synchronized void remove(String id) {
         if (closed) return;
         StreamScreens.Status last = status(id);
-        if (last != null) removed = new Removed(targets.get(id), last.volumeAvailable ? last.volumeMuted : muted.getOrDefault(id, false), last.volumeAvailable && !last.volumeMuted ? last.volumeLevel : -1);
+        ScreenSound.Level was = group.lastSound(id);
+        if (last != null) removed = new Removed(targets.get(id), was != null ? was.muted : muted.getOrDefault(id, false), level(was));
         EndpointReceiver endpoint = endpoints.remove(id);
         if (endpoint != null) sentBefore += endpoint.sent();
         targets.remove(id); muted.remove(id); group.remove(id);

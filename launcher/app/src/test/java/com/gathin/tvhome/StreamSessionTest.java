@@ -198,10 +198,11 @@ public class StreamSessionTest {
 
     /** A session of pretend screens, each remembered by the order it was made in. */
     private static final class Made { final java.util.List<Playing> all = new java.util.concurrent.CopyOnWriteArrayList<>(); volatile boolean hold;
-        StreamSession session() throws Exception {
+        StreamSession session() throws Exception { return session(ScreenSound.inMemory()); }
+        StreamSession session(ScreenSound sound) throws Exception {
             return new StreamSession(video("one.mp4", () -> new Source(new AtomicInteger())), InetAddress.getByName("127.0.0.1"), System::currentTimeMillis, (t, url, release) -> {
                 Playing p = new Playing(t, url, release) { @Override public void start(StreamScreens.Observer o) { if (hold) observer = o; else super.start(o); } }; all.add(p); return p;
-            });
+            }, sound);
         }
         Playing last() { return all.get(all.size() - 1); }
         void count(int n) throws Exception { until(() -> all.size() == n && last().observer != null); }
@@ -271,6 +272,46 @@ public class StreamSessionTest {
             session.add(target("a")); made.count(1); until(() -> session.reference() != null); session.join(target("b"), true); made.count(2); made.last().observer.volume(true, 0, true, 0, false);
             session.play(video("two.mp4", () -> new Source(new AtomicInteger()))); made.count(4);
             for (Playing p : made.all.subList(2, 4)) if (p.target.id.equals("a")) assertNull(p.target.joining); else { assertTrue(p.target.joining.muted()); assertEquals(0, p.target.joining.positionMs()); }
+        }
+    }
+
+    // ---- docs/plans/2026-12-19-stream-volume-checks.md: the kitchen turned down to 7 % played the next video at 100 % ----
+
+    @Test public void theNextStreamStartsAScreenAtTheVolumeItWasLeftAt() throws Exception {
+        ScreenSound sound = ScreenSound.inMemory();
+        Made first = new Made();
+        try (StreamSession session = first.session(sound)) {
+            session.add(target("kitchen")); first.count(1); assertNull("never changed: a plain start", first.last().target.joining);
+            first.last().observer.volume(true, 100, false, 0, false, true); first.last().observer.volume(true, 7, false, 0, false, true);
+        }
+        Made next = new Made();
+        try (StreamSession session = next.session(sound)) {
+            session.add(target("kitchen")); next.count(1);
+            StreamSession.Joining how = next.last().target.joining;
+            assertEquals(7, how.level()); assertFalse(how.muted()); assertEquals("still from the beginning", 0, how.positionMs());
+        }
+    }
+    @Test public void theNextVideoKeepsTheVolumeOfAScreenWhoseVideoEnded() throws Exception {
+        Made made = new Made();
+        try (StreamSession session = made.session()) {
+            session.add(target("a")); made.count(1); Playing a = made.last();
+            a.observer.volume(true, 100, false, 0, false, true); a.observer.volume(true, 40, true, 0, false, true);
+            a.observer.update(StreamScreens.State.ENDED, "");
+            session.play(video("two.mp4", () -> new Source(new AtomicInteger()))); made.count(2);
+            assertEquals(40, made.last().target.joining.level()); assertTrue("and still muted", made.last().target.joining.muted());
+        }
+    }
+    @Test public void aScreenThatJoinedMutedIsNotRememberedMuted() throws Exception {
+        ScreenSound sound = ScreenSound.inMemory(); sound.put("b", new ScreenSound.Level(30, false));
+        Made made = new Made();
+        try (StreamSession session = made.session(sound)) {
+            session.add(target("a")); made.count(1); until(() -> session.reference() != null);
+            session.join(target("b"), true); made.count(2); Playing b = made.last();
+            assertTrue(b.target.joining.muted()); assertEquals("Unmute gives the level it was left at", 30, b.target.joining.level());
+            b.observer.volume(true, 30, true, 0, false, true); b.observer.volume(true, 30, true, 0, false, true);
+            assertFalse("our mute is not the user's", sound.get("b").muted);
+            b.observer.volume(true, 45, false, 0, false, true);
+            assertEquals(45, sound.get("b").level); assertFalse(sound.get("b").muted);
         }
     }
 }

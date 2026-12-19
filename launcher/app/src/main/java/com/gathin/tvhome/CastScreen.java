@@ -53,6 +53,8 @@ final class CastScreen implements StreamScreens.Receiver {
     private static final long STATUS_FRESH_MS = 5_000, READY_MS = 30_000, STOP_MS = 3_000, RECONNECT_MS = 5_000;
     private static final long LOOK_MS = 1_000, CLOSE_LOOK_MS = 300, QUIET_LIMIT_MS = 10_000;
     private static final long SEEK_NEAR_MS = 1_500;
+    /** How near a reported volume must be to the one asked for, in percent. */
+    private static final int LEVEL_NEAR = 2;
 
     private final Link link;
     private final String contentUrl, contentType;
@@ -79,9 +81,15 @@ final class CastScreen implements StreamScreens.Receiver {
     private boolean stopping, sawPlayback, closely, rejoin;
     /** Closing the receiver after the video ended: nothing more to read from it. */
     private boolean closing;
-    /** Loaded paused and not yet known to be silent; when that began; and whether silence had to be asked of the whole device, which is undone at the end. */
-    private boolean quieting, silenceAsked, deviceMutedByUs;
+    /**
+     * Loaded paused until it has the sound it starts with (muted, or the level it was left at); when that began; and whether silence had to
+     * be asked of the whole device, which is undone at the end.
+     */
+    private boolean settling, soundAsked, deviceMutedByUs, startMuted;
+    private int startLevel = -1;
     private long quietSince;
+    /** The volume last written to the log, so each change is logged once. */
+    private String volumeLogged = "";
 
     CastScreen(Link link, String contentUrl, boolean replaceApproved, StreamSession.Joining joining, java.util.function.IntFunction<String> cannotPlay, Runnable release, Runnable unconfirmed) {
         if (link == null || contentUrl == null || contentUrl.isEmpty() || release == null || unconfirmed == null) throw new IllegalArgumentException("Missing Cast screen input");
@@ -173,8 +181,10 @@ final class CastScreen implements StreamScreens.Receiver {
         ownership = new CastPlaybackOwnership(contentUrl, loadRequest);
         try {
             JSONObject media = new JSONObject().put("contentId", contentUrl).put("contentType", contentType).put("streamType", "BUFFERED");
-            quieting = joining != null && joining.muted();
-            JSONObject load = new JSONObject().put("type", "LOAD").put("requestId", loadRequest).put("autoplay", !quieting && (joining == null || !joining.paused())).put("media", media);
+            startMuted = joining != null && joining.muted();
+            startLevel = joining == null ? -1 : joining.level();
+            settling = startMuted || startLevel >= 0 && 100 - startLevel > LEVEL_NEAR;   // a receiver starts each video at 100 %
+            JSONObject load = new JSONObject().put("type", "LOAD").put("requestId", loadRequest).put("autoplay", !settling && (joining == null || !joining.paused())).put("media", media);
             if (joining != null) load.put("currentTime", joining.positionMs() / 1000.0);   // asked now, not when the screen was added: preparing may have taken minutes
             send(load);
         } catch (JSONException impossible) { throw new IllegalStateException(impossible); }
@@ -228,7 +238,7 @@ final class CastScreen implements StreamScreens.Receiver {
         observeVolume(item);
         long position = Math.max(0, Math.round(item.optDouble("currentTime", 0) * 1000));
         observer.position(position, durationMs(media));
-        if (quieting && !quiet(item, now)) return;
+        if (settling && !settle(item, now)) return;
         if (requestedSeek >= 0 && Math.abs(position - requestedSeek) <= SEEK_NEAR_MS) { observer.seekAccepted(requestedSeek); requestedSeek = -1; }
         switch (item.optString("playerState", "UNKNOWN")) {
             case "PLAYING": sawPlayback = true; observer.update(StreamScreens.State.PLAYING, ""); break;
@@ -240,29 +250,45 @@ final class CastScreen implements StreamScreens.Receiver {
     }
 
     /**
-     * A joining screen is loaded paused, muted, and only then played, so it never makes a sound. The video's own sound is muted where the
-     * receiver can do that, the device's otherwise. False while that is under way or when it failed.
+     * A screen that starts with a sound of its own is loaded paused, given that sound, and only then played, so it never makes a moment of
+     * sound louder than that: a joining screen starts muted, and a screen that was turned down starts at that level. The video's own volume is
+     * set where the receiver has one; silence is asked of the device otherwise, and a level is then left to the device. False while that is
+     * under way or when it failed.
      */
-    private boolean quiet(JSONObject item, long now) throws JSONException {
+    private boolean settle(JSONObject item, long now) throws JSONException {
         String state = item.optString("playerState", "");
         if (!"PAUSED".equals(state) && !"PLAYING".equals(state)) { if (quietSince == 0) observer.update(StreamScreens.State.BUFFERING, ""); return false; }
         if (quietSince == 0) quietSince = now;
         JSONObject volume = item.optJSONObject("volume");
-        boolean silent = videoMute ? volume != null && volume.optBoolean("muted") : link.muted();
-        if (silent) {
-            quieting = false;
-            if (joining.paused()) return true;
-            send(new JSONObject().put("type", "PLAY").put("requestId", ++requestId).put("mediaSessionId", mediaSessionId));
-            return false;
+        boolean silent = !startMuted || (videoMute ? volume != null && volume.optBoolean("muted") : link.muted());
+        boolean level = startLevel < 0 || !videoVolume || volume != null && Math.abs(level(volume) - startLevel) <= LEVEL_NEAR;
+        if (silent && level) return play();
+        if (now - quietSince >= QUIET_LIMIT_MS) {
+            if (!silent) { stopped(StreamScreens.State.CANNOT_MUTE); return false; }
+            Log.w(TAG, "the screen did not take the volume it was left at, " + startLevel + "%");   // better its own volume than no video
+            return play();
         }
-        if (now - quietSince >= QUIET_LIMIT_MS) { stopped(StreamScreens.State.CANNOT_MUTE); return false; }
-        if (!silenceAsked) {
-            silenceAsked = true;
-            if (videoMute) send(new JSONObject().put("type", "SET_VOLUME").put("requestId", ++requestId).put("mediaSessionId", mediaSessionId).put("volume", new JSONObject().put("muted", true)));
-            else try { link.setMuted(true); deviceMutedByUs = true; } catch (Exception unavailable) { stopped(StreamScreens.State.CANNOT_MUTE); }
+        if (!soundAsked) {
+            soundAsked = true;
+            JSONObject wanted = new JSONObject();
+            if (!level) wanted.put("level", startLevel / 100.0);
+            if (startMuted && videoMute) wanted.put("muted", true);
+            if (wanted.length() > 0) {
+                Log.i(TAG, "start volume " + wanted);
+                send(new JSONObject().put("type", "SET_VOLUME").put("requestId", ++requestId).put("mediaSessionId", mediaSessionId).put("volume", wanted));
+            }
+            if (startMuted && !videoMute) try { link.setMuted(true); deviceMutedByUs = true; } catch (Exception unavailable) { stopped(StreamScreens.State.CANNOT_MUTE); }
         }
         return false;
     }
+    /** The sound is right: play, unless the others are paused. */
+    private boolean play() throws JSONException {
+        settling = false;
+        if (joining.paused()) return true;
+        send(new JSONObject().put("type", "PLAY").put("requestId", ++requestId).put("mediaSessionId", mediaSessionId));
+        return false;
+    }
+    private static int level(JSONObject volume) { return Math.max(0, Math.min(100, (int) Math.round(volume.optDouble("level", 0) * 100))); }
     /** Gives the screen up and takes our paused video off it. */
     private void stopped(StreamScreens.State why) { observer.update(why, ""); stop(); }
 
@@ -375,6 +401,7 @@ final class CastScreen implements StreamScreens.Receiver {
             if (!owned || over() || !link.connected() || SystemClock.elapsedRealtime() - statusAt > STATUS_FRESH_MS) { observer.volume(false, -1, false, generation, true); return; }
             boolean set = "set".equals(action), muted = "mute".equals(action);
             volumeGeneration = generation; volumeAction = action; volumeTarget = level; volumeRequest = -1;
+            Log.i(TAG, "volume command " + action + ("set".equals(action) ? " " + level : "") + ((set ? videoVolume : videoMute) ? " (video)" : " (device)"));
             try {
                 if (set ? videoVolume : videoMute) {
                     volumeRequest = ++requestId;
@@ -396,8 +423,9 @@ final class CastScreen implements StreamScreens.Receiver {
         videoVolume = (commands & MediaStatus.COMMAND_SET_VOLUME) != 0; videoMute = (commands & MediaStatus.COMMAND_TOGGLE_MUTE) != 0;
         JSONObject volume = item.optJSONObject("volume");
         if (volume == null || !videoVolume && !videoMute) return;
-        int level = Math.max(0, Math.min(100, (int) Math.round(volume.optDouble("level", 0) * 100)));
+        int level = level(volume);
         boolean muted = volume.optBoolean("muted", false);
+        logVolume("video", level, muted);
         long generation = 0;
         if (volumeGeneration != 0 && volumeRequest >= 0 && volumeConfirmed(volumeAction, volumeTarget, level, muted)) {
             generation = volumeGeneration; volumeGeneration = 0; volumeRequest = -1; volumeAction = "";
@@ -410,11 +438,19 @@ final class CastScreen implements StreamScreens.Receiver {
         if (volumeGeneration == 0 && (videoVolume || videoMute)) return;   // the video's own volume is what the page shows
         try {
             int level = link.volume(); boolean muted = link.muted();
+            logVolume("device", level, muted);
             boolean confirmed = volumeGeneration != 0 && volumeRequest < 0 && volumeConfirmed(volumeAction, volumeTarget, level, muted);
             long generation = confirmed ? volumeGeneration : 0;
             if (confirmed) { volumeGeneration = 0; volumeAction = ""; }
             observer.volume(true, level, muted, generation, false);
         } catch (RuntimeException unavailable) { if (volumeGeneration == 0) observer.volume(false, -1, false, 0, false); }
+    }
+
+    /** The receiver's own numbers in the app log, once per change, so a device run can be checked without reading frames. */
+    private void logVolume(String which, int level, boolean muted) {
+        String now = which + " " + level + (muted ? " muted" : "");
+        if (now.equals(volumeLogged)) return;
+        volumeLogged = now; Log.i(TAG, "volume " + now);
     }
 
     /** Confirm a command from the status that the screen actually reports. */

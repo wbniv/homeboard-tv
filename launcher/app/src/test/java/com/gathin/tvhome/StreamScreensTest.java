@@ -312,4 +312,27 @@ public class StreamScreensTest {
             s.observer.volume(true, 60, false, 0, false); assertEquals("a change on the TV stands", List.of(25), set);
         }
     }
+    /** docs/plans/2026-12-19-stream-volume-checks.md: what a screen starts with is not remembered; a user's change, or another remote's, is. */
+    @Test public void aScreenRemembersOnlyChangesAfterItStarted() {
+        ScreenSound sound = ScreenSound.inMemory(); Screen a = new Screen();
+        try (StreamScreens group = new StreamScreens(() -> 0, sound)) {
+            group.add("a", "Kitchen", a);
+            a.observer.volume(true, 100, false, 0, false, true); assertNull("not while it starts", sound.get("a"));
+            a.report(StreamScreens.State.PLAYING); a.observer.volume(true, 100, true, 0, false, true); assertNull("the sound it started with", sound.get("a"));
+            group.volume("a", "unmute", 0); a.observer.volume(true, 100, false, a.volumeGenerations.get(0), false, true);
+            assertFalse(sound.get("a").muted); assertEquals(100, sound.get("a").level);
+            a.observer.volume(true, 35, false, 0, false, true); assertEquals("another remote", 35, sound.get("a").level);
+            a.observer.volume(true, 50, false, 0, false, false); assertEquals("a device's own volume keeps itself", 35, sound.get("a").level);
+            a.report(StreamScreens.State.ENDED); assertEquals(50, group.lastSound("a").level);
+        }
+    }
+    @Test public void aUsersChangeCancelsAVolumeNotYetGivenBack() {
+        Screen s = new Screen();
+        try (StreamScreens group = new StreamScreens()) {
+            group.add("a", "TV", s, 25); s.observer.volume(true, 100, false, 0, false, true); s.report(StreamScreens.State.PLAYING);
+            group.volume("a", "set", 60); s.observer.volume(true, 60, false, s.volumeGenerations.get(0), false, true);
+            s.observer.volume(true, 60, false, 0, false, true);
+            assertEquals("only the user's command was sent", 1, s.volumeGenerations.size());
+        }
+    }
 }
