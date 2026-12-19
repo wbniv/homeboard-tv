@@ -1,5 +1,6 @@
 | Date | Change |
 |------|--------|
+| [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/c5188e7) | Stream volume plan: the 0.1.365 run, the focus finding, the 0.1.368 build and the short key run |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/db0ac8d) | Stream volume plan: the 0.1.365 build and its checks |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/3bb7d17) | Stream volume plan: keyboard and route findings, the key run for steps 4-9 |
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/d412c8a) | Stream volume plan: second touch fault recorded, cause of the first corrected |
@@ -10,6 +11,11 @@
 | [2026-12-19](https://github.com/wbniv/homeboard-tv/commit/44cd3bc) | Phone streaming volume: built vs designed, the reset finding, device checks plan |
 
 <!--history-meta v1
+c5188e7	author	Will Norris
+c5188e7	added	117
+c5188e7	deleted	9
+c5188e7	files	1
+c5188e7	body	Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01YEenqPCHYwUTRPwvKp8Taj
 db0ac8d	author	Will Norris
 db0ac8d	added	12
 db0ac8d	deleted	0

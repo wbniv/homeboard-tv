@@ -3,10 +3,11 @@
 19 December 2026 · Verification plan and one fix · TODO item **Phone streaming volume** ([TODO.md](../../TODO.md)) ·
 design: [Volume from the phone](2026-12-14-multi-screen-broadcast.md#volume-from-the-phone)
 
-**Status:** built vs designed written down (below). Four defects are fixed in code with regression tests: the reset on a new video,
-Mute and the sliders out of a keyboard's reach, a sound kept for only one of a paired TV's two routes, and a keyboard stuck at the bottom of
-the page after Stop. On 0.1.365 steps 4 to 6 and the first Stop of step 8 passed on screen. Step 7 and the second Stop are left: the short key run
-on 0.1.368, 15 minutes in which nobody touches the Pixel. Not merged to main until step 7 has passed.
+**Status:** built vs designed written down (below). Six defects are fixed in code with regression tests: the reset on a new video,
+Mute and the sliders out of a keyboard's reach, a sound kept for only one of a paired TV's two routes, a keyboard stuck at the bottom of
+the page after Stop, a tick lost when the search for screens starts over, and an open list closed by turning the phone. On 0.1.365 steps 4
+to 6 and the first Stop of step 8 passed on screen. Step 7 and the second Stop are left: the short key run on 0.1.382. Its first try, on
+0.1.368, ended at row 4. Not merged to main until step 7 has passed.
 
 ## Built vs designed
 
@@ -406,9 +407,89 @@ bddb27371e5a7b868062e254fa4073ed4486451ce1f19eb4907c946ae41e7a77  artifacts/froz
 PASS for step 1. The two skipped tests (`MkvPreparationFixturesTest`, `StreamVideoHarnessTest`) need separately generated videos. Signed with
 the same key as 0.1.365, so it installs over it. Steps 2 to 9 are NOT RUN on this build.
 
+### The first short run: `G-03f264f14bf2`, 0.1.368, stopped at row 4
+
+Pixel `J‑15fac20ec6e0`, Nest `J‑94e53e92bba2`, 2026‑12‑19, 16:33 to 16:40Z. The installed hash was the frozen APK's. Nothing was streamed: rows 1
+to 3 passed and rows 5 to 12 were not run. The notification shade lay over the page at the start; one approved BACK closed it. The group's
+cleanup is verified, and the Nest read Backdrop, 76 %, not muted, before and after.
+
+The recording and the app's log give the order of what went wrong at row 4. Times are the phone's clock:
+
+| Time | What happened | Seen in |
+|---|---|---|
+| 16:39:03.0 | `CENTER` ticks kitchen: **row 4 passed** | input record, recording |
+| about 16:39:14 | every Cast screen leaves the list for 0.1 s and comes back: kitchen unticked, Project Room moved up to second place, focus gone | recording, 132.42 to 132.61 s |
+| 16:39:14.9 | the page is made anew in landscape, and the list is closed | log, recording |
+| 16:39:44.6 | the page is made anew in portrait | log |
+
+No key was sent between the first line and the last. The phone follows its rotation sensor, so somebody or something turned it; the records do
+not say who. They also do not say why Google's Cast search lost the screens for that moment: the kept part of the log starts after it.
+
+### The fifth finding: a search that starts over took the tick away
+
+**Cause.** The list dropped the row of a screen that was not found at that moment, and its tick with it (`Chooser.update`). When the screen came back it
+got a new row, unticked and last. Nobody has to touch the phone for this. Rows that change places can also put another screen under a finger. On the page
+itself the same moment turned **Stream** off, and a keyboard's focus jumped from it to "Choose other screens".
+
+**Fix.** A Cast screen that the search loses keeps its row in the open list, with its tick, its place and the focus, and reads "Cast · Not answering" until it
+is found again. **Use** takes only what is ticked and there. A TV that changes between its Cast and its Homeboard row is one row throughout. On the page, a
+chosen Cast screen that was found once stays usable, so **Stream** stays on; a screen that has really gone then fails on its own row, with **Retry**.
+Rejected: waiting some seconds before a lost screen is dropped, because any such time is a guess and a longer gap would lose the tick again.
+
+### The sixth finding: turning the phone closed the open list
+
+**Cause.** Android makes a page anew when the phone is turned, and an open list is not part of what the page keeps.
+
+**Fix.** The stream page now stays as it is when the phone is turned, the window is resized, a keyboard connects or the dark theme switches on (`configChanges` in
+both manifests): nothing on it is chosen by these. Rejected: writing the list, its ticks and its focus out and reading them back, which needs
+the same again for every other list and sheet on the page.
+
+| On the stream page | Turned before the fix | Now |
+|---|---|---|
+| open list of screens, its ticks, the focus | lost | kept |
+| open sheet **Go to a time** and the typed digits | lost | kept; on its side the phone is less tall than the sheet, which scrolls |
+| open list of videos in a folder, and other questions | lost | kept (same page, not tested one by one) |
+| chosen screens, chosen video | kept | kept |
+| **Start over**, chosen before Play | lost | kept, also when Android does make the page anew (new language or text size) |
+| a running stream | kept: the service has it | kept, and the focus stays on its control |
+
+Tests, all in `StreamKeysTest`: `aTickItsPlaceAndTheFocusOutlastASearchThatStartsOver`, `useTakesOnlyTickedScreensThatAreThere`,
+`theChosenScreenAndTheFocusOutlastASearchThatStartsOver`, `turningThePhoneKeepsTheOpenListItsTicksAndTheFocus`,
+`turningThePhoneKeepsARunningStreamAndTheFocus`, `turningThePhoneKeepsTheTypedTimeAndGoCanBeReached`, `aPageMadeAnewKeepsTheScreensTheVideoAndStartOver`.
+`StreamFixtureActivityTest.theFixtureTurnsLikeTheStreamPage` holds the fixture page that the device run opens to the same. An older test in
+`StreamApprovalLinkTest` expected a turn to make the page anew; it now expects the same page after a turn, and uses a new text size to make it anew.
+
+```text
+$ gradlew :app:testDebugUnitTest --tests 'Stream*' --tests ScreenFinderTest
+the new tests on the code of 0.1.368, 4 failures:
+  aTickItsPlaceAndTheFocusOutlastASearchThatStartsOver          only Bedroom TV was left in the list
+  useTakesOnlyTickedScreensThatAreThere                         kitchen came back last
+  theChosenScreenAndTheFocusOutlastASearchThatStartsOver        expected Stream to kitchen but was Choose other screens
+  aPageMadeAnewKeepsTheScreensTheVideoAndStartOver              Continue from 4:18 is not shown
+the code fixed, the manifests not yet, 3 failures:
+  turningThePhoneKeepsTheOpenListItsTicksAndTheFocus            the list stays open
+  turningThePhoneKeepsARunningStreamAndTheFocus                 the same page
+  turningThePhoneKeepsTheTypedTimeAndGoCanBeReached             the sheet stays open
+both fixed: 161 tests, 0 failures, 1 skipped
+```
+
+PASS.
+
+### The build for the next short run: 0.1.382
+
+```text
+commit 031dff2 (the fixes are b0ee99f), 2026-12-19T17:19:03Z to 17:28:56Z
+$ task check   exit 0 · tests 1458, failures 0, errors 0, skipped 2 · lintDebug in the same run
+$ task build   exit 0 · versionCode 382
+e8ab92f752eac220295c782c350fd05f2f2fa053c6bc555c63dea0d6de7ea990  artifacts/frozen/0.1.382/homeboard.apk
+```
+
+PASS for step 1. Skipped tests and signing key as for 0.1.368. In the APK's own manifest both `StreamActivity` and `StreamFixtureActivity` have the new
+`configChanges`. Steps 2 to 9 are NOT RUN on this build.
+
 ### The short key run: what is left
 
-For the build with the fourth fix. The rules of the key run stand (keys only, a frame opened before the next keys, a new file name for
+For 0.1.382, the build with all six fixes. The rules of the key run stand (keys only, a frame opened before the next keys, a new file name for
 every frame, never Project Room, no keep-awake session). Arrow keys that only move the focus may correct a row, at most four,
 with a frame each; never Left or Right on a slider. Kitchen's 30 % is remembered on the phone from the run above.
 
@@ -428,14 +509,41 @@ with a frame each; never Left or Right on a slider. Kitchen's 30 % is remembered
 | 11 | finish the group at once, `cast:receiver-status` | finished, cleanup verified; Backdrop, 76 %, not muted | 9 |
 | 12 | off the phone: the recording from row 8 on, frame by frame; the log's last lines | the percentage is never 100 %; paused LOAD, `start volume`, PLAY if the log reaches that far | 7 |
 
-**Time: 15 min.** Measured in the run above: install 1 min 20 s, the group's start 1 min, a row 30 s, preparing the video 75 s,
-the end with the Nest's read-back about 1 min. That is about 10 min, plus 5 min for rows that need more frames.
+**When a frame is not what the row expects,** send nothing, take a second frame, and find the page's state in this table. Go on from that row as long as our
+page is in front, the phone is unlocked and nobody is using it: the two frames differ only in what the stream itself changes. A disturbance
+then costs a row and not the window. Landscape changes nothing: the states, the rows and the order of the focus are the same, and an arrow scrolls
+to a focus that is out of view.
+
+| The frame shows | Go on from |
+|---|---|
+| page, "Choose the screen to play on", no list | row 1 |
+| list open, nothing ticked | row 3, with *n* and *m* read again |
+| list open, a row reads "Not answering" | the same state, once a new frame shows kitchen as available |
+| list open, only kitchen ticked | row 5, with *n* and *m* read again |
+| list open, any other screen ticked | `DOWN` to the buttons, `CENTER` on **Cancel**, never on the ticked row; then row 1 |
+| "Ready to stream to kitchen" | row 7 |
+| "Ready to stream to" anything else | stop: finish the group and report |
+| "Preparing video", "Starting" | row 8: frames only |
+| "Playing" | row 9. If it is not the first such frame, the recording gives step 7's answer |
+| "Stopping" | row 9: frames only |
+| stopped, after "Playing" | row 10 |
+| an error on kitchen's row | stop: finish the group and report |
+| the notification shade, the same in both frames | one `BACK`, once in the run; then this table again |
+| the lock screen, another app, somebody using the phone | stop: finish the group and report |
+
+**Time: 20 min** with the Pixel and the Nest; the group may last 25 min and is finished as soon as row 10 is done. Measured on 0.1.365 and
+0.1.368: install 1 min 20 s, the group's start 1 min, a row 35 s, preparing the video 75 s, the end with the Nest's read-back 1 min. An undisturbed run is
+about 12 min; the rest is for disturbed rows. Row 8 starts only with 5 min of the group left: that is what rows 8 to 11 need.
+
+**The phone's orientation cannot be held for the run.** The coordinator's `auto-rotate` setting is a job of its own: `TEMPORARY=true` sets it, reads it
+back and restores it inside that job, and a phone-cast group has no field for it. Only a lasting change with a second job to undo it would cover the run, and an
+interrupted run would then leave the phone changed. With the sixth fix a turn no longer costs anything.
 
 ### Checklist
 
 - [ ] **Steps recorded.** Every numbered step above has its raw output and a PASS/FAIL.
-- [x] **Tests.** Added or updated, then run where the project runs them (its container, its CI). Record the command and the counts. `task check` on `2f3df7a`: 1450 tests, 0 failures, 2 skipped.
-- [x] **Regression guard.** A fixed bug gets a test that fails before the fix and passes after. All four, recorded above.
+- [x] **Tests.** Added or updated, then run where the project runs them (its container, its CI). Record the command and the counts. `task check` on `031dff2`: 1458 tests, 0 failures, 2 skipped.
+- [x] **Regression guard.** A fixed bug gets a test that fails before the fix and passes after. All six, recorded above.
 - [x] **Baseline failures.** Name any failure that already existed before the change, so nobody takes it for a new one. None.
 - [ ] **Generated files fresh.** Run the generator's `--check` or rebuild from a clean tree. Any drift is recorded and its cause is either explained or filed.
 - [ ] **Real target.** The change ran where it ships (device, browser, deployed host), not only in a simulation. Record the job or run IDs.
